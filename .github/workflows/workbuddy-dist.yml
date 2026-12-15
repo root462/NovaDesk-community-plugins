@@ -1,13 +1,16 @@
-# Packs workbuddy onto the dist branch on its own, so a change to it
-# reaches novadesk's one-click install without waiting for the repository-wide
+# Packs the community plugins novadesk's market lists (workbuddy, zcode,
+# qoder) onto the dist branch on their own, so a change to one reaches
+# novadesk's one-click install without waiting for the repository-wide
 # publish workflow (whose test job covers every imported community package).
-name: workbuddy-dist
+name: plugin-dist
 
 on:
   push:
     branches: [main]
     paths:
       - "packages/workbuddy/**"
+      - "packages/zcode/**"
+      - "packages/qoder/**"
       - "scripts/check.mjs"
       - "scripts/registry.mjs"
       - "scripts/dist.mjs"
@@ -29,9 +32,12 @@ jobs:
         with:
           node-version: 24
       - name: test
-        run: HOME=$(mktemp -d) bun test packages/workbuddy
+        run: HOME=$(mktemp -d) bun test packages/workbuddy packages/zcode packages/qoder
       - name: check
-        run: HOME=$(mktemp -d) bun scripts/check.mjs workbuddy
+        run: |
+          for p in workbuddy zcode qoder; do
+            HOME=$(mktemp -d) bun scripts/check.mjs "$p"
+          done
       - name: pack
         run: |
           git config --global user.name "github-actions[bot]"
@@ -41,12 +47,16 @@ jobs:
           else
             git worktree add --orphan -b dist "$RUNNER_TEMP/dist"
           fi
-          node scripts/dist.mjs "$RUNNER_TEMP/dist" workbuddy
+          node scripts/dist.mjs "$RUNNER_TEMP/dist" workbuddy zcode qoder
+          mkdir -p "$RUNNER_TEMP/dist/readmes/@novadesk-community"
+          cp packages/workbuddy/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-workbuddy-auth.md"
+          cp packages/zcode/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-zcode-auth.md"
+          cp packages/qoder/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-qoder-auth.md"
           cd "$RUNNER_TEMP/dist"
           git add -A .
           if git diff --cached --quiet; then
             echo "dist is current"
           else
-            git commit -q -m "dist: workbuddy"
+            git commit -q -m "dist: community plugins"
             git push origin dist
           fi
