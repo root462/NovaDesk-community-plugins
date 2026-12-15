@@ -1,0 +1,52 @@
+# Packs workbuddy onto the dist branch on its own, so a change to it
+# reaches novadesk's one-click install without waiting for the repository-wide
+# publish workflow (whose test job covers every imported community package).
+name: workbuddy-dist
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/workbuddy/**"
+      - "scripts/check.mjs"
+      - "scripts/registry.mjs"
+      - "scripts/dist.mjs"
+      - ".github/workflows/workbuddy-dist.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: dist-branch
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: test
+        run: HOME=$(mktemp -d) bun test packages/workbuddy
+      - name: check
+        run: HOME=$(mktemp -d) bun scripts/check.mjs workbuddy
+      - name: pack
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin dist; then
+            git worktree add -B dist "$RUNNER_TEMP/dist" FETCH_HEAD
+          else
+            git worktree add --orphan -b dist "$RUNNER_TEMP/dist"
+          fi
+          node scripts/dist.mjs "$RUNNER_TEMP/dist" workbuddy
+          cd "$RUNNER_TEMP/dist"
+          git add -A .
+          if git diff --cached --quiet; then
+            echo "dist is current"
+          else
+            git commit -q -m "dist: workbuddy"
+            git push origin dist
+          fi

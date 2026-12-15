@@ -22,7 +22,9 @@ let failed = 0
 const scratch = mkdtempSync(join(tmpdir(), "plugins-check-"))
 const file = resolve(import.meta.dir, "..", "registry.json")
 const source = existsSync(file) ? readFileSync(file, "utf8") : null
-const pkgs = readdirSync(root).map((n) => join(root, n, "package.json")).filter(existsSync).map((f) => JSON.parse(readFileSync(f, "utf8")))
+const dirs = readdirSync(root).filter((n) => existsSync(join(root, n, "package.json")))
+const readPkg = (n) => JSON.parse(readFileSync(join(root, n, "package.json"), "utf8"))
+const pkgs = dirs.map(readPkg)
 // The provider ids each package's auth hook declares, as it loads below:
 // {package, providers}. A package may name an id both here and in its
 // registry entry; two packages may not (providerProblems).
@@ -32,10 +34,10 @@ const declared = []
   // checked against these by scripts/listed.mjs, which asks npm
   // and a port a package's code sets has to be declared, or the check
   // above can't see it (plugins#1933)
-  const undeclared = readdirSync(root)
-    .filter((n) => existsSync(join(root, n, "package.json")))
-    .flatMap((n) => undeclaredPortProblems(JSON.parse(readFileSync(join(root, n, "package.json"), "utf8")), sourceFiles(join(root, n))))
-  const ports = [...portProblems(pkgs), ...undeclared]
+  // a single package named on the command line checks only its own ports
+  const checked = only ? dirs.filter((n) => n === only) : dirs
+  const undeclared = checked.flatMap((n) => undeclaredPortProblems(readPkg(n), sourceFiles(join(root, n))))
+  const ports = [...portProblems(only ? checked.map(readPkg) : pkgs), ...undeclared]
   if (ports.length) failed++
   console.log(ports.length ? `✗ ports\n  ${ports.join("\n  ")}` : "✓ ports")
 }

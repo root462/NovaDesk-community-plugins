@@ -3,7 +3,8 @@
 // publishing can't create one, and its first version waits for an owner's
 // 2FA), or a version npm refused. Merging is all a plugin needs to reach
 // novadesk.
-//   node scripts/dist.mjs <folder>    (the dist branch checked out there)
+//   node scripts/dist.mjs <folder> [package-dir...]    (the dist branch checked out there)
+// Without package dirs every package is packed; with them only those.
 // The branch holds tgz/<npm pack's file name> and index.json:
 //   {version: 1, packages: {<name>: {latest, readme,
 //     versions: {<version>: {file, integrity, time, manifest}}}}}
@@ -30,7 +31,9 @@ const index = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, "utf8")
 const README_MOST = 200 << 10
 
 const added = []
-for (const dir of readdirSync(join(root, "packages")).sort()) {
+const dirs = process.argv.slice(3)
+const selected = dirs.length ? dirs : readdirSync(join(root, "packages")).sort()
+for (const dir of selected) {
   const pj = join(root, "packages", dir, "package.json")
   if (!existsSync(pj)) continue
   const manifest = JSON.parse(readFileSync(pj, "utf8"))
