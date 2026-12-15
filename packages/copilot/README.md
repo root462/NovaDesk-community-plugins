@@ -1,126 +1,55 @@
 # GitHub Copilot
 
-An unofficial OpenCode provider plugin for GitHub Copilot on GitHub.com and
-GitHub Enterprise (including GHE.com). In novadesk it also shows the account's
-premium request or credit quota: used, remaining, the included allowance and
-when it resets. It does not change the subscription or enable paid overage.
+GitHub Copilot 的 NovaDesk / OpenCode 供应商插件，支持 GitHub.com 与 GitHub Enterprise（含 GHE.com）。在 NovaDesk 中还会显示账号的高级请求或积分额度：已用、剩余、套餐包含额度以及重置时间。插件不会更改订阅，也不会开启付费超额使用。
 
-The authentication and request implementation is adapted from
-[`opencode-copilot-auth` 0.0.12](https://www.npmjs.com/package/opencode-copilot-auth)
-([source](https://github.com/anomalyco/opencode-copilot-auth)), under its MIT
-license, retained in `LICENSE`. It keeps the device flow, request signing,
-initiator detection and vision headers, with client versions matching novadesk's
-native Copilot implementation. No runtime dependency on another installed plugin
-or local file is needed.
+登录与请求实现参考自 [`opencode-copilot-auth` 0.0.12](https://www.npmjs.com/package/opencode-copilot-auth)（[源码](https://github.com/anomalyco/opencode-copilot-auth)），沿用其 MIT 许可并保存在 `LICENSE` 中。插件保留设备码流程、请求签名、initiator 检测与视觉请求头，客户端版本与 NovaDesk 内置 Copilot 实现一致；不依赖其他已安装插件或本地文件。
 
-## Install and sign in
+## 安装与登录
 
 ```sh
 novadesk plugin add @novadesk-community/opencode-copilot-auth
 novadesk plugin login github-copilot
 ```
 
-Choose GitHub.com or GitHub Enterprise; for Enterprise enter your own GitHub
-host, such as `company.ghe.com`. Complete GitHub's device authorization in
-the browser. Host inputs must be HTTPS origins without credentials, paths,
-query strings or custom ports. As in the upstream plugin, Enterprise API and
-inference hosts are `api.<host>` and `copilot-api.<host>`; deployments with
-different endpoint layouts are not covered.
+选择 GitHub.com 或 GitHub Enterprise；Enterprise 需要填写自己的 GitHub 主机，例如 `company.ghe.com`。在浏览器中完成 GitHub 设备授权。主机地址必须是 HTTPS 源，不能包含凭据、路径、查询字符串或自定义端口。与上游插件一致，Enterprise 的 API 与推理主机为 `api.<host>` 和 `copilot-api.<host>`；端点布局不同的部署不在支持范围内。
 
-For OpenCode, add `@novadesk-community/opencode-copilot-auth` to `plugin` in
-`opencode.json`, then run `opencode auth login`.
+OpenCode 用户可在 `opencode.json` 的 `plugin` 中加入 `@novadesk-community/opencode-copilot-auth`，然后运行 `opencode auth login`。
 
-The provider id is `github-copilot` for both deployments. GitHub's OAuth token
-is stored in the host's auth store as `refresh`; the short-lived Copilot token
-is stored as `access` with `expires`. In novadesk this is `plugin-auth.json`,
-scoped by the host to the selected account, including additional `#slot`
-accounts. Enterprise sign-ins keep `enterpriseUrl` through token renewal.
-Models come from the host's existing `github-copilot` catalog.
+两种部署的 provider id 均为 `github-copilot`。GitHub OAuth 令牌保存在宿主认证存储的 `refresh` 字段，短期 Copilot 令牌保存在 `access` 字段并带 `expires`。在 NovaDesk 中对应 `plugin-auth.json`，由宿主按所选账号隔离，包括额外的 `#slot` 账号。Enterprise 登录会在令牌续期时保留 `enterpriseUrl`。模型来自宿主现有的 `github-copilot` 目录。
 
-If the original `opencode-copilot-auth` is already installed in novadesk, keep
-it and explicitly choose which plugin serves the existing provider:
+如果 NovaDesk 中已安装原版 `opencode-copilot-auth`，可以保留它，并明确选择由哪个插件服务现有 provider：
 
 ```sh
 novadesk plugin use @novadesk-community/opencode-copilot-auth github-copilot
 ```
 
-The shared provider id lets the new plugin reuse the existing sign-in and
-model picks; there is no automatic migration from novadesk's separate built-in
-`copilot` provider or from a legacy `github-copilot-enterprise` auth entry.
+共享 provider id 让新插件复用已有登录与模型选择；不会从 NovaDesk 单独的内置 `copilot` provider 或旧版 `github-copilot-enterprise` 认证条目自动迁移。
 
-## Quota reporting
+## 额度显示
 
-novadesk calls `auth.usage(getAuth, provider)` independently of model requests.
-It reads `GET /copilot_internal/user` on `api.github.com` or the account's
-`api.<enterpriseUrl>` using the GitHub OAuth token, **not** the short-lived
-inference token. Reading quota neither renews nor persists either token.
-When the inference token exchange itself answers 401, the request fails
-with `signIn: "expired"` and novadesk asks for a new sign-in; any other
-failure there leaves the account for the next request.
-OpenCode ignores novadesk's additional hook.
+NovaDesk 会独立于模型请求调用 `auth.usage(getAuth, provider)`。插件使用 GitHub OAuth 令牌（**不是**短期推理令牌）读取 `api.github.com` 或账号 `api.<enterpriseUrl>` 上的 `GET /copilot_internal/user`。读取额度不会续期或持久化任何令牌。如果推理令牌交换本身返回 401，请求会以 `signIn: "expired"` 失败并由 NovaDesk 提示重新登录；其他失败则保留账号留待下次请求处理。OpenCode 会忽略 NovaDesk 的这个额外钩子。
 
-- Only `chat`, `completions` and `premium_interactions` snapshots are read;
-  unknown quota types cannot block chat model routing.
-- Snapshot counters accept numbers or numeric strings. Fractional
-  `quota_remaining` takes precedence over the rounded legacy `remaining`;
-  `remaining` is the fallback when the canonical field is absent. Used amount
-  is entitlement minus remaining. Organization-pool `credits_used` has no
-  per-seat denominator and is never divided by entitlement. Without remaining
-  counters or a percentage, a finite seat's utilization is unknown.
-- Snapshot amounts determine the percentage when known; otherwise
-  `percent_remaining` gives a percentage without inventing an absolute balance.
-- `quota_reset_at`, `quota_reset_date_utc` and `quota_reset_date` supply resets;
-  date-only values mean UTC midnight. Legacy free-plan monthly counters are
-  supported too.
-- `has_quota: false` does not hide a usable or exhausted seat. A zero
-  entitlement means no included allowance. An exhausted premium pool may say
-  `unlimited: true, has_quota: false`; it is shown as 100% used, not unlimited.
-- Unlimited chat and completion allowances are labelled `Unlimited`, not
-  `0 / 0`. An unlimited premium credit pool with readable `credits_used` shows
-  that usage as informational (`aside`), without inventing a seat limit or
-  percentage. Completion quotas do not block chat model routing. For finite
-  premium allowances, only unmanaged seats with vendor-permitted overage are
-  informational (`aside`); Business and Enterprise exhaustion remains blocking,
-  as in novadesk's native Copilot implementation. The plugin never changes the
-  overage permission or adds the separate overage counter to included usage.
-- Empty, malformed or unavailable quota data is unknown, not zero usage.
-  Only an explicit HTTP 401 marks the sign-in expired. Network errors, rate
-  limits, 403s and server errors keep the sign-in. A read GitHub answers
-  clears a mark, since the OAuth token it took is what renews the inference
-  token (an idle account whose inference token lapsed, #618). No response body or token is
-  included in error messages. Quota requests have a timeout and reject redirects.
+- 只读取 `chat`、`completions` 与 `premium_interactions` 快照；未知的额度类型不会阻塞聊天模型路由。
+- 快照计数支持数字或数字字符串。带小数的 `quota_remaining` 优先于取整的旧字段 `remaining`；缺少规范字段时回退到 `remaining`。已用量等于权益额度减去剩余额度。组织池的 `credits_used` 没有按席位分摊的分母，绝不被权益额度相除。没有剩余计数或百分比时，有限席位的使用率视为未知。
+- 已知快照金额时由金额决定百分比；否则使用 `percent_remaining` 给出百分比，不会凭空编造绝对余额。
+- `quota_reset_at`、`quota_reset_date_utc` 与 `quota_reset_date` 提供重置时间；只有日期的值表示 UTC 午夜。也支持旧版免费套餐的月度计数。
+- `has_quota: false` 不会隐藏可用或已耗尽的席位。权益为零表示不包含额度。已耗尽的 premium 池可能返回 `unlimited: true, has_quota: false`；此时显示为 100% 已用，而不是无限。
+- 无限聊天与补全额度显示为 `Unlimited`，而不是 `0 / 0`。具有可读 `credits_used` 的无限 premium 积分池会把用量作为信息展示（`aside`），不会编造席位上限或百分比。补全额度不会阻塞聊天模型路由。对于有限 premium 额度，只有厂商允许超额使用的未管理席位才作为信息展示（`aside`）；Business 与 Enterprise 耗尽仍会阻塞，与 NovaDesk 原生 Copilot 实现一致。插件绝不更改超额使用权限，也不会把单独的超额计数加到包含额度中。
+- 空、格式错误或无法获取的额度数据视为未知，而不是零用量。只有明确的 HTTP 401 才标记登录过期。网络错误、限流、403 与服务器错误保留登录状态。GitHub 成功响应会清除过期标记，因为读取额度使用的 OAuth 令牌正是续期推理令牌的令牌（空闲账号推理令牌过期，见 #618）。错误消息中不包含任何响应体或令牌。额度请求设有超时并拒绝重定向。
 
-GitHub's quota endpoint is internal and may change. An organization may not
-expose all balances to a seat; missing data is not an estimate of its budget.
+GitHub 的额度端点是内部接口，可能发生变化。组织可能不会向席位暴露所有余额；缺失数据不会被估算为预算。
 
-## Network and credential scope
+## 网络与凭据范围
 
-The new network operation is a read of `GET /copilot_internal/user`. It sends
-the account's GitHub OAuth token only to `https://api.github.com` or, for an
-Enterprise sign-in, `https://api.<enterpriseUrl>`. Enter only the GitHub host
-your organization trusts: HTTPS validation does not establish ownership of a
-domain. The quota request rejects redirects, and sends no prompt, model
-request, local file or inference token.
+新增网络操作为读取 `GET /copilot_internal/user`。它只把账号的 GitHub OAuth 令牌发送到 `https://api.github.com`；Enterprise 登录则发送到 `https://api.<enterpriseUrl>`。只填写你组织信任的 GitHub 主机：HTTPS 校验并不证明域名归属。额度请求拒绝重定向，且不发送提示词、模型请求、本地文件或推理令牌。
 
-The inherited device flow posts the public OAuth client id and device code
-to the selected GitHub host's `/login/device/code` and
-`/login/oauth/access_token`. Inference token renewal sends the OAuth token to
-`/copilot_internal/v2/token` on that account's API host. Model requests use
-the Copilot inference token at `https://api.githubcopilot.com` or the
-Enterprise `https://copilot-api.<enterpriseUrl>` origin. These operations are
-separate from reading quota.
+继承的设备码流程会把公开的 OAuth client id 与设备码发送到所选 GitHub 主机的 `/login/device/code` 与 `/login/oauth/access_token`。推理令牌续期会把 OAuth 令牌发送到该账号 API 主机的 `/copilot_internal/v2/token`。模型请求使用 Copilot 推理令牌访问 `https://api.githubcopilot.com` 或 Enterprise 的 `https://copilot-api.<enterpriseUrl>`。这些操作与读取额度相互独立。
 
-The plugin gets credentials from the host's `getAuth`; it does not scan
-credential files, a keychain or agent configurations. Only the existing
-inference token renewal calls `client.auth.set`. No dependency, install
-script, telemetry, relay or account migration is added.
+插件通过宿主的 `getAuth` 获取凭据，不扫描凭据文件、钥匙串或 agent 配置。只有现有推理令牌续期会调用 `client.auth.set`。不新增依赖、安装脚本、遥测、中转或账号迁移。
 
-Request signing preserves host headers (including `Content-Type`, `Accept` and
-`chat.headers`) supplied as a `Headers` object, plain object or tuples. It replaces
-authorization and removes `x-api-key` case-insensitively. If the host stops
-returning OAuth credentials, requests pass through without Copilot signing.
+请求签名会保留宿主提供的请求头（包括 `Content-Type`、`Accept` 与 `chat.headers`），支持 `Headers` 对象、普通对象或元组。它会替换 authorization，并以大小写不敏感的方式移除 `x-api-key`。如果宿主不再返回 OAuth 凭据，请求会原样通过，不再进行 Copilot 签名。
 
-## Tests
+## 测试
 
 ```sh
 (
@@ -131,12 +60,6 @@ returning OAuth credentials, requests pass through without Copilot signing.
 bun scripts/check.mjs copilot
 ```
 
-Tests use synthetic accounts, mocked vendor responses and a loopback HTTP server:
-public and Enterprise device flows, token refresh, outgoing request headers and
-body, non-OAuth passthrough, fractional credits, legacy requests, unlimited
-allowances, organization-pool credits, resets, unknown quota types and read failures.
-They read no real auth files and consume no Copilot allowance.
-The quota read test also uses an expired inference token and asserts the exact
-single OAuth quota request, no auth persistence and unchanged input credentials.
-Live inference and Enterprise access require separate verification against a
-real account; these offline tests are not evidence of vendor acceptance.
+测试使用合成账号、模拟厂商响应与本地回环 HTTP 服务器：覆盖公开与 Enterprise 设备流程、令牌刷新、发出请求的头与请求体、非 OAuth 透传、小数积分、旧版请求、无限额度、组织池积分、重置时间、未知额度类型与读取失败。不会读取真实认证文件，也不会消耗 Copilot 额度。额度读取测试还会使用过期的推理令牌，并断言只发出一次 OAuth 额度请求、不持久化认证状态且输入凭据保持不变。真实推理与 Enterprise 访问仍需用真实账号单独验证；这些离线测试不代表厂商的认可。
+
+MIT License。仓库：[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins)

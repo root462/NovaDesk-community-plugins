@@ -1,5 +1,5 @@
 # Packs the community plugins novadesk's market lists (workbuddy, zcode,
-# qoder) onto the dist branch on their own, so a change to one reaches
+# qoder, copilot, novadesk-marvis) onto the dist branch on their own, so a change to one reaches
 # novadesk's one-click install without waiting for the repository-wide
 # publish workflow (whose test job covers every imported community package).
 name: plugin-dist
@@ -11,6 +11,8 @@ on:
       - "packages/workbuddy/**"
       - "packages/zcode/**"
       - "packages/qoder/**"
+      - "packages/copilot/**"
+      - "packages/novadesk-marvis/**"
       - "scripts/check.mjs"
       - "scripts/registry.mjs"
       - "scripts/dist.mjs"
@@ -32,10 +34,10 @@ jobs:
         with:
           node-version: 24
       - name: test
-        run: HOME=$(mktemp -d) bun test packages/workbuddy packages/zcode packages/qoder
+        run: HOME=$(mktemp -d) bun test packages/workbuddy packages/zcode packages/qoder packages/copilot packages/novadesk-marvis
       - name: check
         run: |
-          for p in workbuddy zcode qoder; do
+          for p in workbuddy zcode qoder copilot novadesk-marvis; do
             HOME=$(mktemp -d) bun scripts/check.mjs "$p"
           done
       - name: pack
@@ -47,11 +49,13 @@ jobs:
           else
             git worktree add --orphan -b dist "$RUNNER_TEMP/dist"
           fi
-          node scripts/dist.mjs "$RUNNER_TEMP/dist" workbuddy zcode qoder
+          node scripts/dist.mjs "$RUNNER_TEMP/dist" workbuddy zcode qoder copilot novadesk-marvis
           mkdir -p "$RUNNER_TEMP/dist/readmes/@novadesk-community"
           cp packages/workbuddy/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-workbuddy-auth.md"
           cp packages/zcode/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-zcode-auth.md"
           cp packages/qoder/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-qoder-auth.md"
+          cp packages/copilot/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-copilot-auth.md"
+          cp packages/novadesk-marvis/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-marvis-auth.md"
           cd "$RUNNER_TEMP/dist"
           git add -A .
           if git diff --cached --quiet; then

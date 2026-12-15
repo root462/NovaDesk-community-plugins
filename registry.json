@@ -47,6 +47,31 @@
         "en": "Your Qoder subscription: international (qoder.com), Qoder CN (qoder.cn, Alibaba Cloud or phone sign-in) or Qoder CN Teams (qoder.com.cn, the organization kept on the account), each its own provider. Also QwenWork (千问办公): the public cloud or the enterprise flagship with its own domain. Unofficial for QwenWork.",
         "zh": "用 Qoder 自己的设备登录使用 Qoder 订阅：国际版（qoder.com）、Qoder 中国版（Qoder CN，qoder.cn，阿里云账号 / 手机号登录）与 Qoder 中国版团队版（qoder.com.cn，账号带上所属组织）各是一个 provider；也接入千问办公：公有云与企业旗舰版（输入企业自己的域名）。千问办公部分非官方。"
       }
+    },
+    {
+      "package": "@novadesk-community/opencode-copilot-auth",
+      "name": "GitHub Copilot",
+      "icon": "githubcopilot",
+      "providers": [
+        "github-copilot"
+      ],
+      "community": true,
+      "summary": {
+        "en": "GitHub Copilot for GitHub.com and GitHub Enterprise: sign in with GitHub device flow and see premium request or credit usage, remaining allowance and reset time.",
+        "zh": "GitHub Copilot：支持 GitHub.com 与 GitHub Enterprise，显示高级请求或积分用量、剩余额度和重置时间。"
+      }
+    },
+    {
+      "package": "@novadesk-community/opencode-marvis-auth",
+      "name": "腾讯 Marvis",
+      "providers": [
+        "marvis"
+      ],
+      "community": true,
+      "summary": {
+        "en": "Tencent Marvis models behind its gateway (DeepSeek, Hy3, Claude Sonnet/Opus 4.6, GPT-5.4 and HY-Vision): sign in with QQ or WeChat, no API key to paste.",
+        "zh": "腾讯 Marvis 供应商插件：通过 QQ / 微信登录直连 Marvis 模型网关，使用 DeepSeek、Hy3、Claude Sonnet/Opus 4.6、GPT-5.4 与 HY-Vision 等模型，无需粘贴 API key。"
+      }
     }
   ]
 }

@@ -69,7 +69,7 @@ Marvis 免费账号 **一个号每天 1000 万计费 token**（`total_tokens`）
 ## 装
 
 ```bash
-novadesk plugin add MYCF711/novadesk-marvis
+novadesk plugin add @novadesk-community/opencode-marvis-auth
 ```
 
 装完在 novadesk 设置里 **供应商 → 添加 → 腾讯 Marvis**，选登录方式：
