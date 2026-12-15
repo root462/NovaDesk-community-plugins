@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Guard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="ident">
+      <h1>Prompt Guard</h1>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <button id="power" class="switch" type="button" role="switch" aria-checked="false" aria-label="启用">
+      <span class="track"><span class="knob"></span></span>
+      <span class="switch-label">启用</span>
+    </button>
+  </header>
+
+  <div class="toolbar">
+    <div class="picker-wrap">
+      <button id="model-btn" class="picker" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="popover">
+        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>Model</span>
+        <span id="model-summary" class="picker-value">未配置</span>
+        <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div id="popover" class="popover" hidden>
+        <div class="pop-head pop-add">
+          <input id="pop-input" type="text" placeholder="输入模型通配符，如 *gemini*" aria-label="输入模型通配符">
+          <button id="pop-add" class="primary" type="button">添加</button>
+        </div>
+        <div id="pop-list" class="pop-list" role="list" aria-label="已配置的模型规则"></div>
+        <div class="pop-foot">
+          <button id="pop-clear" class="link" type="button">清空</button>
+          <span id="pop-count" class="muted"></span>
+        </div>
+      </div>
+    </div>
+
+    <span id="count" class="muted"></span>
+
+    <div class="grow"></div>
+
+    <div class="picker-wrap">
+      <button id="troubleshoot" class="ghost" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="troubleshoot-panel">复制排查词</button>
+      <div id="troubleshoot-panel" class="popover import-panel" hidden>
+        <div class="import-head">
+          <label for="troubleshoot-text">429 二分排查提示词</label>
+          <span id="troubleshoot-status" class="muted" role="status"></span>
+        </div>
+        <textarea id="troubleshoot-text" readonly aria-label="429 二分排查提示词"></textarea>
+        <div class="import-foot">
+          <span class="muted">发给 Agent 协助二分定位触发短语</span>
+          <button id="troubleshoot-copy" class="primary" type="button">复制</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="picker-wrap">
+      <button id="import" class="ghost" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="import-panel">导入词库</button>
+      <div id="import-panel" class="popover import-panel" hidden>
+        <div class="import-head">
+          <label for="import-url">词库地址</label>
+          <span class="import-actions">
+            <a id="import-link" href="https://raw.githubusercontent.com/ygq-future/novadesk-prompt-guard/main/phrases.json" target="_blank" rel="noreferrer" title="按住 Ctrl 点击，在 novadesk 的窗口里打开">Ctrl+打开</a>
+            <button id="import-copy" class="link" type="button">复制</button>
+          </span>
+        </div>
+        <input id="import-url" class="import-url" type="text" readonly aria-label="词库地址">
+        <textarea id="import-text" placeholder="在浏览器打开上面的地址，复制全文后粘贴到这里" aria-label="词库内容"></textarea>
+        <div class="import-foot">
+          <span id="import-status" class="muted import-status" role="status"></span>
+          <button id="import-apply" class="primary" type="button">应用</button>
+        </div>
+      </div>
+    </div>
+
+    <input id="filter" class="filter" type="search" placeholder="筛选规则" aria-label="筛选规则">
+    <button id="add" class="primary" type="button">新增规则</button>
+  </div>
+
+  <div class="shell">
+    <main id="rules" class="rules" aria-label="规则"></main>
+
+    <aside class="tester" aria-label="试运行">
+      <div class="tester-head">
+        <h2>试运行</h2>
+        <span class="muted">只在本页计算，不发请求</span>
+      </div>
+      <textarea id="test-in" placeholder="粘贴一段系统提示，看看当前规则会把它改成什么…" aria-label="待测试的提示"></textarea>
+      <div id="test-out" class="test-out" aria-live="polite"></div>
+    </aside>
+  </div>
+
+  <!-- novadesk inlines these in place; they must come after the markup they mount on. -->
+  <script src="_novadesk/bridge.js"></script>
+  <script src="rules.js"></script>
+  <script src="match.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "name": "novadesk-croli-local",
+  "version": "0.1.1",
+  "description": "Use GPT-6.1 Sol, Claude Opus 5.5 and other Croli models through an auto-discovered local bridge in NovaDesk.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "assets",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "NOTICE.md",
+    "LICENSE",
+    "registry-entry.json"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "provider",
+    "croli",
+    "local",
+    "openai-compatible"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GYSoaring/novadesk-croli-local.git"
+  },
+  "homepage": "https://github.com/GYSoaring/novadesk-croli-local#readme",
+  "bugs": {
+    "url": "https://github.com/GYSoaring/novadesk-croli-local/issues"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "novadesk": {
+    "name": "Croli 本地路由 Croli Local",
+    "icon": "https://raw.githubusercontent.com/GYSoaring/novadesk-croli-local/main/assets/croli-icon.png",
+    "summary": {
+      "zh": "通过 Croli 本机入口使用 GPT-6.1 Sol、Claude Opus 5.5 等模型，自动发现本地路由。",
+      "en": "Use GPT-6.1 Sol, Claude Opus 5.5 and other Croli models through an auto-discovered local bridge."
+    },
+    "maxConcurrency": 4
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check.mjs",
+    "verify:live": "node scripts/verify-live.mjs"
+  }
+}

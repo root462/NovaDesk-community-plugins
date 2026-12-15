@@ -1,0 +1,383 @@
+// 「预览路由顺序」的计算：只摊平并计算调用方选中的路由组，
+// 再复用 routing-core.mjs 的策略，保证预览与真实中间件使用同一套规则。
+//
+// 每个模型都是独立候选，包括同一供应商的多个模型。运行时中间件的
+// 池子仍是供应商级；这里的池子只为预览建立，不会写回 routing.mjs。
+import { make } from "../routing-core.mjs";
+
+// novadesk 的路由组成员有两种来源：
+//   * members 里点名的模型（可以带 :effort 后缀）；
+//   * match 里的 glob / re: / free: 规则，按当前模型目录实时匹配。
+// placed 在 novadesk 里只是「用户拖出来的顺序」，不是成员清单；但本插件的组方案
+// 只写 placed + match，旧数据也只用 placed 表达成员，所以这里仍把 placed 条目
+// 并进成员，再由 match 补足。点名的在前，匹配的按目录顺序在后，最后按 placed 重排。
+const REASONING_SUFFIX = /^(none|minimal|low|medium|high|xhigh|max)(\+(?:none|minimal|low|medium|high|xhigh|max))*$/i;
+
+function stripNovaDeskPrefix(value) {
+  return String(value || "").trim().replace(/^novadesk\//, "");
+}
+
+function memberBase(value) {
+  const s = stripNovaDeskPrefix(value);
+  if (!s || s.startsWith("group/")) return s;
+  const i = s.lastIndexOf(":");
+  if (i > 0 && REASONING_SUFFIX.test(s.slice(i + 1))) return s.slice(0, i);
+  return s;
+}
+
+function isPattern(value) {
+  const s = String(value || "").trim();
+  return s.startsWith("re:") || s.startsWith("free:") || s.includes("*");
+}
+
+function globRegex(pattern) {
+  const parts = String(pattern).split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp("^" + parts.join(".*") + "$", "i");
+}
+
+function compileMatcher(pattern) {
+  let raw = stripNovaDeskPrefix(pattern);
+  let free = false;
+  if (raw.startsWith("free:")) { free = true; raw = raw.slice(5).trim(); }
+  if (!raw) return null;
+  let re;
+  try {
+    if (raw.startsWith("re:")) {
+      const body = raw.slice(3);
+      if (!body.trim()) return null;
+      re = new RegExp("^(?:" + body + ")$", "i");
+    } else {
+      re = globRegex(raw);
+    }
+  } catch { return null; }
+  return { re, free };
+}
+
+function modelIsFree(m) {
+  return !!m && (m.type === "free" || m.typeAuto === "free" || m.free === true);
+}
+
+// 把宿主 payload 的 rows 摊成 novadesk 目录里的 "provider/model" 条目。
+// apiId 是实际发给上游的模型名，也是 novadesk 目录通常显示的 id；内部 id 留作别名。
+export function modelCatalog(rows, { strict = false } = {}) {
+  const out = [], seen = new Set();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row || !row.providerId) continue;
+    for (const m of row.models || []) {
+      if (!m || m.disabled === true || m.off === true) continue;
+      const apiId = String(m.apiId || m.id || "").trim();
+      const id = String(m.id || apiId).trim();
+      if (!apiId) continue;
+      const placed = row.providerId + "/" + apiId;
+      if (seen.has(placed)) continue;
+      seen.add(placed);
+      out.push({
+        placed,
+        provider: String(row.providerId),
+        model: apiId,
+        aliases: [...new Set([apiId, id].filter(Boolean))],
+        // 真实 free: 匹配只认目录标记，不能把手动计费分类当成免费标记。
+        free: strict ? m.free === true : modelIsFree(m),
+      });
+    }
+  }
+  return out;
+}
+
+function resolveGroupIds(g, catalog, { strict = false } = {}) {
+  let named = [];
+  const patterns = [];
+  const addNamed = (raw) => {
+    const s = memberBase(raw);
+    if (!s) return;
+    if (s.startsWith("group/")) { named.push(s); return; }
+    if (isPattern(s)) patterns.push(s);
+    else named.push(s);
+  };
+  for (const raw of g.members || []) addNamed(raw);
+  for (const raw of g.match || []) {
+    const s = stripNovaDeskPrefix(raw);
+    if (s) patterns.push(s);
+  }
+  // novadesk 本身只把 placed 当顺序；但本插件的组方案只写 placed + match，
+  // 旧数据也只用 placed 表达成员。placed 里的每个条目都并进来，
+  // 再由 match 补足；真实成员仍按 placed 重排。
+  if (!strict) for (const raw of g.placed || []) addNamed(raw);
+
+  // 成员可能写的是内部 id，目录里主键却是 apiId；按别名归一化，
+  // 既不让同一个模型出现两次，也让输出统一成 novadesk 的 "provider/apiId"。
+  const canonical = new Map();
+  for (const e of catalog) for (const a of e.aliases) canonical.set(e.provider + "/" + a, e.placed);
+  // 有目录时丢掉已经不在模型目录里的 placed 条目，不把过期模型塞回组。
+  if (strict || catalog.length) named = named.filter((id) => id.startsWith("group/") || canonical.has(memberBase(id)));
+  const namedSet = new Set(named.map((id) => canonical.get(memberBase(id)) || memberBase(id)));
+  const matched = [];
+  if (patterns.length) {
+    const compiled = patterns.map(compileMatcher).filter(Boolean);
+    for (const e of catalog) {
+      if (namedSet.has(e.placed)) continue;
+      if (compiled.some((rule) => (!rule.free || e.free) && rule.re.test(e.placed))) matched.push(e.placed);
+    }
+  }
+  let ids = named.map((id) => canonical.get(memberBase(id)) || id).concat(matched);
+  // placed 是用户排的顺序；只重排真实成员，不把 placed 里已经过期的模型塞回来。
+  if (Array.isArray(g.placed) && g.placed.length) {
+    const order = new Map();
+    g.placed.forEach((raw, i) => {
+      const base = memberBase(raw);
+      if (!order.has(base)) order.set(base, i);
+    });
+    ids = ids.map((id, i) => ({ id, i, at: order.has(memberBase(id)) ? order.get(memberBase(id)) : Number.MAX_SAFE_INTEGER }))
+      .sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.id);
+  }
+  ids = [...new Set(ids)];
+  if (strict) {
+    const off = new Set((g.off || []).map(memberBase));
+    const blocked = new Set([...off].map((id) => canonical.get(id) || id));
+    ids = ids.filter((id) => !blocked.has(id));
+    if (g.routing === "manual") {
+      const pick = memberBase(g.pick);
+      const chosen = canonical.get(pick) || pick;
+      ids = ids.includes(chosen) ? [chosen] : ids.slice(0, 1);
+    }
+  }
+  return ids;
+}
+
+// 嵌套路由组：novadesk 的组可以靠 members 引用别的组（"group/<id>"），
+// 也可能在 placed 里写成 "group/<id>"。展开时一路摊到底，同时记住
+// 模型从哪个直接子组进来。seen 只用于当前递归栈，避免循环引用。
+export function flattenGroup(gid, byId, via, seen, catalog = [], options = {}) {
+  const g = byId.get(String(gid));
+  if (!g || seen.has(String(gid))) return [];
+  if (options.strict && (g.disabled === true || g.hidden === true || g.enabled === false || seen.size > 8)) return [];
+  seen.add(String(gid));
+  const out = [];
+  const addSub = (raw) => {
+    const s = String(raw);
+    const sub = s.replace(/^group\//, "");
+    for (const x of flattenGroup(sub, byId, byId.get(sub)?.name || sub, seen, catalog, options)) out.push(x);
+  };
+  for (const id of resolveGroupIds(g, catalog, options)) {
+    if (String(id).startsWith("group/")) addSub(id);
+    else out.push({ placed: id, via: via || null });
+  }
+  seen.delete(String(gid));
+  return out;
+}
+
+// 配置名单，不是执行回执：排序策略的实例拿不到请求钩子的状态。
+// 严格成员模式不把 placed 变成成员，只用当前启用目录展开 match/嵌套组。
+export function buildChatOnlyByGroup(groups, rows, callLimits, scope = "all") {
+  const strict = { strict: true };
+  const list = (Array.isArray(groups) ? groups : []).filter((g) => g && g.id);
+  const byId = new Map(list.map((g) => [String(g.id), g]));
+  const catalog = modelCatalog(rows, strict);
+  const limits = callLimits && typeof callLimits === "object" ? callLimits : {};
+  const chat = new Set();
+  for (const entry of catalog) {
+    if (entry.aliases.some((id) => limits[entry.provider + "|" + id]?.limit === "chat")) chat.add(entry.placed);
+  }
+  const out = {};
+  for (const g of list) {
+    if (g.hidden === true || g.disabled === true || g.enabled === false) continue;
+    if (scope === "ir" && !/^(?:novadesk-intelligent-routing|IR)\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(String(g.routing || ""))) continue;
+    const keys = [...new Set(flattenGroup(g.id, byId, null, new Set(), catalog, strict)
+      .filter((entry) => chat.has(entry.placed)).map((entry) => {
+        const slash = entry.placed.indexOf("/");
+        return entry.placed.slice(0, slash) + "|" + entry.placed.slice(slash + 1);
+      }))];
+    if (keys.length) Object.defineProperty(out, String(g.id), { value: keys, enumerable: true, configurable: true });
+  }
+  return out;
+}
+
+function has(obj, key) {
+  return obj != null && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function sameModel(info, mid) {
+  if (!info) return false;
+  if (!mid) return true;
+  if (info.model === mid || info.apiId === mid) return true;
+  // 兼容旧数据：池中有时保存 apiId 或带供应商前缀的模型名。
+  return String(info.model || "").endsWith("/" + mid) || String(info.apiId || "").endsWith("/" + mid);
+}
+
+// 预览优先使用模型级信息；旧 host 快照没有 modelInfo 时，才从现有
+// 供应商池/供应商代表信息中找同模型的数据。找不到就保留 null。
+function modelInfoFor(entry, group, routingData) {
+  const i = entry.placed.indexOf("/");
+  const pid = i < 0 ? entry.placed : entry.placed.slice(0, i);
+  const mid = i < 0 ? "" : entry.placed.slice(i + 1);
+  const modelInfo = routingData.modelInfo || {};
+  let providerHasModelInfo = false;
+  if (has(modelInfo, entry.placed)) return { pid, mid, info: modelInfo[entry.placed] };
+  if (has(modelInfo, pid + "|" + mid)) return { pid, mid, info: modelInfo[pid + "|" + mid] };
+  // placed 可能写 apiId，而 modelInfo 用内部模型 id 作键；按供应商和
+  // info 中的 model/apiId/id 再匹配一次，仍找不到才走旧池兼容路径。
+  for (const key of Object.keys(modelInfo)) {
+    const sep = key.indexOf("|");
+    if (sep < 0 || key.slice(0, sep) !== pid) continue;
+    providerHasModelInfo = true;
+    const info = modelInfo[key];
+    if (info && (info.model === mid || info.apiId === mid || info.id === mid)) return { pid, mid, info };
+  }
+  // 新宿主已有该供应商的逐模型信息，但组里这个模型没有样本/未启用：
+  // 必须保留未知指标，不能借另一个模型的续航冒充它。
+  if (providerHasModelInfo) return { pid, mid, info: null };
+
+  const pools = routingData.pools || {};
+  const poolKeys = [];
+  if (has(pools, "group/" + group.id)) poolKeys.push("group/" + group.id);
+  for (const key of Object.keys(pools)) if (poolKeys.indexOf(key) < 0) poolKeys.push(key);
+  for (const key of poolKeys) {
+    const bag = pools[key];
+    if (bag && sameModel(bag[pid], mid)) return { pid, mid, info: bag[pid] };
+  }
+  const providers = routingData.providers || {};
+  if (sameModel(providers[pid], mid)) return { pid, mid, info: providers[pid] };
+  // 旧快照没有 modelInfo 时，供应商代表信息是最后的兼容回退。
+  // 即使代表模型不同也保留候选，不能因为缺少逐模型数据把它删掉。
+  if (providers[pid]) return { pid, mid, info: providers[pid] };
+  const groupBag = pools["group/" + group.id];
+  if (groupBag && groupBag[pid]) return { pid, mid, info: groupBag[pid] };
+  return { pid, mid, info: null };
+}
+
+function descriptor(g) {
+  return {
+    id: g.id,
+    name: g.name || g.id,
+    routing: g.routing || "order",
+    affinity: g.affinity || "",
+    context: g.context || 0,
+  };
+}
+
+function visibleGroups(groups) {
+  return (Array.isArray(groups) ? groups : []).filter((g) => g && g.hidden !== true && g.enabled !== false);
+}
+
+function splitPlaced(placed) {
+  const s = String(placed);
+  const i = s.indexOf("/");
+  return { placed: s, provider: i < 0 ? s : s.slice(0, i), model: i < 0 ? "" : s.slice(i + 1) };
+}
+
+// 供宿主生成轻量 payload.previewGroups：返回可见组的完整模型清单，
+// 但不读取 routingData、不建立策略，也不计算任何顺序。每个模型都保留，
+// 包括同一供应商的多个模型和没有任何路由信息的条目。隐藏的、被停用的组
+// 不出现；可见但没有任何模型的组仍会返回（models 为空数组）。
+export function previewGroups(groups, rows) {
+  const list = Array.isArray(groups) ? groups : [];
+  const byId = new Map(list.map((g) => [String(g.id), g]));
+  const catalog = modelCatalog(rows);
+  return visibleGroups(list).map((g) => ({
+    ...descriptor(g),
+    models: flattenGroup(g.id, byId, null, new Set(), catalog).map((entry) => {
+      const parts = splitPlaced(entry.placed);
+      return { placed: parts.placed, provider: parts.provider, model: parts.model, via: entry.via };
+    }),
+  }));
+}
+
+// 未传 groupId：只返回可见路由组描述，不摊平模型、不调用策略。
+// 传入 groupId：返回单个完整预览；不存在时返回 null。
+// 每条规则（含规则 4 排序）都把过滤后的全部候选按指标排进结果，而不是只
+// 留一个最优：规则 4 只排序不淘汰。orders 是完整排列；rules[i] 逐条列出
+// 该规则适用的全部模型（candidates）、尚未被更早规则占用的模型（remaining）
+// 以及本规则实际排进的模型（selected）。预览与真实中间件同走 routing-core。
+// 返回：
+//   { id,name,routing,affinity,context,
+//     models:[{placed,provider,model,via,info}],
+//     orders:{slug:[modelIndex...]}, steps:{slug:[ruleIndex...]},
+//     rules:{slug:[{index,candidates:[modelIndex...],remaining:[...],selected:[...]}]},
+//     ruleOrders:{slug:[candidateIndexArray...]},
+//     stages:{slug:[{index,input,billing,account,filter,sort,final}]},
+//     fallback:{slug:[modelIndex...]}, randomized:{slug:boolean},
+//     granularity:"model-simulation" }
+// stages 是未被更早规则占用候选的四列流水线；sort 为避让前，final 为该
+// 条候选在 orders 中的相对顺序。fallback 在 orders 的相对顺序中列出。
+// 这是模型级模拟；真实中间件的 seat 只有供应商/账户 rest key，不能从这里
+// 推断请求最终使用的精确模型。随机策略预览稳定，randomized 明确该差异。
+export function computeRoutePreview({ routingData, groups, schemes, groupId, rows } = {}) {
+  const data = routingData || {};
+  const list = Array.isArray(groups) ? groups : [];
+  const byId = new Map(list.map((g) => [String(g.id), g]));
+  const catalog = modelCatalog(rows);
+  const enabled = (schemes || data.schemes || []).filter((s) => s && s.enabled !== false && s.slug);
+
+  if (groupId == null) {
+    return visibleGroups(list).map(descriptor);
+  }
+  const g = byId.get(String(groupId));
+  if (!g) return null;
+
+  const entries = flattenGroup(g.id, byId, null, new Set(), catalog);
+  const models = entries.map((entry) => {
+    const found = modelInfoFor(entry, g, data);
+    return { placed: entry.placed, provider: found.pid, model: found.mid, via: entry.via, info: found.info };
+  });
+
+  // 每个模型使用独立的合成键；同一供应商的多个模型不会互相覆盖。
+  const poolName = "preview/" + g.id;
+  const bag = {};
+  const seats = models.map((model, index) => {
+    const key = "preview-model/" + g.id + "/" + index;
+    bag[key] = model.info;
+    return {
+      key,
+      provider: model.provider,
+      model: model.model,
+      account: model.info && model.info.account ? model.info.account : model.provider,
+    };
+  });
+  const pools = { ...(data.pools || {}), [poolName]: bag };
+  const strategies = make({ ...data, pools, schemes: enabled });
+
+  const orders = {}, steps = {}, rules = {}, ruleOrders = {}, stages = {}, fallback = {}, randomized = {};
+  for (const sc of enabled) {
+    const fn = strategies[sc.slug];
+    if (!fn) {
+      orders[sc.slug] = models.map((_, index) => index);
+      steps[sc.slug] = models.map(() => -1);
+      rules[sc.slug] = [];
+      ruleOrders[sc.slug] = [];
+      stages[sc.slug] = [];
+      fallback[sc.slug] = models.map((_, index) => index);
+      randomized[sc.slug] = false;
+      continue;
+    }
+    try {
+      const got = typeof fn.explain === "function" ? fn.explain(poolName, seats) : { seq: fn(poolName, seats), steps: [], rules: [] };
+      const seq = (got.seq || []).filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < models.length);
+      orders[sc.slug] = seq;
+      stages[sc.slug] = (got.stages || []).map((stage) => ({
+        index: stage.index, input: stage.input.slice(), billing: stage.billing.slice(),
+        account: stage.account.slice(), filter: stage.filter.slice(), sort: stage.sort.slice(), final: stage.final.slice(),
+      }));
+      fallback[sc.slug] = (got.fallback || []).slice();
+      randomized[sc.slug] = got.randomized === true;
+      steps[sc.slug] = seq.map((_, position) => got.steps && got.steps[position] != null ? got.steps[position] : -1);
+      const reports = (got.rules || []).map((rule) => ({
+        index: rule.index,
+        candidates: (rule.candidates || []).slice(),
+        remaining: (rule.remaining || []).slice(),
+        selected: (rule.selected || []).slice(),
+      }));
+      rules[sc.slug] = reports;
+      ruleOrders[sc.slug] = reports.map((rule) => rule.candidates.slice());
+    } catch {
+      orders[sc.slug] = models.map((_, index) => index);
+      steps[sc.slug] = models.map(() => -1);
+      rules[sc.slug] = [];
+      ruleOrders[sc.slug] = [];
+      stages[sc.slug] = [];
+      fallback[sc.slug] = models.map((_, index) => index);
+      randomized[sc.slug] = false;
+    }
+  }
+
+  return { ...descriptor(g), models, orders, steps, rules, ruleOrders, stages, fallback, randomized, granularity: "model-simulation" };
+}

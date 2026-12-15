@@ -1,0 +1,46 @@
+{
+  "name": "novadesk-antigravity-effort",
+  "version": "1.0.0",
+  "description": "NovaDesk gateway middleware to adjust reasoning effort and thinking level for Antigravity & Gemini models with GUI options (fixes issue #4838)",
+  "type": "module",
+  "main": "./gate.middleware.js",
+  "author": "MDX-Tom",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MDX-Tom/novadesk-antigravity-effort.git"
+  },
+  "files": [
+    "gate.middleware.js",
+    "icon.svg",
+    "README.md",
+    "README_EN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "antigravity",
+    "gemini",
+    "reasoning-effort",
+    "thinking-level",
+    "gateway-middleware"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test gate.middleware.test.mjs"
+  },
+  "novadesk": {
+    "name": "Antigravity Effort Gating",
+    "middleware": "./gate.middleware.js",
+    "icon": "./icon.svg",
+    "options": {
+      "enabled": true,
+      "effort": "high",
+      "applyTo": [
+        "gemini",
+        "flash",
+        "antigravity"
+      ]
+    }
+  }
+}

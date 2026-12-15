@@ -1,0 +1,737 @@
+diff --git a/docs/agent-plugin-toml.md b/docs/agent-plugin-toml.md
+new file mode 100644
+index 0000000..a183792
+--- /dev/null
++++ b/docs/agent-plugin-toml.md
+@@ -0,0 +1,34 @@
++# TOML agent plugins and credential sidecars
++
++An agent plugin can declare `format: "toml"` (inferred from `.toml`) and
++`credentials: "~/.agent/.env"`. These are two distinct files, included in the
++same rollback boundary. `connect` addresses a credential as `env.KEY`; the
++sidecar is never included in its input. The existing config is supplied as
++`config` for a TOML plugin. Read/parse failures stop the edit.
++
++TOML paths are dotted bare keys such as `default_model` or
++`desktop.provider_access`. A path such as `providers[name=novadesk-agent]`
++selects one array-table entry by identity. `connect` returns that entry as an
++object including `name: "novadesk-agent"`. Neighboring providers and comments
++are kept; duplicate matching identities are rejected. A named entry is the
++plugin's write unit, including its child tables. Values already present are
++stashed as TOML, so integers above JavaScript's safe range and dates retain
++their types on restoration.
++
++Restoration includes the sidecar when a plugin is disabled, removed, or its
++module disappears. The stash records the sidecar path; old stashes without
++that field keep their previous behavior. A downgrade to a build without this
++support cannot restore these new TOML stashes: disconnect before downgrading.
++
++Choosing the agent's default restores its original model. Choosing an
++explicit native model restores the other keys, then writes that selection.
++
++## 中文
++
++Agent 插件可以声明 `format: "toml"` 与独立的 `credentials` dotenv 文件。
++通过 `env.KEY` 返回凭据；凭据文件不会传给 `connect`。TOML 的现有配置以
++`config` 传入，解析失败则停止写入。`providers[name=novadesk-agent]` 只管理
++指定名称的数组表项，保留其他供应商与注释，拒绝重复名称。
++
++配置与凭据共用回滚边界。禁用、卸载或插件文件消失后均可恢复；恢复记录
++保留凭据路径，旧记录继续兼容。降级到不支持 TOML 插件的 NovaDesk 前应先断开。
+diff --git a/internal/agent/plugged.go b/internal/agent/plugged.go
+index db53fca..328bbc5 100644
+--- a/internal/agent/plugged.go
++++ b/internal/agent/plugged.go
+@@ -56,8 +56,9 @@ type pluggedStash struct {
+ 	// Spec and Format are the plugin's and its file's, so what the user
+ 	// had can be put back with the plugin gone (#3810); a stash written
+ 	// before them has neither, and its file's name says its format
+-	Spec   string `json:"spec,omitempty"`
+-	Format string `json:"format,omitempty"`
++	Spec        string `json:"spec,omitempty"`
++	Format      string `json:"format,omitempty"`
++	Credentials string `json:"credentials,omitempty"`
+ }
+ 
+ // PluginErrors is why an agent a plugin adds isn't listed, by plugin
+@@ -137,11 +138,25 @@ func pluggedPath(home, p string) string {
+ // pluggedFile is an agent plugin's file, read and written as its format.
+ type pluggedFile struct {
+ 	path, format string
++	env          string
+ }
+ 
+ // get is the value at key as a string, for comparing.
+ func (f pluggedFile) get(key string) (string, bool) {
++	if side, k, ok := f.sidecar(key); ok {
++		return side.get(k)
++	}
+ 	switch f.format {
++	case "toml":
++		v, ok, err := f.tomlValue(key)
++		if err != nil || !ok {
++			return "", false
++		}
++		if s, ok := v.(string); ok {
++			return s, true
++		}
++		b, err := json.Marshal(v)
++		return string(b), err == nil
+ 	case "json":
+ 		return edit.GetJSON(f.path, key)
+ 	case "yaml":
+@@ -152,7 +167,17 @@ func (f pluggedFile) get(key string) (string, bool) {
+ 
+ // raw is the value at key as the file spells it, to be put back so.
+ func (f pluggedFile) raw(key string) (string, bool) {
++	if side, k, ok := f.sidecar(key); ok {
++		return side.raw(k)
++	}
+ 	switch f.format {
++	case "toml":
++		v, ok, err := f.tomlValue(key)
++		if err != nil || !ok {
++			return "", false
++		}
++		b, err := pluggedTOMLRaw(v)
++		return b, err == nil
+ 	case "json":
+ 		b, err := edit.Read(f.path)
+ 		if err != nil || len(b) == 0 {
+@@ -167,8 +192,13 @@ func (f pluggedFile) raw(key string) (string, bool) {
+ }
+ 
+ // back is a value raw read, to be written as it was.
+-func (f pluggedFile) back(v string) any {
++func (f pluggedFile) back(key, v string) any {
++	if _, _, ok := f.sidecar(key); ok {
++		return v
++	}
+ 	switch f.format {
++	case "toml":
++		return pluggedTOMLText(v)
+ 	case "json":
+ 		return json.RawMessage(v)
+ 	case "yaml":
+@@ -181,7 +211,29 @@ func (f pluggedFile) set(kvs []edit.KV) error {
+ 	if len(kvs) == 0 {
+ 		return nil
+ 	}
++	if f.env != "" {
++		var main, secret []edit.KV
++		for _, kv := range kvs {
++			if _, k, ok := f.sidecar(kv.Path); ok {
++				secret = append(secret, edit.KV{Path: k, Value: kv.Value})
++			} else {
++				main = append(main, kv)
++			}
++		}
++		if err := (pluggedFile{path: f.env, format: "env"}).set(secret); err != nil {
++			return err
++		}
++		f.env = ""
++		return f.set(main)
++	}
+ 	switch f.format {
++	case "toml":
++		for _, kv := range kvs {
++			if err := f.tomlSet(kv.Path, kv.Value); err != nil {
++				return err
++			}
++		}
++		return nil
+ 	case "json":
+ 		return edit.SetJSON(f.path, kvs...)
+ 	case "yaml":
+@@ -204,7 +256,29 @@ func (f pluggedFile) del(keys []string) error {
+ 	if len(keys) == 0 {
+ 		return nil
+ 	}
++	if f.env != "" {
++		var main, secret []string
++		for _, key := range keys {
++			if _, k, ok := f.sidecar(key); ok {
++				secret = append(secret, k)
++			} else {
++				main = append(main, key)
++			}
++		}
++		if err := (pluggedFile{path: f.env, format: "env"}).del(secret); err != nil {
++			return err
++		}
++		f.env = ""
++		return f.del(main)
++	}
+ 	switch f.format {
++	case "toml":
++		for _, k := range keys {
++			if err := f.tomlDel(k); err != nil {
++				return err
++			}
++		}
++		return nil
+ 	case "json":
+ 		return edit.DelJSON(f.path, keys...)
+ 	case "yaml":
+@@ -226,13 +300,16 @@ func (f pluggedFile) wired(id string, st pluggedStash) bool {
+ // restore puts back what the user had under every key novadesk wrote, as st
+ // stashed it under key, and forgets it.
+ func (f pluggedFile) restore(key string, st pluggedStash) error {
++	if _, err := f.configInput(); err != nil {
++		return err
++	}
+ 	var del []string
+ 	var kvs []edit.KV
+ 	for _, k := range sortedKeys(st.Had) {
+ 		if v := st.Had[k]; v == "\x00" {
+ 			del = append(del, k)
+ 		} else {
+-			kvs = append(kvs, edit.KV{Path: k, Value: f.back(v)})
++			kvs = append(kvs, edit.KV{Path: k, Value: f.back(k, v)})
+ 		}
+ 	}
+ 	if err := f.del(del); err != nil {
+@@ -249,7 +326,10 @@ func (f pluggedFile) restore(key string, st pluggedStash) error {
+ func plugged(home string, p *agentplug.Agent) *Agent {
+ 	d := p.Desc
+ 	id := d.ID
+-	f := pluggedFile{pluggedPath(home, d.Config), d.Format}
++	f := pluggedFile{path: pluggedPath(home, d.Config), format: d.Format}
++	if d.Credentials != "" {
++		f.env = pluggedPath(home, d.Credentials)
++	}
+ 	key := "plugin:" + id + ":" + f.path
+ 	at := here(home)
+ 	saved := func() (pluggedStash, bool) {
+@@ -274,6 +354,10 @@ func plugged(home string, p *agentplug.Agent) *Agent {
+ 	// wire writes ref and connect's keys, stashing what each key had; a
+ 	// connect-only agent's ref is ""
+ 	wire := func(ref string) error {
++		cfg, err := f.configInput()
++		if err != nil {
++			return err
++		}
+ 		var model map[string]any
+ 		var models []map[string]any
+ 		for _, m := range sharedModels(id) {
+@@ -305,6 +389,9 @@ func plugged(home string, p *agentplug.Agent) *Agent {
+ 			"models":  models,
+ 			"agent":   map[string]any{"id": id, "config": f.path},
+ 		}
++		if cfg != nil {
++			in["config"] = cfg
++		}
+ 		if !only {
+ 			in["model"] = model
+ 		}
+@@ -333,6 +420,9 @@ func plugged(home string, p *agentplug.Agent) *Agent {
+ 			}
+ 		}
+ 		st, was := onNovaDesk()
++		if _, savedBefore := saved(); savedBefore && !was && f.env != "" {
++			return fmt.Errorf("credential sidecar changed or cannot be read; restore it before reconnecting")
++		}
+ 		if !was {
+ 			st = pluggedStash{Had: map[string]string{}}
+ 		}
+@@ -358,12 +448,13 @@ func plugged(home string, p *agentplug.Agent) *Agent {
+ 			if v := st.Had[k]; v == "\x00" {
+ 				del = append(del, k)
+ 			} else {
+-				kvs = append(kvs, edit.KV{Path: k, Value: f.back(v)})
++				kvs = append(kvs, edit.KV{Path: k, Value: f.back(k, v)})
+ 			}
+ 			delete(st.Had, k)
+ 		}
+ 		st.Ref, st.Mark, st.Value, st.Wrote = ref, mark, gk, strs
+ 		st.Spec, st.Format = p.Spec, f.format
++		st.Credentials = f.env
+ 		if err := f.del(del); err != nil {
+ 			return err
+ 		}
+@@ -413,6 +504,9 @@ func plugged(home string, p *agentplug.Agent) *Agent {
+ 					if err := restore(st); err != nil {
+ 						return err
+ 					}
++					if v == "" {
++						return nil
++					}
+ 				}
+ 				if v == "" {
+ 					return f.del([]string{d.Model})
+@@ -467,7 +561,7 @@ func plugged(home string, p *agentplug.Agent) *Agent {
+ 	if d.Dir != "" {
+ 		a.Dir = pluggedPath(home, d.Dir)
+ 	}
+-	return atomic(a, f.path)
++	return atomic(a, f.paths()...)
+ }
+ 
+ // pluggedIcon is the picture the plugin gives its agent, else the one the
+diff --git a/internal/agent/plugged_gone.go b/internal/agent/plugged_gone.go
+index dd6c705..4ba4df4 100644
+--- a/internal/agent/plugged_gone.go
++++ b/internal/agent/plugged_gone.go
+@@ -143,7 +143,7 @@ func restoreLeft(match func(id string, st pluggedStash) bool) (put, off []string
+ 			err = errors.Join(err, fmt.Errorf("%s: its format isn't known, so novadesk keeps what it had in its stash", path))
+ 			continue
+ 		}
+-		f := pluggedFile{path, format}
++		f := pluggedFile{path: path, format: format, env: st.Credentials}
+ 		held, e := f.holds(st.Value)
+ 		if e != nil {
+ 			err = errors.Join(err, fmt.Errorf("%s: %w", path, e))
+@@ -154,7 +154,7 @@ func restoreLeft(match func(id string, st pluggedStash) bool) (put, off []string
+ 			off = append(off, path)
+ 			continue
+ 		}
+-		if e := edit.Atomically(func() error { return f.restore(k, st) }, path); e != nil {
++		if e := edit.Atomically(func() error { return f.restore(k, st) }, f.paths()...); e != nil {
+ 			err = errors.Join(err, fmt.Errorf("%s: %w", path, e))
+ 			continue
+ 		}
+@@ -170,6 +170,12 @@ func restoreLeft(match func(id string, st pluggedStash) bool) (put, off []string
+ // that can't be read is an error: nothing is put back over it, and its
+ // stash is kept.
+ func (f pluggedFile) holds(key string) (bool, error) {
++	if f.env != "" {
++		held, err := (pluggedFile{path: f.env, format: "env"}).holds(key)
++		if err != nil || held {
++			return held, err
++		}
++	}
+ 	b, err := os.ReadFile(f.path)
+ 	if os.IsNotExist(err) {
+ 		return false, nil
+diff --git a/internal/agent/plugged_test.go b/internal/agent/plugged_test.go
+index 7afecc5..0588bec 100644
+--- a/internal/agent/plugged_test.go
++++ b/internal/agent/plugged_test.go
+@@ -169,7 +169,7 @@ export default {
+ func TestPluggedRefused(t *testing.T) {
+ 	pluggedHome(t,
+ 		`export const agent = { id: "codex", config: "~/x.json", model: "m" };`,
+-		`export const agent = { id: "bad", config: "~/x.toml", model: "m" };`,
++		`export const agent = { id: "bad", config: "~/x.unsupported", model: "m" };`,
+ 		`export const agent = { id: "boom", config: "~/.boom.json", model: "m" };
+ export function connect() { throw new Error("no gateway for me"); }`,
+ 		`syntax error here (`,
+diff --git a/internal/agent/plugged_toml.go b/internal/agent/plugged_toml.go
+new file mode 100644
+index 0000000..2689b45
+--- /dev/null
++++ b/internal/agent/plugged_toml.go
+@@ -0,0 +1,198 @@
++package agent
++
++import (
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"regexp"
++	"strings"
++
++	"github.com/pelletier/go-toml/v2"
++	"github.com/yetone/novadesk/internal/edit"
++)
++
++// A TOML key path is dotted bare keys, or one named array-table entry.
++// Selecting by identity keeps the user's neighboring providers untouched.
++var pluggedTOMLKey = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*)*$`)
++var pluggedTOMLArray = regexp.MustCompile(`^([A-Za-z_][A-Za-z0-9_-]*)\[([A-Za-z_][A-Za-z0-9_-]*)=([A-Za-z0-9_-]+)\]$`)
++
++type pluggedTOMLText string
++
++func (f pluggedFile) sidecar(key string) (pluggedFile, string, bool) {
++	if k, ok := strings.CutPrefix(key, "env."); ok && f.env != "" {
++		return pluggedFile{path: f.env, format: "env"}, k, true
++	}
++	return pluggedFile{}, "", false
++}
++
++func (f pluggedFile) paths() []string {
++	if f.env != "" {
++		return []string{f.path, f.env}
++	}
++	return []string{f.path}
++}
++
++// Read failures and malformed TOML must stop writes before any stash is made.
++// The credential sidecar is never passed to sandboxed connect code.
++func (f pluggedFile) configInput() (map[string]any, error) {
++	if f.env != "" && f.env == f.path {
++		return nil, fmt.Errorf("credentials and config must be different files")
++	}
++	if f.format != "toml" {
++		return nil, nil
++	}
++	b, err := edit.Read(f.path)
++	if err != nil {
++		return nil, err
++	}
++	cfg := map[string]any{}
++	if err := toml.Unmarshal(b, &cfg); err != nil {
++		return nil, fmt.Errorf("invalid agent TOML; file left unchanged")
++	}
++	return cfg, nil
++}
++
++func (f pluggedFile) tomlValue(key string) (any, bool, error) {
++	cfg, err := f.configInput()
++	if err != nil {
++		return nil, false, err
++	}
++	if m := pluggedTOMLArray.FindStringSubmatch(key); m != nil {
++		var found any
++		for _, value := range arrayValues(cfg[m[1]]) {
++			entry, ok := value.(map[string]any)
++			if ok && entry[m[2]] == m[3] {
++				if found != nil {
++					return nil, false, fmt.Errorf("duplicate named TOML entries")
++				}
++				found = entry
++			}
++		}
++		return found, found != nil, nil
++	}
++	if !pluggedTOMLKey.MatchString(key) {
++		return nil, false, fmt.Errorf("unsupported TOML key path %q", key)
++	}
++	parts := strings.Split(key, ".")
++	for _, part := range parts[:len(parts)-1] {
++		v, ok := cfg[part]
++		if !ok {
++			return nil, false, nil
++		}
++		cfg, ok = v.(map[string]any)
++		if !ok {
++			return nil, false, fmt.Errorf("TOML path crosses a value")
++		}
++	}
++	v, ok := cfg[parts[len(parts)-1]]
++	return v, ok, nil
++}
++
++func arrayValues(v any) []any {
++	if a, ok := v.([]any); ok {
++		return a
++	}
++	return nil
++}
++
++// Stash a TOML value as TOML, preserving integers, dates and other types
++// instead of round-tripping an existing value through JSON numbers.
++func pluggedTOMLRaw(v any) (string, error) {
++	var b bytes.Buffer
++	err := toml.NewEncoder(&b).SetTablesInline(true).Encode(map[string]any{"value": v})
++	return strings.TrimSpace(strings.TrimPrefix(b.String(), "value = ")), err
++}
++
++func pluggedTOMLDecode(v any) (any, error) {
++	if text, ok := v.(pluggedTOMLText); ok {
++		var cfg map[string]any
++		err := toml.Unmarshal([]byte("value = "+string(text)), &cfg)
++		return cfg["value"], err
++	}
++	if raw, ok := v.(json.RawMessage); ok {
++		decoder := json.NewDecoder(bytes.NewReader(raw))
++		decoder.UseNumber()
++		if err := decoder.Decode(&v); err != nil {
++			return nil, err
++		}
++	}
++	return pluggedTOMLNumbers(v)
++}
++
++func pluggedTOMLNumbers(v any) (any, error) {
++	switch x := v.(type) {
++	case json.Number:
++		if i, err := x.Int64(); err == nil {
++			return i, nil
++		}
++		return x.Float64()
++	case []any:
++		for i := range x {
++			value, err := pluggedTOMLNumbers(x[i])
++			if err != nil {
++				return nil, err
++			}
++			x[i] = value
++		}
++	case map[string]any:
++		for k := range x {
++			value, err := pluggedTOMLNumbers(x[k])
++			if err != nil {
++				return nil, err
++			}
++			x[k] = value
++		}
++	}
++	return v, nil
++}
++
++func (f pluggedFile) tomlSet(key string, value any) error {
++	if _, _, err := f.tomlValue(key); err != nil {
++		return err
++	}
++	v, err := pluggedTOMLDecode(value)
++	if err != nil {
++		return err
++	}
++	if m := pluggedTOMLArray.FindStringSubmatch(key); m != nil {
++		entry, ok := v.(map[string]any)
++		if !ok || entry[m[2]] != m[3] {
++			return fmt.Errorf("named TOML entry must keep its identity")
++		}
++		b, err := toml.Marshal(map[string]any{m[1]: []any{entry}})
++		if err != nil {
++			return err
++		}
++		return edit.SetTOMLArrayTable(f.path, m[1], m[2], m[3], string(b))
++	}
++	raw, err := pluggedTOMLRaw(v)
++	if err != nil {
++		return err
++	}
++	table, name, nested := splitPluggedTOMLKey(key)
++	if nested {
++		return edit.SetTOMLKey(f.path, table, name, edit.Raw(raw))
++	}
++	return edit.SetTOMLTopPreserving(f.path, edit.KV{Path: key, Value: edit.Raw(raw)})
++}
++
++func (f pluggedFile) tomlDel(key string) error {
++	if _, _, err := f.tomlValue(key); err != nil {
++		return err
++	}
++	if m := pluggedTOMLArray.FindStringSubmatch(key); m != nil {
++		return edit.DelTOMLArrayTable(f.path, m[1], m[2], m[3])
++	}
++	table, name, nested := splitPluggedTOMLKey(key)
++	if nested {
++		return edit.DelTOMLKey(f.path, table, name)
++	}
++	return edit.DelTOMLTop(f.path, key)
++}
++
++func splitPluggedTOMLKey(key string) (string, string, bool) {
++	if at := strings.LastIndexByte(key, '.'); at >= 0 {
++		return key[:at], key[at+1:], true
++	}
++	return "", key, false
++}
+diff --git a/internal/agent/plugged_toml_test.go b/internal/agent/plugged_toml_test.go
+new file mode 100644
+index 0000000..7921366
+--- /dev/null
++++ b/internal/agent/plugged_toml_test.go
+@@ -0,0 +1,170 @@
++package agent
++
++import (
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/pelletier/go-toml/v2"
++	"github.com/yetone/novadesk/internal/agentplug"
++	"github.com/yetone/novadesk/internal/edit"
++)
++
++const reasonixPluginTOML = `
++export const agent = {
++  id: "reasonix-desktop", name: "Reasonix 1.x", config: "~/.reasonix/config.toml",
++  model: "default_model", prefix: "novadesk-agent/", credentials: "~/.reasonix/.env"
++};
++export function connect({gateway, model}) {
++  return {
++    "providers[name=novadesk-agent]": {name:"novadesk-agent", kind:"openai", base_url:gateway.v1, api_key_env:"NOVADESK_REASONIX_DESKTOP_API_KEY", models:[model.id]},
++    "env.NOVADESK_REASONIX_DESKTOP_API_KEY": gateway.key
++  };
++}
++`
++
++func TestPluggedTOMLWithCredentialSidecar(t *testing.T) {
++	home := pluggedHome(t, reasonixPluginTOML)
++	file := filepath.Join(home, ".reasonix", "config.toml")
++	env := filepath.Join(home, ".reasonix", ".env")
++	os.MkdirAll(filepath.Dir(file), 0700)
++	mine := "# keep this comment\ndefault_model = 'mine/model' # my default\nlarge = 9007199254740993\n[[providers]]\nname = 'mine'\nmodels = ['model']\nunknown = true\n"
++	os.WriteFile(file, []byte(mine), 0600)
++	os.WriteFile(env, []byte("MY_KEY=fixture-original\n"), 0600)
++	a, err := Find("reasonix-desktop")
++	if err != nil {
++		t.Fatal(err)
++	}
++	setUpInNovaDesk(a.ID)
++	field := a.Field("model")
++	for _, model := range []string{"pro", "flash"} {
++		if err := field.Set("novadesk/deepseek/" + model); err != nil {
++			t.Fatal(err)
++		}
++		var cfg map[string]any
++		b, _ := os.ReadFile(file)
++		if err := toml.Unmarshal(b, &cfg); err != nil {
++			t.Fatal(err)
++		}
++		if cfg["default_model"] != "novadesk-agent/deepseek/"+model || cfg["large"] != int64(9007199254740993) {
++			t.Fatalf("model or integer changed: %v", cfg)
++		}
++		if !a.Wired() || a.Check() != "" {
++			t.Fatalf("not wired: %s", a.Check())
++		}
++		key, ok := edit.GetEnvFile(env, "NOVADESK_REASONIX_DESKTOP_API_KEY")
++		if !ok || key == "" || strings.Contains(string(b), key) {
++			t.Fatal("credential absent or leaked into TOML")
++		}
++	}
++	// Other providers and settings added during the connection are not owned.
++	if err := edit.SetTOMLTopPreserving(file, edit.KV{Path: "language", Value: "zh"}); err != nil {
++		t.Fatal(err)
++	}
++	if err := field.Set(""); err != nil {
++		t.Fatal(err)
++	}
++	b, _ := os.ReadFile(file)
++	if !strings.Contains(string(b), "# keep this comment") || !strings.Contains(string(b), "# my default") || !strings.Contains(string(b), "unknown = true") {
++		t.Fatalf("lost user content: %s", b)
++	}
++	if value, _ := edit.GetTOMLTop(file, "default_model"); value != "mine/model" {
++		t.Fatalf("default was not restored: %s", value)
++	}
++	if value, _ := edit.GetTOMLTop(file, "language"); value != "zh" {
++		t.Fatal("unrelated setting removed")
++	}
++	if strings.Contains(string(b), "name = 'novadesk-agent'") || strings.Contains(string(b), `name = "novadesk-agent"`) {
++		t.Fatal("managed provider survived")
++	}
++	if _, ok := edit.GetEnvFile(env, "NOVADESK_REASONIX_DESKTOP_API_KEY"); ok {
++		t.Fatal("credential survived")
++	}
++	if value, _ := edit.GetEnvFile(env, "MY_KEY"); value != "fixture-original" {
++		t.Fatal("other credential lost")
++	}
++}
++
++func TestPluggedTOMLGoneRestoresSidecar(t *testing.T) {
++	home := pluggedHome(t, reasonixPluginTOML)
++	a, err := Find("reasonix-desktop")
++	if err != nil {
++		t.Fatal(err)
++	}
++	setUpInNovaDesk(a.ID)
++	if err := a.Field("model").Set("novadesk/deepseek/pro"); err != nil {
++		t.Fatal(err)
++	}
++	os.RemoveAll(a.Plugin)
++	agentplug.Reload()
++	got, ok, err := RestoreGone("reasonix-desktop")
++	if err != nil || !ok || len(got.Put) != 1 {
++		t.Fatalf("gone: %+v, %v, %v", got, ok, err)
++	}
++	file := filepath.Join(home, ".reasonix", "config.toml")
++	env := filepath.Join(home, ".reasonix", ".env")
++	if _, ok := edit.GetTOMLTop(file, "default_model"); ok {
++		t.Fatal("model survived")
++	}
++	if _, ok := edit.GetEnvFile(env, "NOVADESK_REASONIX_DESKTOP_API_KEY"); ok {
++		t.Fatal("key survived")
++	}
++}
++
++func TestPluggedTOMLInvalidAndSidecarFailureAreAtomic(t *testing.T) {
++	for _, broken := range []string{"invalid", "sidecar"} {
++		t.Run(broken, func(t *testing.T) {
++			home := pluggedHome(t, reasonixPluginTOML)
++			a, err := Find("reasonix-desktop")
++			if err != nil {
++				t.Fatal(err)
++			}
++			setUpInNovaDesk(a.ID)
++			file := filepath.Join(home, ".reasonix", "config.toml")
++			env := filepath.Join(home, ".reasonix", ".env")
++			os.MkdirAll(filepath.Dir(file), 0700)
++			mine := "default_model = 'mine/model'\n"
++			if broken == "invalid" {
++				mine = "default_model = [broken"
++			} else {
++				os.Mkdir(env, 0700)
++			}
++			os.WriteFile(file, []byte(mine), 0600)
++			if err := a.Field("model").Set("novadesk/deepseek/pro"); err == nil {
++				t.Fatal("unsafe input accepted")
++			}
++			b, _ := os.ReadFile(file)
++			if string(b) != mine {
++				t.Fatal("config changed despite failure")
++			}
++			if _, ok := stashLoad()["plugin:reasonix-desktop:"+file]; ok {
++				t.Fatal("failed operation stashed")
++			}
++		})
++	}
++}
++
++func TestPluggedDefaultRestoresExistingModelInOtherFormats(t *testing.T) {
++	for _, tc := range []struct{ ext, source string }{{"json", `{"model":"mine"}`}, {"yaml", "model: mine\n"}, {"env", "model=mine\n"}} {
++		t.Run(tc.ext, func(t *testing.T) {
++			home := pluggedHome(t, `export const agent = {id:"toy", config:"~/toy.`+tc.ext+`", model:"model"};`)
++			file := filepath.Join(home, "toy."+tc.ext)
++			os.WriteFile(file, []byte(tc.source), 0600)
++			a, err := Find("toy")
++			if err != nil {
++				t.Fatal(err)
++			}
++			setUpInNovaDesk(a.ID)
++			if err := a.Field("model").Set("novadesk/deepseek/pro"); err != nil {
++				t.Fatal(err)
++			}
++			if err := a.Field("model").Set(""); err != nil {
++				t.Fatal(err)
++			}
++			if got := a.Field("model").Get(); got != "mine" {
++				t.Fatalf("original model lost: %q", got)
++			}
++		})
++	}
++}
+diff --git a/internal/agentplug/agentplug.go b/internal/agentplug/agentplug.go
+index 45fa8d7..e9d9289 100644
+--- a/internal/agentplug/agentplug.go
++++ b/internal/agentplug/agentplug.go
+@@ -59,7 +59,8 @@ import (
+ var Formats = map[string]string{
+ 	".json": "json", ".jsonc": "json",
+ 	".yaml": "yaml", ".yml": "yaml",
+-	".env": "env",
++	".env":  "env",
++	".toml": "toml",
+ }
+ 
+ // FormatOf is the format a config file's name says it is in, "" for one
+@@ -83,6 +84,9 @@ type Desc struct {
+ 	Dir    string   `json:"dir"`
+ 	UA     []string `json:"ua"`
+ 	Icon   string   `json:"icon"`
++	// Credentials is an optional dotenv sidecar. connect addresses its keys
++	// as env.KEY; it is never exposed in the connect input.
++	Credentials string `json:"credentials"`
+ 	// Notice is advice shown after a change, as a built-in agent's is
+ 	// (an agent that reads its config at start-up needs a restart)
+ 	Notice string `json:"notice"`
+@@ -296,11 +300,11 @@ func (d *Desc) check() error {
+ 		d.Format = FormatOf(d.Config)
+ 	}
+ 	switch d.Format {
+-	case "json", "yaml", "env":
++	case "json", "yaml", "env", "toml":
+ 	case "":
+-		return fmt.Errorf("agent.config %q: say its agent.format (json, yaml or env)", d.Config)
++		return fmt.Errorf("agent.config %q: say its agent.format (json, yaml, env or toml)", d.Config)
+ 	default:
+-		return fmt.Errorf("agent.format %q: json, yaml or env", d.Format)
++		return fmt.Errorf("agent.format %q: json, yaml, env or toml", d.Format)
+ 	}
+ 	l := &d.Library
+ 	l.Instructions, l.MCP, l.Skills = strings.TrimSpace(l.Instructions), strings.TrimSpace(l.MCP), strings.TrimSpace(l.Skills)

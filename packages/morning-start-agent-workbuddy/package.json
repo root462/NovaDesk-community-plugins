@@ -1,0 +1,48 @@
+{
+  "name": "@morning-start/agent-workbuddy",
+  "version": "0.2.0",
+  "description": "Use novadesk's models in WorkBuddy: writes the model catalogue into ~/.workbuddy/models.json, keeps it fresh, and puts it back when switched off",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "workbuddy.agent.js",
+    "index.mjs",
+    "cli.mjs",
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "registry-entry.json",
+    "LICENSE"
+  ],
+  "bin": {
+    "novadesk-workbuddy": "cli.mjs"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "workbuddy",
+    "tencent",
+    "models-json"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/morning-start/novadesk-agent-workbuddy.git"
+  },
+  "homepage": "https://github.com/morning-start/novadesk-agent-workbuddy#readme",
+  "bugs": {
+    "url": "https://github.com/morning-start/novadesk-agent-workbuddy/issues"
+  },
+  "novadesk": {
+    "agent": "./workbuddy.agent.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNS41IiBmaWxsPSIjMEYxMTE1Ii8+PHBhdGggZD0iTTQuNiA3LjFoMi4zNWwxLjYyIDYuMiAxLjktNi4yaDIuMDZsMS45IDYuMiAxLjYyLTYuMmgyLjM1bC0yLjcyIDkuOGgtMi4yTDEyIDEwLjlsLTEuODYgNkg3Ljk0eiIgZmlsbD0iI0Y1RjdGQSIvPjxjaXJjbGUgY3g9IjE3LjYiIGN5PSIxNS45IiByPSIxLjM1IiBmaWxsPSIjM0REQzk3Ii8+PC9zdmc+",
+    "name": "WorkBuddy (NovaDesk)",
+    "options": {
+      "intervalMs": 5000
+    }
+  }
+}

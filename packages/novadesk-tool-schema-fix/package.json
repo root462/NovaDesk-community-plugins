@@ -1,0 +1,31 @@
+{
+  "name": "novadesk-tool-schema-fix",
+  "version": "0.2.0",
+  "description": "NovaDesk gateway middleware that adds missing object types to tool JSON Schemas for the models it names (yetone/novadesk#2179)",
+  "type": "module",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Essaim8/novadesk-tool-schema-fix.git"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk-middleware",
+    "json-schema",
+    "codex",
+    "tool-schema"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "middleware": "./tool-schema-fix.middleware.js",
+    "options": {
+      "models": [
+        "mirasim/gemini-4-argon"
+      ],
+      "agents": []
+    }
+  }
+}

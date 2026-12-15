@@ -1,0 +1,56 @@
+# Upstream sync, 2026-12-11
+
+This continues the [2026-12-10 sync](2026-12-10-upstream-sync.md), which stayed open as its pull request: its adaptation was made against NovaDesk `ab33f789` and the community plugin checkout at `b45f77d0`, the pull request's Windows job failed on a check-in test of the host, and upstream moved again. `main` is unchanged at `5d1f0a49`. This revision moves the source lock to NovaDesk `d818f697` and community plugins `c3c1cab6`. [Host changes since the last revision](https://github.com/yetone/novadesk/compare/ab33f789c11c2909a75ab0b49032b03a34eeaae4...d818f697a491a323f8403b2253299b0291b1844c) · [Community changes since the last revision](https://github.com/novadesk-community/plugins/compare/b45f77d05383e70d11e05716bb4d80cd998f11a1...c3c1cab66ce0ad1fa744555497ae1db9f713ed6a)
+
+The lock lists the same 32 ordered patches. All 32 were replayed from the last revision's sources onto the new ones. Ten are byte-for-byte the same, eighteen differ only in hunk offsets or index lines, and four also in the context lines around their own lines (`browser-authorization-timeout`, and the three below). No patch changed a line of its own. Three were composed again where a patch and upstream changed the same place:
+
+| Patch | What changed |
+| --- | --- |
+| `loomy-models` | Loomy `0.1.16` adds, after the capability flags `catalogModel` sets, what the vendor lists a model takes and makes, and notes each listed id where the patch hands the provider to `listedModel`. The patch's lines and upstream's keep their places beside each other. |
+| `credit-ledger` | Loomy `0.1.16` adds its modality and video helpers where the patch adds its read-only point ledger. Both blocks are kept, upstream's first. |
+| `personal-plan-hours` | NovaDesk `8eba3ccf` and `d818f697` refuse, first in the host's fetch wrapper, a request that carries a sign-in moved to another computer. The patch's refusal of a Coding Plan POST past the personal plan's deadline now follows that guard. |
+
+Every line upstream added to the seven changed files is present in the patched files, and every line upstream removed is gone.
+
+## Upstream changes and the app
+
+| Source | Upstream change | In the app |
+| --- | --- | --- |
+| NovaDesk host (five commits touch `internal/plugin/host.js`) | `8eba3ccf` and `d818f697`: sign-ins moved to another computer by an export are listed by hash in `plugin-auth.moved.json` beside the auth file, and no request from the host carries one again; a list that is there but doesn't read refuses every request until it reads. `fa73418e`: a gateway hook run that no reply hook reads is marked `quiet`, and a reply hook's request is cloned when it reads it. `1c3c847b`: `searchCards` tells NovaDesk the host decodes search cards. `78138bad`: a failed renewal is logged once, as a warning unless the vendor refused it. | Taken as is. LoongPass never moves sign-ins and writes no moved list, so the guard reads one absent file and changes nothing here. The bridge registers no gateway hook with the host, so `quiet`, the cloned request and `searchCards` don't reach it. The desktop doesn't read the host's log events. |
+| Loomy `0.1.14` → `0.1.16` | `0.1.15` (`2f993027`): once signed in, a static id the account's list doesn't name isn't offered, because Loomy answers it with another model (`spark-x2.6-low`) and a 200; `auto` stays, and an empty or unreadable list keeps the table. `0.1.16` (`0b6c203b`): a model says what it takes and makes as the vendor lists it (Seedance's `output ["video"]`, the image models' `["image"]`), `max_output_tokens` is read, and videos are made at Loomy's videos API. | **Behavior change from the vendor's listing; no desktop rule was added.** A Loomy video model used to be listed as one that answers in text. It now says `video` and stays out of model discovery, as other providers' video models do. An image model now says `image` only: it keeps its group for image generation and is no longer given a text alias or used by the desktop's connection test. A model that left the account's list leaves its models instead of being answered by another model. |
+| TRAE `0.2.67` → `0.2.68` | `158652b3` (#2248): the refresh token's own end is read from the sign-in callback and from each renewal, kept with the sign-in (`refreshExpiresAt`, `refreshLead`, `refreshEndSettled`), and a request renews before it when it falls before the JWT's end. A renewal refused early, while the JWT still has life, serves the JWT and is not tried again for that token. | Taken as is. The renewal is on the plugin's request path; the host's own renewal schedule, which reads the JWT's end, is unchanged. `trae-enterprise-billing` keeps an enterprise seat on its own client and console, and `toAuth` / `fromAuth` carry the new fields beside it. |
+| AStudio `0.2.7` → `0.2.8` (local adapter reference) | `72dcf1e7`: before a model credential's first model request the plugin posts `billing-migration/api/migration/start`, the step desktop 3.6.0 takes after it exchanges or refreshes a credential, which moves the account to the new billing. Upstream links two reports of a balance shown and a 429 “Astron points exhausted” from the gateway to the missing step, and says this was not confirmed with a real account. | The three source sections the local adapter takes (the gateway and catalog addresses, `rowFromCatalogEntry`, `fetchCatalog`) moved by line number only; their text is the same. **The local adapter does not make this call. Whether it should is for Allen to decide:** the call moves a user's account to a new billing at the vendor, LoongPass doesn't make it today, and whether LoongPass's AStudio model calls need it is unverified. |
+| ZCode `0.1.80` | `48564e35` changes two test files, which the lock doesn't take. | Unchanged. |
+| WorkBuddy `0.2.65`, MiniMax `0.2.18`, BAILU `0.6.4`, CodeArts `0.3.35` | Unchanged since the last revision. | Unchanged. |
+| `dsh-providers-hub` | Unchanged since the last revision (`bf4eb33`). | Reference only. |
+
+## Tests
+
+- `test/native_loomy_models.test.mjs`: through the plugin's `config` and `models` hooks, a row of type `video` gives `video` and takes `text`; one of type `image` gives `image` and takes text and images; a row whose capabilities name its kinds is read the same way; LoongPass's reasoning levels and native route are kept on a listed model. A static id the list doesn't name is not given, `auto` stays, and an empty list keeps the table. A second case reads the same rows through the real `host.js`: the video model's row says `outputs: ["video"]`, the image model's `["image"]`, and the unlisted static id is gone. Removing upstream's modality lines, or its pruning of the static table, fails both cases.
+- `test/plugin_model_catalog_test.dart`: with those rows the video model stays out of the desktop's discovery, the image model is kept and marked image-only, and the chat model is neither.
+- `test/native_checkin_status.test.mjs`: its host-driving case catches by hand the refusal of a check-in whose hook throws. Awaiting `expect(promise).rejects` on that request passes on macOS. With Bun 1.4.5 on Windows it loses the reply that settles the promise, and the case times out ([oven-sh/bun#45473](https://github.com/oven-sh/bun/issues/45473), fixed on Bun's `main`, not yet in a release). The host answers at once: a copy of the case that logs inside the host process shows the `signIn` event and the error reply written in the same millisecond as the request. No expectation was removed, and the refusal is now also checked to be an `Error`.
+
+## Review checklist
+
+- LobsterAI stays off. The seven registry entries added upstream since the last revision are not packaged; the lock keeps the same six packages.
+- An assisted check-in (`辅助签到`) or reward claim (`辅助领取`) whose outcome is unknown is not re-sent automatically. The receipt, status and reward patches differ from the last revision only in hunk positions.
+- Receipts and balances remain separate; `credit-ledger` keeps its ledger beside Loomy's new helpers.
+- Domestic and international accounts stay isolated (`plugin-identity`, `workbuddy-desktop-identity` and `trae-enterprise-billing` are unchanged in substance).
+- User-facing wording remains within the “辅助签到 / assisted check-in” and “辅助领取” boundary; no UI copy changed.
+- No quota, billing or limit computation of LoongPass's own changed. TRAE's refresh-token end is a time, not an amount; Loomy's model kinds are not amounts.
+- The one new file the host reads is `plugin-auth.moved.json` (and its `.copy.json`) in the auth file's directory: token heads, lengths and hashes, read only. LoongPass writes neither. The packaged changes add no credential store, process launch or card action (`auth.action`).
+
+## Community registry
+
+Added since the last revision, none packaged:
+
+- `musicbuddy-bridge` (MusicBuddy, provider `musicbuddy`, external repository): the entry calls itself unofficial, through Tencent Music MusicBuddy's private web protocol, “account at your own risk”, with WeChat QR sign-in and **daily login points**. It is a candidate for the periodic deep review; its source, license, official authorization path and receipt were not reviewed here.
+- `novadesk-scnet-plus` (SCNet Plus, external repository): the same `scnet` channel and credit pool as the SCNet Connect of the last revision, adding per-model free-credit windows. It declares no check-in of its own and belongs to that candidate.
+- `@novadesk-community/opencode-comate-auth` (Baidu Comate, 文心快码) and `xiaohuanxiong-bridge` (SenseTime Raccoon): both unofficial, with a points card and no declared check-in or reward, like DevEco Code. Not candidates on the registry's word; their source was not read.
+- `chatgpt-dot-bridge` (ChatGPT Dot, Codex Cloud's private protocol; reads `~/.codex/auth.json`), `novadesk-plugin-sync` (a page that syncs plugin settings and credentials over WebDAV) and `@novadesk-community/tools-searchapi`: no reward, not packaged.
+
+## Verification scope
+
+Before the commit, on macOS: source lock verification and patch reversal (`tool/plugin_sources.py`, 42 files and 6 packages), the ESM syntax check across the patched JavaScript files, Bun native tests (`208 pass / 0 fail`) and the catalog's Flutter tests (`26 pass / 0 fail`) passed in the isolated clone using synthetic credentials and responses only. Full `scripts/upstream_sync.py verify` runs on the committed head before the pull request is merged.
+
+自动化验证通过，真实账号验收待办。 Real-account acceptance is pending and was not performed by this unattended sync. Besides the items of the 2026-12-10 sync, verify with real accounts: (1) a Loomy account whose list has a Seedance video model and an image model: the video model is not among the account's models, and the image model has no text alias; (2) a Loomy account whose list no longer names a static id such as `GLM-5.3-Flash`: that model leaves the account's models; (3) a TRAE account whose refresh token ends before its JWT: a request renews before that end, and an early renewal the vendor refuses is not repeated on every request; (4) an AStudio account that desktop 3.6.0 has not migrated: whether its model calls through LoongPass answer 429 “Astron points exhausted”, which decides whether the local adapter needs the billing migration.

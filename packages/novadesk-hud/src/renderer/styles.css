@@ -1,0 +1,169 @@
+:root {
+  --panel-alpha: 0.9;
+  /* NovaDesk 暗色 token（internal/gui/assets/app.css）：悬浮窗固定用暗色。 */
+  --novadesk-bg: #1a1a1e;
+  --novadesk-card: #232327;
+  --novadesk-line: #333339;
+  --novadesk-fg: #ededf1;
+  --novadesk-fg-2: #b9b9c1;
+  --novadesk-muted: #9c9ca6;
+  --novadesk-faint: #b9b9c2;
+  --novadesk-accent: #a5b4fc;
+  --novadesk-green: #6fd99b;
+  --novadesk-amber: #f2b544;
+  --novadesk-red: #f28b82;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--novadesk-fg);
+}
+
+#panel {
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(237, 237, 241, 0.12);
+  background: rgba(26, 26, 30, var(--panel-alpha));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  -webkit-app-region: drag;
+}
+
+.no-drag,
+button {
+  -webkit-app-region: no-drag;
+}
+
+#status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--novadesk-muted);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--novadesk-muted);
+  box-shadow: 0 0 6px rgba(156, 156, 166, 0.5);
+  flex: 0 0 auto;
+}
+
+.dot.green {
+  background: var(--novadesk-green);
+  box-shadow: 0 0 6px rgba(111, 217, 155, 0.6);
+}
+
+.dot.yellow {
+  background: var(--novadesk-amber);
+  box-shadow: 0 0 6px rgba(242, 181, 68, 0.6);
+}
+
+.dot.red {
+  background: var(--novadesk-red);
+  box-shadow: 0 0 6px rgba(242, 139, 130, 0.6);
+}
+
+#status-text {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#menu-button {
+  border: none;
+  background: transparent;
+  color: var(--novadesk-muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+#menu-button:hover {
+  background: rgba(237, 237, 241, 0.08);
+  color: var(--novadesk-fg);
+}
+
+#main-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.primary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.big-number {
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--novadesk-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.mid-number {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--novadesk-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  font-size: 12px;
+  color: var(--novadesk-muted);
+}
+
+.secondary {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding-bottom: 3px;
+}
+
+.label {
+  font-size: 11px;
+  color: var(--novadesk-muted);
+}
+
+#usage-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--novadesk-fg-2);
+  white-space: nowrap;
+}
+
+.usage-item {
+  font-variant-numeric: tabular-nums;
+}
+
+.warn {
+  color: var(--novadesk-amber);
+  font-size: 11px;
+}

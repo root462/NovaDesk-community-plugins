@@ -1,0 +1,41 @@
+{
+  "name": "opencode-cau-maas-auth",
+  "version": "0.1.2",
+  "main": "./src/index.ts",
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^5.9.0"
+  },
+  "description": "CAU MaaS (maas.cau.edu.cn) provider for NovaDesk — 统一身份认证登录 + 用量显示",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YuZiOuO/novadesk-cau-maas.git"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "cau",
+    "maas",
+    "china-agricultural-university",
+    "中国农业大学",
+    "中国农大",
+    "中农"
+  ],
+  "novadesk": {
+    "name": "CAU MaaS",
+    "icon": "https://www.cau.edu.cn/static2022/images/favicon.ico",
+    "summary": {
+      "en": "Sign in to maas.cau.edu.cn via CAU SSO and show monthly usage",
+      "zh": "通过 CAU 统一身份认证接入 maas.cau.edu.cn 并显示用量"
+    },
+    "maxConcurrency": 8
+  },
+  "type": "module"
+}

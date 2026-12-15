@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生图</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg">
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="app">
+  <button type="button" class="side-toggle btn ghost" id="sideToggle" aria-label="生成记录" title="生成记录">
+    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+  <aside class="side">
+    <div class="side-actions">
+      <button type="button" class="btn ghost" id="new">新建</button>
+      <button type="button" class="btn ghost" id="selectAll">全选</button>
+      <button type="button" class="btn ghost" id="removeSelected" disabled>删除</button>
+    </div>
+    <div class="records" id="records">
+      <p class="empty" id="recordsEmpty">暂无生成记录</p>
+    </div>
+  </aside>
+  <div class="side-backdrop" id="sideBackdrop" hidden></div>
+
+  <main class="main">
+    <div class="form" id="form">
+      <section class="field">
+        <div class="field-head">
+          <h2>提示词</h2>
+          <span class="hint" id="promptHint"></span>
+        </div>
+        <textarea id="prompt" rows="3" placeholder="描述主体、风格、构图、光线和用途"></textarea>
+      </section>
+
+      <section class="field">
+        <div class="field-head"><h2>参考图</h2></div>
+        <div class="drop" id="drop">
+          <div class="refs" id="refs"></div>
+          <button type="button" class="ref-add" id="upload" title="添加参考图">+</button>
+          <p class="empty" id="dropEmpty">暂无参考图，可将图片拖到这里，或按 Ctrl+V 粘贴</p>
+        </div>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <p class="hint warn" id="refHint" hidden></p>
+      </section>
+
+      <section class="field">
+        <div class="field-head"><h2>模型</h2></div>
+        <div class="model-wrap" id="modelWrap">
+          <button type="button" class="model-btn" id="modelBtn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="v" id="modelName"></span>
+            <span class="n" id="modelProv"></span>
+            <svg class="caret" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="pick" id="pick" hidden>
+            <div class="pick-search">
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <input id="pickQ" type="text" spellcheck="false" autocomplete="off" placeholder="筛选模型">
+            </div>
+            <ul class="pick-list" id="pickList" role="listbox" aria-label="生图模型"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="field">
+        <div class="field-head">
+          <h2>质量</h2>
+          <label class="switch-inline" title="开启后生成无背景的透明图像（仅部分模型可用）"><span>透明背景</span>
+            <button type="button" class="switch" id="transparent" role="switch" aria-checked="false"><i></i></button>
+          </label>
+        </div>
+        <div class="seg" id="quality" role="group"></div>
+      </section>
+
+      <section class="field">
+        <div class="field-head">
+          <h2>尺寸</h2>
+          <label class="switch-inline"><span>16 倍数对齐</span>
+            <button type="button" class="switch on" id="align" role="switch" aria-checked="true"><i></i></button>
+          </label>
+        </div>
+        <div class="wh">
+          <label class="wh-box"><span>W</span><input type="number" id="width" min="256" max="4096" step="16"></label>
+          <span class="swap" aria-hidden="true">↔</span>
+          <label class="wh-box"><span>H</span><input type="number" id="height" min="256" max="4096" step="16"></label>
+        </div>
+        <h2>分辨率</h2>
+        <div class="seg" id="scale" role="group"></div>
+        <h2>宽高比</h2>
+        <div class="ratios" id="ratios" role="group"></div>
+      </section>
+
+      <section class="field">
+        <div class="field-head"><h2>生成张数</h2></div>
+        <div class="seg sub" id="counts" role="group"></div>
+      </section>
+
+      <div class="run">
+        <button type="button" class="btn primary" id="generate">开始生成</button>
+        <button type="button" class="btn ghost" id="stop" hidden>停止</button>
+        <span class="hint" id="status"></span>
+      </div>
+      <p class="hint error" id="error" hidden></p>
+    </div>
+  </main>
+</div>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-card" role="dialog" aria-modal="true" aria-label="生成结果">
+    <header class="viewer-head">
+      <div class="viewer-title" id="viewerTitle">生成结果</div>
+      <div class="viewer-actions">
+        <button type="button" class="btn ghost sm" id="reuse">复用参数</button>
+        <button type="button" class="btn ghost sm" id="download">保存副本</button>
+        <button type="button" class="btn ghost sm" id="reveal">打开文件夹</button>
+        <button type="button" class="btn ghost sm danger" id="remove">删除</button>
+        <button type="button" class="btn ghost sm" id="closeViewer">关闭</button>
+      </div>
+    </header>
+    <div class="viewer-body">
+      <div class="stage"><img id="stageImg" alt=""></div>
+      <div class="thumbs" id="thumbs"></div>
+      <p class="viewer-prompt" id="viewerPrompt"></p>
+      <p class="hint" id="viewerMeta"></p>
+    </div>
+  </div>
+</div>
+
+<div class="ask" id="ask" hidden>
+  <div class="ask-card" role="dialog" aria-modal="true" aria-labelledby="askText">
+    <p class="ask-text" id="askText"></p>
+    <div class="ask-actions">
+      <button type="button" class="btn ghost" id="askNo">取消</button>
+      <button type="button" class="btn primary" id="askYes">删除</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "name": "@mizuka-wu/novadesk-plugin-editroom",
+  "version": "0.1.2",
+  "description": "Editroom for novadesk — the video editor's own MCP tools join novadesk's Library, so every agent you connect can cut video without any agent-side MCP setup",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    "./server": "./index.mjs",
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib/registry.mjs",
+    "lib/ensure.mjs",
+    "lib/probe.mjs",
+    "assets/editroom.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "icon": "node scripts/icon.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "mcp",
+    "editroom",
+    "video",
+    "video-editor",
+    "video-editing",
+    "timeline",
+    "captions",
+    "color-grading",
+    "macos"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mizuka-wu/novadesk-plugin-editroom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mizuka-wu/novadesk-plugin-editroom/issues"
+  },
+  "homepage": "https://github.com/mizuka-wu/novadesk-plugin-editroom#readme",
+  "novadesk": {
+    "name": "Editroom",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkVkaXRyb29tIj48cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU4IiBmaWxsPSIjZmY3YTFhIi8+PGcgZmlsbD0iI2ZmZiI+PHJlY3QgeD0iMjYiIHk9IjE4IiB3aWR0aD0iMzAiIGhlaWdodD0iMjIiIHJ4PSI3Ii8+PHJlY3QgeD0iNzYiIHk9IjE4IiB3aWR0aD0iMzAiIGhlaWdodD0iMjIiIHJ4PSI3Ii8+PHJlY3QgeD0iMTI2IiB5PSIxOCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIyIiByeD0iNyIvPjxyZWN0IHg9IjE3NiIgeT0iMTgiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMiIgcng9IjciLz48cmVjdCB4PSIyNiIgeT0iMjE2IiB3aWR0aD0iMzAiIGhlaWdodD0iMjIiIHJ4PSI3Ii8+PHJlY3QgeD0iNzYiIHk9IjIxNiIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIyIiByeD0iNyIvPjxyZWN0IHg9IjEyNiIgeT0iMjE2IiB3aWR0aD0iMzAiIGhlaWdodD0iMjIiIHJ4PSI3Ii8+PHJlY3QgeD0iMTc2IiB5PSIyMTYiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMiIgcng9IjciLz48L2c+PGcgZmlsbD0iIzIyMTUxMCI+PGVsbGlwc2UgY3g9IjExNiIgY3k9IjE0MCIgcng9IjUwIiByeT0iMzUiIHRyYW5zZm9ybT0icm90YXRlKC0xNiAxMTYgMTQwKSIvPjxjaXJjbGUgY3g9IjE1OCIgY3k9IjEwNiIgcj0iMjUiLz48cGF0aCBkPSJNMTc4IDk2bDM0IDEyLTM0IDEyeiIvPjxwYXRoIGQ9Ik03NiAxNTJMMjQgMTk2cS00IDMtMi0zbDE2LTQ0IDMwLTh6Ii8+PC9nPjxnIGZpbGw9IiNmZjdhMWEiPjxjaXJjbGUgY3g9IjE2NiIgY3k9IjEwMiIgcj0iNiIvPjxlbGxpcHNlIGN4PSIxMDgiIGN5PSIxMzIiIHJ4PSIyNCIgcnk9IjExIiB0cmFuc2Zvcm09InJvdGF0ZSgtMjIgMTA4IDEzMikiLz48cGF0aCBkPSJNNTIgMTY4bC0xNCAyMCA0LTI2eiIvPjwvZz48L3N2Zz4K",
+    "summary": {
+      "en": "Adds Editroom, the Mac video editor, to novadesk's Library: its 44 MCP tools reach every agent novadesk configures.",
+      "zh": "把 macOS 视频剪辑软件 Editroom 加进 novadesk 的 Library：它的 44 个 MCP 工具随 novadesk 分发给所有 agent。"
+    },
+    "options": {
+      "ensure": true,
+      "agents": "",
+      "transport": "stdio",
+      "app": "/Applications/Editroom.app",
+      "port": 47920,
+      "callTimeout": 300
+    }
+  }
+}

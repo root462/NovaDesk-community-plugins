@@ -1,0 +1,16 @@
+services:
+  novadesk:
+    build: .
+    image: scoutcode-novadesk:latest
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    env_file:
+      - .env
+    volumes:
+      - novadesk-state:/app/state
+    environment:
+      NOVADESK_STATE_FILE: /app/state/.state.json
+
+volumes:
+  novadesk-state:

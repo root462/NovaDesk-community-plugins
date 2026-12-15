@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="novadesk-space-token" content="__NOVADESK_SPACE_UI_TOKEN__">
+  <title>ChatGPT Space</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="page-header">
+      <div class="heading">
+        <h1>ChatGPT Space</h1>
+        <p class="subtitle secondary">Set the destination and tool access for this plugin.</p>
+      </div>
+      <div class="account-block">
+        <span class="meta-label">Current account</span>
+        <span id="accountLabel" class="account-value">Loading…</span>
+        <span id="cliVersion" class="version secondary" hidden></span>
+      </div>
+    </header>
+
+    <div id="stateError" class="notice error" role="alert" hidden></div>
+
+    <section class="settings" aria-labelledby="spaceHeading">
+      <div class="section-heading">
+        <h2 id="spaceHeading">Default Space</h2>
+        <span id="toolCount" class="tool-count">Tool count unavailable</span>
+      </div>
+
+      <p class="explanation">
+        The selected Space is the default destination for <strong>NEW items</strong>.
+        Existing items are addressed by Page ID. Access controls tool operations; neither setting is a security sandbox.
+      </p>
+
+      <div class="field">
+        <label for="spaceSelect">Space</label>
+        <div class="select-row">
+          <select id="spaceSelect" autocomplete="off" disabled>
+            <option value="">Loading Spaces…</option>
+          </select>
+          <button id="refreshButton" type="button">Refresh</button>
+        </div>
+        <p id="spaceHelp" class="help secondary">Refresh retrieves the current Spaces for the signed-in account.</p>
+      </div>
+
+      <fieldset class="access-field">
+        <legend>Tool access</legend>
+        <div class="access-options">
+          <label class="access-option">
+            <input type="radio" name="access" value="read" checked disabled>
+            <span>Read</span>
+            <span class="access-detail secondary">Read-only tools</span>
+          </label>
+          <label class="access-option">
+            <input type="radio" name="access" value="write" disabled>
+            <span>Write</span>
+            <span class="access-detail secondary">Create and change items</span>
+          </label>
+          <label class="access-option">
+            <input type="radio" name="access" value="sensitive" disabled>
+            <span>Sensitive</span>
+            <span class="access-detail secondary">Allow sensitive operations</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button id="testButton" type="button" disabled>Test connection</button>
+        <button id="saveButton" class="primary" type="button" disabled>Save selection</button>
+      </div>
+
+      <div id="connectionStatus" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="saveStatus" class="notice" role="status" aria-live="polite" hidden></div>
+    </section>
+  </main>
+</body>
+</html>

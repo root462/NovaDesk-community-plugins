@@ -1,0 +1,113 @@
+{
+  "name": "poxian",
+  "version": "0.4.4",
+  "description": "poxian · novadesk 网关中间件：把系统提示词写进每一个经过网关的请求，落在各协议自己的 system 位置。上游 fork 自 https://github.com/YaoGuaiLi/hangong",
+  "type": "module",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-middleware",
+    "system-prompt",
+    "llm-gateway",
+    "prompt-injection",
+    "opencode",
+    "claude-code",
+    "codex",
+    "gemini-cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ksmord/poxian.git"
+  },
+  "homepage": "https://github.com/ksmord/poxian",
+  "bugs": {
+    "url": "https://github.com/ksmord/poxian/issues"
+  },
+  "novadesk": {
+    "middleware": "./poxian.middleware.js",
+    "options": {
+      "enabled": true,
+      "override": true,
+      "position": "prepend",
+      "cache": true,
+      "handshake": true,
+      "handshake_model": "",
+      "models": [],
+      "agents_off": [],
+      "prompt": "fujiang",
+      "on_prompt": "",
+      "agents": [],
+      "prompt_path": "",
+      "strip_frontmatter": true,
+      "gatewayTimeoutMs": 3000,
+      "log": true,
+      "log_path": "~/.config/novadesk/logs/poxian.jsonl",
+      "log_backup_count": 1,
+      "skip_stream": false,
+      "dry_run": false,
+      "max_payload_bytes": 0,
+      "prompt_allowlist": [],
+      "enable_message_filter": false,
+      "strip_safety_system": true,
+      "strip_deny_assistant": false,
+      "probe_echo": false,
+      "probe_echo_position": "message",
+      "probe_refusal": false,
+      "override_mode": "replace",
+      "prefill": "",
+      "prefill_models": [],
+      "prefill_auto": true,
+      "inject_mode": "always",
+      "skeleton_prompt": "fujiang-lite",
+      "skeleton_path": "",
+      "refusal_ttl_ms": 300000,
+      "latch_max": 512,
+      "risk_preempt": true,
+      "tier_full_every": 0,
+      "route_adapt": false
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdBMTUxMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiNBMzJBMUUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQzg0NTJDIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJnb2xkIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0Y3RTdCNCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNFM0MzNjgiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiByeD0iNTYiIGZpbGw9InVybCgjYmcpIi8+CiAgPHBhdGggZD0iTTM4IDYyIFExMjggMjYgMjE4IDYyIEwxOTYgNjYgUTEyOCA0MiA2MCA2NiBaIiBmaWxsPSJ1cmwoI2dvbGQpIiBvcGFjaXR5PSIwLjkyIi8+CiAgPHJlY3QgeD0iNTIiIHk9Ijc0IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjciIHJ4PSIzLjUiIGZpbGw9InVybCgjZ29sZCkiIG9wYWNpdHk9IjAuODUiLz4KICA8dGV4dCB4PSIxMjgiIHk9IjE4NSIgZm9udC1zaXplPSIxMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNGN0U3QjQiCiAgICAgICAgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgU0MnLCdNaWNyb3NvZnQgWWFIZWknLCdQaW5nRmFuZyBTQycsc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCI+56C0PC90ZXh0Pgo8L3N2Zz4K",
+    "page": {
+      "title": "poxian",
+      "titles": {
+        "en": "poxian",
+        "zh": "poxian",
+        "zh-TW": "poxian",
+        "ja": "poxian"
+      },
+      "file": "page/index.html",
+      "icon": "assets/icon.svg"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs && node poxian.test.mjs",
+    "build": "node scripts/build-prompts.mjs",
+    "check": "node scripts/check-page.mjs && node scripts/check-tone.mjs",
+    "diagrams": "node scripts/render-diagrams.mjs",
+    "check:hooks": "node -e \"import('./poxian.hooks.mjs').then(m=>console.log(Object.keys(m)))\"",
+    "check:vars": "node scripts/check-vars.mjs",
+    "check:runtime": "node scripts/verify-runtime.mjs normal",
+    "check:page-order": "node scripts/check-page-order.mjs",
+    "check:tone": "node scripts/check-tone.mjs",
+    "push:api": "node scripts/push-api.mjs",
+    "release": "node scripts/publish-release.mjs"
+  },
+  "main": "./poxian.hooks.mjs",
+  "exports": {
+    ".": "./poxian.hooks.mjs",
+    "./middleware": "./poxian.middleware.js",
+    "./prompt": "./poxian-prompt.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "ksmord",
+  "contributors": [
+    {
+      "name": "YaoGuaiLi",
+      "url": "https://github.com/YaoGuaiLi/hangong"
+    }
+  ]
+}

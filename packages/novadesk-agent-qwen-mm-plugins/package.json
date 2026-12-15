@@ -1,0 +1,79 @@
+{
+  "name": "novadesk-agent-qwen-mm-plugins",
+  "version": "0.4.0",
+  "description": "Manage Qwen-MM-Plugins models, search and speech through NovaDesk",
+  "type": "module",
+  "files": [
+    "qwen-mm.agent.js",
+    "index.mjs",
+    "server.mjs",
+    "settings.mjs",
+    "page",
+    "qwen_mm_gateway.py",
+    "README.md",
+    "qwen_mm_audio.py",
+    "qwen_mm_search.py",
+    "LICENSE",
+    "NOTICE",
+    "INSTALL.md",
+    "CHANGELOG.md",
+    "REGISTRATION.md",
+    "tools.mjs",
+    "tools.json",
+    "tool_worker.py",
+    "setup.mjs",
+    "tool_launcher.mjs"
+  ],
+  "novadesk": {
+    "agent": "./qwen-mm.agent.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMzMgMjM2Ij4KPCEtLSBRd2VuIHN5bWJvbCBmcm9tIGh0dHBzOi8vZ2l0aHViLmNvbS9Rd2VuTE0vcXdlbi1tbS1wbHVnaW5zLWh1Yi9ibG9iL21haW4vcHVibGljL2Zhdmljb24uc3ZnIChBcGFjaGUtMi4wKS4gVHJhZGVtYXJrIHJlbWFpbnMgd2l0aCBpdHMgb3duZXIuIC0tPgo8cGF0aCBkPSJNMTg3LjI1IDM2LjA4IEwxMzQuMzUgMzYuMDggQzEzNC4zNSAzMy44MyAxMzMuNzcgMzEuNTggMTMyLjYwIDI5LjU2IEwxMjUuNTIgMTcuMzAgQzEyMy4xOSAxMy4yNyAxMTguODkgMTAuNzggMTE0LjI0IDEwLjc4IEwxMDAuMDggMTAuNzggQzk1LjQyIDEwLjc4IDkxLjEyIDEzLjI3IDg4Ljc5IDE3LjMwIEw2Ny4xMSA1NC44NiBDNjQuNzggNTguODkgNjQuNzggNjMuODUgNjcuMTEgNjcuODggTDc0LjE5IDgwLjE1IEM3Ni41MiA4NC4xOCA4MC44MiA4Ni42NiA4NS40NyA4Ni42NiBMMTg3LjI1IDg2LjY2IEMxOTEuOTEgODYuNjYgMTk2LjIxIDg0LjE4IDE5OC41NCA4MC4xNSBMMjA1LjYyIDY3Ljg4IEMyMDcuOTQgNjMuODUgMjA3Ljk0IDU4Ljg5IDIwNS42MiA1NC44NiBMMTk4LjU0IDQyLjU5IEMxOTYuMjEgMzguNTYgMTkxLjkxIDM2LjA4IDE4Ny4yNSAzNi4wOCBaIiBmaWxsPSIjMDgyZGZmIi8+CjxwYXRoIGQ9Ik0xMi4zNSA5OS41MCBMMzguODAgMTQ1LjMyIEMzNi44NSAxNDYuNDQgMzUuMTkgMTQ4LjA3IDM0LjAzIDE1MC4wOSBMMjYuOTUgMTYyLjM1IEMyNC42MiAxNjYuMzggMjQuNjIgMTcxLjM1IDI2Ljk1IDE3NS4zOCBMMzQuMDMgMTg3LjY1IEMzNi4zNiAxOTEuNjggNDAuNjYgMTk0LjE2IDQ1LjMxIDE5NC4xNiBMODguNjggMTk0LjE2IEM5My4zNCAxOTQuMTYgOTcuNjQgMTkxLjY4IDk5Ljk3IDE4Ny42NSBMMTA3LjA1IDE3NS4zOCBDMTA5LjM3IDE3MS4zNSAxMDkuMzcgMTY2LjM4IDEwNy4wNSAxNjIuMzUgTDU2LjE2IDc0LjIxIEM1My44MyA3MC4xOCA0OS41MyA2Ny42OSA0NC44NyA2Ny42OSBMMzAuNzEgNjcuNjkgQzI2LjA2IDY3LjY5IDIxLjc2IDcwLjE4IDE5LjQzIDc0LjIxIEwxMi4zNSA4Ni40NyBDMTAuMDIgOTAuNTAgMTAuMDIgOTUuNDcgMTIuMzUgOTkuNTAgWiIgZmlsbD0iIzA4MmRmZiIvPgo8cGF0aCBkPSJNMTU0LjczIDIxOS4yNiBMMTgxLjE4IDE3My40NSBDMTgzLjEzIDE3NC41NyAxODUuMzcgMTc1LjE5IDE4Ny42OSAxNzUuMTkgTDIwMS44NiAxNzUuMTkgQzIwNi41MSAxNzUuMTkgMjEwLjgxIDE3Mi43MSAyMTMuMTQgMTY4LjY4IEwyMjAuMjIgMTU2LjQxIEMyMjIuNTUgMTUyLjM4IDIyMi41NSAxNDcuNDEgMjIwLjIyIDE0My4zOCBMMTk4LjU0IDEwNS44MiBDMTk2LjIxIDEwMS43OSAxOTEuOTEgOTkuMzEgMTg3LjI1IDk5LjMxIEwxNzMuMDkgOTkuMzEgQzE2OC40NCA5OS4zMSAxNjQuMTQgMTAxLjc5IDE2MS44MSAxMDUuODIgTDExMC45MiAxOTMuOTcgQzEwOC41OSAxOTguMDAgMTA4LjU5IDIwMi45NyAxMTAuOTIgMjA3LjAwIEwxMTguMDAgMjE5LjI2IEMxMjAuMzMgMjIzLjI5IDEyNC42MyAyMjUuNzggMTI5LjI4IDIyNS43OCBMMTQzLjQ0IDIyNS43OCBDMTQ4LjEwIDIyNS43OCAxNTIuNDAgMjIzLjI5IDE1NC43MyAyMTkuMjYgWiIgZmlsbD0iIzA4MmRmZiIvPgo8L3N2Zz4K",
+    "page": {
+      "title": "novadesk-agent-qwen-mm-plugins",
+      "file": "page/index.html",
+      "service": {
+        "port": 3496
+      },
+      "icon": "icon.svg"
+    },
+    "actions": [
+      {
+        "id": "models",
+        "menu": "agent",
+        "title": "novadesk-agent-qwen-mm-plugins models",
+        "titles": {
+          "zh": "novadesk-agent-qwen-mm-plugins 模型"
+        }
+      }
+    ],
+    "name": "novadesk-agent-qwen-mm-plugins",
+    "summary": {
+      "en": "Independent VL and Omni models, media adapters, search and speech through NovaDesk.",
+      "zh": "独立管理 VL 与 Omni 模型，通过 NovaDesk 接入音视频、搜索和语音工具。"
+    }
+  },
+  "main": "./index.mjs",
+  "license": "Apache-2.0",
+  "author": "double2tea",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/double2tea/novadesk-qwen-mm.git"
+  },
+  "homepage": "https://github.com/double2tea/novadesk-qwen-mm#readme",
+  "bugs": {
+    "url": "https://github.com/double2tea/novadesk-qwen-mm/issues"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "qwen",
+    "multimodal",
+    "mcp",
+    "speech"
+  ],
+  "scripts": {
+    "test": "node --test settings.test.mjs server.test.mjs page.test.mjs tools.test.mjs setup.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

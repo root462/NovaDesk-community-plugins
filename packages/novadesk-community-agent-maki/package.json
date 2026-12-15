@@ -1,0 +1,38 @@
+{
+  "name": "@novadesk-community/agent-maki",
+  "version": "0.1.0",
+  "description": "Maki (maki.sh) as a NovaDesk agent: pick one of NovaDesk's models for it on the Agents page, manage its skills and MCP servers, and browse its sessions and usage",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "maki.agent.js",
+    "index.mjs",
+    "sync.mjs",
+    "maki.mjs",
+    "service.mjs",
+    "page",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": ["novadesk", "novadesk-agent", "maki", "maki-agent", "llm-gateway", "coding-agent"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/poorjackman/maki-agent.git"
+  },
+  "novadesk": {
+    "agent": "./maki.agent.js",
+    "page": {
+      "title": "Maki sessions",
+      "titles": { "zh": "Maki 会话", "zh-TW": "Maki 會話", "ja": "Maki セッション" },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": { "port": 3498, "option": "servicePort" }
+    },
+    "options": {
+      "servicePort": 3498,
+      "makiBin": ""
+    },
+    "icon": "page/icon.svg"
+  }
+}

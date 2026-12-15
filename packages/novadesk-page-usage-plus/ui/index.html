@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用量速览Pro</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./usage-charts.css">
+<link rel="stylesheet" href="./annual-heatmap.css">
+<link rel="stylesheet" href="./balance-trend.css">
+<script src="./view.js" defer></script>
+<script src="./usage-charts.js" defer></script>
+<script src="./balances.js" defer></script>
+<script src="./balance-trend.js" defer></script>
+<script src="./annual-scale.js" defer></script>
+<script src="./annual-heatmap.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="mast">
+      <div class="mast-brand">
+        <div class="brand-name">
+          <img class="brand-icon" src="./icon.png" width="30" height="30" alt="">
+          <h1 data-t="title">用量速览Pro</h1>
+          <a class="repo-link" id="repoLink" hidden rel="noreferrer noopener">
+            GitHub
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 5h6v6m0-6-8 8m5 1v5H5V8h5"/>
+            </svg>
+          </a>
+        </div>
+        <div class="mast-meta">
+          <span class="version" id="version" hidden></span>
+          <p class="foot" id="foot"></p>
+        </div>
+      </div>
+      <nav class="pages" id="pages" aria-label="页面" data-t-label="pageNav">
+        <button type="button" id="usageNav" data-page="usage" data-t="usagePageNav" aria-controls="usagePage" aria-current="page">用量预览</button>
+        <button type="button" data-page="balances" data-t="balancesPageNav" aria-controls="balancesPage">渠道余额</button>
+      </nav>
+      <div class="header-actions">
+        <div class="seg" id="periods" role="tablist" aria-label="用量周期" data-t-label="periodNav">
+          <button type="button" role="tab" aria-selected="true" data-period="today" data-t="today">今天</button>
+          <button type="button" role="tab" aria-selected="false" data-period="7d" data-t="d7">7 天</button>
+          <button type="button" role="tab" aria-selected="false" data-period="30d" data-t="d30">30 天</button>
+        </div>
+        <button type="button" class="refresh" id="refresh" title="刷新" aria-label="刷新" data-t-label="refresh">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>
+          </svg>
+          <span data-t="refresh">刷新</span>
+        </button>
+      </div>
+      <input class="repo-address" id="repoAddress" type="url" readonly hidden>
+      <p id="switchStatus" class="switch-status" role="status"></p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="usagePage" aria-labelledby="usageNav">
+    <section class="tiles" id="tiles"></section>
+
+    <div class="usage-grid">
+      <section class="breakdown" aria-labelledby="detailTitle">
+        <header class="breakdown-head">
+          <h3 id="detailTitle" data-t="usageDetails">用量明细</h3>
+          <nav class="tabs" id="tabs" role="tablist" aria-labelledby="detailTitle">
+            <button type="button" role="tab" data-tab="models" data-t="models" aria-controls="panel" aria-selected="true">模型</button>
+            <button type="button" role="tab" data-tab="agents" data-t="agents" aria-controls="panel" aria-selected="false">Agent</button>
+            <button type="button" role="tab" data-tab="providers" data-t="providers" aria-controls="panel" aria-selected="false">供应商</button>
+            <button type="button" role="tab" data-tab="accounts" data-t="accounts" aria-controls="panel" aria-selected="false">账号</button>
+            <button type="button" role="tab" data-tab="search" data-t="search" aria-controls="panel" aria-selected="false">搜索</button>
+            <button type="button" role="tab" data-tab="image" data-t="image" aria-controls="panel" aria-selected="false">生图</button>
+            <button type="button" role="tab" data-tab="mcp" data-t="mcp" aria-controls="panel" aria-selected="false">MCP</button>
+          </nav>
+        </header>
+        <section class="panel" id="panel" role="tabpanel" tabindex="0"></section>
+      </section>
+
+      <div class="activity">
+        <section class="chart" id="chartBox" aria-labelledby="cap">
+          <div class="chart-head">
+            <h3 class="cap" id="cap" data-t="callTrend">调用趋势</h3>
+            <div class="seg trend-toggle" id="trendMetrics" role="group" aria-label="趋势指标" data-t-label="trendMetric">
+              <button type="button" data-metric="calls" data-t="trendRequests" aria-pressed="true" aria-controls="bars">请求</button>
+              <button type="button" data-metric="tokens" data-t="tokens" aria-pressed="false" aria-controls="bars">Token</button>
+            </div>
+          </div>
+          <p class="detail trend-meta" id="trendMeta"></p>
+          <div class="usage-trend-plot">
+            <div class="trend-ticks" id="trendTicks" aria-hidden="true"></div>
+            <div class="usage-trend-series">
+              <div class="bars" id="bars" role="group" aria-labelledby="cap" aria-describedby="trendMeta"></div>
+              <div class="axis" id="axis" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div id="chartTip" class="chart-tip" role="tooltip" hidden></div>
+        </section>
+        <section class="usage-share" aria-labelledby="shareTitle">
+          <div class="chart-head">
+            <h3 id="shareTitle" data-t="usageShare">用量占比</h3>
+            <div class="seg trend-toggle" id="shareMetrics" role="group" aria-labelledby="shareTitle">
+              <button type="button" data-metric="tokens" data-t="tokens" aria-pressed="true" aria-controls="modelShares">Token</button>
+              <button type="button" data-metric="calls" data-t="trendRequests" aria-pressed="false" aria-controls="modelShares">请求</button>
+            </div>
+          </div>
+          <div id="modelShares"></div>
+        </section>
+        <section class="tools-usage" aria-labelledby="toolsTitle">
+          <h3 id="toolsTitle" data-t="toolUsage">工具用量</h3>
+          <div class="kinds" id="kinds"></div>
+        </section>
+      </div>
+    </div>
+
+    <p class="warn" id="warn" hidden></p>
+    <section id="annualHeatmap"></section>
+  </section>
+
+  <section id="balancesPage" aria-labelledby="balanceTitle" hidden>
+    <div class="section-head balance-head">
+      <h2 id="balanceTitle" data-t="balancePageTitle">剩余额度</h2>
+      <span class="detail" id="balanceCoverage"></span>
+    </div>
+    <div id="balancePanel"></div>
+  </section>
+</main>
+<dialog class="trend-dialog" id="balanceTrend" aria-labelledby="trend-title" aria-describedby="trend-account">
+  <header class="trend-header">
+    <div class="trend-title-block">
+      <span class="trend-icon" aria-hidden="true"><span class="trend-glyph"><i></i><i></i><i></i></span></span>
+      <div>
+        <h2 id="trend-title"></h2>
+        <p id="trend-account" class="trend-account"></p>
+      </div>
+    </div>
+    <div class="trend-commands">
+      <div class="seg trend-periods" id="trend-periods" role="group">
+        <button type="button" data-days="7" aria-pressed="true" autofocus></button>
+        <button type="button" data-days="30" aria-pressed="false"></button>
+      </div>
+      <button class="trend-close" type="button"></button>
+    </div>
+  </header>
+  <div class="trend-summary" id="trend-summary" hidden>
+    <div class="trend-latest">
+      <h3 class="trend-latest-title" id="trend-latest-title"></h3>
+      <strong id="trend-latest-value"></strong>
+      <time id="trend-latest-at"></time>
+      <select class="trend-window" id="trend-window" hidden></select>
+    </div>
+    <section class="trend-selection" id="trend-selection" aria-live="polite" aria-atomic="true">
+      <div class="trend-selection-head">
+        <time id="trend-date"></time>
+        <span id="trend-date-meta"></span>
+      </div>
+      <dl>
+        <div><dt id="trend-balance-label"></dt><dd id="trend-balance"></dd></div>
+        <div><dt id="trend-spend-label"></dt><dd id="trend-spend"></dd></div>
+        <div><dt id="trend-change-label"></dt><dd id="trend-change"></dd></div>
+      </dl>
+    </section>
+  </div>
+  <figure class="trend-figure" id="trend-figure" hidden>
+    <figcaption class="trend-legend">
+      <span><i class="trend-key trend-key-line" aria-hidden="true"></i><span id="trend-left-legend"></span></span>
+      <span><i class="trend-key trend-key-bar" aria-hidden="true"></i><span id="trend-right-legend"></span></span>
+    </figcaption>
+    <canvas class="trend-plot" id="trend-plot" tabindex="0"></canvas>
+  </figure>
+  <section class="trend-empty" id="trend-empty" role="status" hidden>
+    <p id="trend-status"></p>
+    <button class="trend-retry" id="trend-retry" type="button" hidden></button>
+  </section>
+  <footer class="trend-footer" id="trend-footer" hidden>
+    <span id="trend-note"></span>
+    <div class="trend-event-keys">
+      <span id="trend-key-dash" hidden><i class="trend-key trend-key-dash" aria-hidden="true"></i><span></span></span>
+      <span id="trend-key-reset" hidden><i class="trend-key trend-key-reset" aria-hidden="true"></i><span></span></span>
+      <span id="trend-key-rise" hidden><i class="trend-key trend-key-rise" aria-hidden="true"></i><span></span></span>
+    </div>
+  </footer>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{
+  "name": "novadesk-github-stats",
+  "version": "0.1.4",
+  "description": "Private-by-default NovaDesk usage cards for GitHub profiles, with local daily sync.",
+  "type": "module",
+  "main": "./dist/plugin.js",
+  "bin": {
+    "novadesk-github-stats": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "page",
+    "ui",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22",
+    "novadesk": ">=0.1.2340"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk-page",
+    "github-profile",
+    "svg",
+    "usage"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/finish-build.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "start": "node dist/cli.js serve",
+    "demo": "node dist/cli.js demo --out examples",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "novadesk": {
+    "name": "NovaDesk GitHub Stats",
+    "page": {
+      "title": "GitHub Stats",
+      "titles": {
+        "zh": "GitHub 统计卡片"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3498,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 3498
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wolfvoid/novadesk-github-stats.git"
+  },
+  "homepage": "https://github.com/wolfvoid/novadesk-github-stats#readme",
+  "bugs": {
+    "url": "https://github.com/wolfvoid/novadesk-github-stats/issues"
+  },
+  "author": "wolfvoid"
+}

@@ -1,0 +1,98 @@
+{
+  "name": "novadesk-antigravity-ide-model-terminal",
+  "displayName": "NovaDesk · Antigravity IDE",
+  "description": "按 NovaDesk 的连接状态在原生侧栏使用供应商模型或 Google 账号。",
+  "version": "0.4.0",
+  "publisher": "local-workspace",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qwt1011/novadesk-antigravity-ide.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.cjs",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "本扩展会以工作区目录启动本机 agy 交互终端。"
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "novadeskAntigravity.pickModel",
+        "title": "选择 NovaDesk / Google 模型",
+        "category": "NovaDesk"
+      },
+      {
+        "command": "novadeskAntigravity.openGoogleCli",
+        "title": "打开 Antigravity CLI（Google 账号）",
+        "category": "NovaDesk"
+      },
+      {
+        "command": "novadeskAntigravity.openNovaDeskCli",
+        "title": "打开 Antigravity CLI（NovaDesk）",
+        "category": "NovaDesk"
+      },
+      {
+        "command": "novadeskAntigravity.focusModelTerminal",
+        "title": "打开当前 NovaDesk 模型终端",
+        "category": "NovaDesk"
+      },
+      {
+        "command": "novadeskAntigravity.restartModelTerminal",
+        "title": "新会话：重启当前 NovaDesk 模型终端",
+        "category": "NovaDesk"
+      },
+      {
+        "command": "novadeskAntigravity.refresh",
+        "title": "刷新原生模型列表（重新加载窗口）",
+        "category": "NovaDesk"
+      },
+      {
+        "command": "novadeskAntigravity.openSettings",
+        "title": "打开 NovaDesk 扩展设置",
+        "category": "NovaDesk"
+      },
+      {
+        "title": "使用 Google 账号模型（原生聊天）",
+        "category": "NovaDesk",
+        "command": "novadeskAntigravity.useGoogle"
+      }
+    ],
+    "configuration": {
+      "title": "NovaDesk · Antigravity IDE",
+      "properties": {
+        "novadeskAntigravity.agyPath": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "scope": "application",
+          "markdownDescription": "官方 agy.exe 的绝对路径。留空时在官方安装目录查找。扩展只读取用户级设置。"
+        },
+        "novadeskAntigravity.autoStart": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "旧终端模式：编辑器启动完成后按 NovaDesk 默认模型启动终端。原生侧栏模式不自动打开 CLI。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check": "node --check extension.cjs"
+  }
+}

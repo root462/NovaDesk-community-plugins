@@ -1,0 +1,21 @@
+{
+  "name": "novadesk-gemini-keyguard",
+  "version": "0.3.0",
+  "description": "novadesk provider plugin for Gemini AI Studio API keys: a 400 becomes a sign-in refusal so novadesk switches account or group member instead of failing, and Gemini's <thought> tags are normalized the way the native Google Gemini provider reads them",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "README.md", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-plugin", "opencode", "opencode-plugin", "gemini", "ai-studio", "failover"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tastypear/novadesk-gemini-keyguard.git"
+  },
+  "scripts": {
+    "test": "node --test test/guard.test.mjs"
+  },
+  "novadesk": {
+    "maxConcurrency": 4
+  }
+}

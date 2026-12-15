@@ -1,0 +1,46 @@
+{
+  "name": "novadesk-nunloc",
+  "version": "0.1.0",
+  "description": "NunLoc（nun.loc.cc）中转站 NovaDesk 提供商插件：浏览器 / Cookie / API Key 登录、模型列表、余额与用量",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "icon.svg",
+    "README.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "agent2api",
+    "agent2api-plugin",
+    "opencode",
+    "opencode-plugin",
+    "nunloc",
+    "nun"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/nunloc.test.mjs"
+  },
+  "novadesk": {
+    "name": "NunLoc 中转站",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMjkiIGZpbGw9IiNmN2M5NDgiIHN0cm9rZT0iI2JkN2YwZSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyMS41IiBmaWxsPSIjZmZkOTY4IiBzdHJva2U9IiNkZGEwMTciIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgPGVsbGlwc2UgY3g9IjIzIiBjeT0iMTkiIHJ4PSI3LjUiIHJ5PSI0IiBmaWxsPSIjZmZmM2M0IiBvcGFjaXR5PSIuOSIgdHJhbnNmb3JtPSJyb3RhdGUoLTI0IDIzIDE5KSIvPgogIDxwYXRoIGQ9Ik0zMiAyMS41bDMuMSA2LjYgNy4yIDEtNS4yIDUuMSAxLjIgNy4yTDMyIDM3LjlsLTYuMyAzLjUgMS4yLTcuMi01LjItNS4xIDcuMi0xeiIgZmlsbD0iI2U4YTgxMiIvPgo8L3N2Zz4K",
+    "summary": {
+      "zh": "NunLoc 中转站（nun.loc.cc）插件：浏览器 / Cookie / API Key 登录，自动读取账号模型、余额与用量。",
+      "en": "NunLoc (nun.loc.cc) relay plugin with browser, cookie and API-key sign-in, model discovery, balance and usage."
+    },
+    "maxConcurrency": 4
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hooweiwei/novadesk-nunloc.git"
+  },
+  "homepage": "https://github.com/hooweiwei/novadesk-nunloc#readme",
+  "bugs": {
+    "url": "https://github.com/hooweiwei/novadesk-nunloc/issues"
+  }
+}

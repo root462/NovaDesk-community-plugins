@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIProxyAPI Usage</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--novadesk-bg, Canvas);
+    --fg: var(--novadesk-fg, CanvasText);
+    --muted: var(--novadesk-muted, GrayText);
+    --surface: var(--novadesk-surface, color-mix(in srgb, Canvas 94%, CanvasText 6%));
+    --border: var(--novadesk-border, color-mix(in srgb, CanvasText 16%, transparent));
+    --accent: var(--novadesk-accent, #3b82f6);
+    --danger: #ef4444;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
+  body {
+    font: 13px/1.55 var(--novadesk-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+    padding: 20px 24px 36px;
+    max-width: 720px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; }
+  .endpoint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  label.lbl { font-weight: 500; font-size: 12px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+  }
+  input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .chip {
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 8px 0;
+    cursor: pointer;
+  }
+  .check input { margin-top: 3px; }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  button.btn {
+    font: inherit;
+    padding: 6px 14px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  button.btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+  button.btn:disabled { opacity: 0.55; cursor: default; }
+  .status { font-size: 12px; min-height: 18px; margin-left: 4px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+</style>
+</head>
+<body>
+  <h1 id="title">CLIProxyAPI Usage</h1>
+  <p class="sub" id="subtitle">Expose local NovaDesk quota snapshots through a CLIProxyAPI-compatible management API.</p>
+
+  <div class="card">
+    <h2 id="endpointHeading">Endpoint</h2>
+    <div class="endpoint">
+      <code id="endpointUrl">http://127.0.0.1:3426</code>
+      <button type="button" class="btn" id="copyBtn">Copy URL</button>
+    </div>
+    <p class="hint" id="keyHint" style="margin: 8px 0 0;">
+      Management key file: <code>~/.config/novadesk/cliproxy-usage-management.key</code> (auto-generated on first start).
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 id="settingsHeading">Settings</h2>
+    <div class="grid">
+      <div class="field">
+        <label class="lbl" for="portInput" id="portLabel">Port</label>
+        <input id="portInput" type="number" min="1" max="65535" step="1" value="3426">
+      </div>
+      <div class="field">
+        <label class="lbl" for="hostInput" id="hostLabel">Host</label>
+        <input id="hostInput" type="text" value="127.0.0.1" placeholder="127.0.0.1">
+      </div>
+    </div>
+
+    <div class="field" style="margin-top: 12px;">
+      <label class="lbl" for="includeInput" id="includeLabel">Include Providers (empty = all local supported)</label>
+      <div class="chips" id="includeChips">
+        <button type="button" class="chip" data-provider="codex">codex</button>
+        <button type="button" class="chip" data-provider="claude">claude</button>
+        <button type="button" class="chip" data-provider="antigravity">antigravity</button>
+        <button type="button" class="chip" data-provider="xai">xai</button>
+      </div>
+      <input id="includeInput" type="text" placeholder="codex, claude, agy-cli, s2a/codex">
+      <span class="hint" id="includeHint">Comma-separated provider IDs or CLIProxyAPI types. Exact remote IDs (e.g. s2a/codex) opt in that remote card.</span>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="excludeInput" id="excludeLabel">Exclude Providers</label>
+      <input id="excludeInput" type="text" placeholder="claude, grok">
+    </div>
+
+    <label class="check">
+      <input id="includeRemoteInput" type="checkbox">
+      <span><strong id="includeRemoteLabel">Include remote NovaDesk cards</strong><br><span class="hint" id="includeRemoteHint">Expose cards forwarded from remote NovaDesk instances (such as s2a/codex).</span></span>
+    </label>
+
+    <label class="check">
+      <input id="allowNonLoopbackInput" type="checkbox">
+      <span><strong id="allowNonLoopbackLabel">Allow non-loopback host</strong><br><span class="hint" id="allowNonLoopbackHint">Required to bind outside 127.0.0.1 / ::1 / localhost. Use TLS or a protected tunnel for remote access.</span></span>
+    </label>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="saveBtn">Save &amp; Restart</button>
+      <button type="button" class="btn" id="resetBtn">Reset Defaults</button>
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <script src="_novadesk/bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

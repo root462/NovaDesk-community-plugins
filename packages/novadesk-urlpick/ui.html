@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URL 选路</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-text">
+      <h1>URL 选路</h1>
+      <p class="status" id="status">读取中…</p>
+    </div>
+    <div class="top-actions">
+      <button id="probe" class="btn" type="button">立即探测</button>
+      <button id="save" class="btn primary" type="button" hidden>保存</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main id="providers" class="providers"></main>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>添加 provider</h2>
+      <button id="import" class="btn ghost" type="button" hidden>从 novadesk 导入</button>
+    </div>
+    <div class="row">
+      <input id="new-id" type="text" placeholder="provider id，例如 nyroapi" autocomplete="off" spellcheck="false">
+      <button id="add" class="btn" type="button">添加</button>
+    </div>
+    <p class="hint">provider id 要和 novadesk 里的一模一样（小写字母、数字、点、下划线、连字符）。</p>
+  </section>
+
+  <details class="card fold" id="tuning">
+    <summary>探测与切换</summary>
+    <div class="grid" id="fields"></div>
+    <p class="hint">探测不带 key，只请求每个 URL 的 <code>/models</code>，读到响应头就把正文丢掉；任何 HTTP 响应都算活着，5xx 或没有响应算失败。</p>
+  </details>
+
+  <p class="foot" id="foot"></p>
+</div>
+<p id="toast" role="status"></p>
+<script type="module" src="ui.js"></script>
+</body>
+</html>

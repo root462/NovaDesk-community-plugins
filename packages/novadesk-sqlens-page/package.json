@@ -1,0 +1,104 @@
+{
+  "name": "novadesk-sqlens-page",
+  "version": "0.4.0",
+  "type": "module",
+  "description": "连接数据库、浏览表结构并执行 SQL 查询。",
+  "license": "MIT",
+  "author": "wangwc5",
+  "homepage": "https://github.com/wwenc6621/novadesk-sqlens-page#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wwenc6621/novadesk-sqlens-page.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wwenc6621/novadesk-sqlens-page/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "sql",
+    "sqlens",
+    "database",
+    "mysql",
+    "postgresql",
+    "clickhouse"
+  ],
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "sqlens.agent.js",
+    "lib",
+    "daemon/dist",
+    "page",
+    "web"
+  ],
+  "scripts": {
+    "build": "node build.mjs && npm run build:webview",
+    "build:webview": "vite build --config webview-ui/vite.config.ts",
+    "dev": "node build.mjs && node scripts/dev.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "novadesk": {
+    "name": "Sqlens 数据库",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CiAgPHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIzMCIgZmlsbD0iIzFmMjQzMCIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U4ZWFmMiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPGVsbGlwc2UgY3g9IjU0IiBjeT0iMzgiIHJ4PSIyNSIgcnk9IjEwIi8+CiAgICA8cGF0aCBkPSJNMjkgMzh2MjJjMCA1LjUgMTEuMiAxMCAyNSAxMHMyNS00LjUgMjUtMTBWMzgiLz4KICAgIDxwYXRoIGQ9Ik0yOSA2MHYyMmMwIDUuNSAxMS4yIDEwIDI1IDEwIDQuNCAwIDguNS0uNCAxMi0xLjIiLz4KICA8L2c+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOGI5YmZmIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNNzggNzZsMTQgOC41TDc4IDkzIi8+CiAgICA8cGF0aCBkPSJNOTQgOTdoMTMiLz4KICA8L2c+Cjwvc3ZnPgo=",
+    "summary": {
+      "en": "Connect to databases, browse schemas and run SQL queries.",
+      "zh": "连接数据库、浏览表结构并执行 SQL 查询。"
+    },
+    "agent": "./sqlens.agent.js",
+    "page": {
+      "title": "Sqlens",
+      "titles": {
+        "zh": "Sqlens 数据库",
+        "zh-TW": "Sqlens 資料庫"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3488,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 3488
+    }
+  },
+  "dependencies": {
+    "@clickhouse/client": "^1.23.1",
+    "@codemirror/autocomplete": "^6.18.0",
+    "@codemirror/commands": "^6.6.0",
+    "@codemirror/lang-sql": "^6.8.0",
+    "@codemirror/language": "^6.10.0",
+    "@codemirror/state": "^6.4.0",
+    "@codemirror/view": "^6.34.0",
+    "@elastic/elasticsearch": "^8.19.2",
+    "@lezer/highlight": "^1.2.0",
+    "codemirror": "^6.0.1",
+    "dompurify": "^3.2.0",
+    "ioredis": "^5.11.1",
+    "marked": "^15.0.0",
+    "mongodb": "^7.6.0",
+    "mssql": "^12.7.2",
+    "mysql2": "^3.11.0",
+    "pg": "^8.13.0",
+    "sql.js": "^1.14.1",
+    "ssh2": "^1.16.0",
+    "uuid": "^11.0.0",
+    "echarts": "^5.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "@types/ssh2": "^1.15.0",
+    "@types/uuid": "^10.0.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

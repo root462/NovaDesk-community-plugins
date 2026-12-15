@@ -1,0 +1,46 @@
+{
+  "name": "novadesk-yiaho",
+  "version": "0.1.3",
+  "description": "novadesk provider plugin: yiaho.com free chatbots (WordPress AI Engine) as an OpenAI-compatible provider, with WAF cookie persistence and per-conversation chatId isolation",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "solver",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "provider",
+    "yiaho",
+    "free"
+  ],
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aqiu817//novadesk-yiaho.git"
+  },
+  "homepage": "https://github.com/aqiu817//novadesk-yiaho#readme",
+  "bugs": {
+    "url": "https://github.com/aqiu817//novadesk-yiaho/issues"
+  },
+  "novadesk": {
+    "name": "Yiaho",
+    "summary": {
+      "en": "yiaho.com free chatbots (GPT-6 Luna, GPT-5, Grok 4.20, DeepSeek...) as a novadesk provider. No account required.",
+      "zh": "把 yiaho.com 的 18 个免费聊天机器人接入 novadesk：GPT-6 Luna、GPT-5、Grok 4.20、DeepSeek 等，无需账号。"
+    }
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  }
+}

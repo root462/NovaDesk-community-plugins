@@ -1,0 +1,37 @@
+{
+  "name": "opencode-codely-auth",
+  "version": "0.1.7",
+  "description": "把团结 Codely（Tuanjie Cowork）的订阅接入 novadesk 和 OpenCode。Codely (Tuanjie Cowork) subscription provider for novadesk and OpenCode.",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": {
+    ".": "./opencode.mjs"
+  },
+  "files": [
+    "opencode.mjs",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "codely",
+    "tuanjie",
+    "cowork"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/futureYYY/codely-novadesk-plugin.git"
+  },
+  "novadesk": {
+    "name": "Codely",
+    "summary": {
+      "zh": "把团结 Codely 的订阅接入 novadesk 和 OpenCode。",
+      "en": "Codely (Tuanjie Cowork) subscriptions in novadesk and OpenCode."
+    },
+    "icon": "https://codely.tuanjie.cn/favicon.ico"
+  }
+}

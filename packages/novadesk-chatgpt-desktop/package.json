@@ -1,0 +1,28 @@
+{
+  "name": "novadesk-chatgpt-desktop",
+  "version": "0.1.5",
+  "description": "NovaDesk provider plugin and local CLI for macOS ChatGPT Desktop via CDP",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./core": "./src/core.js",
+    "./cli": "./src/cli.js"
+  },
+  "bin": {
+    "novadesk-chatgpt-desktop": "./src/cli.js"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "chatgpt",
+    "desktop",
+    "cdp"
+  ],
+  "novadesk": {
+    "maxConcurrency": 1
+  },
+  "license": "MIT"
+}

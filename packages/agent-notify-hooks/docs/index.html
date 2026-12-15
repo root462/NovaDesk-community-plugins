@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17191c" media="(prefers-color-scheme: dark)">
+  <title>cc-notify-hooks · Agent 继续跑，你不必一直等</title>
+  <meta name="description" content="为 Claude Code、ChatGPT Codex、Google Antigravity、DeepSeek Harness、NovaDesk 与 Reasonix 接入分级通知，支持 macOS 和 Linux 桌面提醒、手机推送与工作群消息。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="cc-notify-hooks · Agent 继续跑，你不必一直等">
+  <meta property="og:description" content="为 Google Antigravity、Claude Code、ChatGPT Codex 等工具接入 12 个标准通知渠道，支持 macOS 和 Linux 桌面提醒与手机推送。">
+  <meta property="og:image" content="https://mariozzj.github.io/cc-notify-hooks/assets/icon.png">
+  <link rel="icon" type="image/svg+xml" href="assets/notify-mark.svg">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/home-demo.css">
+  <script>
+    try {
+      const theme = localStorage.getItem('cc-notify-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch { /* Follow the system when storage is unavailable. */ }
+  </script>
+  <script src="assets/site.js" defer></script>
+  <script src="assets/home-demo.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳转到主要内容</a>
+  <header class="site-header wrap">
+    <a class="brand" href="#main" aria-label="cc-notify-hooks 首页">
+      <img src="assets/notify-mark.svg" alt="" width="32" height="32">
+      <span>cc-notify-hooks</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#demo">看演示</a>
+      <a href="#install">安装</a>
+      <a href="https://github.com/MarioZZJ/cc-notify-hooks" class="github-link">GitHub <span aria-hidden="true">↗</span></a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题，当前跟随系统" title="切换主题：自动 / 浅色 / 深色" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg>
+        <span id="theme-label">自动</span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-heading">
+        <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span> A LITTLE SIGNAL. A BETTER FLOW.</p>
+        <h1 id="hero-title">Agent 继续跑。<br><span>你不必一直等。</span></h1>
+      </div>
+      <div class="hero-aside">
+        <p class="hero-description">切到另一个会话，或离开电脑一会儿。<br>需要你回复、确认或验收时，<br>让一条通知，把你叫回来。</p>
+        <a class="button primary" href="#install">接入我的 Agent <span aria-hidden="true">↗</span></a>
+        <p class="host-line" aria-label="支持的工具"><span>Claude Code</span><span>ChatGPT Codex</span><span>Google Antigravity</span><span>DeepSeek Harness</span><span>NovaDesk</span></p>
+      </div>
+    </section>
+
+    <section class="showcase wrap home-demo" id="demo" aria-labelledby="demo-title">
+      <div class="demo-heading">
+        <h2 id="demo-title">装好插件，让通知来找你。</h2>
+        <button class="motion-toggle" id="home-motion-toggle" type="button" aria-label="暂停首页动画" hidden><span class="motion-icon" aria-hidden="true"></span><span class="motion-label">暂停动画</span></button>
+      </div>
+      <div class="notice-pair">
+        <article class="notice-card notice-long" aria-labelledby="long-notice-title">
+          <div class="notice-art" aria-hidden="true">
+            <div class="long-scene">
+              <span class="art-orbit orbit-long"></span>
+              <div class="mini-laptop">
+                <div class="laptop-screen">
+                  <div class="mini-menubar"><span>⌘ <b>Terminal</b></span><span>14:32</span></div>
+                  <div class="laptop-notch"></div>
+                  <div class="mini-window laptop-window">
+                    <div class="mini-titlebar"><span class="traffic-lights"><i></i><i></i><i></i></span><span>checkout-api</span></div>
+                    <div class="mini-terminal">
+                      <span class="terminal-prompt">› 重构结算服务</span>
+                      <span class="terminal-line">梳理调用链与依赖</span>
+                      <span class="terminal-line">补齐回归测试</span>
+                      <span class="terminal-line">整理修改说明</span>
+                      <span class="agent-working"><i></i> 任务已交给 Agent</span>
+                    </div>
+                  </div>
+                  <div class="mini-dock"><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="laptop-base"></div>
+              </div>
+              <span class="signal-path"><i></i><i></i><i></i></span>
+              <div class="mini-phone">
+                <span class="phone-island"></span>
+                <span class="phone-time">14:32</span>
+                <div class="phone-video"><span class="video-sun"></span><span class="video-hill"></span><span class="video-play"></span></div>
+                <span class="phone-video-label">休息一下</span>
+                <span class="phone-video-line"></span>
+                <span class="phone-video-line short-line"></span>
+                <span class="phone-home"></span>
+              </div>
+              <div class="mini-toast phone-toast">
+                <span class="toast-app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V9a6 6 0 0 1 12 0v7l2 2H4l2-2Z"/><path d="M10 21h4"/></svg></span>
+                <div><span class="toast-source">消息 · 现在</span><strong>Agent 干完了</strong><span class="toast-copy">checkout-api · 可以验收了</span></div>
+              </div>
+              <span class="notice-spark spark-long">✦</span>
+            </div>
+          </div>
+          <div class="notice-copy">
+            <div class="notice-type"><span>长通知</span><span>离开电脑，也能收到消息</span></div>
+            <h3 id="long-notice-title">去喝杯咖啡，做好了叫你。</h3>
+            <p>手机收到 Agent 的结果摘要，再回电脑验收。</p>
+            <a href="demo.html?scene=long" class="scene-link" target="_blank" rel="noopener">看完整演示 <span class="scene-play" aria-hidden="true">↗</span><span class="sr-only">：长通知（新标签页）</span></a>
+          </div>
+        </article>
+        <article class="notice-card notice-short" aria-labelledby="short-notice-title">
+          <div class="notice-art" aria-hidden="true">
+            <div class="short-scene">
+              <span class="art-orbit orbit-short"></span>
+              <div class="mini-window mini-session session-api">
+                <div class="mini-titlebar"><span class="traffic-lights"><i></i><i></i><i></i></span><span>checkout-api</span></div>
+                <div class="mini-terminal">
+                  <span class="terminal-project">API / ChatGPT Codex</span>
+                  <span class="terminal-prompt">迁移方案准备好了</span>
+                  <span class="terminal-line">保留旧接口的兼容层？</span>
+                  <span class="session-reply">等待你确认 <i>↵</i></span>
+                </div>
+              </div>
+              <div class="mini-window mini-session session-web">
+                <div class="mini-titlebar"><span class="traffic-lights"><i></i><i></i><i></i></span><span>web-ui</span></div>
+                <div class="mini-terminal">
+                  <span class="terminal-project">WEB / Claude Code</span>
+                  <span class="terminal-prompt">› 调整登录页面</span>
+                  <span class="terminal-line">更新组件与样式</span>
+                  <span class="terminal-line">检查不同屏幕尺寸</span>
+                  <span class="agent-working"><i></i> 正在继续</span>
+                </div>
+              </div>
+              <div class="mini-toast desktop-toast">
+                <span class="toast-app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V9a6 6 0 0 1 12 0v7l2 2H4l2-2Z"/><path d="M10 21h4"/></svg></span>
+                <div><span class="toast-source">cc-notify-hooks · 现在</span><strong>checkout-api · 需要确认</strong><span class="toast-copy">迁移方案准备好了</span></div>
+              </div>
+              <span class="notice-spark spark-short">✦</span>
+            </div>
+          </div>
+          <div class="notice-copy">
+            <div class="notice-type"><span>短通知</span><span>多个会话，各自推进</span></div>
+            <h3 id="short-notice-title">你忙你的，有事再切回来。</h3>
+            <p>桌面右上角及时提醒，切回对应窗口接着做。</p>
+            <a href="demo.html?scene=short" class="scene-link" target="_blank" rel="noopener">看完整演示 <span class="scene-play" aria-hidden="true">↗</span><span class="sr-only">：短通知（新标签页）</span></a>
+          </div>
+        </article>
+      </div>
+      <div class="quiet-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><p><strong>已经回来处理？</strong> 宿主报告后续活动后，该会话尚未发送的提醒会自动取消。</p><a href="#details">了解通知逻辑 <span aria-hidden="true">↓</span></a></div>
+    </section>
+
+    <div class="setup-area"><div class="wrap">
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="section-header">
+        <div>
+          <span class="section-index">01 / GET CONNECTED</span>
+          <h2 id="install-title">让你的 Agent 学会叫你。</h2>
+          <p class="section-intro">把安装交给正在使用的 Agent，或选择下方的工具手动接入，再启用你需要的通知。</p>
+        </div>
+        <a class="section-link" href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/docs/compatibility.md">版本基准与安装限制 <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="agent-install">
+        <div class="agent-install-intro">
+          <span class="step-label">交给你的 Agent</span>
+          <h3>让 Agent 帮你装好。</h3>
+          <p>把这段话发给正在使用的 Agent，继续完成安装与渠道配置。</p>
+          <a class="section-link" href="llms.txt" target="_blank" rel="noopener">查看纯文本安装指南 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="command">
+          <div class="command-frame">
+            <div class="command-bar"><span>发送给你的 Agent</span><button class="copy-button" type="button" data-copy="command-agent" aria-label="复制 Agent 安装提示词" hidden>复制提示词</button></div>
+            <pre class="agent-prompt" tabindex="0" aria-label="Agent 安装提示词"><code id="command-agent">请读取 https://mariozzj.github.io/cc-notify-hooks/llms.txt，帮我在当前使用的 Agent 中安装并配置 cc-notify-hooks。优先根据环境确认接入方式；无法确定时再问我。保留已有 hooks 和通知配置，按我需要的渠道完成配置，最后告诉我启用情况和生效步骤。</code></pre>
+          </div>
+        </div>
+      </div>
+      <h3 class="manual-install-title">按工具手动安装</h3>
+      <div class="install-shell">
+        <div class="install-tabs" id="install-tabs" role="tablist" aria-label="选择安装工具" hidden>
+          <button class="install-tab" id="tab-claude" type="button" role="tab" aria-selected="true" aria-controls="panel-claude" tabindex="0">Claude Code</button>
+          <button class="install-tab" id="tab-codex" type="button" role="tab" aria-selected="false" aria-controls="panel-codex" tabindex="-1">ChatGPT Codex</button>
+          <button class="install-tab" id="tab-agy" type="button" role="tab" aria-selected="false" aria-controls="panel-agy" tabindex="-1">Google Antigravity</button>
+          <button class="install-tab" id="tab-dsh" type="button" role="tab" aria-selected="false" aria-controls="panel-dsh" tabindex="-1">DeepSeek Harness</button>
+          <button class="install-tab" id="tab-novadesk" type="button" role="tab" aria-selected="false" aria-controls="panel-novadesk" tabindex="-1">NovaDesk</button>
+        </div>
+
+        <div class="install-panel" id="panel-claude">
+          <div class="install-grid">
+            <div>
+              <h3>Claude Code</h3>
+              <p class="package-line">插件名 <code>cc-notify-hooks</code> · 本仓库自建 marketplace</p>
+              <div class="command">
+                <div class="command-frame">
+                  <div class="command-bar"><span>在 Claude Code 中执行</span><button class="copy-button" type="button" data-copy="command-claude" aria-label="复制 Claude Code 安装命令" hidden>复制命令</button></div>
+                  <pre tabindex="0" aria-label="Claude Code 安装命令"><code id="command-claude">/plugin install cc-notify-hooks --marketplace MarioZZJ/cc-notify-hooks</code></pre>
+                </div>
+              </div>
+              <p class="install-note">一条命令安装需 Claude Code 2.1.275 及以上。也可按 <a href="https://github.com/MarioZZJ/cc-notify-hooks#安装">README</a> 分别注册来源、安装插件。</p>
+            </div>
+            <div class="install-notes">
+              <h4>安装后</h4>
+              <ol>
+                <li>运行 <code>/reload-plugins</code> 刷新插件。</li>
+                <li>执行 <code>/cc-notify-hooks:config</code>，选择渠道、填写凭证并设置延迟。</li>
+              </ol>
+              <p class="install-note">覆盖权限提醒、结构化提问、回复结束及异常事件。详细取消边界见下方兼容性说明。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="install-panel" id="panel-codex">
+          <div class="install-grid">
+            <div>
+              <h3>ChatGPT Codex</h3>
+              <p class="package-line">插件名 <code>cc-notify-hooks</code> · 本仓库自建 marketplace</p>
+              <div class="command">
+                <div class="command-frame">
+                  <div class="command-bar"><span>在终端中执行</span><button class="copy-button" type="button" data-copy="command-codex" aria-label="复制 ChatGPT Codex 安装命令" hidden>复制命令</button></div>
+                  <pre tabindex="0" aria-label="ChatGPT Codex 安装命令"><code id="command-codex">codex plugin marketplace add MarioZZJ/cc-notify-hooks
+codex plugin add cc-notify-hooks@cc-notify-hooks</code></pre>
+                </div>
+              </div>
+              <details>
+                <summary>此前关闭过 hooks？</summary>
+                <p>ChatGPT Codex 的命令行 0.169.0 默认开启 hooks。若曾关闭，在 <code>${CODEX_HOME:-~/.codex}/config.toml</code> 的 <code>[features]</code> 中恢复：</p>
+                <div class="command">
+                  <div class="command-frame">
+                    <div class="command-bar"><span>config.toml</span><button class="copy-button" type="button" data-copy="command-codex-config" aria-label="复制 ChatGPT Codex hooks 配置" hidden>复制配置</button></div>
+                    <pre tabindex="0" aria-label="ChatGPT Codex hooks 配置"><code id="command-codex-config">[features]
+hooks = true</code></pre>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="install-notes">
+              <h4>安装后</h4>
+              <ol>
+                <li>启动新会话，在 <code>/hooks</code> 中审阅并信任 hooks；桌面端可使用 Settings &gt; Hooks。</li>
+                <li>使用插件的 <code>config</code> 技能或安装后的 setup 入口配置渠道。</li>
+                <li>插件脚本升级后，重新审阅 hooks。</li>
+              </ol>
+              <p class="install-note">更新来源与插件：<code>codex plugin marketplace upgrade cc-notify-hooks</code>。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="install-panel" id="panel-agy">
+          <div class="install-grid">
+            <div>
+              <h3>Google Antigravity</h3>
+              <p class="package-line">原生插件 <code>cc-notify-hooks</code> · App、CLI、IDE 与编辑器扩展</p>
+              <div class="command">
+                <div class="command-frame">
+                  <div class="command-bar"><span>使用 agy 1.5.13 或更新版本</span><button class="copy-button" type="button" data-copy="command-agy" aria-label="复制 Google Antigravity 安装命令" hidden>复制命令</button></div>
+                  <pre tabindex="0" aria-label="Google Antigravity 安装命令"><code id="command-agy">agy plugin install https://github.com/MarioZZJ/cc-notify-hooks/tree/main/plugins/cc-notify-hooks</code></pre>
+                </div>
+              </div>
+              <details>
+                <summary>只有 Antigravity App 或 IDE？</summary>
+                <p>仓库安装器也支持终端中没有 <code>agy</code> 的桌面环境。</p>
+                <div class="command">
+                  <div class="command-frame">
+                    <div class="command-bar"><span>使用仓库安装器</span><button class="copy-button" type="button" data-copy="command-agy-desktop" aria-label="复制 Google Antigravity 桌面安装命令" hidden>复制命令</button></div>
+                    <pre tabindex="0" aria-label="Google Antigravity 桌面安装命令"><code id="command-agy-desktop">git clone https://github.com/MarioZZJ/cc-notify-hooks.git
+cd cc-notify-hooks
+bash install.sh agy</code></pre>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="install-notes">
+              <h4>安装后</h4>
+              <p>同机同一用户的 App、CLI、IDE 与编辑器扩展共享全局插件。</p>
+              <p>使用 <code>config</code> 技能，或编辑插件数据目录中的 <code>notify.json</code>。仓库安装器默认在 <code>${GEMINI_HOME:-~/.gemini}/cc-notify-hooks/notify.json</code> 创建配置。</p>
+              <p>结构化提问与异常使用 <code>notification</code>，正常回合结束使用 <code>stop</code>。<a href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/docs/getting-started.md#google-antigravity">查看完整安装步骤</a>。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="install-panel" id="panel-dsh">
+          <div class="install-grid">
+            <div>
+              <h3>DeepSeek Harness</h3>
+              <p class="package-line">原生插件包 <code>dsh-notify-hooks</code></p>
+              <div class="command">
+                <div class="command-frame">
+                  <div class="command-bar"><span>CLI 的 web profile</span><button class="copy-button" type="button" data-copy="command-dsh" aria-label="复制 DeepSeek Harness web profile 安装命令" hidden>复制命令</button></div>
+                  <pre tabindex="0" aria-label="DeepSeek Harness web profile 安装命令"><code id="command-dsh">git clone https://github.com/MarioZZJ/cc-notify-hooks.git
+cd cc-notify-hooks
+bash install.sh dsh web</code></pre>
+                </div>
+              </div>
+              <details>
+                <summary>从 DeepSeek Harness 插件索引安装</summary>
+                <p>在 Experimental plugins 中启用 Custom plugin indexes，进入 Discover 添加索引，再选择 <code>dsh-notify-hooks</code>：</p>
+                <div class="command">
+                  <div class="command-frame">
+                    <div class="command-bar"><span>自定义索引地址</span><button class="copy-button" type="button" data-copy="command-dsh-index" aria-label="复制 DeepSeek Harness 插件索引地址" hidden>复制地址</button></div>
+                    <pre tabindex="0" aria-label="DeepSeek Harness 插件索引地址"><code id="command-dsh-index">https://mariozzj.github.io/cc-notify-hooks/dsh-index.json</code></pre>
+                  </div>
+                </div>
+              </details>
+              <details>
+                <summary>安装到桌面版的 desktop profile</summary>
+                <p>使用 DeepSeek Harness 桌面版附带的 <code>dsh</code> 命令，先初始化 <code>desktop</code> profile；在已克隆的仓库目录内执行：</p>
+                <div class="command">
+                  <div class="command-frame">
+                    <div class="command-bar"><span>桌面版安装</span><button class="copy-button" type="button" data-copy="command-dsh-desktop" aria-label="复制 DeepSeek Harness desktop profile 安装命令" hidden>复制命令</button></div>
+                    <pre tabindex="0" aria-label="DeepSeek Harness desktop profile 安装命令"><code id="command-dsh-desktop">bash install.sh dsh desktop</code></pre>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="install-notes">
+              <dl>
+                <dt>实际安装目录</dt>
+                <dd><code>plugins/cc-notify-hooks</code></dd>
+                <dt>通知配置</dt>
+                <dd><code>${DSH_HOME:-~/.dsh}/cc-notify-hooks/notify.json</code></dd>
+              </dl>
+              <p>使用 DeepSeek Harness 0.2.2-rc.3 或更新的兼容版本。新安装按 profile 注册；已有 home 级安装保留配置与兼容入口。</p>
+              <p>未启用热重载（HMR）时，重启对应宿主。普通 npm CLI 无法管理 <code>desktop</code> profile。</p>
+              <p>本地安装引用仓库目录，安装后请保留。远程来源需包含相应插件入口。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="install-panel" id="panel-novadesk">
+          <div class="install-grid">
+            <div>
+              <h3>NovaDesk</h3>
+              <p class="package-line">网关 hook 插件包 <code>agent-notify-hooks</code></p>
+              <div class="command">
+                <div class="command-frame">
+                  <div class="command-bar"><span>在终端中执行</span><button class="copy-button" type="button" data-copy="command-novadesk" aria-label="复制 NovaDesk 安装命令" hidden>复制命令</button></div>
+                  <pre tabindex="0" aria-label="NovaDesk 安装命令"><code id="command-novadesk">git clone https://github.com/MarioZZJ/cc-notify-hooks.git
+cd cc-notify-hooks
+bash install.sh novadesk</code></pre>
+                </div>
+              </div>
+              <p class="install-note">建议 NovaDesk 0.1.4174 或更新的兼容版本。安装器注册仓库根包，并设置 <code>gatewayTimeoutMs: 3000</code>。</p>
+            </div>
+            <div class="install-notes">
+              <dl>
+                <dt>实际安装目录</dt>
+                <dd>仓库根目录 · <code>package.json</code></dd>
+                <dt>通知配置</dt>
+                <dd><code>~/.config/cc-notify-hooks/notify.json</code></dd>
+              </dl>
+              <p>监听经过 NovaDesk 的完整文本响应和请求错误。下一次同会话网关请求会取消此前待发通知。</p>
+              <p><strong>“模型响应完成”不等于 Agent 任务结束。</strong>原生 hooks 与 NovaDesk 同时启用会分别通知。<a href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/docs/compatibility.md#novadesk">查看事件边界</a>。</p>
+              <p>本地安装引用仓库目录，安装后请保留。远程来源需包含相应插件入口。</p>
+            </div>
+          </div>
+        </div>
+        <div class="install-footer">
+          <span>运行依赖 Bash、<code>jq</code> 和 <code>curl</code>。macOS 通知使用 <code>osascript</code>，Linux 通知使用 <code>notify-send</code> 和用户的 D-Bus 桌面通知服务。</span>
+          <a href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/docs/getting-started.md#reasonix">Reasonix 安装 <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/docs/getting-started.md#独立安装">传统独立安装 <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <p class="copy-status" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <noscript><p>当前展示全部安装方式。命令可直接选中复制；启用 JavaScript 后可切换标签并使用复制按钮。</p></noscript>
+    </section>
+
+
+    <section class="configure" aria-labelledby="configure-title">
+      <div class="configure-title"><span class="step-label">安装之后</span><h2 id="configure-title">选好渠道，<br>再设定提醒的时机。</h2><a href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/docs/configuration.md">打开配置指南 <span aria-hidden="true">↗</span></a></div>
+      <ol class="configure-steps">
+        <li><span>01</span><div><h3>电脑前，用短通知</h3><p>macOS 和 Linux 桌面渠道默认延迟 3 秒，由运行脚本的操作系统分发。无桌面通知服务时，可开启 Telegram、Bark 等手机渠道。</p></div></li>
+        <li><span>02</span><div><h3>经常离席，再加一个长通知</h3><p>启用飞书、企业微信或 Slack 等渠道，填写凭据。默认 5 分钟未响应时发送。</p></div></li>
+        <li><span>03</span><div><h3>需要完成提醒，订阅对应事件</h3><p>模板为 macOS 和 Linux 桌面渠道订阅 <code>notification</code>。原生插件的正常回合完成提醒需另加 <code>stop</code>。NovaDesk 的网关响应与错误使用 <code>notification</code>。</p></div></li>
+      </ol>
+    </section>
+    </div></div>
+
+    <section class="section channels-section wrap" id="channels" aria-labelledby="channels-title">
+      <div class="section-header"><div><span class="section-index">02 / YOUR CHANNELS</span><h2 id="channels-title">在你会看的地方，提醒你。</h2><p class="section-intro">12 个标准渠道，另附 cmux。每个渠道的延迟与事件都可以单独设置。</p></div><a class="section-link" href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/plugins/cc-notify-hooks/config/notify.example.json">查看配置模板 <span aria-hidden="true">↗</span></a></div>
+      <div class="channels-layout">
+        <div class="channel-group">
+          <h3 id="short-channels">秒级提醒 <span>7 个渠道</span></h3>
+          <p>系统通知与手机推送，显示工具名称、项目和简短摘要。</p>
+          <table class="channel-table" aria-labelledby="short-channels">
+            <thead><tr><th scope="col">渠道</th><th scope="col">方式</th><th scope="col">默认延迟</th></tr></thead>
+            <tbody>
+              <tr><td>macOS</td><td>系统原生通知</td><td>3 秒</td></tr>
+              <tr><td>Linux</td><td>桌面通知</td><td>3 秒</td></tr>
+              <tr><td>Telegram</td><td>Bot 消息</td><td>5 秒</td></tr>
+              <tr><td>Bark</td><td>手机 / 桌面推送</td><td>15 秒</td></tr>
+              <tr><td>Pushover</td><td>跨平台推送</td><td>15 秒</td></tr>
+              <tr><td>ntfy</td><td>开源，可自建</td><td>15 秒</td></tr>
+              <tr><td>Gotify</td><td>自建推送服务</td><td>15 秒</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="channel-group">
+          <h3 id="long-channels">分钟级消息 <span>5 个渠道</span></h3>
+          <p>发到工作沟通工具，补充事件、工具与会话等定位信息。</p>
+          <table class="channel-table" aria-labelledby="long-channels">
+            <thead><tr><th scope="col">渠道</th><th scope="col">默认格式</th><th scope="col">默认延迟</th></tr></thead>
+            <tbody>
+              <tr><td>企业微信</td><td>Markdown 消息</td><td>5 分钟</td></tr>
+              <tr><td>飞书</td><td>消息卡片</td><td>5 分钟</td></tr>
+              <tr><td>钉钉</td><td>Markdown 消息</td><td>5 分钟</td></tr>
+              <tr><td>Slack</td><td>Markdown 消息</td><td>5 分钟</td></tr>
+              <tr><td>Discord</td><td>Embed 消息</td><td>5 分钟</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="timing-note">延迟从插件收到事件开始计时。长、短通知按各渠道的设置发送，不根据任务运行时长自动触发。</p>
+    </section>
+
+    <section class="section details-section wrap" id="details" aria-labelledby="details-title">
+      <div><span class="section-index">03 / GOOD TO KNOW</span><h2 id="details-title">几个你可能关心的问题。</h2><p class="section-intro">让提醒按预期工作。</p><a class="section-link" href="https://github.com/MarioZZJ/cc-notify-hooks/blob/main/docs/compatibility.md">完整兼容性说明 <span aria-hidden="true">↗</span></a></div>
+      <div class="faq-list">
+        <details><summary>通知会带来哪些信息？<span aria-hidden="true">+</span></summary><p>短通知提供工具、项目和简短摘要；结构化提问还可带问题数和 Session 标识。长通知补充事件、可用的工具与会话等定位信息，便于你判断接下来要处理什么。</p></details>
+        <details><summary>点击通知，能直接跳回 Agent 吗？<span aria-hidden="true">+</span></summary><p>目前通知负责告知项目与上下文，返回对应会话由你手动完成。手机通知可在相应消息应用中打开；插件暂未提供会话直达链接或手机远程审批。</p></details>
+        <details><summary>回来处理后，还会继续提醒吗？<span aria-hidden="true">+</span></summary><p>宿主报告新输入、提问结束或支持的工具／中断事件后，会清除对应会话的待发标记。已经发出的通知保留，其他会话继续独立排队。具体取消时机取决于宿主提供的信号。</p></details>
+        <details><summary>通过 SSH 运行时，桌面通知发到哪里？<span aria-hidden="true">+</span></summary><p>桌面通知显示在运行脚本的主机上。通过 SSH 在 Linux 运行时，通知只发往远端主机上该用户可访问的桌面会话。远端没有可用的桌面通知服务时，请配置手机渠道。</p></details>
+        <details><summary>原生插件与 NovaDesk 分别在什么时候提醒？<span aria-hidden="true">+</span></summary><p>原生插件使用各宿主提供的事件，覆盖结构化提问与回合结束等场景。等待确认提醒取决于宿主是否提供审批事件，Google Antigravity 暂无独立的权限等待 hook。</p><p>NovaDesk 观察经过网关的模型请求和响应，下一次同会话请求会取消此前待发通知。一次模型响应可能只是多轮任务的一步。原生 hooks 与 NovaDesk 同时启用会分别通知。</p></details>
+      </div>
+    </section>
+    <section class="closing wrap" aria-label="开始使用"><div><p class="eyebrow">YOUR ATTENTION, BACK TO YOU.</p><h2>下一次等待，<br>可以放心做点别的。</h2></div><a class="button primary" href="#install">选择工具，开始安装 <span aria-hidden="true">↗</span></a></section>
+  </main>
+  <footer class="site-footer wrap"><p><a class="brand" href="#main"><img src="assets/notify-mark.svg" alt="" width="24" height="24">cc-notify-hooks</a><span>MIT License <i>·</i> By <a href="https://github.com/MarioZZJ">MarioZZJ</a></span></p><nav aria-label="页脚导航"><a href="https://github.com/MarioZZJ/cc-notify-hooks/releases/tag/v2.6.0">v2.6.0</a><a href="https://github.com/MarioZZJ/cc-notify-hooks#readme">文档</a><a href="https://github.com/MarioZZJ/cc-notify-hooks">GitHub <span aria-hidden="true">↗</span></a></nav></footer>
+</body>
+</html>

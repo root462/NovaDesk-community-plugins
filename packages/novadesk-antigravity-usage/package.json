@@ -1,0 +1,77 @@
+{
+  "name": "novadesk-antigravity-usage",
+  "version": "0.1.0",
+  "description": "参照 https://github.com/cassianpan/antigravity-usage-monitor 开发的 NovaDesk 侧边栏看板插件：Antigravity 官方 5h/周配额与安全线、满额预测、本地双目录 Token 与 API 等效费用、缓存省费、输出速度、14 天趋势及运行中 Agent 监控。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "server.mjs",
+    "lib/",
+    "page/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "antigravity",
+    "usage",
+    "quota",
+    "tokens"
+  ],
+  "author": "437204933",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/437204933/novadesk-antigravity-usage.git"
+  },
+  "homepage": "https://github.com/437204933/novadesk-antigravity-usage#readme",
+  "bugs": {
+    "url": "https://github.com/437204933/novadesk-antigravity-usage/issues"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "novadesk": {
+    "name": "Antigravity 用量",
+    "summary": {
+      "zh": "参照 cassianpan/antigravity-usage-monitor 开发的 NovaDesk 侧边栏看板：Antigravity 官方 5 小时/每周配额与安全线预警、满额预测、Desktop + CLI 双目录 Token 与 API 等效费用、缓存省费、输出速度、14 天趋势及运行中 Agent 实时监控。",
+      "en": "NovaDesk sidebar dashboard built based on cassianpan/antigravity-usage-monitor: official 5h/weekly quotas with safe pace lines, full-quota cost projection, merged Desktop + CLI local transcript spend, cache savings, output speed, 14-day trend, and live running agent monitor."
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYWctZ3JhZCIgeDE9IjMiIHkxPSIzIiB4Mj0iMjEiIHkyPSIyMSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjN0VBOUZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzVFQzI3QiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iMi4yIiB5PSIyLjIiIHdpZHRoPSIxOS42IiBoZWlnaHQ9IjE5LjYiIHJ4PSI1LjYiIGZpbGw9InVybCgjYWctZ3JhZCkiIGZpbGwtb3BhY2l0eT0iMC4xNCIgc3Ryb2tlPSJ1cmwoI2FnLWdyYWQpIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKC0xNCAxMiAxMikiPgogICAgPHBhdGggZD0iTTEyIDUuMkMxMi41NSA5LjE1IDE0Ljg1IDExLjQ1IDE4LjggMTJDMTQuODUgMTIuNTUgMTIuNTUgMTQuODUgMTIgMTguOEMxMS40NSAxNC44NSA5LjE1IDEyLjU1IDUuMiAxMkM5LjE1IDExLjQ1IDExLjQ1IDkuMTUgMTIgNS4yWiIgZmlsbD0idXJsKCNhZy1ncmFkKSIvPgogIDwvZz4KPC9zdmc+Cg==",
+    "page": {
+      "title": "Antigravity 用量",
+      "titles": {
+        "zh": "Antigravity 用量",
+        "zh-TW": "Antigravity 用量",
+        "en": "Antigravity Usage",
+        "ja": "Antigravity 使用量"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3496,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 3496,
+      "autoSyncQuota": true,
+      "quotaRefreshSeconds": 180,
+      "currency": "USD",
+      "usdToCnyRate": 7.25,
+      "billingDay": 0
+    }
+  }
+}

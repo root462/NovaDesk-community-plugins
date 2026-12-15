@@ -1,0 +1,42 @@
+:root {
+  color-scheme: light dark;
+  font-family: var(--novadesk-font, system-ui, sans-serif);
+  color: var(--novadesk-fg, CanvasText);
+  background: var(--novadesk-bg, Canvas);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px; }
+main { max-width: 920px; margin: 0 auto; }
+.hero { max-width: 920px; margin: 0 auto 24px; display: flex; gap: 18px; align-items: flex-start; }
+.mark { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; color: #07111f; background: linear-gradient(135deg, #56d4dd, #f3b34c); font-weight: 800; letter-spacing: .04em; }
+.eyebrow { margin: 0 0 4px; font-size: 11px; letter-spacing: .16em; font-weight: 700; color: var(--novadesk-muted, GrayText); }
+h1 { margin: 0; font-size: 28px; } h2 { margin: 0 0 8px; font-size: 16px; } p { margin: 0; line-height: 1.6; }
+.lede, .card p, small { color: var(--novadesk-fg-2, var(--novadesk-muted, GrayText)); }
+.card { background: var(--novadesk-card, Canvas); border: 1px solid var(--novadesk-line, ButtonBorder); border-radius: 16px; padding: 20px; margin-bottom: 14px; box-shadow: 0 8px 28px rgba(16, 24, 40, .04); }
+.main-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.switch { position: relative; width: 46px; height: 26px; flex: none; } .switch input { position: absolute; opacity: 0; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--novadesk-line, ButtonBorder); transition: .18s; cursor: pointer; }
+.switch span::after { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: .18s; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.switch input:checked + span { background: var(--novadesk-accent, Highlight); } .switch input:checked + span::after { transform: translateX(20px); background: var(--novadesk-accent-fg, HighlightText); }
+.switch input:focus-visible + span { outline: 2px solid var(--novadesk-accent, Highlight); outline-offset: 3px; }
+.field { display: block; margin-top: 16px; } .field > span { display: block; font-weight: 650; margin-bottom: 7px; } .field small { display: block; margin-top: 6px; line-height: 1.5; }
+textarea, select { width: 100%; border: 1px solid var(--novadesk-line, ButtonBorder); border-radius: 10px; padding: 10px 12px; color: inherit; background: var(--novadesk-card, Field); font: inherit; } textarea { resize: vertical; }
+textarea::placeholder { color: var(--novadesk-fg-2, var(--novadesk-muted, GrayText)); opacity: 1; }
+input { accent-color: var(--novadesk-accent, Highlight); }
+.check-row { display: flex; gap: 11px; align-items: flex-start; padding: 13px 0; border-top: 1px solid var(--novadesk-line, ButtonBorder); margin-top: 10px; cursor: pointer; }
+.check-row:first-of-type { border-top: 0; } .check-row input { margin-top: 4px; } .check-row span { display: flex; flex-direction: column; gap: 3px; } .check-row small { line-height: 1.5; }
+.summary { background: linear-gradient(135deg, rgba(86,212,221,.10), rgba(243,179,76,.12)); }
+.actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 16px 0 4px; background: linear-gradient(transparent, var(--novadesk-bg, Canvas) 30%); }
+button { border: 0; border-radius: 10px; padding: 11px 20px; color: var(--novadesk-accent-fg, HighlightText); background: var(--novadesk-accent, Highlight); font: inherit; font-weight: 700; cursor: pointer; } button:disabled { opacity: .55; cursor: wait; }
+#status { color: var(--novadesk-fg-2, var(--novadesk-muted, GrayText)); font-size: 13px; }
+@media (max-width: 600px) { body { padding: 16px; } .hero { gap: 12px; } .mark { width: 46px; height: 46px; border-radius: 14px; } h1 { font-size: 23px; } .card { padding: 16px; } }
+
+.provider-list { display: grid; gap: 8px; margin-top: 10px; }
+.provider-list .check-row { margin: 0; padding: 10px 12px; border: 1px solid var(--novadesk-line, ButtonBorder); border-radius: 10px; background: var(--novadesk-card, Field); }
+.check-row.compact { margin-top: 8px; padding-top: 8px; }
+.provider-list .check-row:first-of-type { border-top: 1px solid var(--novadesk-line, ButtonBorder); }
+.provider-list .check-row input:disabled + span { opacity: .55; }
+.provider-empty { padding: 12px; border: 1px dashed var(--novadesk-line, ButtonBorder); border-radius: 10px; font-size: 13px; }
+

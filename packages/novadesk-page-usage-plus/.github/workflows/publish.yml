@@ -1,0 +1,31 @@
+name: publish
+
+# 推 v* 标签时：跑测试 → 直接发布到 npm。没有人工批准，测试是唯一闸门。
+# 前置：npm 包页 → Settings → Trusted publishing 里登记本仓库与 publish.yml，
+#       并在 Allowed actions 里勾上 npm publish（OIDC，仓库里不存任何 npm token）。
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write # OIDC，供 npm trusted publishing 与 provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: 测试
+        run: node --test test/*.test.mjs
+
+      - name: 发布（OIDC 可信发布需要 npm 11.5+，这里用最新版）
+        run: |
+          npm install -g npm@latest
+          npm publish --provenance

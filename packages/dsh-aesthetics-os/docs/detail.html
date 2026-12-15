@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aesthetics-OS · 它如何工作</title>
+<meta name="description" content="一个会拒绝的审美操作系统。动手前定方向，交付前独立验收。不看实际成品，就不许说好看。三条红线 + 端到端闭环 + 欧拉五透镜。">
+<meta property="og:title" content="Aesthetics-OS · 会拒绝的审美操作系统">
+<meta property="og:description" content="让审美成为视觉选择之前的判断，而不是完成之后的装饰。">
+<meta property="og:image" content="https://greatbeing.github.io/Aesthetics-OS/assets/loop.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --void:#07070f;
+    --coral:#ff7161; --amber:#ffb84d; --magenta:#e94c8c; --indigo:#7e63ff;
+    --seal:#d8344c; --seal-deep:#C41E3A;
+    --glass:rgba(13,13,22,.60);
+    --glass-strong:rgba(11,11,19,.78);
+    --edge:rgba(255,255,255,.10);
+    --edge-hi:rgba(255,255,255,.20);
+    --text:rgba(240,240,246,.93);
+    --dim:rgba(240,240,246,.52);
+    --faint:rgba(240,240,246,.30);
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    --maxw:1080px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--void);color:var(--text);
+    font-family:var(--sans);line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%;height:auto}
+  ::selection{background:var(--seal);color:#fff}
+  :focus-visible{outline:2px solid var(--seal);outline-offset:3px;border-radius:4px}
+
+  /* 环境流场：与首页同一套自组织规则，低强度运行——
+     阅读区浮在同一片活物之上，而不是换了一个死背景 */
+  #art{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+  #veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:rgba(7,7,15,.86)}
+  #vignette{
+    position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(ellipse 90% 70% at 50% 0%, rgba(216,52,76,.07), rgba(7,7,15,0) 60%);
+  }
+  #grain{
+    position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  /* 顶栏 */
+  header.top{
+    position:sticky;top:0;z-index:30;
+    background:rgba(7,7,15,.72);border-bottom:1px solid var(--edge);
+    backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%);
+  }
+  .top-in{
+    max-width:var(--maxw);margin:0 auto;padding:14px clamp(20px,5vw,48px);
+    display:flex;align-items:center;gap:clamp(12px,2vw,24px);
+    font-size:13.5px;color:var(--dim);
+  }
+  .top-in a:hover{color:var(--text)}
+  .top-in .brand{font-family:var(--mono);font-weight:600;color:var(--text);letter-spacing:.02em}
+  .top-in .brand b{color:var(--seal)}
+  .top-in .spacer{flex:1}
+  .top-in .gh{color:var(--text);font-weight:600}
+  .top-in .lang{border:1px solid var(--edge);padding:2px 9px;border-radius:999px;font-size:12px}
+  .top-in .lang:hover{border-color:var(--seal);color:var(--seal)}
+  @media(max-width:860px){.top-in a:not(.brand):not(.gh):not(.lang){display:none}}
+
+  .wrap{position:relative;z-index:5;max-width:var(--maxw);margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+  .glass{
+    background:var(--glass-strong);border:1px solid var(--edge);border-radius:16px;
+    box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--dim);display:flex;align-items:center;gap:10px;margin-bottom:18px;
+  }
+  .eyebrow .n{color:var(--seal);font-weight:600}
+  .eyebrow .bar{flex:1;height:1px;background:var(--edge)}
+
+  section{position:relative;z-index:5;padding:clamp(64px,9vw,112px) 0}
+  .sec-head{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(1.9rem,3.8vw,3rem);line-height:1.24;letter-spacing:.01em;
+  }
+  .sec-lead{margin-top:18px;max-width:60ch;color:var(--dim);font-size:clamp(1rem,1.4vw,1.1rem)}
+  code{font-family:var(--mono);font-size:.92em;color:var(--text);opacity:.9}
+
+  .term{
+    margin-top:28px;font-family:var(--mono);
+    font-size:clamp(12.5px,1.45vw,14.5px);line-height:2;
+    background:rgba(5,5,10,.72);border:1px solid var(--edge);border-radius:14px;
+    padding:clamp(22px,3vw,34px);overflow-x:auto;
+  }
+  .term .no{color:#ff6b7f;font-weight:600}
+  .term .dim{color:var(--dim)}
+  .term .ok{color:#7fc98a}
+  .term .cap{color:var(--faint);display:block;margin-bottom:10px;letter-spacing:.08em}
+
+  /* 开篇三件事：悬停 / 点击 / 五个点 */
+  .triad{margin-top:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .triad .cell{
+    padding:clamp(20px,2.6vw,28px);border-radius:16px;
+    background:var(--glass-strong);border:1px solid var(--edge);
+  }
+  .triad .k{
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--seal);display:block;margin-bottom:10px;
+  }
+  .triad h3{font-size:1.12rem;font-weight:700;margin-bottom:8px}
+  .triad p{font-size:.96rem;color:var(--dim)}
+  @media(max-width:820px){.triad{grid-template-columns:1fr}}
+
+  .lines{margin-top:30px;display:grid;gap:16px}
+  .line-item{
+    display:grid;grid-template-columns:64px 1fr;gap:clamp(18px,2.6vw,32px);
+    padding:clamp(22px,2.8vw,30px);align-items:start;
+  }
+  .seal{
+    width:56px;height:56px;border-radius:12px;display:grid;place-items:center;
+    background:var(--seal-deep);color:#fff;
+    font-family:var(--serif);font-weight:700;font-size:1.5rem;line-height:1;
+    box-shadow:0 8px 22px -8px rgba(196,30,58,.8),inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .line-item h3{font-size:1.22rem;font-weight:700;margin-bottom:8px}
+  .line-item p{color:var(--dim);font-size:1rem}
+  .line-item .say{
+    display:block;margin-bottom:10px;padding-left:14px;
+    border-left:2px solid var(--seal);
+    font-family:var(--serif);font-size:1.08rem;color:var(--text);
+  }
+
+  .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:26px;font-family:var(--mono);font-size:13.5px}
+  .flow span{padding:8px 16px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.04);color:var(--dim)}
+  .flow span.hot{border-color:rgba(216,52,76,.55);background:rgba(216,52,76,.16);color:#ffd9de;font-weight:600}
+  .flow i{font-style:normal;color:var(--seal)}
+  .frame{margin-top:26px;padding:10px;border-radius:14px;background:rgba(5,5,10,.55);border:1px solid var(--edge)}
+  .frame img{border-radius:8px;width:100%}
+  .frame figcaption{font-family:var(--mono);font-size:12px;color:var(--dim);padding:10px 4px 2px;letter-spacing:.04em}
+
+  .lens-grid{margin-top:30px;display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .lens-card{
+    padding:clamp(20px,2.6vw,28px);border-radius:16px;
+    background:var(--glass-strong);border:1px solid var(--edge);
+    display:flex;flex-direction:column;
+  }
+  .lens-card .tag{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--dim);margin-bottom:10px;
+  }
+  .lens-card h3{font-size:1.2rem;font-weight:700;margin-bottom:8px}
+  .lens-card .regime{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--seal);margin:0 0 10px}
+  .lens-card p{font-size:.98rem;color:var(--dim);margin-bottom:16px}
+  .lens-card img{width:100%;border-radius:8px;margin-top:auto;border:1px solid var(--edge)}
+  .lens-card.wide{grid-column:1 / -1}
+  .bars{margin-top:6px}
+  .bar{margin:14px 0}
+  .bar i{display:block;height:7px;border-radius:2px;background:linear-gradient(90deg,var(--coral),var(--magenta));font-style:normal}
+  .bar span{display:block;font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:6px;font-variant-numeric:tabular-nums}
+  @media(max-width:820px){.lens-grid{grid-template-columns:1fr}.lens-card.wide{grid-column:auto}}
+
+  .manifesto{padding:clamp(96px,14vw,170px) 0}
+  .manifesto blockquote{font-family:var(--serif);font-weight:700;font-size:clamp(2.1rem,5vw,3.8rem);line-height:1.32}
+  .manifesto blockquote em{font-style:normal;color:var(--seal)}
+  .manifesto .note{margin-top:28px;max-width:52ch;font-size:clamp(1rem,1.4vw,1.1rem);color:var(--text);opacity:.82}
+
+  .install{margin-top:26px;font-family:var(--mono);font-size:clamp(12.5px,1.4vw,14px);line-height:2.15}
+  .install .c{color:var(--faint)}
+  .install .p{color:#7fc98a}
+
+  .back{
+    display:inline-flex;align-items:center;gap:8px;margin-top:8px;
+    font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--dim);transition:color .2s ease;
+  }
+  .back:hover{color:var(--seal)}
+
+  footer{
+    position:relative;z-index:5;padding:40px 0 56px;
+    border-top:1px solid var(--edge);color:var(--dim);font-size:13.5px;
+  }
+  .foot-in{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center}
+  footer a{color:var(--text)}
+  footer a:hover{color:var(--seal)}
+
+  .rv{opacity:0;transform:translateY(18px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+  .rv.in{opacity:1;transform:none}
+
+  @media(max-width:640px){
+    .line-item{grid-template-columns:1fr}
+    .seal{width:44px;height:44px;font-size:1.2rem}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .rv{opacity:1;transform:none;transition:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="art" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+<div id="vignette" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="./">Aesthetics<b>-OS</b></a>
+    <a href="#alive">活着</a>
+    <a href="#lenses">透镜</a>
+    <a href="#refuse">拒绝</a>
+    <a href="#loop">闭环</a>
+    <a href="#appreciate">解读</a>
+    <a href="try.html">试一次</a>
+    <a href="#install">安装</a>
+    <span class="spacer"></span>
+    <a class="gh" href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a>
+    <a class="lang" href="en/detail.html">EN</a>
+  </div>
+</header>
+
+<section id="alive">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">01</span><span>它活着</span><span class="bar"></span></div>
+    <h2 class="sec-head">你刚才看到的，不是动画。</h2>
+    <p class="sec-lead">没有预设图形。上万个粒子各自只做三件事：嗅探信息素、朝最浓处转向、留下自己的痕迹。网络从正反馈里长出来——像黏菌在培养皿里解迷宫。你的手，是这套系统唯一的外部干预。</p>
+    <div class="triad">
+      <div class="cell rv">
+        <span class="k">hover · 营养源</span>
+        <h3>悬停即喂养</h3>
+        <p>指针停在哪里，信息素就在哪里注入；周围的枝杈朝你的手生长。移开，系统回到自己的节奏。</p>
+      </div>
+      <div class="cell rv">
+        <span class="k">click · 冲击</span>
+        <h3>点击即扰动</h3>
+        <p>在网络上开一个洞，然后看它自己长回来。受扰 → 自组织恢复：这不是回放，是正在发生的计算。</p>
+      </div>
+      <div class="cell rv">
+        <span class="k">dots · 体制</span>
+        <h3>五个点，五种规则</h3>
+        <p>同一套局部规则，不同的传感器与衰减。切换不是换贴图，是换物理——结构在原地重组。</p>
+      </div>
+    </div>
+    <p class="sec-lead" style="margin-top:26px">结构由规则涌现，颜色由相位涌现。两者都不曾被画出来。这一页背后跑着的，就是同一片场。</p>
+    <a class="back" href="./">← 回到流场，亲手试</a>
+  </div>
+</section>
+
+<section id="lenses">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">02</span><span>欧拉五透镜</span><span class="bar"></span></div>
+    <h2 class="sec-head">欧拉公式，不是玄学。</h2>
+    <p class="sec-lead"><code>e^(iθ)=cosθ+i·sinθ</code> 有几条可严格验证的结构，迁移成可设计、可测量的美学信号。首页那片流场就是它们在跑：五条透镜各是一套参数体制；下面的图，是它们在真实作品里的测量依据。</p>
+    <div class="lens-grid">
+      <div class="lens-card rv">
+        <div class="tag">palette / hue</div>
+        <h3>色相相位</h3>
+        <div class="regime">首页体制 · 胞状网络 · 朱砂余烬</div>
+        <p>色相环 = 单位圆。互补 = +π，三角 = ±2π/3。相位旋转推出和谐调色板，写进生成 prompt。</p>
+        <img src="assets/hue.jpg" alt="千里江山的色相相位向量图，集中于绿黄绿与青蓝，合成向量105度" loading="lazy">
+      </div>
+      <div class="lens-card rv">
+        <div class="tag">spectrum</div>
+        <h3>幅度谱</h3>
+        <div class="regime">首页体制 · 细雾与环 · 金</div>
+        <p>傅里叶 |F|² 纹理平衡。留白会混淆，须合看——所以它只描述结构，不裁决自然度。</p>
+        <img src="assets/phase.jpg" alt="傅里叶相位与幅度互换实验，结构跟随相位供体" loading="lazy">
+      </div>
+      <div class="lens-card rv">
+        <div class="tag">pc</div>
+        <h3>相位一致性</h3>
+        <div class="regime">首页体制 · 粗脊动脉 · 靛</div>
+        <p>光照不变的结构特征图。寒江 PC 集中在孤舟，千里江山沿皴笔弥散。</p>
+        <img src="assets/pc.jpg" alt="相位一致性热图，寒江稀疏强特征对比千里江山密集纹理" loading="lazy">
+      </div>
+      <div class="lens-card rv">
+        <div class="tag">spiral</div>
+        <h3>黄金螺线</h3>
+        <div class="regime">首页体制 · 螺线臂 · 洋红</div>
+        <p>PC 权重重心 vs φ 黄金点。偏心主体贴合，居中判合法。参照非裁决。</p>
+        <img src="assets/spiral.jpg" alt="黄金螺线叠加八大孤鸟，重心贴合黄金分割点" loading="lazy">
+      </div>
+      <div class="lens-card wide rv">
+        <div class="tag">gabor</div>
+        <h3>材质塑料感</h3>
+        <div class="regime">首页体制 · 编织格 · 低饱和暖灰</div>
+        <p>方向熵低 + 各向异性高 = 平滑渐变塑料感；方向熵高 = 自然笔意。全色环横铺的 aurora 渐变，正是被这一档量出塑料感的东西——所以首页不用它。</p>
+        <div class="bars">
+          <div class="bar"><i style="width:69.6%"></i><span>aurora 0.696 · 塑料</span></div>
+          <div class="bar"><i style="width:99.5%"></i><span>千里江山 0.995 · 自然</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="refuse">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">03</span><span>它真的会拒绝</span><span class="bar"></span></div>
+    <h2 class="sec-head">挡住所有「看起来行」。</h2>
+    <p class="sec-lead">三道门是教义，终端是证据：没看过成品不许说好看，两次被拒不换皮，宽泛科技词不套模板。缺任何一项，接口不产出“通过”这个词。</p>
+    <div class="lines">
+      <div class="line-item glass rv">
+        <div class="seal">壹</div>
+        <div>
+          <h3>未检查，绝不通过</h3>
+          <p><span class="say">「技术通过，审美暂定。」</span>没看实际成品，不得声称精致、高级、最终完成。技术验收不能代替审美验收。</p>
+        </div>
+      </div>
+      <div class="line-item glass rv">
+        <div class="seal">贰</div>
+        <div>
+          <h3>两次被拒，绝不换皮</h3>
+          <p><span class="say">「停。换字体、颜色、特效不算新方向。」</span>先建立新证据和概念距离足够大的检查点，再谈改法。指纹几乎相同，数值会抓住。</p>
+        </div>
+      </div>
+      <div class="line-item glass rv">
+        <div class="seal">叁</div>
+        <div>
+          <h3>宽泛科技词，绝不套模板</h3>
+          <p><span class="say">「『人工智能感』推不出深色 + 青蓝渐变 + 发光网格。」</span>从任务、信任、信息密度和真实内容反推形式。</p>
+        </div>
+      </div>
+    </div>
+    <div class="term rv">
+      <span class="cap">这不是示意——aos.py verdict 的真实输出</span>
+      <span class="no">⛔ 拒绝签发「审美通过」：</span>
+      <span class="dim">   - 审美命题（用 propose 写一句）</span>
+      <span class="dim">   - 品味简报缺 目的、受众、标志性动作、决策 0/3、非目标 &lt;2</span>
+      <span class="dim">   - 成品证据 0 份（需 ≥2，覆盖不同断点或状态）</span>
+      <span class="dim">   - 最新成品没有质量审判：测过结构 ≠ 评过质量</span>
+      <span class="dim">   - 审美结论理由不足 20 字（现在 19 字）</span>
+      <span class="ok">未签发任何结论。只能说「技术通过，审美暂定」。</span>
+    </div>
+  </div>
+</section>
+
+<section id="loop">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">04</span><span>端到端闭环</span><span class="bar"></span></div>
+    <h2 class="sec-head">给方向，出图。不用改。</h2>
+    <p class="sec-lead">真实案例「寒江独钓」：生成 → 检查 → 不过，自己改 → 再过 → 放行。四轮迭代是训练过程，不是每次都要这样。</p>
+    <div class="flow rv">
+      <span>立项</span><i>→</i><span>设计和谐</span><i>→</i><span>生成</span><i>→</i><span>测结构</span><i>→</i><span class="hot">判质量</span><i>→</i><span>revise 则改</span><i>→</i><span class="hot">pass 放行</span>
+    </div>
+    <figure class="frame rv">
+      <img src="assets/loop.jpg" alt="寒江独钓四轮迭代对比：R1至R3均revise，孤舟从浓墨跳脱逐步缩小柔化，R4通过pass融入雾中墨影" loading="lazy">
+      <figcaption>loop · 寒江独钓 R1 → R4</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="appreciate">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">05</span><span>appreciate 解读</span><span class="bar"></span></div>
+    <h2 class="sec-head">说不出为什么好看？它替你说。</h2>
+    <p class="sec-lead">看到一个好东西，说不出为什么——appreciate 做这件事。任何作品都行，不查红线，也不判 pass/fail。</p>
+    <div class="term rv">
+      <span class="cap">怎么防止瞎说</span>
+      <span class="no">实测优先：</span>
+      <span class="dim">   - prepare 先实测这张图真实的 25 项指纹（13 项形式 + 欧拉频域），数值是量出来的</span>
+      <span class="dim">   - 每个点要声明依据：声称 measured 的，字段名与数值必须命中真实指纹且落在容差内</span>
+      <span class="dim">   - 编一个不存在的字段名，或编一个假数值 → 直接拒绝登记</span>
+      <span class="dim">   - 空话词表拦「高级」「有质感」；挑战令牌绑定像素哈希，防一套说辞套所有作品</span>
+      <span class="ok">文字可以编，实测数字编不过。</span>
+    </div>
+    <p class="sec-lead" style="margin-top:26px">每个点必须给画面具体位置、看见的事实、形式机制、感知效果，四段缺一即拒绝登记。登记后输出可读给人听的讲稿，实测点自动标注「（数值实测：flat_area=0.98）」，并在末尾声明：实测数值保证“是什么”，不保证“为什么”。</p>
+  </div>
+</section>
+
+<section class="manifesto">
+  <div class="wrap">
+    <blockquote class="rv">它抬高下限，<br><em>不创造美</em>。</blockquote>
+    <p class="note rv">它保证不合格的不许冒充合格，并逼着迭代到合格。美的源头仍是模型能力与你的品味。</p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">06</span><span>安装</span><span class="bar"></span></div>
+    <h2 class="sec-head">装进你的 Agent。</h2>
+    <p class="sec-lead">放进技能目录即可，状态跨会话保留。</p>
+    <div class="term install rv">
+      <span class="c"># 克隆到 Agent 技能目录</span>
+      git clone https://github.com/Greatbeing/Aesthetics-OS.git &lt;skills-dir&gt;/Aesthetics-OS
+
+      <span class="c"># 自检结构与编码，跑回归</span>
+      python scripts/lint_skill.py .
+      python scripts/verify_utf8.py .
+      python scripts/test_aos.py          <span class="c"># 39 断言，重点测拒绝路径</span>
+      python scripts/test_euler_lens.py   <span class="c"># 18 断言，欧拉透镜</span>
+
+      <span class="c"># 开始一个项目的审美闭环</span>
+      python scripts/aos.py init --project 我的项目
+      python scripts/aos.py propose <span class="p">"面向…完成…呈现…通过…"</span>
+    </div>
+    <a class="back" href="./">← 回到流场</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>Aesthetics-OS · 让审美成为判断，不是装饰。</div>
+    <div><a href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a> · <a href="en/detail.html">English</a> · MIT © 2026 Greatbeing</div>
+  </div>
+</footer>
+
+<script>
+  /* 内容页的环境流场：与首页同一套自组织规则，低强度运行。
+     无指针干预——阅读时，手不该打扰它。 */
+  (() => {
+    "use strict";
+    const CS=6, MAXV=4, HUE_ARC=48, HUE_BREATH=14, HUE_PERIOD=50, HUE_COMP=-28, ANCHOR=14;
+    const canvas=document.getElementById("art");
+    const ctx=canvas.getContext("2d",{alpha:false});
+    const off=document.createElement("canvas"), octx=off.getContext("2d");
+    const bloom=document.createElement("canvas"), bctx=bloom.getContext("2d");
+    const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cw,ch,dpr,GW,GH,ph,tmp,img,px32,N,ax,ay,aa,elapsed=0;
+    const LUT=new Uint8Array(1080);
+    for(let i=0;i<360;i++){
+      const h=i/360,s=.78,l=.6,q=l+s-l*s,p=2*l-q;
+      const f=t=>{t=(t+1)%1;if(t<1/6)return p+(q-p)*6*t;if(t<.5)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;};
+      LUT[i*3]=Math.round(f(h+1/3)*255);LUT[i*3+1]=Math.round(f(h)*255);LUT[i*3+2]=Math.round(f(h-1/3)*255);
+    }
+    const M={sAngle:.7,sDist:9,turn:.45,speed:1,dep:.34,decay:.94,jitter:.08};
+    function sense(x,y){
+      let xi=x|0,yi=y|0;
+      if(xi<0)xi=(xi%GW+GW)%GW;else if(xi>=GW)xi%=GW;
+      if(yi<0)yi=(yi%GH+GH)%GH;else if(yi>=GH)yi%=GH;
+      return ph[yi*GW+xi];
+    }
+    function step(){
+      const w=GW,h=GH,a=ph,b=tmp,k=1/12,dec=M.decay;
+      for(let y=0;y<h;y++){
+        const ym=((y-1+h)%h)*w,yc=y*w,yp=((y+1)%h)*w;
+        for(let x=0;x<w;x++){
+          const xm=(x-1+w)%w,xp=(x+1)%w;
+          b[yc+x]=(a[ym+xm]+a[ym+x]+a[ym+xp]+a[yc+xm]+a[yc+xp]+a[yp+xm]+a[yp+x]+a[yp+xp]+a[yc+x]*4)*k*dec;
+        }
+      }
+      const t0=ph;ph=tmp;tmp=t0;
+      const sa=M.sAngle,sd=M.sDist,turn=M.turn,spd=M.speed,dep=M.dep,jit=M.jitter;
+      for(let i=0;i<N;i++){
+        let x=ax[i],y=ay[i],ang=aa[i];
+        const fc=sense(x+Math.cos(ang)*sd,y+Math.sin(ang)*sd);
+        const fl=sense(x+Math.cos(ang-sa)*sd,y+Math.sin(ang-sa)*sd);
+        const fr=sense(x+Math.cos(ang+sa)*sd,y+Math.sin(ang+sa)*sd);
+        if(fc>fl&&fc>fr){}
+        else if(fc<fl&&fc<fr){ang+=(Math.random()<.5?-1:1)*turn;}
+        else if(fl>fr){ang-=turn;}
+        else if(fr>fl){ang+=turn;}
+        ang+=(Math.random()-.5)*jit;
+        x+=Math.cos(ang)*spd;y+=Math.sin(ang)*spd;
+        if(x<0)x+=GW;else if(x>=GW)x-=GW;
+        if(y<0)y+=GH;else if(y>=GH)y-=GH;
+        const idx=(y|0)*GW+(x|0),v=ph[idx]+dep;ph[idx]=v>MAXV?MAXV:v;
+        ax[i]=x;ay[i]=y;aa[i]=ang;
+      }
+      const k2=Math.max(1,(N*.004)|0);
+      for(let j=0;j<k2;j++){
+        const i=(Math.random()*N)|0;
+        ax[i]=Math.random()*GW;ay[i]=Math.random()*GH;aa[i]=Math.random()*Math.PI*2;
+      }
+    }
+    function render(){
+      const w=GW,h=GH,a=ph,d=px32;
+      const base=(ANCHOR + HUE_BREATH*Math.sin(elapsed*2*Math.PI/HUE_PERIOD) + HUE_COMP + 360)%360;
+      for(let y=0;y<h;y++){
+        const row=y*w,hy=(y/h-.5)*HUE_ARC*.35;
+        for(let x=0;x<w;x++){
+          const v=a[row+x];
+          if(v<=.006){d[row+x]=0xff000000;continue;}
+          let t=v*.42;if(t>1)t=1;
+          const g=t*t*(3-2*t);
+          const hh=(base+(x/w-.5)*HUE_ARC+hy+t*18+720)%360,o=(hh|0)*3;
+          d[row+x]=(0xff000000|((LUT[o+2]*g)|0)<<16|((LUT[o+1]*g)|0)<<8|((LUT[o]*g)|0))>>>0;
+        }
+      }
+      octx.putImageData(img,0,0);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+      ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(off,0,0,cw,ch);
+      bctx.drawImage(off,0,0,bloom.width,bloom.height);
+      ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.62;
+      ctx.drawImage(bloom,0,0,cw,ch);
+      ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+    }
+    function resize(){
+      dpr=Math.min(devicePixelRatio||1,1.5);
+      cw=innerWidth;ch=innerHeight;
+      canvas.width=Math.floor(cw*dpr);canvas.height=Math.floor(ch*dpr);
+      GW=Math.max(40,Math.ceil(cw/CS));GH=Math.max(40,Math.ceil(ch/CS));
+      ph=new Float32Array(GW*GH);tmp=new Float32Array(GW*GH);
+      off.width=GW;off.height=GH;
+      img=octx.createImageData(GW,GH);px32=new Uint32Array(img.data.buffer);
+      bloom.width=Math.max(8,(GW/3)|0);bloom.height=Math.max(8,(GH/3)|0);
+      N=Math.max(2500,Math.min(7000,Math.round(cw*ch/220)));
+      ax=new Float32Array(N);ay=new Float32Array(N);aa=new Float32Array(N);
+      for(let i=0;i<N;i++){ax[i]=Math.random()*GW;ay[i]=Math.random()*GH;aa[i]=Math.random()*Math.PI*2;}
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.fillStyle="rgb(7,7,15)";ctx.fillRect(0,0,cw,ch);
+      for(let i=0;i<140;i++)step();
+      render();
+    }
+    let lastT=performance.now();
+    function tick(){
+      const now=performance.now(),dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+      elapsed += dt;
+      step();render();
+      requestAnimationFrame(tick);
+    }
+    addEventListener("resize",resize);
+    resize();
+    if(!reduce)requestAnimationFrame(tick);
+    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.1});
+    document.querySelectorAll(".rv").forEach(el=>io.observe(el));
+  })();
+</script>
+</body>
+</html>

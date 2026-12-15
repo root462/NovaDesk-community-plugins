@@ -1,0 +1,506 @@
+/* Layout only. NovaDesk's theme styles the controls; these rules stop a
+   host `label { justify-content: space-between }` from parking the caption
+   at the far edge, and keep checkbox width off the text fields. */
+
+:root {
+  color-scheme: light dark;
+  --fg: var(--novadesk-fg, CanvasText);
+  --muted: var(--novadesk-muted, color-mix(in srgb, CanvasText 62%, transparent));
+  --line: var(--novadesk-line, color-mix(in srgb, CanvasText 18%, transparent));
+  --card: var(--novadesk-card, Canvas);
+  --accent: var(--novadesk-accent, Highlight);
+  --accent-fg: var(--novadesk-accent-fg, HighlightText);
+  --accent-soft: var(--novadesk-accent-soft, color-mix(in srgb, Highlight 22%, transparent));
+  --red: var(--novadesk-red, #d70015);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; background: transparent; color: var(--fg); }
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  font: 13px/1.45 var(--novadesk-font, -apple-system, BlinkMacSystemFont, system-ui, sans-serif);
+}
+
+[hidden] { display: none !important; }
+
+h1 { font-size: 20px; font-weight: 600; margin: 0; }
+
+h2 { font-size: 15px; font-weight: 600; margin: 12px 0 8px; }
+
+.secondary, .muted { color: var(--muted); }
+
+.bar, .row, .op, .check, .agent-pick, .picked-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.bar {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 16px 16px 0;
+}
+
+#reload { margin-left: auto; }
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr) minmax(0, 1fr);
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+}
+
+aside, main {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin: 0;
+}
+
+.block > .secondary { margin: 8px 0 0; }
+
+/* Larger condition headings distinguish the two scheduling choices. */
+.conditions > .block > h2 { font-size: 18px; line-height: 1.25; }
+/* Equal columns make time and quota conditions peers. */
+.conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.conditions > .block { min-width: 0; }
+main { container-type: inline-size; }
+@container (max-width: 480px) {
+  .conditions { grid-template-columns: 1fr; }
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  background: color-mix(in srgb, CanvasText 7%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+  border-radius: 8px;
+  box-shadow: none;
+  color: inherit;
+  padding: 6px 8px;
+  line-height: 20px;
+}
+
+#prompt { resize: vertical; overflow: auto; }
+
+.field input, .field textarea, .field select, #q {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.times-slot { display: grid; min-height: 44px; }
+.times-slot > .times { grid-area: 1 / 1; }
+#form[data-when="delay"] #clock-fields,
+#form[data-when="clock"] #delay-fields {
+  visibility: hidden;
+  pointer-events: none;
+}
+#fire-line, #form-error {
+  min-height: 1.45em;
+  margin: 4px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#config { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+
+#delay-fields input {
+  min-height: 44px;
+  appearance: auto;
+}
+
+/* Keep the native increment arrows visible without hover. */
+#delay-fields input::-webkit-inner-spin-button { opacity: 1; }
+
+input[type="checkbox"], input[type="radio"] {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+}
+
+#agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.check { min-height: 44px; }
+
+.agent-pick {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.agent-pick { flex: 0 0 auto; white-space: nowrap; }
+
+.agent-pick .agent-name { white-space: nowrap; }
+
+.agent-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.live {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #30d158;
+}
+
+.agent-pick .live { flex: none; margin-right: 0; }
+
+.agent-pick:has(input:checked) { background: var(--accent-soft); }
+
+.agent-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.list-bar, .pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-size { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+.page-size select { width: auto; font: inherit; }
+
+.pager { margin: 8px 0; }
+
+#list-state { margin: 8px 0; }
+
+.check span { min-width: 0; }
+
+h2 .check.head { margin: 0; font: inherit; min-height: 44px; }
+
+.op { flex-wrap: wrap; gap: 4px 16px; }
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.unit {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  min-height: 44px;
+}
+
+.unit input, .unit select {
+  width: 4.5rem;
+  font: inherit;
+}
+
+.unit input[type="date"] { width: auto; min-width: 0; max-width: 100%; }
+.unit { min-width: 0; max-width: 100%; }
+
+#agent-btn, .menu button, .session, button {
+  font: inherit;
+  color: inherit;
+}
+
+#agent-btn, .session, button[type="submit"], button.primary, button.ghost {
+  min-height: 44px;
+}
+
+#agent-btn, #quota-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+#agent-btn-body, .picked-head, #empty > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.picked-head { height: auto; min-height: 44px; overflow-wrap: anywhere; }
+
+#agent-btn img, #agent-btn .letter,
+.menu button img, .menu button .letter,
+.picked-head img, .picked-head .letter {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+.picker { position: relative; }
+
+.menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 20rem;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button input { pointer-events: none; flex: none; width: auto; }
+
+.menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.menu .group {
+  padding: 8px 8px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.menu button[aria-selected="true"], .session[aria-pressed="true"], .job-open[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+
+.menu .count { margin-left: auto; color: var(--muted); }
+
+.session {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 8px 10px;
+  margin: 2px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.session-list .session {
+  height: 6.2em;
+  grid-template-rows: 1.45em 2.9em;
+  line-height: 1.45;
+  align-content: center;
+  overflow: hidden;
+}
+
+.session-list .clamp { height: 2.9em; line-height: 1.45; }
+
+.sid { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+#picked-name, #picked-dir { margin: 4px 0 0; overflow-wrap: anywhere; }
+
+img, .letter { width: 20px; height: 20px; flex: none; }
+
+img.lg, .letter.lg { width: 28px; height: 28px; }
+
+.letter {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+
+button[type="submit"], button.primary {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+
+button.ghost {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:disabled, input:disabled { opacity: 0.55; }
+
+[data-off="true"] { opacity: 0.45; }
+
+hr {
+  border: 0;
+  height: 1px;
+  margin: 12px 0;
+  background: var(--line);
+}
+
+.preview {
+  font-family: var(--novadesk-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 6%, transparent);
+}
+
+/* Reserve the wrapped conversion note even during loading or direct resume. */
+#preview-notes { display: grid; margin: 8px 0; overflow-wrap: anywhere; }
+#preview-notes::before { content: attr(data-reserve); visibility: hidden; }
+#preview-notes::before, #preview-note { grid-area: 1 / 1; margin: 0; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.error { color: var(--red); min-height: 1.2em; }
+
+.plans {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 16px;
+}
+
+.plans > :not(#jobs) { flex: none; }
+.plans h2 { margin: 0; }
+.plans-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.plans-head select { max-width: 100%; font: inherit; }
+.plans .list-bar { flex-wrap: wrap; }
+.plans select { min-height: 44px; }
+
+/* Keep paging visible while long commands scroll inside the plan list. */
+#jobs { list-style: none; padding: 2px; margin: 8px 0 0; flex: 1; min-height: 0; overflow: auto; }
+
+/* Separate the command from plan metadata without moving it outside the plan. */
+.job-command { display: block; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.job-command, .job small { font: inherit; min-width: 0; }
+
+.job {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.job-open { margin: 0; min-width: 0; }
+.job-title { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.job-title .clamp { min-width: 0; }
+.job-title img { width: 18px; height: 18px; }
+
+/* Stable action columns keep deletion on the right after cancellation. */
+.job-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.job-actions button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; padding: 6px; }
+/* A 32px outline sits inside each non-overlapping 44px touch target. */
+.job-actions button::before { content: ""; position: absolute; inset: 6px 0; border: 1px solid var(--line); border-radius: 8px; pointer-events: none; }
+.job-cancel { grid-column: 1; justify-self: start; }
+.job-delete { grid-column: 2; justify-self: end; }
+/* Icon colors encode warning versus destructive action; labels remain neutral for theme contrast. */
+.job-actions img { width: 18px; height: 18px; }
+
+/* Keep timestamps distinct and long account/command text within the card. */
+.job-log { width: 100%; min-width: 0; }
+.job-log summary { cursor: pointer; min-height: 44px; padding: 12px 4px; }
+.job-log-entries { overflow-wrap: anywhere; }
+.job-log-entries p { margin: 0 0 12px; white-space: pre-wrap; }
+.job-log-entries time { display: block; font-weight: 600; }
+
+.quota-name { font-weight: 600; margin: 12px 0 0; }
+
+@media (max-width: 950px) {
+  body { height: auto; min-height: 100dvh; overflow: visible; }
+  .split { grid-template-columns: 1fr; }
+  .plans { height: 36rem; border-inline-start: 0; padding-inline-start: 2px; }
+  .times { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto; }
+}

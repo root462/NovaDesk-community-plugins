@@ -1,0 +1,140 @@
+/* Lightweight result tab for writes and failed statements, shown inside the
+   Sqlens panel. */
+
+.exec-result-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family, system-ui, -apple-system, sans-serif);
+}
+
+.exec-result-empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.exec-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--vscode-widget-border, rgba(255, 255, 255, 0.08));
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+.exec-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.exec-result-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+
+.exec-result-badge.failed {
+  color: var(--vscode-errorForeground, #f48771);
+}
+
+.exec-result-stat {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vscode-charts-green, #4ec9b0);
+}
+
+/* Execution time badge — deliberately as prominent as the affected-rows stat. */
+.exec-result-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--vscode-editor-font-family, 'SF Mono', monospace);
+  color: var(--vscode-foreground);
+  background: var(--vscode-badge-background, rgba(128, 128, 128, 0.22));
+  white-space: nowrap;
+}
+
+.exec-result-stamp {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  white-space: nowrap;
+}
+
+.exec-result-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+.exec-result-action:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.exec-result-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.exec-result-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--vscode-descriptionForeground);
+  margin-bottom: 4px;
+}
+
+.exec-result-message,
+.exec-result-sql,
+.exec-result-error {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: var(--vscode-editor-font-family, 'SF Mono', monospace);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  border-radius: 4px;
+  background: var(--vscode-textCodeBlock-background, rgba(255, 255, 255, 0.04));
+}
+
+.exec-result-message {
+  margin-bottom: 4px;
+  color: var(--vscode-descriptionForeground);
+  border-left: 3px solid var(--vscode-charts-blue, #007acc);
+}
+
+.exec-result-error {
+  color: var(--vscode-errorForeground, #f48771);
+  border-left: 3px solid var(--vscode-errorForeground, #f48771);
+}

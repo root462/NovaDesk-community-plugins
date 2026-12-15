@@ -1,0 +1,84 @@
+{
+  "name": "llm-mini-bench",
+  "version": "0.1.0",
+  "description": "A standalone model evaluation workspace with an optional NovaDesk integration.",
+  "license": "MIT",
+  "keywords": [
+    "llm",
+    "benchmark",
+    "evaluation",
+    "novadesk",
+    "novadesk-plugin"
+  ],
+  "homepage": "https://github.com/FibonaAI/llm-mini-bench#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FibonaAI/llm-mini-bench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/FibonaAI/llm-mini-bench/issues"
+  },
+  "type": "module",
+  "main": "./novadesk/index.ts",
+  "files": [
+    "benchmark/backend/",
+    "benchmark/banks/",
+    "benchmark/baselines/",
+    "benchmark/examples/",
+    "benchmark/src/",
+    "benchmark/tests/",
+    "benchmark/tools/",
+    "benchmark/web/",
+    "benchmark/bench.ts",
+    "benchmark/bench.test.ts",
+    "benchmark/calibrate_assessment.ts",
+    "benchmark/calibrate_assessment.test.ts",
+    "benchmark/calibrate_assessment_cli.test.ts",
+    "novadesk/",
+    "docs/",
+    "README.md",
+    "README.zh.md",
+    "AGENTS.md",
+    "AGENTS.zh.md",
+    "LICENSE",
+    "bun.lock",
+    "tsconfig.json"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "scripts": {
+    "test": "bun test ./benchmark ./novadesk",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
+    "test:browser": "bun benchmark/tests/assessment_web_browser.mjs",
+    "test:browser:sandbox": "bun benchmark/tests/assessment_sandbox_browser.mjs",
+    "test:install": "bun benchmark/tests/assessment_install_channels.ts",
+    "serve": "bun benchmark/bench.ts serve",
+    "calibrate": "bun benchmark/calibrate_assessment.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "novadesk": {
+    "name": "LLM Mini Bench",
+    "summary": {
+      "en": "Quick 12-task LLM benchmark comparing models, accounts, and Thinking settings by score, cost, tokens, and latency.",
+      "zh": "快速、低成本的 12 题大模型评测工作台，按分数、费用、Token 与耗时对比模型、账号与 Thinking 档位。"
+    },
+    "page": {
+      "title": "LLM Mini Bench",
+      "titles": {
+        "zh": "模型评测"
+      },
+      "file": "novadesk/page/index.html",
+      "service": {
+        "port": 3481,
+        "option": "port"
+      }
+    }
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "prettier": "3.10.1",
+    "typescript": "7.0.2"
+  }
+}

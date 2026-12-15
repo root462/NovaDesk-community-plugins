@@ -1,0 +1,42 @@
+{
+  "name": "novadesk-floatball",
+  "version": "1.1.1",
+  "private": true,
+  "description": "NovaDesk 桌面悬浮球插件 · 额度、用量与实时路由 / A floating Windows dashboard for NovaDesk",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "selftest": "electron . --selftest",
+    "setup": "install-electron"
+  },
+  "exports": {
+    "./server": "./plugin/host.mjs",
+    ".": "./main.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/A11en4z/novadesk-floatball.git"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "electron",
+    "windows"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "novadesk": {
+    "page": {
+      "title": "Floatball",
+      "titles": {
+        "zh": "悬浮球"
+      },
+      "file": "plugin/page/index.html"
+    },
+    "permissions": []
+  },
+  "dependencies": {
+    "electron": "45.7.0"
+  }
+}

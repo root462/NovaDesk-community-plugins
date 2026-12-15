@@ -1,0 +1,83 @@
+{
+  "name": "novadesk-tools-agy",
+  "version": "0.11.0",
+  "description": "Zero-dependency, ToS-compliant NovaDesk Tools plugin and standalone MCP stdio server exposing local official Antigravity CLI (agy) subagent and brain capabilities.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./mcp": "./bin/mcp-stdio.mjs"
+  },
+  "bin": {
+    "novadesk-tools-agy-mcp": "./bin/mcp-stdio.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT",
+  "author": "yyscream",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yyscream/novadesk-tools-agy.git"
+  },
+  "homepage": "https://github.com/yyscream/novadesk-tools-agy#readme",
+  "bugs": {
+    "url": "https://github.com/yyscream/novadesk-tools-agy/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-tools",
+    "opencode-plugin",
+    "antigravity",
+    "agy",
+    "mcp",
+    "mcp-server",
+    "subagent"
+  ],
+  "novadesk": {
+    "name": "Antigravity CLI Tools (agy)",
+    "summary": {
+      "en": "Zero-dependency, ToS-compliant local agy CLI tools for read-only planning, P0/P1/P2 code review, warm stream-json sessions, and background jobs.",
+      "zh": "零外部依赖、遵守官方 ToS 的本地 agy CLI 工具插件：支持只读规划、P0/P1/P2 代码审查、stream-json 热会话与后台异步任务。"
+    },
+    "options": {
+      "agyBin": "agy",
+      "defaultCwd": "",
+      "defaultModel": "",
+      "defaultEffort": "",
+      "defaultAgent": "",
+      "defaultSandbox": true,
+      "allowDangerousSkipPermissions": false,
+      "maxConcurrentRuns": 2,
+      "maxSessions": 3,
+      "sessionIdleTimeoutMs": 600000,
+      "maxJobs": 8,
+      "jobRetentionMs": 1800000,
+      "maxOutputChars": 32000,
+      "defaultPrintTimeout": "10m",
+      "defaultSyncBudgetMs": 45000,
+      "logDir": "",
+      "allowOrchestration": true,
+      "maxActiveOrchestrations": 1,
+      "defaultMaxPhases": 6,
+      "defaultMaxTaskRetries": 2,
+      "defaultMaxNoProgressRounds": 2
+    }
+  },
+  "scripts": {
+    "test": "node --test test/plugin-contract.test.mjs test/tools-basic.test.mjs test/sessions.test.mjs test/jobs.test.mjs test/hardening.test.mjs test/review-verifier.test.mjs test/failure-classification.test.mjs test/orchestration.test.mjs test/orchestration-hardening.test.mjs test/orchestration-resilience.test.mjs test/mcp-stdio.test.mjs",
+    "verify:failures": "node ./scripts/verify-failure-matrix.mjs",
+    "verify:orchestration": "node ./scripts/verify-orchestration-matrix.mjs",
+    "mcp": "node ./bin/mcp-stdio.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "bin/",
+    "lib/",
+    "rules/",
+    "scripts/",
+    "README.md",
+    "LICENSE"
+  ]
+}

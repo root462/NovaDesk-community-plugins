@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提示词正则替换</title>
+<style>
+/*INLINE_CSS*/
+</style>
+<script src="boot.js" defer></script>
+<script src="_novadesk/bridge.js" defer></script>
+<script src="page.js" defer></script>
+</head>
+<body>
+<div id="boot-hint" class="boot-hint" role="alert">页面脚本没有加载成功。刷新一次（Ctrl+R）通常即可恢复。</div>
+<main class="workspace">
+  <header class="page-header">
+    <div class="title-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 6h14M5 12h9M5 18h6"/><path d="M16 11l2 2-2 2M18 13h-4"/></svg></div>
+    <div><h1>提示词正则替换</h1><p class="intro">按供应商配置正则规则，改写发往上游的系统提示词或消息文本。</p></div>
+  </header>
+
+  <div class="notice" role="note">
+    <span class="notice-icon" aria-hidden="true">!</span>
+    <div><strong>只做正则替换</strong><p>规则按顺序执行。正则写错、请求体无法修改或执行超时，这一次请求会原样放行，不会把请求弄失败。改之前先在测试区验证。</p></div>
+  </div>
+
+  <section class="panel" aria-labelledby="rules-title">
+    <div class="section-heading">
+      <div><h2 id="rules-title">替换规则</h2><p>每条规则可以只对一个供应商生效；留空就是所有供应商。</p></div>
+      <button type="button" id="add-rule" class="add-rule">添加规则</button>
+    </div>
+    <div class="panel-body">
+      <datalist id="provider-list"></datalist>
+      <small class="field-hint provider-hint" id="provider-hint">正在读取供应商列表…</small>
+      <div id="rules" class="rules"></div>
+      <p id="empty" class="empty">还没有规则。点右上角「添加规则」开始。</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="test-title">
+    <div class="section-heading"><div><h2 id="test-title">测试</h2><p>在本机按当前规则跑一次，不经过网关，也不会发往任何模型。</p></div></div>
+    <div class="panel-body">
+      <div class="test-scope">
+        <label class="field compact"><span class="label">预览供应商 <span class="optional">可选</span></span><input id="test-provider" type="text" list="provider-list" placeholder="例如 codex" autocomplete="off" spellcheck="false"></label>
+        <label class="field compact"><span class="label">预览模型 <span class="optional">可选</span></span><input id="test-model" type="text" placeholder="例如 gpt-5.2" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="test-pair">
+        <label class="field"><span class="label">示例文本</span><textarea id="sample" rows="7" spellcheck="false" placeholder="粘贴一段系统提示词或消息文本…"></textarea></label>
+        <div class="field"><span class="label">替换结果</span><pre id="test-result" class="test-result" aria-live="polite"></pre></div>
+      </div>
+      <div class="test-actions"><button type="button" id="run-test">运行测试</button><small class="field-hint" id="test-status" role="status"></small></div>
+    </div>
+  </section>
+
+  <div class="save-bar">
+    <label class="enable-control"><input id="enabled" type="checkbox"><span class="switch" aria-hidden="true"></span><span><strong>启用插件</strong><small>保存后，下一个请求开始生效</small></span></label>
+    <div class="actions"><span id="dirty" class="dirty" hidden>未保存</span><span id="status" role="status" aria-live="polite"></span><button type="button" id="reload">重新读取</button><button type="button" id="save">保存设置</button></div>
+  </div>
+  <section id="current" class="current" hidden><h2>当前已保存的设置</h2><pre id="current-body"></pre></section>
+</main>
+</body>
+</html>

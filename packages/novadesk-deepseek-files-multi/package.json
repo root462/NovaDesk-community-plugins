@@ -1,0 +1,47 @@
+{
+  "name": "novadesk-deepseek-files-multi",
+  "version": "0.6.0",
+  "description": "Native NovaDesk provider plugin: one DeepSeek Files provider per API key, so image uploads and inference use the routed key.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harlan-zhang/novadesk-deepseek-files-multi.git"
+  },
+  "homepage": "https://github.com/harlan-zhang/novadesk-deepseek-files-multi#readme",
+  "bugs": {
+    "url": "https://github.com/harlan-zhang/novadesk-deepseek-files-multi/issues"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src/",
+    "README.md",
+    "LICENSE",
+    "assets/",
+    "docs/"
+  ],
+  "scripts": {
+    "test": "node --test test/bridge.test.mjs test/image-budget.test.mjs test/opencode-inline.test.mjs",
+    "check": "node --check index.mjs && node --check src/bridge.mjs && node --check src/image-budget.mjs && node --check src/cache.mjs && node --check src/paths.mjs && node --check src/models.mjs && node --check src/catalog.mjs && node --check src/compat.mjs && node --check src/opencode-inline.mjs && node --check src/opencode.hooks.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode-plugin",
+    "deepseek",
+    "files-api"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "hooks": "./src/opencode.hooks.mjs",
+    "icon": "https://raw.githubusercontent.com/harlan-zhang/novadesk-deepseek-files-multi/main/assets/deepseek.svg"
+  },
+  "dependencies": {
+    "sharp": "0.35.5"
+  }
+}

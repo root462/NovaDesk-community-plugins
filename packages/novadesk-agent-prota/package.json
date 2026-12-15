@@ -1,0 +1,36 @@
+{
+  "name": "novadesk-agent-prota",
+  "version": "1.0.2",
+  "description": "NovaDesk Agent plugin for Prota's local model gateway configuration",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "agent.js",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "test:host": "python3 test/host.py"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "agent",
+    "prota"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lefinite/novadesk-agent-prota.git"
+  },
+  "homepage": "https://github.com/lefinite/novadesk-agent-prota#readme",
+  "bugs": {
+    "url": "https://github.com/lefinite/novadesk-agent-prota/issues"
+  },
+  "novadesk": {
+    "name": "Prota",
+    "agent": "./agent.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHN0eWxlPgogICAgLnAgeyBmaWxsOiAjMTAxZDQ4OyB9CiAgICAuZmVhdHVyZSB7IGZpbGw6ICMxMDFkNDg7IH0KICAgIEBtZWRpYSAocHJlZmVycy1jb2xvci1zY2hlbWU6IGRhcmspIHsKICAgICAgLnAgeyBmaWxsOiAjNzU2OGY1OyB9CiAgICAgIC5mZWF0dXJlIHsgZmlsbDogIzE3MWE0NTsgfQogICAgfQogIDwvc3R5bGU+CiAgPHBhdGggY2xhc3M9InAiIGQ9Ik04IDU4VjZoMjNjMTcgMCAyNyA5IDI3IDIzIDAgMTUtMTAgMjMtMjcgMjNIMjF2Nkg4WiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yMCAxOSAyNiAxMWw1IDdjMi0xIDUtMSA3IDBsNi03IDUgOWMzIDMgNSA3IDUgMTIgMCAxMC04IDE3LTE5IDE3cy0xOS03LTE5LTE3YzAtNSAxLTkgNC0xM1oiLz4KICA8Y2lyY2xlIGNsYXNzPSJmZWF0dXJlIiBjeD0iMjkiIGN5PSIzMSIgcj0iMi40Ii8+CiAgPGNpcmNsZSBjbGFzcz0iZmVhdHVyZSIgY3g9IjQyIiBjeT0iMzEiIHI9IjIuNCIvPgogIDxwYXRoIGNsYXNzPSJmZWF0dXJlIiBkPSJNMzEgMzdjMC0yIDItMyA0LTNzNCAxIDQgM2MwIDItMiA0LTQgNHMtNC0yLTQtNFoiLz4KICA8cGF0aCBmaWxsPSIjNDZlMGRjIiBkPSJtNTQgNDUgMS44IDQuMkw2MCA1MWwtNC4yIDEuOEw1NCA1N2wtMS44LTQuMkw0OCA1MWw0LjItMS44TDU0IDQ1WiIvPgo8L3N2Zz4K"
+  }
+}

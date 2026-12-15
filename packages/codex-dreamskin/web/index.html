@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Codex DreamSkin · 外观工作台</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="workbench">
+    <aside class="sidebar">
+      <a class="brand" href="#editor" aria-label="DreamSkin 外观工作台"><span class="brand-mark" aria-hidden="true">d</span><span>DreamSkin<small>for NovaDesk · Codex 外观</small></span></a>
+      <nav aria-label="工作台导航">
+        <a href="#editor" class="nav-link" data-view="editor" aria-current="page"><span aria-hidden="true">◐</span>外观定制</a>
+        <a href="#market" class="nav-link" data-view="market"><span aria-hidden="true">▦</span>主题市场</a>
+        <a href="#local" class="nav-link" data-view="local"><span aria-hidden="true">▱</span>本地主题<span id="local-count" class="nav-count">0</span></a>
+        <a href="#about" class="nav-link" data-view="about"><span aria-hidden="true">ⓘ</span>关于与诊断</a>
+      </nav>
+      <footer class="sidebar-bottom">
+        <span class="connection"><i id="connection-dot" aria-hidden="true"></i><span id="connection-label">正在连接本地服务</span></span>
+        <p id="connection-detail">读取 Codex 外观配置…</p>
+        <button id="refresh-status" class="text-button" type="button">刷新状态</button>
+        <button id="reload-editor" class="text-button" type="button" hidden>新版已就绪，重载编辑器（未保存修改需先保存）</button>
+        <a href="https://github.com/htt050715/codex-dreamskin-novadesk" target="_blank" rel="noreferrer" class="source-link">项目主页与使用帮助</a>
+      </footer>
+    </aside>
+    <main>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden><span id="notice-text"></span><button id="dismiss-notice" type="button" aria-label="关闭提示">×</button></div>
+      <section id="view-editor" class="view" aria-labelledby="editor-title">
+        <header class="page-header"><div><h1 id="editor-title">外观定制</h1><p>把 Codex 调成适合你的工作空间。</p></div><span class="local-label">本地工作台</span></header>
+        <section class="skin-status" aria-label="Codex 主题连接状态" aria-live="polite">
+          <div class="skin-status-heading"><h2>Codex 主题状态</h2><strong id="skin-phase" data-phase="connecting">正在检测 Codex</strong></div>
+          <dl class="skin-status-grid"><div><dt>Codex 进程</dt><dd id="skin-process">检测中</dd></div><div><dt>主题连接接口</dt><dd id="skin-cdp">检测中</dd></div><div><dt>主题守护进程</dt><dd id="skin-injector">检测中</dd></div><div><dt>窗口实际主题</dt><dd id="skin-renderer">待验证</dd></div></dl>
+          <p id="skin-message">正在连接本机 Codex…</p><p id="skin-recovery" class="skin-recovery"></p>
+          <button id="create-shortcut" type="button" class="text-button" data-mutation>创建「Codex - DreamSkin」启动快捷方式</button>
+        </section>
+        <div id="status-loading" class="state-panel" role="status"><span class="spinner" aria-hidden="true"></span><h2>正在读取外观</h2><p>连接本地主题与运行时。</p></div>
+        <div id="status-error" class="state-panel" hidden><h2>无法读取本地配置</h2><p id="status-error-text"></p><button id="retry-status" type="button" class="button primary">重新连接</button></div>
+        <div id="editor-content" hidden>
+          <div class="editor-layout">
+            <div class="preview-column">
+              <div class="section-line"><h2>预览</h2><span id="preview-theme-name">尚未选择主题</span></div>
+              <div id="preview" class="preview" aria-label="Codex 外观示意预览">
+                <img id="preview-image" class="preview-image" alt="" hidden>
+                <div class="preview-overlay"></div>
+                <div class="preview-app">
+                  <aside class="preview-menu"><strong>Codex</strong><span class="preview-new">＋ 新建任务</span><span class="preview-menu-heading">最近任务</span><span class="preview-task">完善项目界面</span><span>整理工作计划</span><span>检查代码变更</span><small>本地项目</small></aside>
+                  <div class="preview-main"><div class="preview-toolbar"><span>完善项目界面</span><span aria-hidden="true">•••</span></div><div class="preview-conversation"><span class="preview-user">帮我整理一下今天的工作。</span><div class="preview-answer"><span class="preview-agent-icon" aria-hidden="true">✳</span><p>从一个清晰的工作空间开始。<br>让注意力回到正在创造的事物上。</p></div></div><div class="preview-composer"><span>描述任务，开始创作…</span><div><span>＋</span><span class="preview-send" aria-hidden="true">↑</span></div></div></div>
+                </div>
+                <div id="preview-empty" class="preview-empty"><strong>你的下一张工作背景</strong><p>上传一张图片，或从主题市场下载喜欢的外观。</p><button type="button" class="button primary" data-go="market">浏览主题市场</button></div>
+                <span class="preview-caption">预览 · 实际效果以 Codex 客户端为准</span>
+              </div>
+              <div class="background-actions"><div><h3>背景图片</h3><p id="background-description">支持 PNG、JPEG、WebP</p></div><button id="upload-background" type="button" class="button secondary" data-mutation>上传图片</button></div>
+              <input id="background-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <div class="runtime-panel"><div><h3>在 Codex 中启用</h3><p>首次使用会自动准备官方 Node.js 运行时，下载和校验可能需要几分钟。Windows 离线包已内置运行时。</p><p id="runtime-state" class="runtime-state"></p></div><button id="enable-runtime" class="button secondary" type="button" data-mutation>启用运行时</button></div>
+            </div>
+            <form id="preferences-form" class="controls-panel">
+              <div class="controls-heading"><h2>调整外观</h2><span id="dirty-state">已同步</span></div>
+              <p id="controls-note" class="controls-note">未调整的项目沿用主题设置。</p>
+              <fieldset id="preference-fields" disabled>
+                <legend class="sr-only">主题外观设置</legend>
+                <div class="control-group"><h3>界面</h3><label class="select-row" for="shell">明暗模式<select id="shell" data-pref="shell"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label><label class="check-row"><span>透明度跟随主题</span><input id="followTheme" type="checkbox" data-pref="followTheme"></label><label class="check-row"><span>启用透明效果</span><input id="transparencyEnabled" type="checkbox" data-pref="transparencyEnabled"></label><div class="range-control"><label for="transparency">背景透出度</label><output for="transparency" id="value-transparency"></output><input id="transparency" type="range" min="0" max="100" data-pref="transparency"></div></div>
+                <div class="control-group"><h3>颜色</h3><div id="color-controls"></div></div>
+                <div class="control-group"><h3>材质</h3><div id="material-controls"></div></div>
+                <details class="control-group"><summary>背景构图</summary><div id="composition-controls"></div></details>
+              </fieldset>
+              <div class="save-actions"><button id="save-preferences" type="submit" class="button primary" data-mutation disabled>保存修改</button><button id="revert-preferences" type="button" class="text-button" disabled>撤销未保存修改</button></div>
+              <div class="save-copy"><label for="copy-name">保存为本地主题</label><div class="input-action"><input id="copy-name" type="text" maxlength="80" placeholder="为这份外观命名" autocomplete="off"><button id="save-copy" type="button" class="button secondary" data-mutation disabled>另存</button></div><small>将当前修改一起保存到新主题。</small></div>
+            </form>
+          </div>
+        </div>
+      </section>
+      <section id="view-market" class="view" aria-labelledby="market-title" hidden>
+        <header class="page-header"><div><h1 id="market-title">主题市场</h1><p>浏览官方主题，下载到本地后随时切换。</p></div></header>
+        <form id="market-search" class="market-toolbar" role="search"><label class="search-field"><span class="sr-only">搜索主题</span><input id="market-query" type="search" placeholder="搜索主题或作者" autocomplete="off"><span aria-hidden="true">⌕</span></label><label class="sort-field" for="market-sort">排序<select id="market-sort"><option value="recent">最近更新</option><option value="popular">下载最多</option><option value="favorites">收藏最多</option></select></label></form>
+        <div class="section-line market-summary"><p id="market-count" role="status">正在加载市场…</p><button id="retry-market" class="text-button" type="button">刷新市场</button></div>
+        <div id="market-state" class="state-panel" role="status"></div><div id="market-grid" class="theme-grid"></div>
+        <div id="market-pagination" class="pagination" hidden><button id="market-prev" type="button" class="button secondary">上一页</button><span id="market-page"></span><button id="market-next" type="button" class="button secondary">下一页</button></div>
+      </section>
+      <section id="view-local" class="view" aria-labelledby="local-title" hidden>
+        <header class="page-header"><div><h1 id="local-title">本地主题</h1><p>下载和导入的主题保存在这台电脑上。</p></div><button id="import-theme" type="button" class="button primary" data-mutation>导入主题 ZIP</button></header>
+        <input id="import-file" type="file" accept=".zip,application/zip" hidden>
+        <div id="local-state" class="state-panel" role="status">正在读取本地主题…</div><div id="local-grid" class="theme-grid local-grid"></div>
+      </section>
+      <section id="view-about" class="view" aria-labelledby="about-title" hidden>
+        <header class="page-header"><div><h1 id="about-title">DreamSkin for NovaDesk</h1><p>Codex 桌面端的外观与主题管理工作台。</p></div><span id="about-version" class="local-label">读取版本…</span></header>
+        <p class="about-intro">定制背景、颜色与材质，发现 DreamSkin 社区创作，在 NovaDesk 内整理并切换自己的主题收藏。</p>
+        <div class="about-grid">
+          <section class="controls-panel"><h2>环境与运行时</h2><dl class="diagnostic-list"><dt>运行平台</dt><dd id="about-platform">正在读取…</dd><dt>主题引擎</dt><dd id="about-engine">正在读取…</dd><dt>Node.js</dt><dd id="about-node">正在读取…</dd><dt>Codex 接口</dt><dd id="about-codex">正在读取…</dd><dt>主题数量</dt><dd id="about-themes">正在读取…</dd></dl><p id="about-error" role="status" hidden></p><button id="prepare-runtime" type="button" class="button primary" data-mutation>准备并校验运行时</button><p class="controls-note">首次准备需联网下载；不会修改系统 PATH 或提升管理员权限。文件存在并不代表签名已验证，请点击校验。</p></section>
+          <section class="controls-panel"><h2>帮助与反馈</h2><p class="about-copy">遇到问题时可复制下方诊断摘要，再通过 GitHub 提交问题。摘要只包含版本、平台与连接状态，不包含个人目录、主题名称、访问凭据或聊天内容。</p><div class="about-links"><a href="https://github.com/htt050715/codex-dreamskin-novadesk#readme" target="_blank" rel="noreferrer">安装与使用指南</a><a href="https://github.com/htt050715/codex-dreamskin-novadesk/releases/latest" target="_blank" rel="noreferrer">版本与离线下载</a><a href="https://github.com/htt050715/codex-dreamskin-novadesk/issues/new/choose" target="_blank" rel="noreferrer">提交问题或建议</a></div><textarea id="diagnostic-summary" rows="8" readonly aria-label="诊断摘要" spellcheck="false"></textarea><button id="copy-diagnostics" type="button" class="button secondary">复制诊断摘要</button></section>
+        </div>
+        <section class="about-details"><h2>数据与许可</h2><p>主题及外观偏好保存在本机 CodexDreamSkin 目录。联网请求用于官方主题市场和运行时下载；插件不上传聊天内容。启用皮肤可能需要重启 Codex，操作前会明确确认。</p><p>本项目是社区集成，与 OpenAI 和 NovaDesk 无官方关联。主题引擎来自 <a href="https://github.com/Fei-Away/Codex-Dream-Skin" target="_blank" rel="noreferrer">Codex Dream Skin</a>，采用 MIT 许可；主题作品遵循各自许可证。</p></section>
+      </section>
+    </main>
+  </div>
+  <dialog id="switch-dialog" aria-labelledby="switch-title"><h2 id="switch-title">保存当前修改？</h2><p>切换主题前，可以保存正在编辑的外观。</p><div class="dialog-actions"><button type="button" data-decision="cancel" class="button secondary">继续编辑</button><button type="button" data-decision="discard" class="button secondary">放弃修改并切换</button><button type="button" data-decision="save" class="button primary">保存并切换</button></div></dialog>
+  <dialog id="restart-dialog" aria-labelledby="restart-title" aria-describedby="restart-detail"><h2 id="restart-title">重启 Codex 以启用皮肤？</h2><p id="restart-detail">当前窗口没有为 DreamSkin 开启本机调试接口。重启会关闭已打开的 Codex 窗口，可能中断正在运行的任务。请先保存工作。</p><div class="dialog-actions"><button type="button" id="cancel-restart" class="button secondary" autofocus>取消</button><button type="button" id="confirm-restart" class="button primary">重启 Codex 并启用</button></div></dialog>
+</body>
+</html>

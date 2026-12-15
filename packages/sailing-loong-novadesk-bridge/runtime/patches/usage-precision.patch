@@ -1,0 +1,168 @@
+# Native usage precision, balances and seat ownership for LoongPass.
+# Source: https://github.com/novadesk-community/plugins @ 836f2e4e4cd899318c422d67cc1b2b30baaf1e06
+diff --git a/runtime/vendor/plugins/loomy/index.mjs b/runtime/vendor/plugins/loomy/index.mjs
+index 0a8221e..f6c9933 100644
+--- a/runtime/vendor/plugins/loomy/index.mjs
++++ b/runtime/vendor/plugins/loomy/index.mjs
+@@ -140,30 +140,13 @@ const messageOf = (payload) => String(payload?.desc ?? payload?.message ?? "").t
+ 
+ const beijingMidnight = () => Math.floor((Date.now() + 8 * 3600e3) / 86400e3) * 86400e3 + 86400e3 - 8 * 3600e3
+ 
+-// totalOf is the account's whole credits as the window routing reads: the
+-// daily wallet (spent of its limit when the vendor tells the pair, else only
+-// what is left) and the permanent balance added up. Spent is what the daily
+-// wallet has spent; the permanent balance has nothing spent to tell, so the
+-// total is spent of spent + left, and with nothing left it is all used. It
+-// renews with the daily wallet at Beijing midnight, when the daily credits
+-// left are lost (runsOutAt, runsOut), so routing spends those first. With
+-// the daily credits spent and permanent ones left, midnight loses nothing,
+-// so the total names no reset: smart routing puts an account whose reset
+-// does lose credits first (plugins#1153). Used up, it names midnight, when
+-// it is back. null with neither wallet told.
++// Both wallets can pay for a request. Only their known remaining balances
++// can form an account total; the permanent wallet reports no cap or spend.
+ function totalOf(dailyWallet, dailyLeft, permanent) {
+-  if (dailyLeft == null && permanent == null) return null
+-  const spent = dailyWallet?.amount ?? 0
+-  const left = Math.max(0, dailyLeft ?? 0) + Math.max(0, permanent ?? 0)
+-  const limit = spent + left
+-  const w = {
+-    name: "积分合计",
+-    used: limit > 0 ? (100 * spent) / limit : 100,
+-    display: `${left} credits left`,
+-    amount: spent,
+-    limit,
+-    unit: "credits",
+-  }
++  if (dailyLeft == null || permanent == null) return null
++  const left = dailyLeft + permanent
++  const w = { name: "积分合计", balance: left, unit: "credits", display: `${left} credits left` }
++  if (left === 0) w.used = 100
+   if (dailyWallet) {
+     // no span either: novadesk reads a window with a span and no reset as
+     // renewing a span from now, which would rank it again
+@@ -1100,7 +1083,7 @@ export async function LoomyAuthPlugin({ client } = {}) {
+           if (AUTH_CODES.has(code)) return { error: lapsedText(a, messageOf(payload) || `code=${code}`), signIn: "expired" }
+           if (code !== OK) return { error: `积分查询失败：${messageOf(payload) || `code=${code}`}`, signIn: "kept" }
+           const data = payload?.data?.data ?? payload?.data ?? {}
+-          const daily = toNum(data.dailyBalance)
++          const daily = toNum(data.dailyRemainingPoints) ?? toNum(data.dailyBalance)
+           const permanent = toNum(data.balance)
+           // this endpoint is a records list, so a reply without the balance
+           // fields is a realistic case — "unknown" must not read as a
+@@ -1126,14 +1109,14 @@ export async function LoomyAuthPlugin({ client } = {}) {
+           const dailySpent = dailyLimit != null && dailyRemaining != null ? Math.min(dailyLimit, Math.max(0, dailyLimit - dailyRemaining)) : null
+           const dailyWallet =
+             dailyLimit != null && dailyRemaining != null
+-              ? { name: "每日赠送积分", used: dailyLimit > 0 ? (100 * dailySpent) / dailyLimit : 0, amount: dailySpent, limit: dailyLimit, unit: "credits", resetsAt: beijingMidnight(), span: 86400 }
++              ? { name: "每日赠送积分", used: dailyLimit > 0 ? (100 * dailySpent) / dailyLimit : 0, amount: dailySpent, limit: dailyLimit, balance: dailyRemaining, unit: "credits", resetsAt: beijingMidnight(), span: 86400 }
+               : daily != null
+-                ? { name: "每日赠送积分", used: 0, display: `${daily} credits` }
++                ? { name: "每日赠送积分", balance: daily, unit: "credits", display: `${daily} credits`, aside: true }
+                 : null
+           // the permanent wallet comes back as a balance alone, with no
+           // total and nothing spent, so on its own there is no share or
+           // spent amount a cap could read
+-          const permanentWallet = permanent != null ? { name: "永久积分", used: 0, display: `${permanent} credits` } : null
++          const permanentWallet = permanent != null ? { name: "永久积分", balance: permanent, unit: "credits", aside: true, display: `${permanent} credits` } : null
+           const windows = [...(dailyWallet ? [dailyWallet] : []), ...(permanentWallet ? [permanentWallet] : [])]
+           // A request draws the daily credits first and the permanent ones
+           // after, so the account stops only when both are gone (gocccy0 on
+diff --git a/runtime/vendor/plugins/minimax/index.mjs b/runtime/vendor/plugins/minimax/index.mjs
+index 2ea1def..6f48ae8 100644
+--- a/runtime/vendor/plugins/minimax/index.mjs
++++ b/runtime/vendor/plugins/minimax/index.mjs
+@@ -980,7 +980,10 @@ function creditsWindow(batches, now = Date.now()) {
+     total += granted
+     left += Math.min(rest, granted)
+     if (b.credit_type === 2 && Math.min(rest, granted) > 0) free = true
+-    if (rest > 0 && (!soonest || exp < soonest.at)) soonest = { at: exp, n: rest }
++    if (rest > 0) {
++      if (!soonest || exp < soonest.at) soonest = { at: exp, n: rest }
++      else if (exp === soonest.at) soonest.n += rest
++    }
+   }
+   if (!(total > 0)) return undefined
+   const used = Math.max(0, total - left)
+@@ -989,10 +992,10 @@ function creditsWindow(batches, now = Date.now()) {
+     name: "Credits",
+     used: (100 * used) / total,
+     display: `${round(used)} / ${round(total)}`,
+-    amount: round(used),
+-    limit: round(total),
++    amount: used,
++    limit: total,
+     unit: "credits",
+-    ...(soonest ? { runsOutAt: new Date(soonest.at).toISOString(), runsOut: round(soonest.n) } : {}),
++    ...(soonest ? { runsOutAt: new Date(soonest.at).toISOString(), runsOut: soonest.n } : {}),
+     ...(free ? { free: true } : {}),
+   }
+ }
+diff --git a/runtime/vendor/plugins/trae/index.mjs b/runtime/vendor/plugins/trae/index.mjs
+index 6952f66..10d0987 100644
+--- a/runtime/vendor/plugins/trae/index.mjs
++++ b/runtime/vendor/plugins/trae/index.mjs
+@@ -220,15 +220,15 @@ const SITES = {
+           const windows = []
+           if (tokens?.unlimited || q.unlimited) out.balance = "unlimited"
+           else if (tokens) windows.push(tokens.window)
+-          else if (q.limit > 0) windows.push(seatUsageWindow(q, seatSpentOf(spent, quota?.user_model_quota?.user_id), entResetOf(core), yuan, "CNY"))
++          else if (q.limit >= 0) windows.push(seatUsageWindow(q, seatSpentOf(spent, quota?.user_model_quota?.user_id), entResetOf(core), yuan, "CNY"))
+           const c = page ? credits(page) : null
+           if (c && !c.unlimited && c.limit > 0) {
+             const w = {
+               name: "Credits",
+               used: Math.max(0, Math.min(100, (c.used / c.limit) * 100)),
+               display: `${round(c.used)} / ${round(c.limit)}`,
+-              amount: round(c.used),
+-              limit: round(c.limit),
++              amount: c.used,
++              limit: c.limit,
+               unit: "credits",
+               aside: true,
+             }
+@@ -253,7 +253,7 @@ const SITES = {
+           // WorkBuddy's does, so novadesk says it in the window's row, used or
+           // left, in its own words and number format, rather than as an
+           // English balance line beside it (yetone/novadesk#694)
+-          const w = { name: "Credits", used: Math.max(0, Math.min(100, (c.used / c.limit) * 100)), amount: round(c.used), limit: round(c.limit), unit: "credits" }
++          const w = { name: "Credits", used: Math.max(0, Math.min(100, (c.used / c.limit) * 100)), amount: c.used, limit: c.limit, unit: "credits" }
+           if (c.until) w.resetsAt = new Date(c.until).toISOString()
+           if (c.until && c.lapsing > 0) Object.assign(w, { runsOutAt: new Date(c.until).toISOString(), runsOut: round(c.lapsing) })
+           // credits given for nothing are left: novadesk spends this account
+@@ -384,9 +384,7 @@ const SITES = {
+           if (!q) return { error: "Trae Global usage: the console named no seat pool", signIn, user: a.name }
+           const out = { plan: "Enterprise", user: a.name || a.uid, signIn }
+           if (q.unlimited) out.balance = "unlimited"
+-          else if (q.limit > 0) out.windows = [seatUsageWindow(q, seatSpentOf(spent, quota?.user_model_quota?.user_id), entResetOf(core), DOLLARS, "usd")]
+-          // a pool of nothing leaves the card nothing to show (#1143)
+-          else return { error: `Trae Global usage: the console gives this seat a pool of $${q.limit}`, signIn, user: a.name || a.uid }
++          else if (q.limit >= 0) out.windows = [seatUsageWindow(q, seatSpentOf(spent, quota?.user_model_quota?.user_id), entResetOf(core), DOLLARS, "usd")]
+           return out
+         },
+       },
+@@ -4455,13 +4453,13 @@ function seatUsageWindow(pool, used, until, money, unit) {
+   const w = {
+     name: "Seat Usage",
+     display: used === null ? `? / ${money(pool.limit)}` : `${money(used)} / ${money(pool.limit)}`,
+-    limit: round(pool.limit),
++    limit: pool.limit,
+     unit,
+   }
+   if (used === null) w.used = null
+   else {
+-    w.used = Math.round(Math.max(0, Math.min(100, (used / pool.limit) * 100)) * 100) / 100
+-    w.amount = round(used)
++    w.used = pool.limit > 0 ? Math.round(Math.max(0, Math.min(100, (used / pool.limit) * 100)) * 100) / 100 : 0
++    w.amount = used
+   }
+   if (until) w.resetsAt = until
+   return w
+@@ -4511,6 +4509,7 @@ function seatSpentOf(v, uid, field = "total_cost_currency") {
+   const me = uid === undefined || uid === null || uid === "" ? null : String(uid)
+   const ids = new Set(list.map((u) => (u?.user_id === undefined || u?.user_id === null ? "" : String(u.user_id))).filter((s) => s !== ""))
+   let seats = list
++  if (ids.size === 0 && list.length > 1) return null
+   if (ids.size > 0) {
+     // the seats carry ids: take the account's own. With no id from the quota,
+     // a single seat's answer is that seat; several seats' is not knowable.

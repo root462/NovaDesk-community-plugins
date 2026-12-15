@@ -1,0 +1,70 @@
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index 8dd25e0..8d5e42c 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -857,6 +857,41 @@ function unsaid(input, init) {
+ // fetch made for it fails once novadesk has given the sign-in up.
+ const signInSignal = new AsyncLocalStorage()
+ 
++// Propagate an upper spending limit through asynchronous work for one model
++// request. Already-open response streams never pass this admission check again.
++const personalPlanDeadline = new AsyncLocalStorage()
++
++function withPersonalPlanDeadline(params, auth, send) {
++  if (params.provider !== "zcode" || params.personalPlanDeadline === undefined) return send()
++  // ZCode's stored team profile carries both the organization and project.
++  // Ambiguous grants retain the personal spending restriction.
++  if (auth?.type === "oauth" && typeof auth.refresh === "string") {
++    try {
++      const grant = JSON.parse(auth.refresh)
++      if (grant?.org && grant.project) return send()
++    } catch {}
++  }
++  const until = params.personalPlanDeadline
++  return personalPlanDeadline.run(Number.isSafeInteger(until) ? until : 0, send)
++}
++
++// Public Anthropic-compatible Coding Plan endpoints used by the pinned ZCode
++// provider. Scope this refusal to outgoing inference on those endpoints.
++const codingPlanOrigins = new Set(["https://open.bigmodel.cn", "https://api.z.ai"])
++
++function personalPlanRefusal(input, init) {
++  const until = personalPlanDeadline.getStore()
++  if (until === undefined || Date.now() < until) return null
++  const request = input instanceof Request ? input : null
++  if ((init?.method ?? request?.method ?? "GET").toUpperCase() !== "POST") return null
++  const url = new URL(request?.url ?? input)
++  if (!codingPlanOrigins.has(url.origin) || !url.pathname.startsWith("/api/anthropic/")) return null
++  return Response.json({
++    type: "error",
++    error: { type: "personal_plan_closed", message: "The personal Coding Plan is closed in LoongPass." },
++  }, { status: 403 })
++}
++
+ // whileSigningIn gives a fetch made for a sign-in that sign-in's signal
+ // beside its own, so a sign-in novadesk gave up on stops polling its vendor
+ // (#5016).
+@@ -962,6 +997,8 @@ globalThis.fetch = Object.assign(function fetch(input, init) {
+   const moved = movedIn(input, init)
+   if (moved === movedUnknown) return Promise.reject(new Error("plugin-auth.moved.json, the list of sign-ins moved to another computer, can't be read, so no request is sent until it can: a moved sign-in used here would be lost on both computers"))
+   if (moved) return Promise.reject(new Error("this sign-in was moved to another computer and isn't used here any more"))
++  const refused = personalPlanRefusal(input, init)
++  if (refused) return Promise.resolve(refused)
+   ;[input, init] = unsaid(input, init)
+   ;[input, init] = whileSigningIn(input, init)
+   const r = reach.getStore()
+@@ -4660,12 +4697,12 @@ async function fetchAs(id, record, key, params) {
+     // the fetch is owned since its message was read: an abort that came while
+     // this setup was awaiting must not let the upstream start
+     checkFetch(record)
+-    const res = await f(url, {
++    const res = await withPersonalPlanDeadline(params, before, () => f(url, {
+       method: method ?? "POST",
+       headers: h,
+       body: bodyOf(body),
+       signal: ctl.signal,
+-    })
++    }))
+     // A fetch hook can send to another host than the provider declared
+     replyURL = res.url
+     record.unconsumedBody = res.body

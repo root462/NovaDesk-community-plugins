@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aesthetics-OS · An aesthetic operating system that refuses</title>
+<meta name="description" content="An aesthetic operating system that refuses. Direction before the work, independent acceptance before delivery. It won't praise what it hasn't seen.">
+<meta property="og:title" content="Aesthetics-OS · An aesthetic operating system that refuses">
+<meta property="og:description" content="Make aesthetics a judgment before the visual choice, not a decoration after the fact.">
+<meta property="og:image" content="https://greatbeing.github.io/Aesthetics-OS/assets/loop.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://greatbeing.github.io/Aesthetics-OS/en/">
+<style>
+  :root{
+    --void:#07070f;
+    --seal:#d8344c;
+    --text:rgba(240,240,246,.93);
+    --dim:rgba(240,240,246,.52);
+    --faint:rgba(240,240,246,.30);
+    --serif:Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--void);color:var(--text);
+    font-family:var(--serif);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* cursor as tool: a thin ring = the reach of the hover nutrient source, no new UI element */
+  body{
+    cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30'><circle cx='15' cy='15' r='12' fill='none' stroke='white' stroke-opacity='0.5' stroke-width='1'/></svg>") 15 15, crosshair;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--seal);color:#fff}
+  :focus-visible{outline:2px solid var(--seal);outline-offset:4px;border-radius:999px}
+
+  #art{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+  #vignette{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse 82% 82% at 50% 50%,
+      rgba(0,0,0,0) 42%,rgba(0,0,0,.28) 76%,rgba(0,0,0,.62) 100%);
+    mix-blend-mode:multiply;
+  }
+  #grain{
+    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.045;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  .hero{
+    position:relative;z-index:5;min-height:100vh;
+    display:grid;place-items:center;
+    padding:0 clamp(24px,8vw,120px);
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(ellipse 64% 44% at 50% 50%,
+      rgba(7,7,15,.66),rgba(7,7,15,.34) 55%,rgba(7,7,15,0) 76%);
+    transition:opacity 1.8s ease;
+  }
+  .hero-in{
+    text-align:center;
+    transition:opacity 1.8s cubic-bezier(.4,0,.2,1),transform 1.8s cubic-bezier(.4,0,.2,1);
+  }
+  .hero h1{
+    font-weight:700;
+    font-size:clamp(2.0rem,5.2vw,4.2rem);line-height:1.28;letter-spacing:.005em;
+    text-shadow:0 2px 34px rgba(0,0,0,.92),0 0 90px rgba(0,0,0,.75);
+  }
+  .hero.faded::before{opacity:0}
+  .hero-in.faded{opacity:0;transform:translateY(-14px);pointer-events:none}
+
+  #dots{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;
+    display:flex;gap:12px;padding:8px 12px;
+    opacity:0;pointer-events:none;transition:opacity 1.2s ease .6s;
+  }
+  #dots.show{opacity:1;pointer-events:auto}
+  .dot{
+    width:9px;height:9px;border-radius:50%;cursor:pointer;
+    background:rgba(255,255,255,.34);border:0;padding:0;
+    transition:background .25s ease,transform .25s ease,box-shadow .25s ease;
+  }
+  .dot:hover{background:rgba(255,255,255,.72);transform:scale(1.3)}
+  .dot[aria-pressed="true"]{background:var(--seal);box-shadow:0 0 12px rgba(216,52,76,.75)}
+
+  .more{
+    position:relative;z-index:5;min-height:100vh;
+    display:grid;place-items:center;
+  }
+  .more a{
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--dim);padding:14px 26px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(7,7,15,.42);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transition:color .25s ease,border-color .25s ease,transform .25s ease;
+  }
+  .more a:hover{color:var(--text);border-color:rgba(216,52,76,.6);transform:translateY(-2px)}
+
+  footer{
+    position:relative;z-index:5;padding:0 0 34px;text-align:center;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--faint);
+  }
+  footer a{color:var(--dim)}
+  footer a:hover{color:var(--seal)}
+
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .hero-in,.hero::before,#dots{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="art" aria-hidden="true"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+
+<header class="hero" id="top">
+  <div class="hero-in" id="heroIn">
+    <h1>Make aesthetics an AI's<br>instinct and self-awareness</h1>
+  </div>
+</header>
+
+<div id="dots" role="tablist" aria-label="Switch lens">
+  <button class="dot" type="button" data-mode="palette" aria-pressed="true" aria-label="Hue phase" title="Hue phase"></button>
+  <button class="dot" type="button" data-mode="spectrum" aria-pressed="false" aria-label="Amplitude spectrum" title="Amplitude spectrum"></button>
+  <button class="dot" type="button" data-mode="pc" aria-pressed="false" aria-label="Phase congruency" title="Phase congruency"></button>
+  <button class="dot" type="button" data-mode="spiral" aria-pressed="false" aria-label="Golden spiral" title="Golden spiral"></button>
+  <button class="dot" type="button" data-mode="gabor" aria-pressed="false" aria-label="Orientation entropy" title="Orientation entropy"></button>
+</div>
+
+<section class="more">
+  <a href="detail.html">How it works →</a>
+</section>
+
+<footer>
+  <a href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a> ·
+  <a href="../">中文</a> · MIT © 2026 Greatbeing
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ──────────────────────────────────────────────────────────────
+     Physarum self-organisation: the pattern is not drawn, it grows.
+     Each particle does three things: sense pheromone ahead, turn toward the
+     strongest of it, and leave its own trace behind. There is no global
+     instruction and no preset figure — networks, rings, plumes and spirals
+     all emerge from positive feedback.
+     ────────────────────────────────────────────────────────────── */
+
+  /* Five lenses = five parameter regimes (not five direction tables) */
+  const MODES = {
+    palette:  { name:"Hue phase",   sAngle:0.70, sDist:9.0,  turn:0.45, speed:1.00, dep:0.34, decay:0.940, jitter:0.08,  bias:null,     biasK:0,    q:0 },
+    spectrum: { name:"Amplitude spectrum",     sAngle:0.95, sDist:2.6,  turn:0.92, speed:1.25, dep:0.17, decay:0.868, jitter:0.34,  bias:null,     biasK:0,    q:0 },
+    pc:       { name:"Phase congruency", sAngle:0.45, sDist:18.0, turn:0.08, speed:1.50, dep:0.30, decay:0.952, jitter:0.012, bias:null,     biasK:0,    q:0 },
+    spiral:   { name:"Golden spiral",   sAngle:0.50, sDist:8.0,  turn:0.36, speed:1.10, dep:0.34, decay:0.948, jitter:0.06,  bias:"spiral", biasK:0.30, q:0 },
+    gabor:    { name:"Orientation entropy",     sAngle:0.30, sDist:11.0, turn:0.62, speed:1.35, dep:0.42, decay:0.930, jitter:0.04,  bias:"quant",  biasK:0.62, q:Math.PI/4 }
+  };
+  const ORDER = ["palette","spectrum","pc","spiral","gabor"];
+
+  const CS = 4;                 // pheromone grid cell size (CSS px)
+  const MAXV = 4.0;             // pheromone ceiling
+  const PREWARM = 180;          // steps run before the first frame: structure on arrival, not a blank canvas
+  /* Colour doctrine (rewritten 2026-12-08): a full-spectrum rainbow, but
+     organised by the structure of the field.
+     Earlier versions pinned colour to five fixed anchors (breathing ±14°);
+     that became a field-driven drift, but the band was still only 72° wide,
+     so no rainbow ever appeared.
+
+     Now: a full-spectrum sweep whose hue comes from **the field** —
+       · polar angle: one full trip around the canvas centre = one full hue
+         circle (exactly 360°, so the seam closes on itself)
+       · radial: hue keeps shifting from centre outward
+       · concentration iridescence: dark rim and bright core differ in hue
+         (thin-film feel)
+       · low-frequency field modulation: dense and sparse regions land on
+         different hues
+     Colour is generated in OKLCH: an HSL rainbow is unevenly bright (yellow
+     glaring, blue muddy), while OKLCH keeps perceived lightness constant
+     across the whole sweep. */
+  const HUE_POLAR = 360;         // hue span for one trip around the centre (deg) — a multiple of 360 keeps it seamless
+  const HUE_RADIAL = 96;         // extra hue shift from centre to edge (deg)
+  const HUE_CONC = 44;           // concentration iridescence: hue shift from dark rim to bright core (deg)
+  const HUE_FIELD = 72;          // hue amplitude of the low-frequency field modulation (deg)
+  const HUE_DRIFT = 5;           // global slow drift (deg/s)
+  const RESEED = 0.004;         // per-frame reseed fraction: keep exploring, never freeze the structure
+  /* Parameter wander (2026-12-08): the parameters themselves wander, so the
+     system never converges to a fixed form.
+     RESEED alone only replanted 0.4% of particles to prevent freezing, but the
+     parameters were constant — the structure converged to an attractor,
+     its topology never moved again, and it read as a static image. That is not
+     drift.
+
+     Approach: each parameter performs an Ornstein-Uhlenbeck mean-reverting
+     random walk around its preset baseline.
+       · mean reversion → it cannot drift out of the preset's character (the
+         five presets stay five different presets)
+       · random rather than sinusoidal → it never feels like a loop
+       · "target value + smooth follow" → per-frame walk jitter never reaches
+         the structure directly,
+         otherwise the structure would tremble instead of slowly deforming
+
+     Amplitudes follow how much each parameter changes morphology: sensing
+     distance and turn rate reshape topology most, so they get more. */
+  const WANDER = { sAngle:0.22, sDist:0.30, turn:0.26, speed:0.10, dep:0.18, decay:0.030, jitter:0.40, biasK:0.30,
+    /* Mechanism strengths: with the base parameters alone, measured over
+       90 s, every preset stayed inside a single family ("cellular net").
+       Only mechanism drift crosses families — net / radial / vortex. */
+    mTangential:0.40, mRadial:0.50, mRepel:1.00, mAniso:0.70, mMod:0.90 };
+  const CLAMP  = { sAngle:[0.15,1.25], sDist:[1.5,24], turn:[0.03,1.15], speed:[0.8,1.8],
+                   dep:[0.08,0.62], decay:[0.82,0.975], jitter:[0.005,0.55], biasK:[0,0.92],
+                   mTangential:[0,0.40], mRadial:[-0.50,0.50], mRepel:[0,0.60], mAniso:[0,0.70], mMod:[0,0.90] };
+  /* mRepel is capped at 0.6 (was 1.0): wPref = 1-2·mRepel, so mRepel=1 gives
+     wPref=-1 — particles repel completely, cannot aggregate, and the whole
+     field collapses to black (measured on the spectrum preset at t=120 s:
+     mean brightness fell to 0.02). At 0.6, wPref=-0.2: weak repulsion, the
+     structure still forms. */
+  /* Mechanism amplitude scales per preset: the spectrum preset is fragile
+     (thin filaments at sDist 2.6, fast evaporation at decay 0.868, jitter
+     0.34) and cannot survive strong mechanisms; hue phase and phase
+     congruency are robust and can take the full amount. */
+  const MECH_GAIN = { palette:1.0, spectrum:0.45, pc:0.80, spiral:0.90, gabor:0.70 };
+  const PKEYS = ["sAngle","sDist","turn","speed","dep","decay","jitter","biasK",
+                 "mTangential","mRadial","mRepel","mAniso","mMod"];
+  /* Mechanism parameters are based at 0 (off), so they drift by an absolute
+     offset rather than multiplicatively — 0 × anything is still 0, and the
+     mechanism would never grow. */
+  const MECH_KEYS = ["mTangential","mRadial","mRepel","mAniso","mMod"];
+  const OU_TAU = 11;           // mean-reversion time constant (s): larger drifts slower
+  const OU_SIGMA = 0.52;       // walk strength
+  const FOLLOW = 0.9;          // rate at which live parameters follow the target (1/s)
+  const SPIRAL_B = 0.3063;      // golden spiral r = a·e^(bθ)
+  const BG = "rgb(7,7,15)";
+  const TAU = Math.PI*2;
+
+  /* Pointer = external intervention: hover is a nutrient source, click is a shock */
+  /* Design principle (do not remove): the nutrient glow (near line 451) and the
+     click ripple (near line 464) are not a decoration layer —
+     they are causal feedback. They mark what the system just actually did, not
+     an effect added for its own sake.
+     The nutrient glow lights only while feeding is in effect, telling the
+     visitor "your hand is being answered";
+     the ripple appears only at the instant of impact, marking "the
+     intervention started here".
+     Remove them and the visitor's sense of cause decouples from the system's
+     real state: the interaction becomes "pretty but inexplicable".
+     If the visuals ever need trimming, cut elsewhere; leave these two last. */
+  const FEED_R = 9;            // hover nutrient radius (grid units)
+  const FEED_AMT = 0.55;       // amount injected per frame
+  const SHOCK_R = 20;          // click shock radius (grid units)
+  const RIPPLE_MS = 700;       // click ripple duration
+  /* Drag = stirring: translate the pheromone around the pointer along the drag
+     direction (advection).
+     The three interventions form one complete set: hover = add, click =
+     subtract, drag = move.
+     The field is pushed along and the particles move into it afterward — the
+     structure gets combed. */
+  const STIR_R = 14;           // stir radius: wider than the nutrient source — stirring needs a broad brush
+  const STIR_MAX = 3;          // max displacement per frame (grid units): clamp on fast drags or the field tears
+  const TRAIL_MS = 520;        // drag trail feedback duration
+
+  /* DOM references must precede any function that uses them */
+  const canvas = document.getElementById("art");
+  const ctx = canvas.getContext("2d", { alpha:false });
+  const off = document.createElement("canvas");
+  const octx = off.getContext("2d");
+  const bloom = document.createElement("canvas");
+  const bctx = bloom.getContext("2d");
+  const dotsEl = document.getElementById("dots");
+  const dots = [...document.querySelectorAll(".dot")];
+  const heroEl = document.querySelector(".hero");
+  const heroIn = document.getElementById("heroIn");
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let cw=0, ch=0, dpr=1, GW=0, GH=0;
+  let ph=null, tmp=null, tmp2=null, stirTmp=null, img=null, px32=null;
+  let modBase=null;
+  let N=0, activeN=0, ax=null, ay=null, aa=null;
+  let pSec=null, pOrder=null, pCnt=null, pFill=null;
+  /* Wander state: wT = target offset, wN = live offset (normalised, about
+     -1..1);
+     E = effective parameters (baseline × (1 + amplitude × live offset)); the
+     simulation reads E, never M */
+  const wT = {}, wN = {};
+  for (const k of PKEYS){ wT[k]=0; wN[k]=0; }
+  const E = { sAngle:0, sDist:0, turn:0, speed:0, dep:0, decay:0, jitter:0, biasK:0,
+              mTangential:0, mRadial:0, mRepel:0, mAniso:0, mMod:0, bias:null, q:0 };
+  function stepWander(dt){
+    if (dt <= 0) return;
+    const sq = Math.sqrt(dt);
+    for (const k of PKEYS){
+      // OU: revert toward the mean + random kick (three uniforms ≈ normal)
+      const n = (Math.random()+Math.random()+Math.random()-1.5)*1.15;
+      wT[k] += (-wT[k]/OU_TAU)*dt + OU_SIGMA*sq*n;
+      // the live offset follows the target smoothly
+      wN[k] += (wT[k]-wN[k])*Math.min(1, dt*FOLLOW);
+      // clamp so an extreme value cannot push the structure into noise
+      if (wN[k] > 1) wN[k] = 1; else if (wN[k] < -1) wN[k] = -1;
+    }
+  }
+  function updateEffective(){
+    const gain = MECH_GAIN[activeKey] !== undefined ? MECH_GAIN[activeKey] : 1;
+    for (const k of PKEYS){
+      const c = CLAMP[k];
+      let v;
+      if (MECH_KEYS.includes(k)){
+        // mechanisms are based at 0, so drift absolutely: wN ∈ [-1,1] maps onto
+        // half the parameter range
+        const mid = (c[0]+c[1])/2, half = (c[1]-c[0])/2;
+        v = (mid + half * wN[k] * WANDER[k]) * gain;
+      } else {
+        v = (M[k] || 0) * (1 + WANDER[k]*wN[k]);
+      }
+      E[k] = v < c[0] ? c[0] : v > c[1] ? c[1] : v;
+    }
+    E.bias = M.bias; E.q = M.q;
+  }
+  let mode="palette", activeKey=mode, M=MODES[mode];
+  let seed=0, hueCenter=(14+360)%360, elapsed=0, hovering=false;
+  /* Field-driven hue drift: no longer interpolated toward fixed anchors — the
+     field's own statistics decide it */
+  let hueVelocity=0, fieldGradient=0, fieldCoherence=0;
+  /* Pointer state and click ripple: must be declared before any function that
+     uses them */
+  const ptr = { x:0, y:0, on:false, coolUntil:0, sx:0, sy:0, drag:false, px:0, py:0 };
+  const ripples = [];
+  const trail = [];
+  const pendingSows = [];
+  const shocks = [];
+
+  /* Hue → RGB lookup table, generated in OKLCH.
+     Why not HSL: an HSL rainbow is unevenly bright (yellow near L*=90, blue
+     near L*=32),
+     so spread across a sweep the yellow glares and the blue goes muddy. In
+     OKLCH, L is perceived lightness,
+     so the whole sweep holds one lightness and one chroma — a real spectrum
+     rather than stitched colour blocks.
+     LUT_LOW serves the gabor preset: the same rainbow at half chroma (keeping
+     that preset's low-saturation character). */
+  const LUT = new Uint8Array(360*3), LUT_LOW = new Uint8Array(360*3);
+  (function buildLUT(){
+    // OKLCH → linear sRGB
+    const toLinear = (L, C, hDeg) => {
+      const h = hDeg*Math.PI/180;
+      const a = C*Math.cos(h), b = C*Math.sin(h);
+      const l_ = L + 0.3963377774*a + 0.2158037573*b;
+      const m_ = L - 0.1055613458*a - 0.0638541728*b;
+      const s_ = L - 0.0894841775*a - 1.2914855480*b;
+      const l = l_*l_*l_, m = m_*m_*m_, s = s_*s_*s_;
+      return [
+         4.0767416621*l - 3.3077115913*m + 0.2309699292*s,
+        -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
+        -0.0041960863*l - 0.7034186147*m + 1.7076147010*s
+      ];
+    };
+    const inGamut = (L, C, hDeg) => {
+      const c = toLinear(L, C, hDeg);
+      return c[0] >= 0 && c[0] <= 1 && c[1] >= 0 && c[1] <= 1 && c[2] >= 0 && c[2] <= 1;
+    };
+    // bisect chroma down to the sRGB gamut: out-of-gamut hues (mostly blue) are
+    // not hard-clipped,
+    // otherwise they clip to a greyish blue-violet
+    const gamutClip = (L, C, hDeg) => {
+      let lo = 0, hi = C;
+      for (let k=0;k<14;k++){ const mid=(lo+hi)/2; if (inGamut(L,mid,hDeg)) lo=mid; else hi=mid; }
+      return toLinear(L, lo, hDeg);
+    };
+    const gamma = x => x <= 0.0031308 ? 12.92*x : 1.055*Math.pow(x, 1/2.4) - 0.055;
+    const to8 = x => Math.max(0, Math.min(255, Math.round(gamma(Math.max(0,Math.min(1,x)))*255)));
+    const fill = (tab, L, C) => {
+      for (let i=0;i<360;i++){
+        const c = gamutClip(L, C, i);
+        tab[i*3] = to8(c[0]); tab[i*3+1] = to8(c[1]); tab[i*3+2] = to8(c[2]);
+      }
+    };
+    fill(LUT, 0.68, 0.20);      // high-chroma rainbow. L cannot be high: at L=0.80 the
+                                // bloom pass washes
+                                // bright net regions to pure white (0.72 still reads pink);
+                                // 0.68 balances saturation against blow-out
+    fill(LUT_LOW, 0.66, 0.10);  // gabor preset: half chroma
+  })();
+
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* Sample pheromone (toroidal topology, seamless edges) */
+  function sense(x, y){
+    let xi = x|0, yi = y|0;
+    if (xi < 0) xi = (xi % GW + GW) % GW; else if (xi >= GW) xi %= GW;
+    if (yi < 0) yi = (yi % GH + GH) % GH; else if (yi >= GH) yi %= GH;
+    return ph[yi*GW + xi];
+  }
+
+  /* Diffusion + decay: each frame the pheromone spreads a little and fades a
+     little.
+     With mAniso > 0 an extra pass smears along a fixed direction, pulling the
+     circular bleed into brushwork / flow lines.
+     This needs a third buffer, tmp2 — reading and writing in place accumulates
+     along the direction and runs away;
+     the three buffers rotate every frame so ph/tmp/tmp2 are never the same
+     array. */
+  function diffuse(){
+    const w=GW, h=GH, a=ph, b=tmp, k=1/12, dec=E.decay;
+    for (let y=0;y<h;y++){
+      const ym=((y-1+h)%h)*w, yc=y*w, yp=((y+1)%h)*w;
+      for (let x=0;x<w;x++){
+        const xm=(x-1+w)%w, xp=(x+1)%w;
+        b[yc+x] = (a[ym+xm]+a[ym+x]+a[ym+xp]+a[yc+xm]+a[yc+xp]+a[yp+xm]+a[yp+x]+a[yp+xp] + a[yc+x]*4) * k * dec;
+      }
+    }
+    const an = E.mAniso;
+    if (an > 0.01 && tmp2){
+      const c2 = tmp2;
+      const ox = 2, oy = 1;             // fixed direction (diagonal)
+      for (let y=0;y<h;y++){
+        const y1=((y+oy)%h)*w, y2=((y-oy+h)%h)*w;
+        for (let x=0;x<w;x++){
+          const x1=(x+ox)%w, x2=(x-ox+w)%w;
+          const i=y*w+x;
+          // y1/y2 are already "row offset × w"; multiplying by w again reads out
+          // of bounds,
+          // yields undefined and turns the whole field into NaN (a real bug the
+          // offline test caught)
+          c2[i] = b[i]*(1-an) + (b[y1+x1] + b[y2+x2])*0.5*an;
+        }
+      }
+      // rotate the three buffers: ph←c2, tmp←a, tmp2←b
+      ph = c2; tmp = a; tmp2 = b;
+      return;
+    }
+    const t=ph; ph=tmp; tmp=t;
+  }
+
+  /* Particles: sense → turn → advance → deposit.
+     Five mechanism forces (all 0 by default = the original single-force model):
+       mTangential tangential force  → multi-arm vortex
+       mRadial     radial force      → radial / starburst (positive pushes out,
+                                       negative pulls in)
+       mRepel      particle repulsion→ organic lichen patches (sensor preference
+                                       inverted)
+       mMod        parameter modulation → organic irregularity (turn rate scaled
+                                       by a sine field)
+       mAniso      anisotropic diffusion (see diffuse) → brushwork / flow lines
+     Measured: with the base parameters alone, form stays inside one family
+     ("cellular net");
+     mechanism drift is what moves it between net / radial / vortex. */
+  function agents(){
+    const sa=E.sAngle, sd=E.sDist, turn=E.turn, spd=E.speed, dep=E.dep, jit=E.jitter;
+    const bias=E.bias, biasK=E.biasK;
+    const cx=GW/2, cy=GH/2, q=E.q || Math.PI/3, spT=Math.atan(1/SPIRAL_B);
+    const R_MAX = Math.min(GW, GH)/2;      // normalising radius of the radial falloff band
+    const mTan=E.mTangential, mRad=E.mRadial, mMod=E.mMod;
+    // Repulsion: invert the sensor preference. w=1 seeks density (default),
+    // w=-1 avoids it (anti-slime-mould)
+    const wPref = 1 - 2*E.mRepel;
+    for (let i=0;i<activeN;i++){
+      let x=ax[i], y=ay[i], a=aa[i];
+
+      // turn rate can be scaled by the modulation field: some places comply,
+      // others stay stubborn
+      let turnEff = turn;
+      if (mMod > 0.01 && modBase) turnEff = turn * (1 + mMod * modBase[(y|0)*GW + (x|0)]);
+
+      const fc = wPref * sense(x + Math.cos(a)*sd,    y + Math.sin(a)*sd);
+      const fl = wPref * sense(x + Math.cos(a-sa)*sd, y + Math.sin(a-sa)*sd);
+      const fr = wPref * sense(x + Math.cos(a+sa)*sd, y + Math.sin(a+sa)*sd);
+
+      if (fc > fl && fc > fr){ /* densest straight ahead: go straight */ }
+      else if (fc < fl && fc < fr){ a += (Math.random() < 0.5 ? -1 : 1) * turnEff; }
+      else if (fl > fr){ a -= turnEff; }
+      else if (fr > fl){ a += turnEff; }
+
+      // Tangential force: spin around the centre, turning the whole into a
+      // spiral.
+      // It carries the same centre falloff: atan2 has no defined direction at
+      // the centre, and forcing it there makes particles
+      // spin in place and hollows the centre into a black hole
+      if (mTan > 0.005){
+        const rx = x-cx, ry = y-cy;
+        const rn = Math.sqrt(rx*rx+ry*ry) / R_MAX;
+        if (rn > 0.02){
+          const up = rn < 0.25 ? rn/0.25 : 1;
+          const fall = up*up*(3-2*up);
+          const want = Math.atan2(ry, rx) + spT;
+          let d = want - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+          a += d * mTan * fall;
+        }
+      }
+      // Radial force: positive pushes out (radial / starburst), negative pulls
+      // in (convergence / vortex core).
+      // It must carry a radial falloff band, or the field gets pushed to two
+      // extremes:
+      //   · no force at the centre — atan2 has no direction there, and forcing
+      //     it hollows the centre out
+      //     (measured: with mRadial>0 the inner 75% of the radius went fully
+      //     black — this is exactly why)
+      //   · no force at the rim — otherwise every particle is pushed to the
+      //     border and the structure squeezes into a frame
+      // The band keeps particles in the inner-mid ring, leaving structure at
+      // both centre and edge.
+      if (mRad > 0.005 || mRad < -0.005){
+        const rx = x-cx, ry = y-cy;
+        const rn = Math.sqrt(rx*rx+ry*ry) / R_MAX;
+        if (rn > 0.02 && rn < 0.95){
+          // ramps up from 0 to 0.25 out from the centre, down from 0.55 to 0.95
+          // at the rim
+          const up = rn < 0.25 ? rn/0.25 : 1;
+          const dn = rn > 0.55 ? (0.95-rn)/0.40 : 1;
+          const fall = up*up*(3-2*up) * (dn<0?0:dn*dn*(3-2*dn));
+          const want = Math.atan2(ry, rx);
+          let d = want - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+          a += d * mRad * fall;
+        }
+      }
+
+      if (bias === "spiral"){
+        // gently pulled along the logarithmic spiral tangent: self-organisation
+        // stays, but the whole turns into a spiral
+        const want = Math.atan2(y-cy, x-cx) + spT;
+        let d = want - a;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        a += d * biasK;
+      } else if (bias === "quant"){
+        // angles snap toward a few directions: low orientation entropy = plastic
+        const snap = Math.round(a/q)*q;
+        a += (snap - a) * biasK;
+      }
+
+      a += (Math.random() - 0.5) * jit;
+      x += Math.cos(a)*spd; y += Math.sin(a)*spd;
+
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+
+      const idx = (y|0)*GW + (x|0);
+      const v = ph[idx] + dep;
+      ph[idx] = v > MAXV ? MAXV : v;
+
+      ax[i]=x; ay[i]=y; aa[i]=a;
+    }
+
+    // Keep exploring: reseed a tiny fraction of particles to random positions
+    // every frame —
+    // without it, positive feedback pulls every particle onto a few trunks and
+    // freezes completely
+    const k = Math.max(1, (activeN*RESEED)|0);
+    for (let j=0;j<k;j++){
+      const i = (Math.random()*activeN)|0;
+      ax[i] = Math.random()*GW; ay[i] = Math.random()*GH; aa[i] = Math.random()*Math.PI*2;
+    }
+  }
+
+  /* Hover = nutrient source: pheromone is injected where the pointer is, nearby
+     particles sense it and turn,
+     and branches grow toward the hand — the visitor becomes a cause inside the
+     self-organisation */
+  function feed(){
+    if (!ptr.on) return;
+    // Shock cooldown: a freshly blasted hole must not be refilled by the hover
+    // that caused it, or the self-healing is never seen
+    if (performance.now() < ptr.coolUntil) return;
+    // Feeding stops while dragging: stirring is "move", feeding is "add"; doing
+    // both cancels out —
+    // the hand pushes the field while the field thickens in place, and the
+    // stirring becomes invisible
+    if (ptr.drag) return;
+    const cx=ptr.x, cy=ptr.y, r=FEED_R, r2=r*r;
+    const x0=Math.max(0,(cx-r)|0), x1=Math.min(GW-1,(cx+r)|0);
+    const y0=Math.max(0,(cy-r)|0), y1=Math.min(GH-1,(cy+r)|0);
+    for (let y=y0;y<=y1;y++){
+      for (let x=x0;x<=x1;x++){
+        const dx=x-cx, dy=y-cy, d2=dx*dx+dy*dy;
+        if (d2 > r2) continue;
+        const i = y*GW + x;
+        const v = ph[i] + FEED_AMT*(1 - Math.sqrt(d2)/r);
+        ph[i] = v > MAXV ? MAXV : v;
+      }
+    }
+  }
+
+  /* Drag = stirring: translate the pheromone around the pointer along the drag
+     direction (advection).
+     Hover is "add" (nutrient source), click is "subtract" (shock to zero), drag
+     is "move" (stirring).
+     The field is pushed along and the particles are carried with it; positive
+     feedback then reorganises it in the new position —
+     the visitor's hand becomes a force inside the self-organisation, not merely
+     a trigger.
+
+     Key implementation points:
+     · backward mapping (new value = old value at x − displacement) must copy the
+       whole field into stirTmp before writing back;
+       reading and writing in place makes the result depend on traversal order,
+       so different drag directions would give different results
+     · particles translate too, or the field moves while the particles stay put
+       and the stirring is invisible
+     · per-frame displacement is clamped to STIR_MAX: a fast flick would tear the
+       field into fragments */
+  function stir(){
+    if (!ptr.drag) return;
+    const dx = ptr.x - ptr.px, dy = ptr.y - ptr.py;
+    ptr.px = ptr.x; ptr.py = ptr.y;
+    const mag = Math.hypot(dx, dy);
+    if (mag < 0.35) return;                 // barely moved, so do not stir
+    const k = mag > STIR_MAX ? STIR_MAX/mag : 1;
+    const sx = dx*k, sy = dy*k;
+    const cx=ptr.x, cy=ptr.y, r=STIR_R, r2=r*r;
+    const x0=Math.max(0,(cx-r)|0), x1=Math.min(GW-1,(cx+r)|0);
+    const y0=Math.max(0,(cy-r)|0), y1=Math.min(GH-1,(cy+r)|0);
+    // pass 1: sample source values into stirTmp via the backward mapping
+    for (let y=y0;y<=y1;y++){
+      for (let x=x0;x<=x1;x++){
+        const ddx=x-cx, ddy=y-cy;
+        if (ddx*ddx+ddy*ddy > r2) continue;
+        let sxp = x - sx, syp = y - sy;
+        sxp = ((sxp % GW) + GW) % GW; syp = ((syp % GH) + GH) % GH;
+        stirTmp[y*GW + x] = ph[(syp|0)*GW + (sxp|0)];
+      }
+    }
+    // pass 2: write back
+    for (let y=y0;y<=y1;y++){
+      for (let x=x0;x<=x1;x++){
+        const ddx=x-cx, ddy=y-cy;
+        if (ddx*ddx+ddy*ddy > r2) continue;
+        ph[y*GW + x] = stirTmp[y*GW + x];
+      }
+    }
+    // translate the particles too: if the field moves, they move
+    for (let i=0;i<activeN;i++){
+      const ddx=ax[i]-cx, ddy=ay[i]-cy;
+      if (ddx*ddx+ddy*ddy > r2) continue;
+      let x = ax[i]+sx, y = ay[i]+sy;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i]=x; ay[i]=y;
+    }
+    if (!reduce){
+      trail.push({ x:cx, y:cy, t:performance.now() });
+      if (trail.length > 48) trail.shift();
+    }
+  }
+
+  /* Click = shock: drive pheromone inside the radius to near zero, scramble the
+     particle directions and push them outward.
+     Positive feedback then grows it back — disturbed, then self-organising back.
+     Key: seeds must be sown inside the hole at the same time. A hole driven
+     fully to zero is a stable structure in the network
+     (it is effectively an extra cell), and the boundary gradient drains every
+     particle that enters — it would never heal */
+  /* Sow inside the hole: the count scales with area, enough for positive
+     feedback to reignite there.
+     Deferred by 0.7 s — let the hole be seen first, then let the system start to
+     heal */
+  function sow(cx, cy){
+    const r=SHOCK_R, seedN = Math.round(Math.PI*r*r/5);
+    for (let j=0;j<seedN;j++){
+      const i = (Math.random()*activeN)|0;
+      const th = Math.random()*Math.PI*2, rr = Math.sqrt(Math.random())*r*0.92;
+      let x = cx + Math.cos(th)*rr, y = cy + Math.sin(th)*rr;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i] = x; ay[i] = y; aa[i] = Math.random()*Math.PI*2;
+    }
+  }
+  function sowDue(){
+    if (!pendingSows.length) return;
+    const now = performance.now();
+    for (let k=pendingSows.length-1;k>=0;k--){
+      const s = pendingSows[k];
+      if (now < s.t) continue;
+      sow(s.x, s.y);
+      pendingSows.splice(k,1);
+    }
+  }
+
+  /* Shock suppression: clear pheromone inside the radius every frame for 0.7 s —
+     otherwise diffusion fills the hole at once and the shock is invisible in
+     bright regions (measured: only a 15% drop) */
+  function suppress(){
+    if (!shocks.length) return;
+    const now = performance.now();
+    for (let k=shocks.length-1;k>=0;k--){
+      const s = shocks[k];
+      if (now >= s.until){ shocks.splice(k,1); continue; }
+      const cx=s.x, cy=s.y, r=SHOCK_R, r2=r*r;
+      const x0=Math.max(0,(cx-r)|0), x1=Math.min(GW-1,(cx+r)|0);
+      const y0=Math.max(0,(cy-r)|0), y1=Math.min(GH-1,(cy+r)|0);
+      for (let y=y0;y<=y1;y++){
+        for (let x=x0;x<=x1;x++){
+          const dx=x-cx, dy=y-cy;
+          if (dx*dx+dy*dy > r2) continue;
+          ph[y*GW + x] = 0;
+        }
+      }
+    }
+  }
+
+  function shock(cx, cy){
+    const r=SHOCK_R, r2=r*r, now=performance.now();
+    // push particles to the hole rim and scramble them: nothing left inside to
+    // deposit immediately
+    for (let i=0;i<activeN;i++){
+      const dx=ax[i]-cx, dy=ay[i]-cy, d2=dx*dx+dy*dy;
+      if (d2 > r2) continue;
+      const d = Math.sqrt(d2) || 1;
+      const out = r + 1 + Math.random()*4;
+      let x = cx + dx/d*out, y = cy + dy/d*out;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i] = x; ay[i] = y; aa[i] = Math.random()*Math.PI*2;
+    }
+    shocks.push({ x:cx, y:cy, until:now + 700 });
+    pendingSows.push({ x:cx, y:cy, t:now + 700 });
+    if (!reduce) ripples.push({ x:cx, y:cy, t:now });
+  }
+
+  /* Centre floor seeding: radial push-out drains the centre (measured on
+     palette / pc / gabor / spectrum:
+     with mRadial>0 centre brightness fell to 0-3%). The falloff band only makes
+     the centre "force-free",
+     but particles that leave never come back — so a small handful must be
+     continuously fed into the centre
+     to keep structure there always. This is a floor, not a fix: mechanism drift
+     stays free,
+     it is simply not allowed to empty the centre. */
+  const CENTER_SEED = 0.0016;   // reseed fraction per frame (0.16% of activeN)
+  const CENTER_R = 0.22;        // reseed radius (fraction of R_MAX)
+  function seedCenter(){
+    const k = Math.max(1, (activeN*CENTER_SEED)|0);
+    const R = Math.min(GW, GH)/2 * CENTER_R;
+    for (let j=0;j<k;j++){
+      const i = (Math.random()*activeN)|0;
+      const th = Math.random()*TAU, rr = Math.sqrt(Math.random())*R;
+      let x = GW/2 + Math.cos(th)*rr, y = GH/2 + Math.sin(th)*rr;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i] = x; ay[i] = y; aa[i] = Math.random()*TAU;
+    }
+  }
+
+  /* Suppression runs after agents(): the hole rendered this frame is clean.
+     stir runs before agents(): move the field first, so this step's particles
+     sense the shifted gradient.
+     seedCenter runs after agents(): seeded particles deposit on the next step,
+     so this frame leaves no abrupt bright spot at the centre */
+  function simStep(){ diffuse(); feed(); stir(); agents(); suppress(); sowDue(); seedCenter(); }
+
+  function scatter(){
+    const rng = mulberry32(seed ^ 0x9e3779b9);
+    const R = Math.min(GW, GH) * 0.46;
+    for (let i=0;i<N;i++){
+      if (i % 3 === 0){
+        // a third start from the centre disc: structure grows outward
+        const th = rng()*Math.PI*2, rr = Math.pow(rng(), 0.62)*R;
+        ax[i] = (GW/2 + Math.cos(th)*rr + GW) % GW;
+        ay[i] = (GH/2 + Math.sin(th)*rr + GH) % GH;
+      } else {
+        // the rest spread across the canvas: the network reaches every corner,
+        // leaving no large dead black
+        ax[i] = rng()*GW; ay[i] = rng()*GH;
+      }
+      aa[i] = rng()*Math.PI*2;
+    }
+  }
+
+  /* Field statistics: the core function driving hue drift.
+     Two key measures are computed from the pheromone field:
+     - fieldGradient: concentration gradient (spatial rate of change) → hue drift
+       speed
+     - fieldCoherence: directional agreement → hue stability
+     Both emerge from the field's own self-organisation; neither is preset. */
+  function computeFieldStats(){
+    const w=GW, h=GH, a=ph;
+    let gradSum=0, gradCount=0;
+    let dirX=0, dirY=0, dirCount=0;
+    
+    // sampling stride: a 4×4 grid instead of every pixel
+    const step = 4;
+    for (let y=step; y<h-step; y+=step){
+      for (let x=step; x<w-step; x+=step){
+        const idx = y*w + x;
+        const v = a[idx];
+        if (v <= 0.01) continue;
+        
+        // concentration gradient: central difference
+        const vx = a[idx+1] - a[idx-1];
+        const vy = a[idx+w] - a[idx-w];
+        const mag = Math.sqrt(vx*vx + vy*vy);
+        gradSum += mag;
+        gradCount++;
+        
+        // directional agreement: accumulate gradient direction vectors
+        if (mag > 0.001){
+          dirX += vx/mag;
+          dirY += vy/mag;
+          dirCount++;
+        }
+      }
+    }
+    
+    // normalise
+    fieldGradient = gradCount > 0 ? gradSum/gradCount : 0;
+    fieldCoherence = dirCount > 0 ? Math.sqrt(dirX*dirX + dirY*dirY)/dirCount : 0;
+  }
+
+  /* Polar tables: the (angle, radius) needed for one full hue circle around the
+     centre.
+     Precomputed rather than per-frame atan2 — 50k pixels × 60fps of atan2 burns
+     the frame budget for nothing. */
+  let polA=null, polR=null;
+  function buildPolar(){
+    const w=GW, h=GH;
+    polA = new Float32Array(w*h); polR = new Float32Array(w*h);
+    const cx=w/2, cy=h/2, maxR=Math.sqrt(cx*cx+cy*cy);
+    for (let y=0;y<h;y++){
+      const dy=y-cy;
+      for (let x=0;x<w;x++){
+        const dx=x-cx;
+        const i=y*w+x;
+        polA[i] = Math.atan2(dy,dx)/TAU + 0.5;      // 0..1, one lap = exactly 1 → ×360 closes the seam
+        polR[i] = Math.sqrt(dx*dx+dy*dy)/maxR;      // 0..1
+      }
+    }
+  }
+
+  /* Low-frequency field modulation: downsample the pheromone field to a coarse
+     16×9 grid and normalise it,
+     then sample it bilinearly at render time. The effect is that dense and
+     sparse regions
+     land on different hues — the rainbow follows the structure instead of a
+     rigid polar gradient. */
+  const HF_W=16, HF_H=9;
+  const hueF = new Float32Array(HF_W*HF_H);
+  function computeHueField(){
+    const bw=GW/HF_W, bh=GH/HF_H;
+    let mx=0;
+    for (let j=0;j<HF_H;j++){
+      for (let i=0;i<HF_W;i++){
+        let s=0, n=0;
+        const x0=(i*bw)|0, x1=((i+1)*bw)|0, y0=(j*bh)|0, y1=((j+1)*bh)|0;
+        for (let y=y0;y<y1;y+=2) for (let x=x0;x<x1;x+=2){ s+=ph[y*GW+x]; n++; }
+        const v = n ? s/n : 0;
+        hueF[j*HF_W+i]=v; if (v>mx) mx=v;
+      }
+    }
+    if (mx>0) for (let k=0;k<hueF.length;k++) hueF[k]/=mx;
+  }
+  function sampleHueField(x,y){
+    const fx=(x/GW)*(HF_W-1), fy=(y/GH)*(HF_H-1);
+    const i0=fx|0, j0=fy|0;
+    const i1=Math.min(HF_W-1,i0+1), j1=Math.min(HF_H-1,j0+1);
+    const tx=fx-i0, ty=fy-j0;
+    const a=hueF[j0*HF_W+i0], b=hueF[j0*HF_W+i1], c=hueF[j1*HF_W+i0], e=hueF[j1*HF_W+i1];
+    return (a*(1-tx)+b*tx)*(1-ty) + (c*(1-tx)+e*tx)*ty;
+  }
+
+  /* Unsharp mask: original + amount*(original − 3×3 blur).
+     Why it is needed: measured, the softness of structure edges comes from
+     diffusion plus upscaling, not from grid resolution
+     (raising the grid from 320×180 to 640×360 costs 6× the compute and sharpness
+     did not change).
+     It runs on the low-res grid (57k pixels), before upscaling.
+     Measured sharpness 100% → 144%: at 1:1 edges are visibly crisper and no
+     detail is lost.
+
+     Implemented with a separable blur (horizontal then vertical, 3 taps each):
+     the bit trick runs only in the horizontal pass,
+     about twice as fast as a direct 9-tap 3×3. */
+  const US_AMOUNT = 0.8;
+  let usTmp = null, usBlur = null;
+  function unsharp(){
+    const w=GW, h=GH, n=w*h;
+    if (!usBlur || usBlur.length !== n*3){
+      usTmp = new Float32Array(n*3);
+      usBlur = new Float32Array(n*3);
+    }
+    // horizontal 3 taps: px32 → usTmp (the bit trick runs only here)
+    for (let y=0;y<h;y++){
+      const yc=y*w;
+      for (let x=0;x<w;x++){
+        const xm=x>0?x-1:0, xp=x<w-1?x+1:w-1;
+        const p0=px32[yc+xm], p1=px32[yc+x], p2=px32[yc+xp];
+        const di=(yc+x)*3;
+        usTmp[di]   = ((p0&255)+(p1&255)+(p2&255))/3;
+        usTmp[di+1] = (((p0>>8)&255)+((p1>>8)&255)+((p2>>8)&255))/3;
+        usTmp[di+2] = (((p0>>16)&255)+((p1>>16)&255)+((p2>>16)&255))/3;
+      }
+    }
+    // vertical 3 taps: usTmp → usBlur
+    for (let y=0;y<h;y++){
+      const ym=(y>0?y-1:0)*w, yc=y*w, yp=(y<h-1?y+1:h-1)*w;
+      for (let x=0;x<w;x++){
+        const a=(ym+x)*3, b=(yc+x)*3, c=(yp+x)*3;
+        usBlur[b]   = (usTmp[a]  +usTmp[b]  +usTmp[c]  )/3;
+        usBlur[b+1] = (usTmp[a+1]+usTmp[b+1]+usTmp[c+1])/3;
+        usBlur[b+2] = (usTmp[a+2]+usTmp[b+2]+usTmp[c+2])/3;
+      }
+    }
+    // write back after the whole pass, never read-write interleaved
+    for (let i=0;i<n;i++){
+      const p=px32[i], di=i*3;
+      const r=p&255, g=(p>>8)&255, b=(p>>16)&255;
+      const nr=r+US_AMOUNT*(r-usBlur[di]);
+      const ng=g+US_AMOUNT*(g-usBlur[di+1]);
+      const nb=b+US_AMOUNT*(b-usBlur[di+2]);
+      px32[i] = (0xff000000
+        | ((nb<0?0:nb>255?255:nb|0)<<16)
+        | ((ng<0?0:ng>255?255:ng|0)<<8)
+        |  (nr<0?0:nr>255?255:nr|0))>>>0;
+    }
+  }
+
+  /* Pheromone field → pixels: hue = polar spectrum + radial spectrum +
+     concentration iridescence + low-frequency field modulation.
+     All four sources are functions of the field's structure, so the rainbow
+     grows rather than being painted on */
+  function render(){
+    const w=GW, h=GH, a=ph, d=px32, base=hueCenter;
+    const lut = activeKey==="gabor" ? LUT_LOW : LUT;
+    computeHueField();
+    for (let y=0;y<h;y++){
+      const row=y*w;
+      for (let x=0;x<w;x++){
+        const i=row+x;
+        const v=a[i];
+        if (v <= 0.006){ d[i] = 0xff000000; continue; }
+        let t = v*0.42; if (t > 1) t = 1;
+        // power curve 1.8 (was smoothstep): narrower bright core, steeper edges.
+        // measured +9% sharpness; with the unsharp mask and bicubic upscale,
+        // +44% in total
+        const g = Math.pow(t, 1.8);
+        const hh = (base
+          + polA[i]*HUE_POLAR                      // one lap around the centre = a full hue circle
+          + polR[i]*HUE_RADIAL                     // keeps shifting outward
+          + t*HUE_CONC                             // dark rim → bright core iridescence
+          + sampleHueField(x,y)*HUE_FIELD          // dense and sparse regions differ in hue
+          + 720) % 360;
+        const o = (hh|0)*3;
+        d[i] = (0xff000000 | ((lut[o+2]*g)|0)<<16 | ((lut[o+1]*g)|0)<<8 | ((lut[o]*g)|0))>>>0;
+      }
+    }
+    unsharp();
+    octx.putImageData(img, 0, 0);
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(off, 0, 0, cw, ch);
+
+    // Bloom: shrink the field then grow it back — a natural blur, added on top to
+    // lift highlights.
+    // alpha lowered 0.62 → 0.45: the rainbow is full-spectrum high-chroma, and too
+    // much bloom washes bright net regions to pure white
+    bctx.drawImage(off, 0, 0, bloom.width, bloom.height);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(bloom, 0, 0, cw, ch);
+
+    // The particles themselves, to make the motion visible. Coloured by 12 polar
+    // sectors so they are part of the rainbow,
+    // rather than one colour for the whole field (a single colour breaks the
+    // coherence of the rainbow).
+    //
+    // A real bug was fixed here: the old `for (i=s; i<activeN; i+=SECT)` visited
+    // only indices ≡ s
+    // and then filtered by sector — each particle had a 1/12 chance of being
+    // drawn, and only 8% ever were
+    // (confirmed by 1:1 comparison). After the fix the vein edges gained a
+    // shimmering fine-grain texture.
+    //
+    // Counting-sort buckets + one path/fill per bucket: 18k fillRect calls pay a
+    // heavy state-change cost,
+    // so 12 fills replace 18k calls.
+    ctx.globalAlpha = 0.34;
+    const lut2 = activeKey==="gabor" ? LUT_LOW : LUT;
+    const SECT = 12, cxP=GW/2, cyP=GH/2;
+    // pCnt must be cleared every frame. Otherwise the counts accumulate frame on
+    // frame and the prefix sums blow up exponentially:
+    // the draw loop grew from 18k to 200M iterations (measured by frame 8) and the
+    // page froze outright.
+    // That was a bug introduced by the previous version — bucketing was fine, the
+    // clearing was missing.
+    pCnt.fill(0);
+    for (let i=0;i<activeN;i++){
+      let s = ((Math.atan2(ay[i]-cyP, ax[i]-cxP)/TAU + 0.5)*SECT)|0;
+      if (s<0) s=0; else if (s>=SECT) s=SECT-1;
+      pSec[i]=s; pCnt[s+1]++;
+    }
+    // prefix sums give each sector's start index and reset pFill to it
+    for (let s=0;s<SECT;s++){ pCnt[s+1]+=pCnt[s]; pFill[s]=pCnt[s]; }
+    for (let i=0;i<activeN;i++) pOrder[pFill[pSec[i]]++] = i;
+    for (let s=0;s<SECT;s++){
+      const o2 = (((hueCenter + (s+0.5)/SECT*HUE_POLAR) % 360)|0)*3;
+      ctx.fillStyle = "rgb(" + lut2[o2] + "," + lut2[o2+1] + "," + lut2[o2+2] + ")";
+      ctx.beginPath();
+      for (let k=pCnt[s];k<pCnt[s+1];k++){
+        const i = pOrder[k];
+        ctx.rect(ax[i]*CS, ay[i]*CS, 1.4, 1.4);
+      }
+      ctx.fill();
+    }
+
+    // Nutrient glow: appears only while feeding, so "the hand is acting here" is
+    // visible even in bright net regions
+    if (ptr.on && performance.now() >= ptr.coolUntil){
+      const R = FEED_R*CS*2.0, gx = ptr.x*CS, gy = ptr.y*CS;
+      // complementary phase (+π) as a small accent: the hue-circle doctrine
+      // applied directly
+      const o3 = (((hueCenter + 180) % 360)|0)*3;
+      const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, R);
+      gr.addColorStop(0, "rgba(" + LUT[o3] + "," + LUT[o3+1] + "," + LUT[o3+2] + ",0.34)");
+      gr.addColorStop(1, "rgba(" + LUT[o3] + "," + LUT[o3+1] + "," + LUT[o3+2] + ",0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(gx, gy, R, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Click ripple: a causal mark — telling the visitor "the intervention left
+    // from here"
+    if (ripples.length){
+      const now = performance.now();
+      for (let k=ripples.length-1;k>=0;k--){
+        const rp = ripples[k], p = (now - rp.t)/RIPPLE_MS;
+        if (p >= 1){ ripples.splice(k,1); continue; }
+        const e = 1 - Math.pow(1-p, 3);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = (1-p)*0.5;
+        ctx.strokeStyle = "rgb(255,255,255)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(rp.x*CS, rp.y*CS, SHOCK_R*CS*e, 0, Math.PI*2);
+        ctx.stroke();
+      }
+    }
+
+    // Drag trail: a restrained rainbow ribbon.
+    // The previous version went "flashy": 120px halo + overexposed white core +
+    // sparkles + a comet head,
+    // which buried the structure and read like a laser pointer. Flashy is
+    // intensity; beauty is restraint —
+    // the ribbon does three things only: thin, soft, and in the field's own colour
+    // family, so the structure always shows through.
+    //   · colour comes from the polar spectrum at that position (the same set as
+    //     render()), so the ribbon is itself the rainbow
+    //   · three overlaid passes make the soft glow; even the innermost adds no
+    //     white core — blow-out steals the scene
+    //   · the head has two tinted glow layers and no white core
+    //   · no sparkles: sparkles are noise, not detail
+    if (trail.length){
+      const now = performance.now();
+      for (let k=trail.length-1;k>=0;k--){
+        if (now - trail[k].t >= TRAIL_MS) trail.splice(k,1);
+      }
+      if (trail.length > 1){
+        const cxT=GW/2, cyT=GH/2, maxRT=Math.sqrt(cxT*cxT+cyT*cyT);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        for (let k=1;k<trail.length;k++){
+          const p0 = trail[k-1], p1 = trail[k];
+          // pen lift: if the gap between two samples is long, break the stroke
+          // rather than inventing a line
+          if (p1.t - p0.t > 120) continue;
+          const age = (now - p1.t)/TRAIL_MS;
+          if (age >= 1) continue;
+          const life = 1-age;
+          const wv = 0.20 + 0.80*life;      // keep 20% base width at the tail; any fainter and it breaks
+          const dx=p1.x-cxT, dy=p1.y-cyT;
+          const hh = (hueCenter
+            + (Math.atan2(dy,dx)/TAU + 0.5)*HUE_POLAR
+            + (Math.sqrt(dx*dx+dy*dy)/maxRT)*HUE_RADIAL + 720) % 360;
+          const o = (hh|0)*3;
+          ctx.strokeStyle = "rgb(" + LUT[o] + "," + LUT[o+1] + "," + LUT[o+2] + ")";
+          ctx.beginPath(); ctx.moveTo(p0.x*CS, p0.y*CS); ctx.lineTo(p1.x*CS, p1.y*CS);
+          ctx.globalAlpha = 0.10*life; ctx.lineWidth = 44*wv;  ctx.stroke();
+          ctx.globalAlpha = 0.20*life; ctx.lineWidth = 16*wv;  ctx.stroke();
+          ctx.globalAlpha = 0.50*life; ctx.lineWidth = 3.2*wv; ctx.stroke();
+        }
+        // head: two tinted glow layers, soft rather than bright
+        const hp = trail[trail.length-1];
+        const ageH = (now - hp.t)/TRAIL_MS;
+        if (ageH < 1){
+          const dx=hp.x-cxT, dy=hp.y-cyT;
+          const hh = (hueCenter
+            + (Math.atan2(dy,dx)/TAU + 0.5)*HUE_POLAR
+            + (Math.sqrt(dx*dx+dy*dy)/maxRT)*HUE_RADIAL + 720) % 360;
+          const o = (hh|0)*3, gx=hp.x*CS, gy=hp.y*CS, k = 1-ageH;
+          const col = LUT[o] + "," + LUT[o+1] + "," + LUT[o+2];
+          const glow = (R, a) => {
+            const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, R);
+            gr.addColorStop(0, "rgba(" + col + "," + (a*k) + ")");
+            gr.addColorStop(1, "rgba(" + col + ",0)");
+            ctx.globalAlpha = 1; ctx.fillStyle = gr;
+            ctx.beginPath(); ctx.arc(gx, gy, R, 0, TAU); ctx.fill();
+          };
+          glow(52, 0.26);
+          glow(16, 0.42);
+        }
+      }
+    }
+
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = window.innerWidth; ch = window.innerHeight;
+    canvas.width = Math.floor(cw*dpr); canvas.height = Math.floor(ch*dpr);
+    GW = Math.max(40, Math.ceil(cw/CS)); GH = Math.max(40, Math.ceil(ch/CS));
+
+    ph = new Float32Array(GW*GH); tmp = new Float32Array(GW*GH);
+    stirTmp = new Float32Array(GW*GH);
+    tmp2 = new Float32Array(GW*GH);          // third buffer for anisotropic diffusion
+    // The modulation field's base sine is computed once (it does not depend on
+    // mMod); each frame only multiplies by mMod —
+    // otherwise that is 57k sin calls every frame
+    modBase = new Float32Array(GW*GH);
+    { const kk = 0.06*2;
+      for (let y=0;y<GH;y++) for (let x=0;x<GW;x++)
+        modBase[y*GW+x] = Math.sin(x*kk + y*kk*0.65); }
+    off.width = GW; off.height = GH;
+    img = octx.createImageData(GW, GH);
+    px32 = new Uint32Array(img.data.buffer);
+    bloom.width = Math.max(8, (GW/3)|0); bloom.height = Math.max(8, (GH/3)|0);
+    buildPolar();
+
+    N = Math.max(6000, Math.min(26000, Math.round(cw*ch/45)));
+    activeN = N;
+    ax = new Float32Array(N); ay = new Float32Array(N); aa = new Float32Array(N);
+    // Buffers for particle bucketing (reused every frame, avoiding 26KB×2 of
+    // allocation at 60fps)
+    pSec = new Uint8Array(N); pOrder = new Int32Array(N);
+    pCnt = new Int32Array(13); pFill = new Int32Array(12);
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle = BG; ctx.fillRect(0,0,cw,ch);
+    // Effective parameters must be computed before the first frame: all-zero E
+    // would run all 180 prewarm steps at zero,
+    // decay 0 → the field is wiped outright
+    updateEffective();
+    scatter();
+    for (let i=0;i<PREWARM;i++) simStep();
+    render();
+  }
+
+  /* rAF passes a timestamp as the first argument — tick must take none; the hue
+     clock measures time itself.
+     Users with reduced-motion on get no persistent animation: it runs briefly
+     after an intervention only, so the feedback is still visible */
+  let lastT = performance.now(), running = false, burstLeft = 0;
+  let costAcc = 0, costN = 0;
+  function tick(){
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - lastT)/1000);
+    lastT = now;
+    elapsed += dt;
+    
+    /* Hue clock: the whole hue circle rotates slowly, at a speed modulated by the
+       field's state.
+       - large fieldGradient (concentration gradient) → the structure is
+         reorganising hard → the hue circle turns fast
+       - high fieldCoherence (directional agreement) → the structure is stable →
+         the hue circle turns slowly
+       The speed of the drift is thus a readout of system state, not a constant
+       animation. */
+    computeFieldStats();
+    const speed = HUE_DRIFT * (1 + Math.min(3, fieldGradient*60));
+    hueVelocity += (speed - hueVelocity) * Math.min(1, dt*1.5);
+    hueCenter = (hueCenter + hueVelocity*dt + 360) % 360;
+
+    // Parameter wander: advance the walk first, then compute this frame's
+    // effective parameters
+    stepWander(dt);
+    updateEffective();
+
+    const c0 = performance.now();
+    simStep();
+    render();
+    // Adaptive load: if frames keep overrunning the budget, reduce active
+    // particles; once the frame rate recovers, add them back slowly
+    costAcc += performance.now() - c0; costN++;
+    if (costN >= 45){
+      const avg = costAcc/costN; costAcc = 0; costN = 0;
+      if (avg > 19 && activeN > 5000) activeN = Math.max(5000, (activeN*0.78)|0);
+      else if (avg < 9 && activeN < N) activeN = Math.min(N, (activeN*1.12)|0);
+    }
+    if (reduce){
+      if (--burstLeft > 0) requestAnimationFrame(tick); else running = false;
+    } else {
+      requestAnimationFrame(tick);
+    }
+  }
+  function start(){
+    if (running) return;
+    running = true; lastT = performance.now();
+    requestAnimationFrame(tick);
+  }
+  function nudge(n){
+    if (!reduce) return;
+    burstLeft = Math.max(burstLeft, n);
+    start();
+  }
+
+  function regenerate(){
+    seed = (Math.random()*0xffffffff)>>>0;
+    ph.fill(0); tmp.fill(0);
+    scatter();
+    for (let i=0;i<40;i++) simStep();
+  }
+
+  function syncPressed(m){
+    dots.forEach(d => d.setAttribute("aria-pressed", String(d.dataset.mode === m)));
+  }
+
+  /* Switch regime: do not clear the pheromone and do not rescatter particles —
+     let the old structure reorganise in place so the change stays continuous and
+     visible.
+     The wander offsets are not reset: after switching, parameters keep walking
+     from their current offset rather than snapping back to baseline. */
+  function applyMode(m, perturb){
+    M = MODES[m]; activeKey = m;
+    updateEffective();
+    if (perturb){
+      for (let i=0;i<N;i++) aa[i] += (Math.random()-0.5)*1.3;
+    }
+  }
+  function setMode(m){
+    if (!MODES[m] || m === mode) return;
+    mode = m; hovering = false;
+    applyMode(m, true);
+    syncPressed(m);
+  }
+  function previewMode(m){
+    if (!MODES[m] || reduce || m === activeKey) return;
+    hovering = true;
+    applyMode(m, true);
+  }
+  function endPreview(){
+    if (!hovering) return;
+    hovering = false;
+    applyMode(mode, true);
+  }
+
+  function savePNG(){
+    const t = document.createElement("canvas");
+    t.width = canvas.width; t.height = canvas.height;
+    const c2 = t.getContext("2d");
+    c2.drawImage(canvas, 0, 0);
+    const W=t.width, H=t.height;
+    const g = c2.createRadialGradient(W/2,H/2,Math.min(W,H)*0.22,W/2,H/2,Math.max(W,H)*0.74);
+    g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(0.76,"rgba(0,0,0,0.28)"); g.addColorStop(1,"rgba(0,0,0,0.62)");
+    c2.fillStyle = g; c2.fillRect(0,0,W,H);
+    const a = document.createElement("a");
+    a.href = t.toDataURL("image/png");
+    a.download = "aesthetics-os-" + mode + "-" + seed.toString(16) + ".png";
+    a.click();
+  }
+
+  dots.forEach(el => {
+    el.addEventListener("click", () => setMode(el.dataset.mode));
+    el.addEventListener("mouseenter", () => previewMode(el.dataset.mode));
+    el.addEventListener("mouseleave", endPreview);
+    el.addEventListener("focus", () => previewMode(el.dataset.mode));
+    el.addEventListener("blur", endPreview);
+  });
+  /* Pointer intervention: bound on window — the canvas is covered by overlays,
+     but the intervention should act on the field itself,
+     not on some control.
+     The three interventions form one complete set:
+       hover = add (nutrient source, feeding)
+       click = subtract (shock: zero it, then sow seeds)
+       drag = move (stirring, advection along the drag direction)
+     Touch has no hover: press is a shock, drag is stirring. */
+  window.addEventListener("pointermove", e => {
+    ptr.x = e.clientX/CS; ptr.y = e.clientY/CS; ptr.on = true;
+    // once the pointer is far enough from the impact, end the cooldown early
+    // instead of waiting it out
+    if (ptr.coolUntil && Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) > 18) ptr.coolUntil = 0;
+    nudge(24);
+  }, { passive:true });
+  window.addEventListener("pointerdown", e => {
+    if (e.target && e.target.closest && e.target.closest("#dots, a, button")) return;
+    ptr.x = e.clientX/CS; ptr.y = e.clientY/CS; ptr.on = true;
+    shock(ptr.x, ptr.y);
+    ptr.sx = ptr.x; ptr.sy = ptr.y; ptr.coolUntil = performance.now() + 2200;
+    // dragging starts on press: px/py record the origin, and each frame's
+    // displacement is the stirring amount
+    ptr.drag = true; ptr.px = ptr.x; ptr.py = ptr.y;
+    nudge(120);
+  });
+  const ptrOff = () => { ptr.on = false; ptr.drag = false; };
+  window.addEventListener("pointerup", e => { ptr.drag = false; if (e.pointerType === "touch") ptrOff(); });
+  window.addEventListener("pointercancel", ptrOff);
+  document.documentElement.addEventListener("pointerleave", ptrOff);
+  window.addEventListener("blur", ptrOff);
+
+  window.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "r") regenerate();
+    else if (k === "s") savePNG();
+    else if (k >= "1" && k <= "5") setMode(ORDER[+k-1]);
+  });
+  window.addEventListener("resize", resize);
+
+  seed = (Math.random()*0xffffffff)>>>0;
+  resize();
+  if (!reduce) start();
+
+  /* The proposition recedes after its dwell, handing the first screen back to
+     the field; the five dots appear only afterwards */
+  if (reduce){
+    dotsEl.classList.add("show");
+  } else {
+    setTimeout(() => {
+      heroEl.classList.add("faded");
+      heroIn.classList.add("faded");
+      dotsEl.classList.add("show");
+    }, 4200);
+  }
+})();
+</script>
+</body>
+</html>

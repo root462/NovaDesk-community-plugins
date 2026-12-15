@@ -1,0 +1,37 @@
+name: NovaDesk plugin
+
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'runtime/bridge/**'
+      - 'docs/novadesk-plugin.md'
+      - 'README.md'
+      - 'tool/novadesk_package.py'
+      - 'test/novadesk_package_test.py'
+      - '.github/workflows/novadesk-plugin.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'runtime/bridge/**'
+      - 'docs/novadesk-plugin.md'
+      - 'README.md'
+      - 'tool/novadesk_package.py'
+      - 'test/novadesk_package_test.py'
+      - '.github/workflows/novadesk-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  distribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify distribution manifest and packed plugin
+        run: python3 test/novadesk_package_test.py

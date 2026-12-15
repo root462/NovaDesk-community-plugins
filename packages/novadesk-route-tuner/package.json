@@ -1,0 +1,16 @@
+{
+  "name": "novadesk-route-tuner",
+  "version": "1.1.1",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": { ".": "./index.mjs", "./server": "./index.mjs" },
+  "license": "MIT",
+  "keywords": ["novadesk", "routing", "weight", "plugin"],
+  "novadesk": {
+    "name": "路由调优",
+    "summary": {
+      "zh": "按质量、余额、价格给自动组算权重，交给 novadesk 的 routing=weight 分发；临期额度优先保障。不参与转发、不改源码。",
+      "en": "Scores each routing group's members by quality, balance and price, and applies novadesk's routing=weight. No proxying, no source changes."
+    }
+  }
+}

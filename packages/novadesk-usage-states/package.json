@@ -1,0 +1,66 @@
+{
+  "name": "novadesk-usage-states",
+  "version": "0.2.2",
+  "description": "A page for novadesk: every account's allowance as one table, each row coloured by its state — at work, used up, switched off — and a Zhipu / Z.ai team plan's own quota",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node lib/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20",
+    "novadesk": ">=0.1.1996"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "quota",
+    "usage",
+    "zhipu",
+    "z.ai",
+    "glm",
+    "bigmodel",
+    "coding-plan"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ak47EveryDay/novadesk-usage-states.git"
+  },
+  "novadesk": {
+    "name": "Usage states",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSIyIiB5PSIzIiB3aWR0aD0iMjAiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSJjdXJyZW50Q29sb3IiIG9wYWNpdHk9Ii4xMiIvPgogIDxjaXJjbGUgY3g9IjcuNSIgY3k9IjguNSIgcj0iMi41IiBmaWxsPSIjMTg5YTU4Ii8+CiAgPGNpcmNsZSBjeD0iMTYuNSIgY3k9IjguNSIgcj0iMi41IiBmaWxsPSIjZDY0NTQ1Ii8+CiAgPGNpcmNsZSBjeD0iNy41IiBjeT0iMTYiIHI9IjIuNSIgZmlsbD0iIzg1ODU4ZCIgb3BhY2l0eT0iLjU1Ii8+CiAgPHBhdGggZD0iTTEzLjUgMTUuMmg1TTEzLjUgMTYuOWgzIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjYiLz4KPC9zdmc+Cg==",
+    "summary": {
+      "en": "Every account's allowance as one table, each row coloured by its state — at work, used up, switched off — and a Zhipu / Z.ai team plan's own quota, which novadesk's Usage page shows as the personal plan's.",
+      "zh": "把所有账号的额度画成一张表，每行按状态着色：在用、用尽、已关闭；并显示智谱 / Z.ai 团队套餐的真实额度（novadesk 自己的用量页把它显示成个人套餐）。"
+    },
+    "page": {
+      "title": "Usage states",
+      "titles": {
+        "en": "Usage states",
+        "zh": "用量状态",
+        "zh-TW": "用量狀態"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3462,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 3462
+    }
+  }
+}

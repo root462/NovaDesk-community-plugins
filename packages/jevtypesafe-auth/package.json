@@ -1,0 +1,54 @@
+{
+  "name": "jevtypesafe-auth",
+  "version": "0.2.1",
+  "description": "把 jevtypesafe.org 托管的 JEV 决策接口接成 NovaDesk 原生分类器，支持 choice、score、noul",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "README.zh-CN.md",
+    "README.en.md",
+    "icon.svg",
+    "icon.png"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "jev",
+    "jevtypesafe",
+    "decide",
+    "classifier",
+    "routing"
+  ],
+  "license": "MIT",
+  "author": "zhang3776813",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhang3776813/novadesk-jevtypesafe.git"
+  },
+  "homepage": "https://github.com/zhang3776813/novadesk-jevtypesafe#readme",
+  "bugs": {
+    "url": "https://github.com/zhang3776813/novadesk-jevtypesafe/issues"
+  },
+  "scripts": {
+    "check": "node --check index.mjs && node --check test/plugin.test.mjs && node --check scripts/verify-novadesk.mjs",
+    "test": "node --test test/plugin.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=index.mjs --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80 test/plugin.test.mjs",
+    "verify:novadesk": "node scripts/verify-novadesk.mjs"
+  },
+  "novadesk": {
+    "name": "JEV 托管决策",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkpFViDmiZjnrqHlhrPnrZYiPjx0aXRsZT5KRVYg5omY566h5Yaz562WPC90aXRsZT48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Impldi1iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBCMTIyMCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzFCMzU1MCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE1IiBmaWxsPSJ1cmwoI2pldi1iZykiLz48cGF0aCBkPSJNMzIgNTZWMzgiIHN0cm9rZT0iIzM4QkRGOCIgc3Ryb2tlLXdpZHRoPSI5LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zMiAzOCBMMTQgMTgiIHN0cm9rZT0iIzU1NzA4RiIgc3Ryb2tlLXdpZHRoPSI4LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zMiAzOCBMNTAgMTgiIHN0cm9rZT0iIzIyRDNFRSIgc3Ryb2tlLXdpZHRoPSI4LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iMTgiIHI9IjguNSIgZmlsbD0iIzdERUVGQiIvPjwvc3ZnPg==",
+    "summary": {
+      "en": "The hosted JEV decide API as a native NovaDesk classifier: choice, score and noul questions for routing groups and reasoning effort. Not a chat model.",
+      "zh": "把托管 JEV 的 decide 接口接成 NovaDesk 原生决策分类器：支持 choice、score、noul，用于路由组分类与推理等级。不是聊天模型。"
+    },
+    "maxConcurrency": 2
+  }
+}

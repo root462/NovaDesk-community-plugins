@@ -1,0 +1,41 @@
+{
+  "name": "novadesk-plugin-omniai",
+  "version": "0.2.1",
+  "description": "novadesk provider plugin: OmniAI (sub.omniai.cc) OpenAI 兼容网关，支持邮箱密码登录、自动创建 API key 与每日自动签到",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "contexts.mjs",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "omniai",
+    "provider",
+    "openai",
+    "sub2api"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KerwinZheung/novadesk-plugin-omniai.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KerwinZheung/novadesk-plugin-omniai/issues"
+  },
+  "homepage": "https://github.com/KerwinZheung/novadesk-plugin-omniai#readme",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/KerwinZheung/novadesk-plugin-omniai/main/icon.svg",
+    "name": "OmniAI",
+    "summary": {
+      "en": "OmniAI (sub.omniai.cc) OpenAI-compatible gateway: email/password sign-in, automatic API key provisioning, model sync and daily check-in.",
+      "zh": "OmniAI（sub.omniai.cc）OpenAI 兼容网关：邮箱密码登录，自动创建 API key、同步模型列表，支持每日自动签到。"
+    },
+    "maxConcurrency": 4,
+    "options": {}
+  }
+}

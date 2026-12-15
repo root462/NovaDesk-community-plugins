@@ -1,0 +1,173 @@
+<!doctype html>
+<!-- NovaDesk Token Heatmap sidebar UI: served on 127.0.0.1 (proxied by novadesk web).
+     Initial non-secret state is embedded in #hm-init (application/json, non-executable under CSP)
+     so the form hydrates in 0ms and uninitialized inputs can never overwrite config.json.
+     Uses local Git credentials (`gh auth token` / `git credential fill` / GITHUB_TOKEN). -->
+<html lang="zh" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="hm-csrf" content="__HM_CSRF_TOKEN__">
+  <title>Token 热力图</title>
+  <link rel="stylesheet" href="./app.css">
+  <script type="application/json" id="hm-init">__HM_INIT_JSON__</script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <h1 data-i18n="appTitle">Token 热力图</h1>
+        <span id="statusText" class="status" hidden><i class="dot"></i><span id="statusLabel"></span></span>
+      </div>
+      <div class="actions">
+        <button id="uiLangBtn" class="btn btn-ghost" type="button" aria-label="Language">EN</button>
+        <button id="uiThemeBtn" class="btn btn-ghost" type="button" aria-label="Theme">☀</button>
+        <button id="refreshBtn" class="btn btn-secondary" type="button" data-i18n="refresh" disabled>刷新</button>
+        <button id="syncBtn" class="btn btn-primary" type="button" data-i18n="sync" disabled>同步</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+    <div id="authWarn" class="alert" hidden></div>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="seg" id="segTheme" role="group" aria-label="Theme">
+          <button type="button" data-val="both" class="on" data-i18n="viewBoth">双色</button>
+          <button type="button" data-val="dark" data-i18n="viewDark">暗</button>
+          <button type="button" data-val="light" data-i18n="viewLight">亮</button>
+        </div>
+        <div class="seg" id="segMetric" role="group" aria-label="Metric">
+          <button type="button" data-val="tokens" class="on">Token</button>
+          <button type="button" data-val="calls" data-i18n="metricCalls">请求</button>
+          <button type="button" data-val="cost" data-i18n="metricCost">费用</button>
+        </div>
+      </div>
+      <div class="preview-stack">
+        <div class="preview-box preview-dark" id="previewDarkWrap">
+          <img id="previewDark" alt="Dark heatmap" loading="eager">
+        </div>
+        <div class="preview-box preview-light" id="previewLightWrap">
+          <img id="previewLight" alt="Light heatmap" loading="eager">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 data-i18n="settingsTitle">设置</h2>
+        <button id="saveCfgBtn" class="btn btn-secondary" type="button" data-i18n="save" disabled>保存</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="row-main">
+          <label class="field">
+            <span data-i18n="lblRepo">仓库</span>
+            <input id="fRepo" type="text" placeholder="owner/repo" autocomplete="off">
+          </label>
+          <label class="field">
+            <span data-i18n="lblBranch">分支</span>
+            <input id="fBranch" type="text" value="novadesk-heatmap" placeholder="novadesk-heatmap" autocomplete="off">
+          </label>
+          <label class="field">
+            <span data-i18n="lblSyncMode">更新</span>
+            <select id="fSyncMode">
+              <option value="daily" data-i18n="modeDaily">每天一次</option>
+              <option value="manual" data-i18n="modeManual">仅手动</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="lblPreset">预设</span>
+            <select id="fPreset">
+              <option value="bento">Bento</option>
+              <option value="novadesk">NovaDesk</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="lblLang">语言</span>
+            <select id="fLang">
+              <option value="zh">中文</option>
+              <option value="en">EN</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="branchWarn" class="alert" hidden></div>
+
+        <div class="checks-inline">
+          <label class="check"><input id="fShowSummary" type="checkbox" checked><span data-i18n="lblSummary">摘要</span></label>
+          <label class="check"><input id="fShowUpdated" type="checkbox" checked><span data-i18n="lblUpdated">更新时间</span></label>
+          <label class="check"><input id="fShowLegend" type="checkbox" checked><span data-i18n="lblLegend">图例</span></label>
+          <label class="check"><input id="fShowTopModels" type="checkbox"><span data-i18n="lblTopModels">近 7 天 Top 3 模型</span></label>
+        </div>
+
+        <details class="fold">
+          <summary data-i18n="advanced">高级</summary>
+          <div class="fold-body">
+            <div class="row-3">
+              <label class="field">
+                <span data-i18n="lblDir">目录</span>
+                <input id="fDir" type="text" placeholder="/" autocomplete="off">
+              </label>
+              <label class="field">
+                <span data-i18n="lblWeeks">周数</span>
+                <input id="fWeeks" type="number" min="4" max="104" value="53">
+              </label>
+              <label class="field">
+                <span data-i18n="lblTz">时区</span>
+                <input id="fTimezone" type="text" value="local" placeholder="local">
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label class="field">
+                <span data-i18n="lblTitle">标题</span>
+                <input id="fTitle" type="text" maxlength="80">
+              </label>
+              <label class="field">
+                <span data-i18n="lblSubtitle">副标题</span>
+                <input id="fSubtitle" type="text" maxlength="120">
+              </label>
+            </div>
+
+            <label class="field">
+              <span data-i18n="lblBin">CLI 路径</span>
+              <input id="fNovaDeskBin" type="text">
+            </label>
+
+            <div class="checks-inline">
+              <span class="quiet" data-i18n="lblMetrics">导出</span>
+              <label class="check"><input id="mTokens" type="checkbox" checked>Token</label>
+              <label class="check"><input id="mCalls" type="checkbox"><span data-i18n="metricCalls">请求</span></label>
+              <label class="check"><input id="mCost" type="checkbox"><span data-i18n="metricCost">费用</span></label>
+            </div>
+
+            <!-- forceOrphan keeps the target branch at a single commit via Git Data API.
+                 allowFallbackPublish overrides the safety gate for incomplete usage.jsonl fallback. -->
+            <div class="checks-inline">
+              <label class="check"><input id="fIncludeCache" type="checkbox" checked><span data-i18n="lblCache">含缓存</span></label>
+              <label class="check"><input id="fForceOrphan" type="checkbox" checked><span data-i18n="lblForceOrphan">孤儿分支</span></label>
+              <label class="check"><input id="fWriteReadme" type="checkbox" checked><span data-i18n="lblWriteReadme">分支 README</span></label>
+              <label class="check"><input id="fAllowFallback" type="checkbox"><span data-i18n="lblFallback">允许降级</span></label>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="card" id="snippetCard" hidden>
+      <div class="card-head">
+        <h2>README</h2>
+        <button id="copySnippetBtn" class="btn btn-secondary" type="button" data-i18n="copy">复制</button>
+      </div>
+      <pre id="snippetCode" class="code-box mono"></pre>
+    </section>
+
+    <details class="card fold-card" id="logsFold">
+      <summary data-i18n="logs">日志</summary>
+      <div id="logsList" class="logs mono"></div>
+    </details>
+  </div>
+</body>
+</html>

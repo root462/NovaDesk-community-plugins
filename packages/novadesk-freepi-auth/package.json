@@ -1,0 +1,38 @@
+{
+  "name": "novadesk-freepi-auth",
+  "version": "0.1.4",
+  "description": "OpenCode provider plugin: FreePi (api.freepi.ai) free ad-supported model gateway for novadesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "freepi",
+    "auth",
+    "provider"
+  ],
+  "license": "Apache-2.0",
+  "author": "aqiu817",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aqiu817/novadesk-freepi.git"
+  },
+  "homepage": "https://github.com/aqiu817/novadesk-freepi#readme",
+  "bugs": "https://github.com/aqiu817/novadesk-freepi/issues",
+  "novadesk": {
+    "icon": "https://freepi.ai/icon.svg",
+    "maxConcurrency": 1
+  }
+}

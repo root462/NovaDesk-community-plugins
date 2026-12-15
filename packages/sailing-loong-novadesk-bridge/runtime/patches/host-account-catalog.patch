@@ -1,0 +1,59 @@
+# Account admission before native catalog/renewal hooks.
+# Source: https://github.com/yetone/novadesk @ f534245f1c0893c5eaaa5b2a1c918ff27085a9c3
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index 8a1c173..be72b0e 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -3216,7 +3216,7 @@ function tiersOf(v) {
+ // typed are the option values the editor's form holds for a provider whose
+ // list the user fetches (Fetch models), before a Save, by provider id:
+ // its models hooks read them in place of the saved ones (withTyped).
+-async function providers({ proxies, off, only, with: also, ask, refresh, typed } = {}, signal) {
++async function providers({ proxies, off, offAccounts, account, only, with: also, ask, refresh, typed } = {}, signal) {
+   const stored = readAuth()
+   // a provider switched off in novadesk is asked nothing: its models hook
+   // (and the sign-in renewal before it) would reach its vendor. It is
+@@ -3233,15 +3233,20 @@ async function providers({ proxies, off, only, with: also, ask, refresh, typed }
+   // its list and asks its vendor again only when told (Antigravity's)
+   // asks it now. A listing novadesk begins itself tells none of them.
+   const refreshing = new Set(Array.isArray(refresh) ? refresh : [])
++  // Optional account admission is applied before any models or renewal hook.
++  // Without it the native default-account behavior remains unchanged.
++  if (account !== undefined && (typeof account !== "string" || !account)) throw new Error("invalid catalog account")
++  const filtered = account !== undefined || Array.isArray(offAccounts)
++  const blocked = new Set(Array.isArray(offAccounts) ? offAccounts : [])
+   // every provider is listed side by side, each models hook given
+   // listWait: one whose vendor is stuck holds up no other's row
+   const row = async ([id, a]) => {
+-    const keys = accountsOf(stored, id)
++    const keys = accountsOf(stored, id).filter((k) => !blocked.has(k) && (account === undefined || k === account))
+     const through = (k) => proxies?.[id]?.[k ?? keys[0] ?? ""] ?? proxies?.[id]?.[""] ?? ""
+     // each account's turn as the listing began: an info built from a
+     // sign-in that changed meanwhile isn't kept
+     const gens = new Map([keys[0] ?? id, ...keys.slice(1)].map((k) => [k, genOf(k)]))
+-    if (quietOf(id, a.spec)) {
++    if (quietOf(id, a.spec) || (filtered && keys.length === 0)) {
+       const p = await info(id, undefined, false, listWait, true)
+       return { ...rowOf(id, a, keys, stored, p, []), quiet: true }
+     }
+@@ -3254,7 +3259,7 @@ async function providers({ proxies, off, only, with: also, ask, refresh, typed }
+     const values = refreshing.has(id) ? typedOf(typed?.[id]) : null
+     const keep = values ? () => {} : keepInfo
+     const [p, own] = await withTyped(id, values, () => Promise.all([
+-      via.run(through(), () => info(id, undefined, false, listWait, false, signal, refreshing.has(id))).then((q) => (keep(keys[0] ?? id, q, gens.get(keys[0] ?? id)), q)),
++      via.run(through(), () => info(id, filtered ? keys[0] : undefined, false, listWait, false, signal, refreshing.has(id))).then((q) => (keep(keys[0] ?? id, q, gens.get(keys[0] ?? id)), q)),
+       // each account's own models, as the built-ins read each account's: a
+       // plan may serve fewer, or others, than the first account's. One that
+       // can't be read is taken to have them all, or the ones it was last
+@@ -3263,7 +3268,10 @@ async function providers({ proxies, off, only, with: also, ask, refresh, typed }
+     ]))
+     return rowOf(id, a, keys, stored, p, own)
+   }
+-  return Promise.all([...auths()].map(row))
++  const sources = auths()
++  if (account === undefined) return Promise.all([...sources].map(row))
++  const id = providerOf(account)
++  return sources.has(id) ? [await row([id, sources.get(id)])] : []
+ }
+ 
+ // rowOf is the providers row of id (registered as a), its accounts keys

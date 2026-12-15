@@ -1,0 +1,288 @@
+/* 颜色只允许出现在本文件的变量声明处。
+   novadesk 下发的令牌保持原名；项目自建的加 --term- 前缀。
+   服务端在应用页 <head> 里注入 html:root{--novadesk-:…} 覆盖（来自 bridge tokens
+   + ~/.config/novadesk/settings.json），下面是读不到注入时的兜底。
+
+   ========================================================================
+   TASK-FIX17-B：整份文件重写为「全部由 --novadesk-* 派生」
+   ========================================================================
+
+   三条硬规则（本批的验收就在这三条上）：
+
+   1. **没有 `@media (prefers-color-scheme)`**。
+      深浅色由 novadesk 决定，不由操作系统媒体查询决定 —— 后者只反映操作系统，
+      而 novadesk 的窗口主题可以被用户手动覆盖，二者经常不一致（theme-tokens.md §4）。
+      现在的唯一信号是 `app/app.js` 根据 `--novadesk-bg` 的亮度给 `<html>` 加的
+      `is-dark` / `is-light` 类；下面每个派生变量都有这两套值。
+
+   2. **没有与主题无关的绝对色**（`#000` / `#fff` / `rgba(120,120,120,…)`）。
+      唯一允许写颜色字面量的地方是「基准层」`--mt-*`：那是 novadesk 令牌缺失时的
+      兜底，与 A 批 `--term-bg` 的兜底同一个道理（不能是 `Canvas` 这类关键字，
+      xterm 拿到关键字会回落成纯黑）。其余全部用 `color-mix()` / `rgb(from …)`
+      从基准层或语义色派生。
+
+   3. **面板底色必须不透明**（`--term-panel-2` 等）。
+      修之前浅色下该值是 `rgba(120,120,120,0.12)`（88% 透明），这是「三个下拉框
+      透明看不清」（问题 8）的根因。D 批负责下拉框的具体 UI，B 批只保证底色来源
+      是不透明实色。
+
+   派生表达式的可读约定：`color-mix(in srgb, A N%, B)` 里 A 是主色。
+   */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- 基准层：novadesk 令牌 + 兜底 --------------------------------------
+     服务端注入的 `html:root{--novadesk-*}` 会覆盖这里的兜底值（特异性 0,1,1 > 0,1,0）。
+     兜底值取 novadesk 自己的浅色一套（`is-light` / `is-dark` 会各自再盖一次）。
+     不再写 `Canvas` / `CanvasText` 这类系统色关键字：`getComputedStyle` 读到的是
+     字符串 `Canvas` 而不是色值，交给 xterm 的 theme.background 等于放弃上色，
+     xterm 只能回落纯黑（A 批实测的「浅色主题下终端整块黑」根因）。 */
+  --novadesk-bg: #f4f4f6;
+  --novadesk-fg: #1c1c21;
+  --novadesk-fg-2: #4b4b53;
+  --novadesk-card: #ffffff;
+  --novadesk-line: #e3e3e8;
+  --novadesk-accent: #4f46e5;
+  --novadesk-accent-fg: #ffffff;
+  --novadesk-muted: #6b7280;
+  --novadesk-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* 语义基准（novadesk 令牌里没有对应项时用；深浅两套值分别写在 is-dark / is-light）。
+     之所以单独一层 --mt-*：派生表达式需要一个**稳定的名字**，
+     否则「危险色从哪来」在文件里要追三层 var()。 */
+  --mt-danger: #b3261e;
+  --mt-danger-fg: #ffffff;
+  --mt-warn: #7a4a00;
+  --mt-ok: #116329;
+  --mt-raised: color-mix(in srgb, var(--novadesk-fg) 6%, var(--novadesk-card));
+  --mt-sunken: color-mix(in srgb, var(--novadesk-fg) 4%, var(--novadesk-bg));
+
+  /* ---- 文字 ----------------------------------------------------------- */
+  --term-bg: var(--novadesk-bg);
+  --term-fg: var(--novadesk-fg);
+  --term-fg-2: var(--novadesk-fg-2);
+  /* TASK-FIX17-F（布局审查 F-07）：两档弱文字都必须过 4.5:1。
+     修前是 muted=原值、dim=muted 82% + 背景 18%：
+       浅色 muted #6b7280 在 #f4f4f6 上 4.40:1（差 0.1），dim 3.19:1；
+       深色 dim 也偏弱。往 `--novadesk-fg` 方向混一点（不是往背景混）才能提对比度：
+       浅色 muted → #5d636f（5.49:1）、dim → #656b78（4.87:1）；
+       深色 muted → 8.02:1、dim → 7.38:1。dim 混得更少，仍然比 muted 弱一档。 */
+  --term-muted: color-mix(in srgb, var(--novadesk-muted) 82%, var(--novadesk-fg));
+  --term-dim: color-mix(in srgb, var(--novadesk-muted) 92%, var(--novadesk-fg));
+
+  /* ---- 线条 ----------------------------------------------------------- */
+  --term-border: var(--novadesk-line);
+  --term-line: var(--novadesk-line);
+  --term-line-2: color-mix(in srgb, var(--novadesk-line) 78%, var(--novadesk-fg));
+  --term-line-3: color-mix(in srgb, var(--novadesk-line) 56%, var(--novadesk-fg));
+
+  /* ---- 面板底色（**必须不透明**，问题 8 的根因） ---------------------- */
+  --term-panel-bg: var(--novadesk-card);
+  /* 面板的次级底色（下拉框 / 卡片内嵌块）：novadesk-card 往背景方向压一点，
+     结果仍是不透明实色（alpha == 1，AC8）。 */
+  --term-panel-2: color-mix(in srgb, var(--novadesk-fg) 5%, var(--novadesk-card));
+  /* 浮起来的块（弹层里的输入行等）：比 panel-2 再亮/暗一档。 */
+  --term-raise: var(--mt-raised);
+
+  /* ---- 主色 ----------------------------------------------------------- */
+  --term-accent: var(--novadesk-accent);
+  --term-accent-fg: var(--novadesk-accent-fg);
+  --term-accent-line: color-mix(in srgb, var(--novadesk-accent) 46%, var(--novadesk-line));
+  --term-accent-soft: color-mix(in srgb, var(--novadesk-accent) 16%, var(--novadesk-card));
+  --term-focus: var(--novadesk-accent);
+  --term-selection: color-mix(in srgb, var(--novadesk-accent) 32%, transparent);
+  --term-rail-active-bg: color-mix(in srgb, var(--novadesk-accent) 20%, var(--novadesk-card));
+
+  /* ---- 语义色（从语义基准派生，不再是硬编码的明暗两套） ---------------- */
+  --term-danger: var(--mt-danger);
+  --term-danger-fg: var(--mt-danger-fg);
+  --term-warn: var(--mt-warn);
+  --term-ok: var(--mt-ok);
+  --term-warn-border: color-mix(in srgb, var(--mt-warn) 38%, transparent);
+  --term-warn-bg: color-mix(in srgb, var(--mt-warn) 7%, var(--novadesk-card));
+  --term-warn-soft: color-mix(in srgb, var(--mt-warn) 16%, var(--novadesk-card));
+  --term-ok-soft: color-mix(in srgb, var(--mt-ok) 16%, var(--novadesk-card));
+  --term-danger-soft: color-mix(in srgb, var(--mt-danger) 16%, var(--novadesk-card));
+
+  /* ---- 阴影 / 遮罩 ---------------------------------------------------- */
+  --term-shadow: color-mix(in srgb, var(--novadesk-fg) 28%, transparent);
+  --term-backdrop: color-mix(in srgb, var(--novadesk-fg) 42%, transparent);
+  --term-scrollbar: color-mix(in srgb, var(--novadesk-fg) 40%, transparent);
+
+  /* ---- 尺寸 / 排版 ---------------------------------------------------- */
+  /* --term-min-main / --term-ai-width / --term-ai-min 是旧右栏布局的变量：
+     V2-A 已不再使用（保留声明只为不让外部引用一次性断掉，取值不再影响布局）。 */
+  --term-min-main: 480px;
+  --term-ai-width: 320px;
+  --term-ai-min: 240px;
+
+  /* V3 骨架（TASK-V3-C §6.1）：图标栏 / 右侧 AI 抽屉 / 把手 / toast / 设置模态 */
+  --term-rail-width: 48px;
+  /* V2-A 的底部 AI 条已删除：这两个变量不再影响布局，只留给外部引用不断链。 */
+  --term-aibar-height: 44px;
+  --term-model-width: 190px;
+  /* 浮层底部让出的距离 = AI 条 + 间隙；浮层最大高 = calc(100% - 88px) */
+  --term-ai-layer-inset: 88px;
+  --term-rail-icon-size: 34px;
+  --term-radius: 6px;
+  --term-gap: 8px;
+  /* TASK-FIX17-F2（F-13）：4/8 节奏 + 2px 亚节奏。
+     桌面紧凑 UI 的基线是 11–13px 字号，硬套 8 的整数倍会把工具栏撑开，
+     所以保留 2/6/10 三档细节奏；只用于「结构级」间距（工具栏 / 网格 / rail /
+     tabbar / composer），不做全仓替换。 */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --term-mono: ui-monospace, Menlo, Consolas, "Cascadia Mono", monospace;
+  /* TASK-FIX17-B AC7：终端字号跟随 novadesk 的 textSize。
+     `--mt-font-scale` 由 app.js 写成 `textSize/100`（缺省 1）。
+     组件里的 px 字号不跟着放大（只影响终端与根字号），这是刻意的：
+     布局是按 13px 调的，整体缩放会把三栏网格挤坏。 */
+  --mt-font-scale: 1;
+  --term-font-size: calc(13px * var(--mt-font-scale));
+  --term-line-height: 1.2;
+  --mt-font-size: 13px;
+
+  /* TASK-V2-B：主机面板 / 文件树（覆盖层，不参与 .main 的 flex） */
+  --term-hosts-width: 212px;
+  --term-file-meta-width: 74px;
+  --term-panel-radius: 8px;
+
+  /* TASK-V3-C：右侧 AI 抽屉 / 把手 / toast / 设置模态 */
+  /* V4-E：抽屉改成覆盖式，宽度只影响抽屉自身，不再参与主网格。 */
+  --term-drawer-width: 0px;
+  --term-drawer-open-width: 384px;
+  /* 0.4.0：右缘竖条把手（24×78）与 24px 让位带已取消，把手改成终端
+     右上角 28×28 的浮动图标（尺寸写在 layout.css，不再需要令牌）。
+     只留 --term-handle-width：浮球与确认卡还拿它算终端区中心（它们的断言在
+     command-orb / approval-popover 两条测试里钉死了这个公式），删了它们会偏 12px。
+     --term-handle-height / --term-handle-hit 已无人引用，一并删除。 */
+  --term-handle-width: 24px;
+  /* V4-E：标签条 / 状态栏 / 抽屉边线 / 悬浮层用色。 */
+  --term-tabbar-height: 40px;
+  --term-statusbar-height: 26px;
+  /* 0.4.0：AI 图标按钮 / 空态主机条统一用的中号圆角（与 --term-radius-lg 分开，
+     因为按钮是小控件，8px 在 28px 盒子里会看起来过圆）。 */
+  --term-radius-md: 7px;
+  --term-radius-lg: 8px;
+  --term-toast-width: 340px;
+
+  /* ---- 终端 ANSI 16 色（浅色主题一套） --------------------------------
+     TASK-FIX17-B R3：xterm 的 theme 对象由 `app/ui/terminal-view.js:buildTheme()`
+     从这些变量读，所以只要这里跟着 `is-light` / `is-dark` 换，终端就跟着换。
+
+     这一套是按「浅底深字」调的（与 novadesk 的浅色背景配套）：
+     ansi-white 必须**比 --term-bg 暗**，否则浅色主题里会出现「深底白字」的反色。
+     深色一套在下面的 `html.is-dark` 里。 */
+  --term-ansi-black: #3a3a44;
+  --term-ansi-red: #b3261e;
+  --term-ansi-green: #116329;
+  --term-ansi-yellow: #7a4a00;
+  --term-ansi-blue: #0b57d0;
+  --term-ansi-magenta: #8e24aa;
+  --term-ansi-cyan: #00696b;
+  --term-ansi-white: #6f6f7a;
+  --term-ansi-bright-black: #6f6f7a;
+  --term-ansi-bright-red: #c93c37;
+  --term-ansi-bright-green: #2e7d32;
+  --term-ansi-bright-yellow: #8a6d00;
+  --term-ansi-bright-blue: #1565c0;
+  --term-ansi-bright-magenta: #a142bd;
+  --term-ansi-bright-cyan: #00838f;
+  --term-ansi-bright-white: #8a8a95;
+}
+
+/* ==========================================================================
+   浅色 / 深色两套
+   --------------------------------------------------------------------------
+   这两个类由 `app/app.js` 的 `applyTheme()` 根据**实际生效的 `--novadesk-bg`**
+   （服务端算好的 + 浏览器现读的）写到 <html> 上。AC6 要求它们有对应 CSS 规则
+   并且 `getComputedStyle` 能证明两边不同 —— 下面就是那两条规则。
+
+   为什么不用 `:root.is-dark`：服务端注入的 `html:root{…}` 是 0,1,1，
+   `:root.is-dark` 是 0,2,0 —— 会**盖掉**用户主题（D7-2b 真浏览器实测失败）。
+   所以这里用 `:root:where(.is-dark)`（`:where()` 贡献 0 特异性）→ 0,1,0，
+   一定低于注入层。变量是按「注入生效后的值」派生的，落在这里不会反客为主。
+   ========================================================================== */
+
+:root:where(.is-light) {
+  --mt-danger: #b3261e;
+  --mt-danger-fg: #ffffff;
+  --mt-warn: #7a4a00;
+  --mt-ok: #116329;
+  /* muted：最弱的一档文字（`--term-muted` 全仓用得最多）。两套必须各自有值，
+     否则深色主题会拿浅色的灰去配深底（对比度只有 3.6:1，说明文字发虚）。 */
+  --novadesk-muted: #6b7280;
+
+  /* 浅色 ANSI：与上面的默认值一致（`is-light` 是显式声明，不是第二套色）。 */
+  --term-ansi-black: #3a3a44;
+  --term-ansi-red: #b3261e;
+  --term-ansi-green: #116329;
+  --term-ansi-yellow: #7a4a00;
+  --term-ansi-blue: #0b57d0;
+  --term-ansi-magenta: #8e24aa;
+  --term-ansi-cyan: #00696b;
+  --term-ansi-white: #6f6f7a;
+  --term-ansi-bright-black: #6f6f7a;
+  --term-ansi-bright-red: #c93c37;
+  --term-ansi-bright-green: #2e7d32;
+  --term-ansi-bright-yellow: #8a6d00;
+  --term-ansi-bright-blue: #1565c0;
+  --term-ansi-bright-magenta: #a142bd;
+  --term-ansi-bright-cyan: #00838f;
+  --term-ansi-bright-white: #8a8a95;
+}
+
+:root:where(.is-dark) {
+  --mt-danger: #ff8a80;
+  --mt-danger-fg: #2a0f0d;
+  --mt-warn: #ffcc80;
+  --mt-ok: #a5d6a7;
+  --novadesk-muted: #9aa4b0;
+
+  /* TASK-FIX17-F（F-01/F-02/F-03）：强调色作为**前景**压在深底上的对比度。
+     novadesk 的 accent 是用户设置（本机 #52525b，中性深灰）：在浅色下配白底 7.7:1 没问题，
+     在深色下配 #1a1a1e 只剩 2.24:1；拿它当按钮底色时 accent-fg (#14142a) 只剩 2.34:1。
+     症状：rail 选中图标、文件面板「上传」文字、抽屉发送箭头、tab 的类型图标几乎看不见。
+     往 fg 方向混 58% → #acacb2（深底上 7.68:1；accent-fg 压在上面 7.99:1），
+     色相保留，只提亮度。
+     `--term-focus` 必须跟着走：焦点环原来直接用 novadesk accent，深色下只有 2.24:1
+     （skill 的「焦点环、边框、图标等非文本元素 ≥ 3:1」过不了）。 */
+  --term-accent: color-mix(in srgb, var(--novadesk-accent) 42%, var(--novadesk-fg));
+  --term-focus: var(--term-accent);
+
+  /* 深色 ANSI：原来的 `@media (prefers-color-scheme: dark)` 那一套，
+     现在挂在 `is-dark` 上（这是个真类，不是空声明）。 */
+  --term-ansi-black: #2b2b2b;
+  --term-ansi-red: #ff7b72;
+  --term-ansi-green: #7ee787;
+  --term-ansi-yellow: #e3b341;
+  --term-ansi-blue: #79c0ff;
+  --term-ansi-magenta: #d2a8ff;
+  --term-ansi-cyan: #56d4dd;
+  --term-ansi-white: #c9d1d9;
+  --term-ansi-bright-black: #8b949e;
+  --term-ansi-bright-red: #ffa198;
+  --term-ansi-bright-green: #a6f3b0;
+  --term-ansi-bright-yellow: #f2cc60;
+  --term-ansi-bright-blue: #a5d6ff;
+  --term-ansi-bright-magenta: #e2c5ff;
+  --term-ansi-bright-cyan: #89e6ec;
+  --term-ansi-bright-white: #f0f6fc;
+}
+
+/* 显式深浅色的**兜底底色**（`?theme=dark|light` 在服务端完全读不到 novadesk 设置
+   时才用得上；正常链路里服务端已经把这些值注入成 `html:root{--novadesk-bg}`）。
+   特异性同样是 0,1,0（`is-dark` / `is-light`），盖不过注入层。 */
+:root:where(.is-light):where(:not([data-mt-served])) {
+  --novadesk-bg: #f4f4f6;
+  --novadesk-fg: #1c1c21;
+}
+
+:root:where(.is-dark):where(:not([data-mt-served])) {
+  --novadesk-bg: #1a1a1e;
+  --novadesk-fg: #ededf1;
+}

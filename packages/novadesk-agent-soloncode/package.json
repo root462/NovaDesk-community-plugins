@@ -1,0 +1,29 @@
+{
+  "name": "novadesk-agent-soloncode",
+  "version": "0.1.0",
+  "description": "NovaDesk Agent plugin for SolonCode providers, model catalogs, context limits and reasoning defaults",
+  "type": "module",
+  "license": "MIT",
+  "author": "ezdemo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ezdemo/novadesk-agent-soloncode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ezdemo/novadesk-agent-soloncode/issues"
+  },
+  "homepage": "https://github.com/ezdemo/novadesk-agent-soloncode#readme",
+  "keywords": ["novadesk", "novadesk-agent", "soloncode", "solon", "agent", "model-providers"],
+  "files": ["soloncode.agent.js", "soloncode-policy.js", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test test/agent.test.mjs",
+    "test:integration": "node --test test/novadesk.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "novadesk": {
+    "agent": "./soloncode.agent.js",
+    "icon": "https://solon.noear.org/img/solon/favicon256.png"
+  }
+}

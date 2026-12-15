@@ -1,0 +1,50 @@
+{
+  "name": "novadesk-accio",
+  "version": "0.2.7",
+  "description": "网页登录 Accio（阿里 Accio Work，中国版），把账号模型接进 novadesk：实时目录带倍率、工具调用、自动续期、额度卡片，可选本地 OpenAI 兼容反代。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "src",
+    "icons",
+    "publish",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "accio",
+    "alibaba",
+    "provider",
+    "openai-compatible"
+  ],
+  "author": "Evander-8",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Evander-8/novadesk-accio.git"
+  },
+  "homepage": "https://github.com/Evander-8/novadesk-accio#readme",
+  "bugs": {
+    "url": "https://github.com/Evander-8/novadesk-accio/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node ./test/run.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "novadesk": {
+    "maxConcurrency": 4
+  }
+}

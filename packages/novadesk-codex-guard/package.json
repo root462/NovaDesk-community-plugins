@@ -1,0 +1,25 @@
+{
+  "name": "novadesk-codex-guard",
+  "version": "0.1.0-alpha.34",
+  "type": "module",
+  "main": "./plugin/index.mjs",
+  "description": "Automatic Codex account detection, quarantine and recovery with a single probe key and production route synchronization.",
+  "scripts": {
+    "test": "go test ./...",
+    "build:linux": "CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o bin/codex-guard-linux-amd64 ./cmd/codex-guard",
+    "test:ui": "node --test tests/*.test.mjs",
+    "check:js": "node --check plugin/index.mjs && node --check plugin/runtime.mjs && node --check plugin/cloudflared-runtime.mjs && node --check plugin/console-readiness.mjs && node --check internal/check/web/assets/app.js",
+    "build:release": "sh scripts/build-release.sh"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  },
+  "files": [
+    "plugin/",
+    "bin/",
+    "licenses/",
+    "docs/api-upstreams.md",
+    "README.md",
+    "LICENSE"
+  ]
+}

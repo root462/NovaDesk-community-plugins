@@ -1,0 +1,26 @@
+{
+  "name": "novadesk-hcnsec-probe",
+  "version": "0.1.0",
+  "description": "NovaDesk/OpenCode provider plugin for hcnsec.cn (幻城网安, New API): signs in with an API key, probes every listed model with one answer-unique question, and only lists the models that actually answer correctly",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "probe.mjs", "config.mjs", "README.md"],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "hcnsec",
+    "iamhc",
+    "new-api",
+    "model-probe"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/probe.test.mjs"
+  },
+  "novadesk": {
+    "name": "幻城网安 hcnsec（探针筛选）",
+    "maxConcurrency": 3
+  }
+}

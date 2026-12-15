@@ -1,0 +1,71 @@
+{
+  "name": "novadesk-page-token-widget",
+  "version": "0.4.25",
+  "description": "An iPhone home screen widget for NovaDesk subscription quotas: install the plugin, scan a code, and the widget shows each subscription's remaining quota.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "mobile",
+    "page",
+    "scriptable",
+    "scripts",
+    "ui",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "check:syntax": "node scripts/check-syntax.mjs"
+  },
+  "engines": {
+    "novadesk": ">=0.1.3681",
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liuzq1103/novadesk-page-token-widget.git"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "scriptable",
+    "tailscale",
+    "quota",
+    "usage"
+  ],
+  "novadesk": {
+    "name": "iPhone 额度组件",
+    "summary": {
+      "zh": "把 iPhone 桌面额度组件接进 NovaDesk：装好插件后扫码配对，手机上直接显示各家套餐的剩余额度。",
+      "en": "Brings the iPhone home screen quota widget to NovaDesk: install the plugin, scan a code, and each subscription's remaining quota appears on the phone."
+    },
+    "icon": "page/icon.svg",
+    "page": {
+      "title": "iPhone 额度组件",
+      "titles": {
+        "zh": "iPhone 额度组件",
+        "zh-TW": "iPhone 額度小工具",
+        "ja": "iPhone 残量ウィジェット",
+        "de": "iPhone-Kontingent-Widget",
+        "en": "iPhone quota widget"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 8790,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 8790,
+      "gatewayURL": "http://127.0.0.1:3425"
+    }
+  }
+}

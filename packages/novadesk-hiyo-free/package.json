@@ -1,0 +1,38 @@
+{
+  "name": "novadesk-hiyo-free",
+  "version": "0.1.3",
+  "description": "Hiyo Free provider for NovaDesk: Codex client identity, browser-session import, live balance, usage, daily check-in and automatic multi-key discovery",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "exports": "./index.js",
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "hiyo",
+    "openai",
+    "provider"
+  ],
+  "homepage": "https://github.com/SI0NIS/novadesk-hiyo-free#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SI0NIS/novadesk-hiyo-free.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SI0NIS/novadesk-hiyo-free/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "name": "Hiyo Free",
+    "icon": "https://free.hiyo.top/logo.png",
+    "summary": {
+      "en": "Hiyo Free Responses provider with Codex client identity, browser-session import, live balance, usage, daily check-in and automatic Key discovery.",
+      "zh": "Hiyo Free 供应商：Codex 客户端标识、浏览器会话导入、实时余额、用量、自动签到和自动发现可用 Key。"
+    }
+  }
+}

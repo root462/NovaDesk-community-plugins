@@ -1,0 +1,18 @@
+{
+  "name": "novadesk-adal",
+  "version": "0.3.0",
+  "description": "NovaDesk provider plugin using the locally authenticated AdaL CLI",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": { ".": "./index.mjs", "./server": "./index.mjs" },
+  "files": ["index.mjs", "runtime.mjs", "proxy.mjs", "responses.mjs", "models.mjs", "usage.mjs", "README.md", "README.zh-CN.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "LICENSE"],
+  "scripts": { "test": "node --test", "test:live": "node scripts/live-check.mjs", "test:quota": "node scripts/quota-check.mjs", "test:novadesk": "node scripts/novadesk-check.mjs" },
+  "keywords": ["novadesk", "novadesk-plugin", "provider", "auth", "adal"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/raythunder/novadesk_adal.git" },
+  "homepage": "https://github.com/raythunder/novadesk_adal#readme",
+  "bugs": { "url": "https://github.com/raythunder/novadesk_adal/issues" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "engines": { "node": ">=22" },
+  "novadesk": { "icon": "https://adal.sylph.ai/icon.png?0f5796f5bbb763e7", "maxConcurrency": 1 }
+}

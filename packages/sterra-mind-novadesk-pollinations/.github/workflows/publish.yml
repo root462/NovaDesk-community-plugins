@@ -1,0 +1,66 @@
+# Ships this package to npm from GitHub Actions.
+# npm tries trusted publishing (OIDC) first; the NPM_TOKEN secret is a fallback.
+# Prerelease versions publish under their prerelease dist-tag so that latest keeps
+# pointing at the newest stable release; stable versions publish under latest.
+# It publishes only versions npm does not have yet, so re-running is safe.
+name: publish
+
+on:
+  push:
+    branches: [main]
+    paths: ["package.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publish
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: test
+        run: HOME=$(mktemp -d) bun run test
+
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm OIDC exchange, used when the package names this workflow as Trusted Publisher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # npm 11.5+, which speaks trusted publishing
+          registry-url: https://registry.npmjs.org
+      - name: publish versions npm does not have yet
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION is already on npm - nothing to publish"
+            exit 0
+          fi
+          # Prerelease versions (0.4.0-beta.1) publish under their prerelease
+          # dist-tag so that latest keeps pointing at the newest stable
+          # release; stable versions publish under latest (the npm default).
+          case "$VERSION" in
+            *-*)
+              TAG="${VERSION#*-}"
+              TAG="${TAG%%.*}"
+              [ -n "$TAG" ] || TAG="beta"
+              ;;
+            *)
+              TAG="latest"
+              ;;
+          esac
+          echo "publishing $NAME@$VERSION under dist-tag '$TAG'"
+          npm publish --access public --tag "$TAG"

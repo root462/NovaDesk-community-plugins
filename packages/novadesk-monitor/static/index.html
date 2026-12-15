@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaDesk 监控</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Sticky Telemetry Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 100 100" width="26" height="26">
+              <rect x="4" y="4" width="92" height="92" rx="22" fill="#0f172a"/>
+              <rect x="8" y="8" width="84" height="84" rx="18" fill="none" stroke="#334155" stroke-width="2.5"/>
+              <polyline points="16,58 31,58 40,32 50,70 60,40 68,58 82,58" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="82" cy="58" r="5.5" fill="#34d399"/>
+            </svg>
+          </span>
+          <div>
+            <div class="brand-title-row">
+              <h1>NovaDesk 监控</h1>
+              <span id="healthBadge" class="pill pill-good"><span class="pulse-dot"></span><span>健康</span></span>
+              <span id="streamBadge" class="pill pill-info" title="SSE 实时推送长连接 · 服务端按需采样 · 切走标签页自动断开"><span class="pulse-dot"></span><span>实时连接中</span></span>
+            </div>
+            <div id="metaChips" class="meta-chips">加载运行环境信息…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="seg" role="group" aria-label="实时推送频率">
+          <button type="button" class="seg-btn" data-interval="1000">1s</button>
+          <button type="button" class="seg-btn active" data-interval="2000">2s</button>
+          <button type="button" class="seg-btn" data-interval="5000">5s</button>
+          <button type="button" class="seg-btn" data-interval="0">暂停</button>
+        </div>
+        <button type="button" id="btnOpenDrawer" class="action-pill-btn" data-open-drawer="service" title="展开深度详情抽屉（服务/网络/句柄/磁盘/进程）">
+          <span>详情诊断</span>
+          <span id="drawerWarnDot" class="mini-dot hidden"></span>
+        </button>
+        <button type="button" id="btnOpenAgent" class="action-pill-btn accent" data-open-drawer="agent" title="查看 AI Agent / 模型棱镜 MCP 与 REST 接入方式">
+          <span>Agent 接入</span>
+        </button>
+        <button type="button" id="btnRefresh" class="icon-btn" title="立即采样一次">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        </button>
+        <button type="button" id="btnTheme" class="icon-btn" title="切换深浅色主题">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Alerts Banner (only shown when warnings/critical alerts exist) -->
+    <section id="alertStrip" class="alert-strip hidden" aria-live="polite"></section>
+
+    <!-- ========================================================== -->
+    <!-- SECTION 1: Core Infrastructure Vitals & Live Trends        -->
+    <!-- ========================================================== -->
+    <div class="band-heading">
+      <span class="band-dot band-cyan"></span>
+      <span>核心运行水位</span>
+      <span class="band-line"></span>
+      <button type="button" class="link-btn" data-open-drawer="infra">容器 / 磁盘 / 宿主机详情 ↗</button>
+    </div>
+
+    <!-- Row 1: 4 Focused Hero KPI Cards -->
+    <section class="hero-grid">
+      <!-- KPI 1: Memory -->
+      <article class="card kpi-card">
+        <div class="card-head">
+          <span id="memCardTitle" class="card-title">内存水位</span>
+          <div class="head-actions">
+            <span id="memPctBadge" class="pill pill-info mono">0%</span>
+            <button type="button" class="card-more-btn" data-open-drawer="infra" title="查看 Cgroup 内存构成、OOM 与宿主机详情">详情</button>
+          </div>
+        </div>
+        <div class="kpi-main">
+          <span id="memUsedBig" class="kpi-num mono">--</span>
+          <span id="memLimitSub" class="kpi-unit mono">/ --</span>
+        </div>
+        <div class="stack-bar" id="memStackBar" title="内存构成分解">
+          <div class="seg-core" style="width:0%"></div>
+          <div class="seg-agy" style="width:0%"></div>
+          <div class="seg-other" style="width:0%"></div>
+          <div class="seg-cache" style="width:0%"></div>
+        </div>
+        <div class="legend-row" id="memLegend"></div>
+        <div class="kpi-foot" id="memFoot"></div>
+      </article>
+
+      <!-- KPI 2: CPU & Load -->
+      <article class="card kpi-card">
+        <div class="card-head">
+          <span id="cpuCardTitle" class="card-title">CPU 与负载</span>
+          <div class="head-actions">
+            <span id="cpuThrottleBadge" class="pill pill-neutral mono">无限流</span>
+            <button type="button" class="card-more-btn" data-open-drawer="infra" title="查看 CPU 配额、限流与宿主机规格">详情</button>
+          </div>
+        </div>
+        <div class="kpi-main">
+          <span id="cpuPctBig" class="kpi-num mono">--</span>
+          <span id="cpuCoresSub" class="kpi-unit mono">-- 核</span>
+        </div>
+        <div id="cpuSpark" class="spark-wrap"></div>
+        <div class="kpi-foot" id="cpuFoot"></div>
+      </article>
+
+      <!-- KPI 3: Network & Connections -->
+      <article class="card kpi-card">
+        <div class="card-head">
+          <span class="card-title">网络吞吐与连接</span>
+          <div class="head-actions">
+            <span id="tcpTotalBadge" class="pill pill-info mono">0 TCP</span>
+            <button type="button" class="card-more-btn" data-open-drawer="net" title="查看 TCP 12态、FD 与 PTY 句柄配额">句柄/连接</button>
+          </div>
+        </div>
+        <div class="net-kpi-pair">
+          <div>
+            <span class="net-dir down">↓ Rx</span>
+            <div id="netRxRateBig" class="kpi-num-sm mono">--</div>
+          </div>
+          <div>
+            <span class="net-dir up">↑ Tx</span>
+            <div id="netTxRateBig" class="kpi-num-sm mono">--</div>
+          </div>
+        </div>
+        <div class="status-pills" id="tcpQuickPills"></div>
+        <div class="kpi-foot" id="netFoot"></div>
+      </article>
+
+      <!-- KPI 4: NovaDesk Gateway Live Summary -->
+      <article class="card kpi-card">
+        <div class="card-head">
+          <span class="card-title">NovaDesk 网关实时</span>
+          <div class="head-actions">
+            <span id="gwReachBadge" class="pill pill-neutral">连接中</span>
+            <button type="button" class="card-more-btn" data-open-drawer="service" title="查看服务版本、路由延迟与模型明细">明细</button>
+          </div>
+        </div>
+        <div class="kpi-main">
+          <span id="gwActiveBig" class="kpi-num mono accent-cyan">0</span>
+          <span id="gwActiveSub" class="kpi-unit mono">在途 · 0 排队</span>
+        </div>
+        <div class="status-pills" id="gwQuickPills"></div>
+        <div class="kpi-foot" id="gwFoot"></div>
+      </article>
+    </section>
+
+    <!-- Row 2: Live Trend Charts -->
+    <section class="charts-grid">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <span class="card-title">内存水位趋势</span>
+            <span class="card-sub">实测 WorkingSet · agy 子进程占用 · 安全线</span>
+          </div>
+          <div class="chart-legend">
+            <span class="lg-item"><i class="dot dot-cyan"></i>总内存</span>
+            <span class="lg-item"><i class="dot dot-violet"></i>agy</span>
+            <span class="lg-item"><i class="dot dot-amber"></i>安全线</span>
+          </div>
+        </div>
+        <div class="chart-stage" id="memChartStage"></div>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <span class="card-title" id="rightChartTitle">CPU 使用率趋势</span>
+            <span class="card-sub" id="rightChartSub">实时推送 · 内存环形缓冲（不落盘）</span>
+          </div>
+          <div class="mini-seg" id="rightChartTabs">
+            <button type="button" data-tab="cpu" class="active">CPU</button>
+            <button type="button" data-tab="net">网络</button>
+            <button type="button" data-tab="tcp">连接</button>
+          </div>
+        </div>
+        <div class="chart-stage" id="rightChartStage"></div>
+      </article>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- SECTION 2: NovaDesk Service Pulse & Per-Account Quotas       -->
+    <!-- ========================================================== -->
+    <div class="band-heading">
+      <span class="band-dot band-emerald"></span>
+      <span>NovaDesk 服务与按账号额度</span>
+      <span class="band-line"></span>
+      <button type="button" class="link-btn" data-open-drawer="service">服务 · 路由 · 模型用量明细 ↗</button>
+    </div>
+
+    <!-- Compact Service Pulse Bar (replaces bulky core/inflight card on main screen) -->
+    <section class="card service-pulse-bar">
+      <div id="servicePulseItems" class="pulse-items">正在采集 NovaDesk 服务运行信息…</div>
+      <button type="button" class="jump-btn compact" data-open-drawer="service">服务与路由详情 →</button>
+    </section>
+
+    <!-- Full-width Per-Account Quotas Card -->
+    <section class="card ops-card">
+      <div class="card-head">
+        <div>
+          <span class="card-title">按账号维度额度监控</span>
+          <span class="card-sub">读取 NovaDesk 本地缓存 (?kept=1)，不向任何上游发额外请求</span>
+        </div>
+        <div class="quota-head-right">
+          <span id="quotaCountBadge" class="pill pill-neutral mono">0 账号</span>
+          <button type="button" id="btnQuotaTight" class="chip">仅看紧张 (&lt;30%)</button>
+        </div>
+      </div>
+      <div id="quotaProviderFilters" class="filter-bar"></div>
+      <div id="quotaCardsGrid" class="quota-cards-grid wide"></div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- SECTION 3: Specialized Subprocess Module — Antigravity agy -->
+    <!-- ========================================================== -->
+    <div class="band-heading">
+      <span class="band-dot band-violet"></span>
+      <span>专项子进程模块 · Antigravity (agy)</span>
+      <span class="pill pill-violet">模块 1</span>
+      <span class="band-line"></span>
+      <button type="button" class="link-btn" data-open-drawer="agy">存储与运行池参数 ↗</button>
+    </div>
+
+    <section class="card module-card">
+      <div class="agy-top-grid">
+        <!-- Concurrency Capacity Estimator -->
+        <div class="est-panel">
+          <div class="card-head">
+            <span class="card-title">并发容量预估（按实测单会话内存校准）</span>
+            <span id="estCalibBadge" class="pill pill-violet">校准中</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-unit">还能再开</span>
+            <span id="estAddBig" class="kpi-num mono accent-cyan">--</span>
+            <span id="estAddRange" class="kpi-unit">个并发</span>
+          </div>
+          <div class="est-sub" id="estTotalLine">理论总承载：-- 个会话</div>
+          <div class="est-controls">
+            <div class="est-ctrl-group">
+              <span class="ctrl-label">安全水位</span>
+              <div class="mini-seg" id="safePctSeg">
+                <button type="button" data-safe="80">80%</button>
+                <button type="button" data-safe="85" class="active">85%</button>
+                <button type="button" data-safe="90">90%</button>
+              </div>
+            </div>
+            <div class="est-ctrl-group">
+              <span class="ctrl-label">单会话基准</span>
+              <div class="mini-seg" id="perSessSeg">
+                <button type="button" data-mb="0" class="active">自动实测</button>
+                <button type="button" data-mb="256">256M</button>
+                <button type="button" data-mb="512">512M</button>
+                <button type="button" data-mb="1024">1G</button>
+              </div>
+            </div>
+          </div>
+          <div id="estFormula" class="est-formula mono">等待采样数据…</div>
+        </div>
+
+        <!-- Per-Session Memory & Lifecycle Profile -->
+        <div class="agy-summary-panel">
+          <div class="card-head">
+            <span class="card-title">单会话与子进程画像</span>
+            <span id="agyRatioBadge" class="pill pill-violet">0 进程 / 会话</span>
+          </div>
+          <div id="sessionProfileStrip" class="profile-strip"></div>
+          <div class="status-pills" id="agyStatusPills"></div>
+        </div>
+      </div>
+
+      <!-- Clean 2-Tab Bar (Storage/Hygiene tucked into Drawer!) -->
+      <div class="module-tabs-bar">
+        <div class="seg" id="agyModuleTabs">
+          <button type="button" class="seg-btn active" data-mtab="tree">活跃会话与子进程树</button>
+          <button type="button" class="seg-btn" data-mtab="leaderboard">历史长会话内存增长榜单</button>
+        </div>
+        <div class="module-tab-right">
+          <div id="agyFilterBar" class="filter-bar">
+            <button type="button" class="chip active" data-filter="all">全部</button>
+            <button type="button" class="chip" data-filter="active">活跃</button>
+            <button type="button" class="chip" data-filter="tools">含工具(MCP)</button>
+            <button type="button" class="chip" data-filter="long">长会话(≥5m)</button>
+            <button type="button" class="chip" data-filter="spare">热备/空闲</button>
+            <button type="button" class="chip" data-filter="issue">异常(僵尸/孤儿)</button>
+          </div>
+          <div id="leaderboardSortSeg" class="mini-seg hidden">
+            <button type="button" data-lsort="growth" class="active">按内存增长</button>
+            <button type="button" data-lsort="peak">按峰值内存</button>
+            <button type="button" data-lsort="duration">按存活时长</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tab A: Active Session Tree -->
+      <div id="agyTabTree">
+        <div class="panel-note">
+          agy-tui 会为每个并发/热备会话拉起独立的 <code>tui-helper (PTY) → agy (+ mcp-helper)</code> 子进程树；点击任意行展开每个子进程的实时 RSS/PSS 与脱敏命令。
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>状态 / 模式</th>
+                <th>根 PID / agy PID</th>
+                <th class="num">子进程数</th>
+                <th class="num">实时内存 (RSS / PSS)</th>
+                <th class="num">生命周期峰值 &amp; 增量</th>
+                <th class="num">CPU%</th>
+                <th class="num">FD / PTY</th>
+                <th class="num">已运行</th>
+                <th>会话目录 / 模型线索</th>
+              </tr>
+            </thead>
+            <tbody id="agySessionTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sub-tab B: Historical Long-Session Memory Growth Leaderboard -->
+      <div id="agyTabLeaderboard" class="hidden">
+        <div class="panel-note">
+          持续追踪运行中及近期已结束的 agy 会话（内存环形保留最近 200 条），按 <strong>净内存增长 (峰值 − 初始)</strong>、<strong>峰值内存</strong> 或 <strong>持续时长</strong> 排序，快速揪出长会话内存膨胀问题。
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>状态 / 模式</th>
+                <th>PID</th>
+                <th class="num">初始 → 峰值内存</th>
+                <th class="num">净增长量</th>
+                <th class="num">增长速率</th>
+                <th class="num">持续时长</th>
+                <th class="num">最大子进程</th>
+                <th>会话目录 / 结束时间</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- SECTION 4: Progressive Disclosure Diagnostics Dock         -->
+    <!-- Low-frequency details stay tucked away until clicked!      -->
+    <!-- ========================================================== -->
+    <section class="diag-dock" aria-label="扩展诊断与详情入口">
+      <div class="dock-head">
+        <span class="dock-title">更多系统细节与 AI 接入（默认收起，点击右侧抽屉实时展开）</span>
+      </div>
+      <div class="dock-grid">
+        <button type="button" class="dock-pill" id="dockBtnNet" data-open-drawer="net">
+          <span class="dock-pill-top"><span>TCP 连接 · 句柄配额</span><span class="dock-dot hidden" id="dockDotNet"></span></span>
+          <span class="dock-pill-sub mono" id="dockNetSummary">--</span>
+        </button>
+        <button type="button" class="dock-pill" id="dockBtnInfra" data-open-drawer="infra">
+          <span class="dock-pill-top"><span>磁盘 · Cgroup · 宿主机</span><span class="dock-dot hidden" id="dockDotInfra"></span></span>
+          <span class="dock-pill-sub mono" id="dockInfraSummary">--</span>
+        </button>
+        <button type="button" class="dock-pill" id="dockBtnService" data-open-drawer="service">
+          <span class="dock-pill-top"><span>NovaDesk 服务 · 路由 · 模型</span><span class="dock-dot hidden" id="dockDotService"></span></span>
+          <span class="dock-pill-sub mono" id="dockServiceSummary">--</span>
+        </button>
+        <button type="button" class="dock-pill" id="dockBtnAgy" data-open-drawer="agy">
+          <span class="dock-pill-top"><span>agy 存储与池参数</span><span class="dock-dot hidden" id="dockDotAgy"></span></span>
+          <span class="dock-pill-sub mono" id="dockAgySummary">--</span>
+        </button>
+        <button type="button" class="dock-pill" id="dockBtnProcs" data-open-drawer="procs">
+          <span class="dock-pill-top"><span>全量进程排行 (Top 40)</span><span class="dock-dot hidden" id="dockDotProcs"></span></span>
+          <span class="dock-pill-sub mono" id="dockProcSummary">--</span>
+        </button>
+        <button type="button" class="dock-pill accent" id="dockBtnAgent" data-open-drawer="agent">
+          <span class="dock-pill-top"><span>AI Agent / 模型棱镜接入</span><span class="pill pill-info">MCP · JSON</span></span>
+          <span class="dock-pill-sub mono">跟随 NovaDesk 权限 · 只读结构化 API</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="footerStatus">SSE 实时推送 · 只读采集 · 零请求链路侵入 · 切走页面自动断开</span>
+      <span id="footerBuild" class="mono"></span>
+    </footer>
+  </div>
+
+  <!-- ========================================================== -->
+  <!-- LIVE SLIDE-OVER DETAIL DRAWER                              -->
+  <!-- ========================================================== -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="detailDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-label="监控详情抽屉">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-title-row">
+          <h2 id="drawerTitle">系统与服务详情</h2>
+          <span class="pill pill-good"><span class="pulse-dot"></span><span>实时同步</span></span>
+        </div>
+        <div class="drawer-sub">所有低频参数按需展开，关闭后停止 DOM 渲染以保持极致流畅（按 Esc 关闭）</div>
+      </div>
+      <button type="button" id="btnCloseDrawer" class="icon-btn" title="关闭抽屉 (Esc)">✕</button>
+    </div>
+
+    <div class="drawer-tabs" id="drawerTabs">
+      <button type="button" class="drawer-tab active" data-dtab="service">NovaDesk 服务与路由</button>
+      <button type="button" class="drawer-tab" data-dtab="net">网络与句柄</button>
+      <button type="button" class="drawer-tab" data-dtab="infra">磁盘与容器</button>
+      <button type="button" class="drawer-tab" data-dtab="agy">agy 存储与池</button>
+      <button type="button" class="drawer-tab" data-dtab="procs">全量进程</button>
+      <button type="button" class="drawer-tab" data-dtab="agent">Agent / 棱镜接入</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Drawer Panel 1: NovaDesk Service, Usage Breakdown & Recent Routing -->
+      <section id="dpanel-service" class="dpanel">
+        <div class="dcard">
+          <div class="dcard-title">服务身份与核心进程</div>
+          <div id="drawerServiceMeta" class="kv-stack"></div>
+          <div class="divider"></div>
+          <div id="coreProcList" class="kv-stack"></div>
+          <div class="divider"></div>
+          <div class="sub-label">已安装插件 (plugins.json)</div>
+          <div id="drawerPluginPills" class="status-pills"></div>
+        </div>
+
+        <div class="dcard">
+          <div class="dcard-title">今日业务吞吐、缓存与延迟</div>
+          <div id="todayUsageGrid" class="mini-grid"></div>
+          <div class="divider"></div>
+          <div class="sub-label">今日 Top 模型 / 供应商</div>
+          <div id="drawerModelBreakdown" class="kv-stack"></div>
+        </div>
+
+        <div class="dcard">
+          <div class="card-head">
+            <span class="dcard-title">在途请求 &amp; 排队通道</span>
+            <span id="gwInflightSummary" class="pill pill-info mono">0 在途</span>
+          </div>
+          <div id="activeReqList" class="compact-list"></div>
+          <div class="divider"></div>
+          <div class="sub-label">近期已完成请求（最近 20 条，含状态码与 TTFT）</div>
+          <div id="drawerRecentReqList" class="compact-list"></div>
+        </div>
+      </section>
+
+      <!-- Drawer Panel 2: Network, TCP 12-State & FD/PTY/PIDs Handles -->
+      <section id="dpanel-net" class="dpanel hidden">
+        <div class="dcard">
+          <div class="card-head">
+            <span class="dcard-title">TCP 连接状态分布</span>
+            <span id="tcpDetailBadge" class="pill pill-neutral mono">0 连接</span>
+          </div>
+          <div id="tcpStateGrid" class="tcp-grid"></div>
+          <div id="tcpBreakdown" class="kv-inline"></div>
+        </div>
+        <div class="dcard">
+          <div class="dcard-title">文件句柄 (FD) / 伪终端 (PTY) / PIDs 配额</div>
+          <div id="quotaBars" class="meter-stack"></div>
+        </div>
+      </section>
+
+      <!-- Drawer Panel 3: Disks, Cgroup Details & Host Specs -->
+      <section id="dpanel-infra" class="dpanel hidden">
+        <div class="dcard">
+          <div class="card-head">
+            <span class="dcard-title">磁盘挂载空间</span>
+            <span id="diskCountBadge" class="pill pill-neutral mono">存储</span>
+          </div>
+          <div id="diskMeters" class="meter-stack"></div>
+        </div>
+        <div class="dcard">
+          <div class="dcard-title">容器 Cgroup 底层细项</div>
+          <div id="drawerCgroupDetails" class="kv-stack"></div>
+        </div>
+        <div class="dcard">
+          <div class="dcard-title">宿主机硬件与内核参数</div>
+          <div id="hostInfoList" class="kv-stack"></div>
+        </div>
+      </section>
+
+      <!-- Drawer Panel 4: agy Storage & Pool Parameters -->
+      <section id="dpanel-agy" class="dpanel hidden">
+        <div class="dcard">
+          <div class="dcard-title">agy 存储与工作目录卫生</div>
+          <div id="agyStorageList" class="kv-stack"></div>
+        </div>
+        <div class="dcard">
+          <div class="dcard-title">agy-tui / agy-cli 内置运行池参数参考</div>
+          <div id="agyPoolConfigList" class="kv-stack"></div>
+        </div>
+      </section>
+
+      <!-- Drawer Panel 5: Full Top 40 Processes -->
+      <section id="dpanel-procs" class="dpanel hidden">
+        <div class="dcard">
+          <div class="card-head wrap-head">
+            <div class="head-left">
+              <span class="dcard-title">全量进程资源排行 (Top 40)</span>
+              <span id="procTotalBadge" class="pill pill-neutral mono">0 进程</span>
+            </div>
+            <div class="proc-toolbar">
+              <input id="procSearch" class="search-input" type="search" placeholder="搜索进程名 / PID / 命令…">
+              <div class="mini-seg" id="procRoleSeg">
+                <button type="button" data-role="all" class="active">全部</button>
+                <button type="button" data-role="core">NovaDesk核心</button>
+                <button type="button" data-role="agy">agy相关</button>
+                <button type="button" data-role="other">其他</button>
+              </div>
+              <div class="mini-seg" id="procSortSeg">
+                <button type="button" data-sort="rss" class="active">按内存</button>
+                <button type="button" data-sort="cpu">按CPU</button>
+                <button type="button" data-sort="fd">按FD</button>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th class="num">PID</th>
+                  <th class="num">PPID</th>
+                  <th>角色</th>
+                  <th>进程名</th>
+                  <th class="num">状态</th>
+                  <th class="num">RSS</th>
+                  <th class="num">PSS</th>
+                  <th class="num">CPU%</th>
+                  <th class="num">FD</th>
+                  <th class="num">已运行</th>
+                  <th>命令行（已脱敏）</th>
+                </tr>
+              </thead>
+              <tbody id="topProcTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Drawer Panel 6: AI Agent / Model Prism Integration -->
+      <section id="dpanel-agent" class="dpanel hidden">
+        <div class="dcard">
+          <div class="card-head">
+            <span class="dcard-title">方式一（推荐）：原生 NovaDesk MCP 工具（权限自动跟随主进程）</span>
+            <span class="pill pill-good">零额外端口</span>
+          </div>
+          <p class="drawer-desc">
+            插件已向 NovaDesk 注册两个纯只读 MCP 工具：<code>telemetry</code>（结构化全量/分域遥测）与 <code>diagnose</code>（健康评分 + 异常诊断 + 并发余量）。
+            直接复用 NovaDesk 网关的 <strong>Gateway Key 鉴权、IP 白名单、插件开关</strong>，无需暴露任何额外端口。
+          </p>
+          <div class="kv-stack">
+            <div class="kv-row"><span class="kv-key">专用 MCP 地址</span><span class="kv-val mono">/mcp/novadesk/tools/novadesk-monitor</span></div>
+            <div class="kv-row"><span class="kv-key">汇总 MCP 地址</span><span class="kv-val mono">/mcp/novadesk/tools</span></div>
+            <div class="kv-row"><span class="kv-key">只读工具名</span><span class="kv-val mono">telemetry · diagnose</span></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="jump-btn compact" id="btnCopyMcpCfg">复制 MCP 接入配置</button>
+          </div>
+        </div>
+
+        <div class="dcard">
+          <div class="card-head">
+            <span class="dcard-title">方式二：只读 REST JSON API（支持 NovaDesk Gateway Key）</span>
+            <span class="pill pill-info">schema v1</span>
+          </div>
+          <p class="drawer-desc">
+            模型棱镜或采集脚本可直接请求只读 JSON 接口；鉴权支持 <code>Authorization: Bearer &lt;NovaDesk Gateway Key&gt;</code>（完整或只读 Key 均可，由插件实时向本机 NovaDesk <code>/v1/novadesk/limit</code> 校验，严格拒绝受限/禁用 Key）。
+          </p>
+          <div class="kv-stack">
+            <div class="kv-row"><span class="kv-key">智能体摘要/分域遥测</span><span class="kv-val mono">GET api/agent/telemetry?scope=summary|service|agy|infra|quotas|full</span></div>
+            <div class="kv-row"><span class="kv-key">一键健康诊断报告</span><span class="kv-val mono">GET api/agent/diagnose?safePct=85</span></div>
+            <div class="kv-row"><span class="kv-key">SSE 实时流</span><span class="kv-val mono">GET api/stream?interval=2000</span></div>
+          </div>
+        </div>
+
+        <div class="dcard">
+          <div class="card-head wrap-head">
+            <span class="dcard-title">实时 JSON 输出预览（发给 AI Agent 的真实数据结构）</span>
+            <div class="head-actions">
+              <div class="mini-seg" id="agentScopeSeg">
+                <button type="button" data-ascope="diagnose" class="active">diagnose</button>
+                <button type="button" data-ascope="summary">summary</button>
+                <button type="button" data-ascope="service">service</button>
+                <button type="button" data-ascope="agy">agy</button>
+                <button type="button" data-ascope="infra">infra</button>
+              </div>
+              <button type="button" class="jump-btn compact" id="btnCopyAgentJson">复制 JSON</button>
+            </div>
+          </div>
+          <pre id="agentJsonPreview" class="json-preview mono">点击上方 scope 加载实时 JSON…</pre>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>

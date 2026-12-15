@@ -1,0 +1,10 @@
+{
+  "name": "novadesk-middleware-strip-empty-content",
+  "version": "0.1.0",
+  "description": "NovaDesk gateway middleware: drop empty-content user messages to prevent 400 on strict channels",
+  "type": "module",
+  "license": "MIT",
+  "novadesk": {
+    "middleware": "./empty-content.middleware.js"
+  }
+}

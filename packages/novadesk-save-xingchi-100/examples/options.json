@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "agents": ["codex"],
+  "protocols": ["responses"],
+  "models": ["group/example-capped-model"],
+  "roundLimit": 90,
+  "overflowAt": 95,
+  "overflowModel": "example-provider/rescue-model",
+  "contextWindowTokens": 256000,
+  "compactionRatio": 0.95,
+  "summaryPreamble": "Another language model started to solve this problem and produced a summary of its thinking process.",
+  "compactionPrompt": "You are performing a CONTEXT CHECKPOINT COMPACTION."
+}

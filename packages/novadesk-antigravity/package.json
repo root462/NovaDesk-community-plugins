@@ -1,0 +1,80 @@
+{
+  "name": "novadesk-antigravity",
+  "version": "1.0.0",
+  "description": "Antigravity direct OAuth and Gemini Web provider plugin for NovaDesk & OpenCode (Gemini 4, Claude 5.5, GPT-OSS, image generation, implicit prefix caching, and zero-credential protocol sync)",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/P4rfa1t/novadesk-Antigravity.git"
+  },
+  "homepage": "https://github.com/P4rfa1t/novadesk-Antigravity#readme",
+  "bugs": {
+    "url": "https://github.com/P4rfa1t/novadesk-Antigravity/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "files": [
+    "index.mjs",
+    "lib/",
+    "scripts/antigravity.mjs",
+    "scripts/backend.mjs",
+    "scripts/backend-argon.mjs",
+    "scripts/backend-release.mjs",
+    "patches/",
+    "README.md",
+    "README.en.md",
+    "docs/logo.svg",
+    "docs/backend-release.md",
+    "LICENSE",
+    "LICENSE-UPSTREAM"
+  ],
+  "keywords": [
+    "novadesk-plugin",
+    "opencode-plugin",
+    "opencode",
+    "provider",
+    "antigravity",
+    "gemini",
+    "gemini-4",
+    "claude",
+    "gemini-web",
+    "oauth"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check-guardrails.mjs",
+    "interrogate": "node scripts/interrogate-diff.mjs",
+    "release:plugin": "node scripts/release-plugin.mjs",
+    "backend:install": "node scripts/backend.mjs install",
+    "backend:install:upstream": "node scripts/backend.mjs install-upstream",
+    "backend:release:build": "node scripts/backend-release.mjs --verify",
+    "backend:start": "node scripts/backend.mjs start",
+    "backend:status": "node scripts/backend.mjs status",
+    "backend:stop": "node scripts/backend.mjs stop",
+    "backend:clean": "node scripts/backend.mjs clean",
+    "backend:build:argon": "node scripts/backend-argon.mjs build",
+    "backend:install:argon": "node scripts/backend-argon.mjs install",
+    "backend:start:argon": "node scripts/backend-argon.mjs start",
+    "antigravity:status": "node scripts/antigravity.mjs status",
+    "antigravity:oauth": "node scripts/antigravity.mjs oauth",
+    "antigravity:oauth-login": "node scripts/antigravity.mjs oauth-login",
+    "antigravity:login": "node scripts/antigravity.mjs login",
+    "antigravity:quota": "node scripts/antigravity.mjs quota",
+    "antigravity:models": "node scripts/antigravity.mjs models",
+    "antigravity:smoke": "node scripts/antigravity.mjs smoke",
+    "antigravity:sync-ua": "node scripts/antigravity.mjs sync-ua",
+    "antigravity:sync-protocol": "node scripts/sync-antigravity-protocol.mjs"
+  },
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImEiIHgxPSIyIiB5MT0iMyIgeDI9IjIwIiB5Mj0iMjEiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMDZCNkQ0Ii8+PHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiMzQjgyRjYiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYiIgeDE9IjE0IiB5MT0iMiIgeDI9IjIyIiB5Mj0iMTAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjOEI1Q0Y2Ii8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjRUM0ODk5Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZD0iTTEwIDMuMkMxMC4zNSAzLjIgMTAuNjIgMy40NSAxMC43MiAzLjhDMTEuNDUgNi44NSAxMy4xNSA4LjU1IDE2LjIgOS4yOEMxNi41NSA5LjM4IDE2LjggOS42NSAxNi44IDEwQzE2LjggMTAuMzUgMTYuNTUgMTAuNjIgMTYuMiAxMC43MkMxMy4xNSAxMS40NSAxMS40NSAxMy4xNSAxMC43MiAxNi4yQzEwLjYyIDE2LjU1IDEwLjM1IDE2LjggMTAgMTYuOEM5LjY1IDE2LjggOS4zOCAxNi41NSA5LjI4IDE2LjJDOC41NSAxMy4xNSA2Ljg1IDExLjQ1IDMuOCAxMC43MkMzLjQ1IDEwLjYyIDMuMiAxMC4zNSAzLjIgMTBDMy4yIDkuNjUgMy40NSA5LjM4IDMuOCA5LjI4QzYuODUgOC41NSA4LjU1IDYuODUgOS4yOCAzLjhDOS4zOCAzLjQ1IDkuNjUgMy4yIDEwIDMuMloiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0wLjUgMi41KSBzY2FsZSgxLjEyKSIgZmlsbD0idXJsKCNhKSIvPjxwYXRoIGQ9Ik0xOC4yIDEuOEMxOC40MiAxLjggMTguNiAxLjk1IDE4LjY2IDIuMTZDMTkuMDggMy44MiAyMC4wMiA0Ljc2IDIxLjY4IDUuMThDMjEuODkgNS4yNCAyMi4wNCA1LjQyIDIyLjA0IDUuNjRDMjIuMDQgNS44NiAyMS44OSA2LjA0IDIxLjY4IDYuMUMyMC4wMiA2LjUyIDE5LjA4IDcuNDYgMTguNjYgOS4xMkMxOC42IDkuMzMgMTguNDIgOS40OCAxOC4yIDkuNDhDMTcuOTggOS40OCAxNy44IDkuMzMgMTcuNzQgOS4xMkMxNy4zMiA3LjQ2IDE2LjM4IDYuNTIgMTQuNzIgNi4xQzE0LjUxIDYuMDQgMTQuMzYgNS44NiAxNC4zNiA1LjY0QzE0LjM2IDUuNDIgMTQuNTEgNS4yNCAxNC43MiA1LjE4QzE2LjM4IDQuNzYgMTcuMzIgMy44MiAxNy43NCAyLjE2QzE3LjggMS45NSAxNy45OCAxLjggMTguMiAxLjhaIiBmaWxsPSJ1cmwoI2IpIi8+PGNpcmNsZSBjeD0iMTcuOCIgY3k9IjE4LjIiIHI9IjEuMzUiIGZpbGw9IiM2MzY2RjEiLz48L3N2Zz4=",
+    "maxConcurrency": 2
+  }
+}

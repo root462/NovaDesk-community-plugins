@@ -1,0 +1,46 @@
+{
+  "name": "opencode-sensenova-auth",
+  "version": "0.1.1",
+  "description": "novadesk / OpenCode provider plugin for SenseNova Token Plan (商汤日日新)",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE",
+    "assets"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "sensenova",
+    "sensetime",
+    "商汤",
+    "日日新"
+  ],
+  "license": "MIT",
+  "author": "itgo067",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itgo067/novadesk-plugin-sensenova.git"
+  },
+  "homepage": "https://github.com/itgo067/novadesk-plugin-sensenova#readme",
+  "bugs": {
+    "url": "https://github.com/itgo067/novadesk-plugin-sensenova/issues"
+  },
+  "scripts": {
+    "test": "bun test",
+    "icon": "bun scripts/embed-icon.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "novadesk": {
+    "maxConcurrency": 4,
+    "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEEAAABBCAYAAACO98lFAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAEDSURBVHgB7dqxTUNBFAXR8Qos10AEGSBRDhHFYIqBFBJEajogwSJ0QA0k4L/43xreBpZmSjjSbnD1FnfXX50j6XF7uWBADRNhTgRESCIgQhIBEZIIiJBEQIQkAiIkERAhiYAISQRESCeMqLPpi/5Occvf1zXFTbTNEIQZ4Gl7taa4ZXsrX8bbNPkc5kRAhCQCIiQRECGJgAhJBERIIiBCEgERkgiIkERAhDRvjDuK+zn7Y/X5fE5xq+8Bk+hhYxxyJptVuLV7iru9uaC6Tn/wOeCfkERAhCQCIiQRECGJgAhJBERIIiBCEgERkgiIkERAhDTmorWfvtD3O4o7jKLUt//4Bz5ELFg8/txXAAAAAElFTkSuQmCC"
+  }
+}

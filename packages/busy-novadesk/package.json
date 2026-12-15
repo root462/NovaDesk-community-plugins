@@ -1,0 +1,110 @@
+{
+  "name": "busy-novadesk",
+  "productName": "Busy NovaDesk",
+  "version": "1.4.11",
+  "description": "novadesk 实时路由桌面挂件 · A transparent live routing perch for your desktop.",
+  "author": "Busy NovaDesk",
+  "license": "MIT",
+  "private": true,
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "electron",
+    "desktop"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "novadesk": {
+    "hooks": "./plugin/launch.hooks.mjs",
+    "middleware": "./plugin/usage.middleware.mjs",
+    "icon": "https://raw.githubusercontent.com/yimi1mi/busy-novadesk/main/assets/icon.png"
+  },
+  "scripts": {
+    "test": "node tools/run-tests.cjs",
+    "start": "electron shell",
+    "dev": "electron shell --dev",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:business": "node tools/build-payload.cjs",
+    "dist:win": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-win.ps1",
+    "dist:mac": "electron-builder --mac dmg zip --x64 --arm64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.8.7",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "extraMetadata": {
+      "main": "shell/bootstrap.cjs"
+    },
+    "appId": "dev.busynovadesk.widget",
+    "productName": "Busy NovaDesk",
+    "artifactName": "Busy.NovaDesk-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "yimi1mi",
+        "repo": "busy-novadesk"
+      }
+    ],
+    "asar": false,
+    "files": [
+      "shell/**/*",
+      "src/**/*",
+      "web/**/*",
+      "plugin/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "assets",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/busy-novadesk.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Busy NovaDesk"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.utilities",
+      "minimumSystemVersion": "12.0",
+      "icon": "assets/icon.icns",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "dmg": {
+      "title": "Busy NovaDesk",
+      "backgroundColor": "#111117",
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.9",
+    "koffi": "3.3.3"
+  }
+}

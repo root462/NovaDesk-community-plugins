@@ -1,0 +1,75 @@
+{
+  "name": "@novadesk-community/page-codex-guard",
+  "version": "0.2.1",
+  "description": "在 novadesk 窗口里加一个「会话守护」页面：盯住 Codex 桌面端的登录态文件，随时快照与还原被登出清空的项目与会话归属，同时显示 codex 账号的 5 小时 / 7 天额度、各家供应商与当前路由。A page in novadesk's window that watches Codex's account-state file, snapshots and restores the projects and session assignments a sign-out wipes, and shows the codex windows, every provider and the routing in effect.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui",
+    "test",
+    "LICENSE",
+    "README.md",
+    "PROVENANCE.json"
+  ],
+  "scripts": {
+    "start": "node -e \"import('./index.mjs').then(m=>m.default.server({},{}))\"",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "novadesk": ">=0.1.1340",
+    "node": ">=20"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "novadesk-plugin",
+    "codex",
+    "codex-desktop",
+    "backup",
+    "quota",
+    "providers"
+  ],
+  "license": "MIT",
+  "author": "InvisibleGuardian007",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/InvisibleGuardian007/novadesk-codex-guard.git"
+  },
+  "homepage": "https://github.com/InvisibleGuardian007/novadesk-codex-guard#readme",
+  "bugs": {
+    "url": "https://github.com/InvisibleGuardian007/novadesk-codex-guard/issues"
+  },
+  "novadesk": {
+    "name": "会话守护 Session Guard",
+    "summary": {
+      "en": "Codex desktop keeps its projects and session assignments in .codex/.codex-global-state.json, keyed by the signed-in account: a sign-out rewrites it as an anonymous copy with no projects, so the sidebar shows nothing. This page classifies that file, snapshots it, restores it (optionally by itself, every 20 seconds), and shows the codex account's 5-hour and 7-day windows, every provider's accounts and windows, and the routing in effect.",
+      "zh": "Codex 桌面端把项目和会话归属存在 .codex/.codex-global-state.json，并按登录态分版本：一登出就被改写成没有项目的匿名版，侧边栏于是空掉。这个页面判断该文件的状态、快照与恢复（可选每 20 秒自动恢复），显示 codex 账号的 5 小时 / 7 天额度、各家供应商的账号与窗口，以及当前生效的路由。"
+    },
+    "icon": "page/icon.svg",
+    "page": {
+      "title": "会话守护 Session Guard",
+      "titles": {
+        "en": "Session Guard",
+        "zh": "会话守护 Session Guard",
+        "zh-TW": "會話守護 Session Guard",
+        "ja": "セッションガード Session Guard"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 4391,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 4391,
+      "autoRestore": false,
+      "gateway": "http://127.0.0.1:3425",
+      "codexHome": ""
+    },
+    "permissions": []
+  }
+}

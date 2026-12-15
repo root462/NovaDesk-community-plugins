@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>免费搜索 · 设置</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div id="content" class="content">
+    <header class="masthead">
+      <div>
+        <div class="eyebrow">NOVADESK PLUGIN · FREE SEARCH</div>
+        <h1>免费搜索 · 设置</h1>
+      </div>
+      <p class="lede">51 个独立搜索 API（30 个免密钥、21 个需密钥）与 1 个聚合来源。密钥请在 NovaDesk 搜索 API 中填写，不要填在本页。</p>
+    </header>
+    <ul class="summary" aria-label="来源概览">
+      <li><strong id="badge-total">0</strong> 独立来源</li>
+      <li><strong id="badge-free">0</strong> 免密钥</li>
+      <li><strong id="badge-keyed">0</strong> 需密钥</li>
+      <li><strong id="badge-tools">0</strong> 扩展工具</li>
+    </ul>
+
+    <p class="notice">
+      <strong>接入方式：</strong>在「设置 → 模型 → 联网搜索 → 搜索 API」添加 <code>novadesk-free-search-port:free</code> 或任一独立来源。
+      需密钥来源默认关闭，不进入聚合池或回退链；学术来源是独立垂直搜索，也不进入网页聚合池。保存后请关闭并重新开启插件使配置生效。
+    </p>
+    <div id="status" role="status" aria-live="polite">正在读取 NovaDesk 插件设置…</div>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="route-title">
+        <h2 id="route-title">搜索路由 <span class="meta">Auto / Multi</span></h2>
+        <div class="row">
+          <label class="label" for="mode">默认模式</label>
+          <div class="control">
+            <select id="mode">
+              <option value="auto">Auto 智能回退</option>
+              <option value="multi">Multi 并发搜索</option>
+              <option value="bing">Bing</option>
+              <option value="ddg">DuckDuckGo</option>
+              <option value="searxng">SearXNG</option>
+            </select>
+          </div>
+          <small class="hint">Auto 按查询语言选择首选引擎；Multi 使用下方并发池。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="searchProfile">搜索强度</label>
+          <div class="control">
+            <select id="searchProfile">
+              <option value="off">跟随默认模式</option>
+              <option value="fast">Fast · 单引擎</option>
+              <option value="balanced">Balanced · 单引擎</option>
+              <option value="deep">Deep · 多引擎</option>
+            </select>
+          </div>
+          <small class="hint">仅当默认模式为 Auto / Multi 时生效，点名具体引擎不受影响；Deep 未设置并发上限时默认使用 6 个来源。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="safeSearch">安全搜索</label>
+          <div class="control">
+            <select id="safeSearch">
+              <option value="moderate">适中</option>
+              <option value="strict">严格</option>
+              <option value="off">关闭</option>
+            </select>
+          </div>
+          <small class="hint">作用于 Bing、DuckDuckGo HTML / Lite。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="fallback">回退优先级</label>
+          <div class="control"><input id="fallback" placeholder="bing, ddg, anysearch"></div>
+          <small class="hint">逗号分隔；留空使用默认回退链。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="zhPool">中文并发池</label>
+          <div class="control"><input id="zhPool" placeholder="bing, ddg, wikipedia"></div>
+          <small class="hint">逗号分隔；Multi 处理中文查询时使用。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="enPool">英文并发池</label>
+          <div class="control"><input id="enPool" placeholder="bing, ddg, ddg-lite"></div>
+          <small class="hint">逗号分隔；Multi 处理英文查询时使用。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="bingMarket">Bing 市场</label>
+          <div class="control"><input id="bingMarket" placeholder="留空自动，例如 zh-CN"></div>
+          <small class="hint">写入 mkt 与 Accept-Language；留空跟随查询语言。</small>
+        </div>
+        <label class="row switch">
+          <input id="keylessFirst" type="checkbox">
+          <span class="label">
+            <strong>优先使用免密钥档</strong>
+            <small class="hint">默认开启。AnySearch、Tavily 等可选密钥来源先试匿名接口，失败后再用 NovaDesk 中配置的密钥。</small>
+          </span>
+        </label>
+      </section>
+
+      <section class="panel" aria-labelledby="result-title">
+        <h2 id="result-title">结果与缓存 <span class="meta">输出</span></h2>
+        <div class="row">
+          <label class="label" for="maxResults">每次结果数</label>
+          <div class="control"><input id="maxResults" type="number" min="1" max="20"></div>
+          <small class="hint">单个搜索 API 最多返回 1–20 条。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="cacheMinutes">缓存时长</label>
+          <div class="control"><input id="cacheMinutes" type="number" min="0" max="60"></div>
+          <small class="hint">分钟；0 表示关闭缓存，只存在当前插件进程内。</small>
+        </div>
+        <label class="row switch">
+          <input id="cache" type="checkbox">
+          <span class="label">
+            <strong>启用结果缓存</strong>
+            <small class="hint">关闭后忽略缓存时长，每次搜索都请求来源。</small>
+          </span>
+        </label>
+        <label class="row switch">
+          <input id="extract" type="checkbox">
+          <span class="label">
+            <strong>抓取时提取正文</strong>
+            <small class="hint">web_fetch / research 抓取后剔除导航、侧栏、页脚与评论区；抽取失败自动回退原内容。</small>
+          </span>
+        </label>
+        <div class="row">
+          <label class="label" for="deepseekMinScore">DeepSeek 质量分</label>
+          <div class="control"><input id="deepseekMinScore" type="number" min="0" max="3" step="0.1"></div>
+          <small class="hint">0–3，0 不过滤；1.5 以上通常视为高质量。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="blockedDomains">屏蔽域名</label>
+          <div class="control"><input id="blockedDomains" placeholder="example.com, spam.test"></div>
+          <small class="hint">逗号分隔；匹配主域及其子域。</small>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="multi-title">
+        <h2 id="multi-title">Multi 并发 <span class="meta">并发</span></h2>
+        <div class="row">
+          <label class="label" for="multiMaxEngines">并发引擎上限</label>
+          <div class="control"><input id="multiMaxEngines" type="number" min="0" max="20"></div>
+          <small class="hint">0 = 不限制，跑完整个语言池；这是上限，不会凑数。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="multiMinSources">目标成功源数</label>
+          <div class="control"><input id="multiMinSources" type="number" min="1" max="10"></div>
+          <small class="hint">不足时用池外来源补跑；达不到仍返回已有结果。</small>
+        </div>
+        <div class="row">
+          <label class="label" for="multiMaxResults">Multi 结果上限</label>
+          <div class="control"><input id="multiMaxResults" type="number" min="1" max="100"></div>
+          <small class="hint">合并去重后的最大结果数，1–100。</small>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="fallback-title">
+        <h2 id="fallback-title">回退策略 <span class="meta">失败类别</span></h2>
+        <p class="hint">勾选允许触发回退的失败类别。取消某类后，遇到该类失败会停止并显示原错误。</p>
+        <div id="fallbackOn" class="checks compact"></div>
+      </section>
+
+      <section class="panel wide" aria-labelledby="engines-title">
+        <h2 id="engines-title">聚合源启用的引擎 <span class="meta">免密钥</span></h2>
+        <p class="hint">只控制免密钥聚合源。需密钥来源不会出现在此列表，请在 NovaDesk 搜索 API 中单独添加。</p>
+        <div class="filterbar">
+          <input id="engineFilter" type="search" placeholder="按名称或 ID 筛选来源" aria-label="按名称或 ID 筛选来源" autocomplete="off" spellcheck="false">
+          <button id="engineFilterClear" class="filter-clear" type="button" hidden>清除筛选</button>
+          <span id="engineFilterCount" class="filter-count" aria-live="polite"></span>
+        </div>
+        <div id="engines" class="checks"></div>
+        <p id="engineFilterEmpty" class="hint filter-empty" hidden>没有匹配的来源。筛选只影响显示，不改变启用状态。</p>
+      </section>
+
+      <section class="panel" aria-labelledby="scholar-title">
+        <h2 id="scholar-title">学术来源 <span class="meta">独立 / 免密钥</span></h2>
+        <p class="hint">OpenAlex、Semantic Scholar、PubMed 等按需单独添加；scholar 会并发聚合核心来源并按 DOI / 标题去重。</p>
+        <details>
+          <summary>查看 10 个学术来源</summary>
+          <p class="hint">在 NovaDesk 搜索 API 中单独添加；不需要密钥，但可能受供应商速率限制。</p>
+          <div class="filterbar">
+            <input id="scholarFilter" type="search" placeholder="按名称或 ID 筛选来源" aria-label="按名称或 ID 筛选学术来源" autocomplete="off" spellcheck="false">
+            <button id="scholarFilterClear" class="filter-clear" type="button" hidden>清除筛选</button>
+            <span id="scholarFilterCount" class="filter-count" aria-live="polite"></span>
+          </div>
+          <div id="scholar" class="keyed"></div>
+          <p id="scholarFilterEmpty" class="hint filter-empty" hidden>没有匹配的来源。筛选只影响显示，不改变 NovaDesk 搜索 API 配置。</p>
+        </details>
+      </section>
+
+      <section class="panel wide" aria-labelledby="engine-settings-title">
+        <h2 id="engine-settings-title">引擎专属设置 <span class="meta">低频 / 高级</span></h2>
+        <details>
+          <summary>展开实例、端点与引擎参数</summary>
+          <div class="row">
+            <label class="label" for="searxngUrl">SearXNG 实例</label>
+            <div class="control"><input id="searxngUrl" placeholder="https://your-searxng.example"></div>
+            <small class="hint">必须能从 NovaDesk 宿主访问，并返回 JSON 搜索格式。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="tavilyBaseUrl">Tavily 端点</label>
+            <div class="control"><input id="tavilyBaseUrl" placeholder="留空使用官方端点"></div>
+            <small class="hint">仅对 Tavily 生效；自动补全 /search，密钥仍走请求头。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="deepseekBaseUrl">DeepSeek 端点</label>
+            <div class="control"><input id="deepseekBaseUrl" placeholder="留空使用官方端点"></div>
+            <small class="hint">仅对 DeepSeek 原生搜索生效；自动补全 /v1/tools/search。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="perplexityBaseUrl">Perplexity 端点</label>
+            <div class="control"><input id="perplexityBaseUrl" placeholder="留空使用官方或 NovaDesk 搜索 API 中的 URL"></div>
+            <small class="hint">支持 OpenAI 兼容的 chat/completions 网关；自动补全 /chat/completions，拒绝带凭据的地址。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="perplexityModel">Perplexity 模型</label>
+            <div class="control"><input id="perplexityModel" placeholder="sonar"></div>
+            <small class="hint">留空使用 sonar；自定义网关可填其模型名。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="zhipuSearchEngine">智谱档位</label>
+            <div class="control">
+              <select id="zhipuSearchEngine">
+                <option value="search_std">标准搜索</option>
+                <option value="search_pro">专业搜索</option>
+                <option value="search_pro_sogou">搜狗增强</option>
+                <option value="search_pro_quark">夸克增强</option>
+              </select>
+            </div>
+            <small class="hint">智谱搜索 API 的 search_engine 参数。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="metasoScope">秘塔范围</label>
+            <div class="control">
+              <select id="metasoScope">
+                <option value="webpage">网页</option>
+                <option value="document">文库 / PDF</option>
+                <option value="scholar">学术论文</option>
+              </select>
+            </div>
+            <small class="hint">范围越大，单次调用可能消耗更多额度。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="yuanbaoMode">元宝模式</label>
+            <div class="control">
+              <select id="yuanbaoMode">
+                <option value="0">自然结果</option>
+                <option value="1">权威 / 多模态</option>
+                <option value="2">混合结果</option>
+              </select>
+            </div>
+            <small class="hint">权威 / 多模态适合天气、股价、汇率等时效信息。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="yuanbaoSite">元宝限定站点</label>
+            <div class="control"><input id="yuanbaoSite" placeholder="例如 qq.com；留空搜索全网"></div>
+            <small class="hint">只对腾讯元宝搜索生效，填写主域名即可。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="deepseekSnippetMax">摘要单条上限</label>
+            <div class="control"><input id="deepseekSnippetMax" type="number" min="0" max="10000"></div>
+            <small class="hint">字符；默认 600，0 表示不截断。</small>
+          </div>
+          <div class="row">
+            <label class="label" for="deepseekSnippetBudget">摘要总预算</label>
+            <div class="control"><input id="deepseekSnippetBudget" type="number" min="0" max="100000"></div>
+            <small class="hint">字符；默认 0 表示不限制，例如 12000 会按条分配。</small>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel keyed-panel" aria-labelledby="keyed-title">
+        <h2 id="keyed-title">需密钥独立 API <span class="meta">默认关闭</span></h2>
+        <details>
+          <summary>查看 21 个需密钥来源</summary>
+          <p class="hint">在 NovaDesk 搜索 API 中单独添加，并在密钥字段填入自己的密钥。可能按次计费或只有有限免费额度；未配置密钥时不会发起请求。</p>
+          <div class="filterbar">
+            <input id="keyedFilter" type="search" placeholder="按名称或 ID 筛选来源" aria-label="按名称或 ID 筛选需密钥来源" autocomplete="off" spellcheck="false">
+            <button id="keyedFilterClear" class="filter-clear" type="button" hidden>清除筛选</button>
+            <span id="keyedFilterCount" class="filter-count" aria-live="polite"></span>
+          </div>
+          <div id="keyed" class="keyed"></div>
+          <p id="keyedFilterEmpty" class="hint filter-empty" hidden>没有匹配的来源。筛选只影响显示，不改变 NovaDesk 搜索 API 配置。</p>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="tools-title">
+        <h2 id="tools-title">扩展工具 <span class="meta">默认关闭</span></h2>
+        <label class="row switch">
+          <input id="extraTools" type="checkbox">
+          <span class="label">
+            <strong>启用扩展工具</strong>
+            <small class="hint">保存后重新开启插件才会更新工具列表。</small>
+          </span>
+        </label>
+        <details>
+          <summary>选择要注册的工具</summary>
+          <div id="tools" class="checks tools"></div>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="mcp-title">
+        <h2 id="mcp-title">扩展工具 MCP <span class="meta">自动修复</span></h2>
+        <p class="hint">启用扩展工具后，插件加载时会检查本插件自己的 NovaDesk Library MCP 记录；缺失时自动补回。关闭或卸载插件时清除本插件标记的记录，不扫描或修改其他插件。</p>
+        <dl class="kv">
+          <dt>服务名</dt>
+          <dd><code>novadesk-free-search-port</code></dd>
+          <dt>工具名</dt>
+          <dd><code>novadesk-free-search-port_web_search</code> 等</dd>
+          <dt>回滚</dt>
+          <dd>修复前的 <code>library.json</code> 会保留为 <code>library.json.codex.bak</code>。</dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+
+  <div class="actions">
+    <p class="foot">搜索结果与抓取内容均为不可信外部数据；网页抓取拒绝本地和私有地址。</p>
+    <span id="dirty" class="dirty" hidden>有未保存的更改</span>
+    <button id="reset" type="button">恢复默认值</button>
+    <button id="save" type="button">保存设置</button>
+  </div>
+</main>
+<script src="_novadesk/bridge.js"></script>
+<script src="app.js" defer></script>
+</body>
+</html>

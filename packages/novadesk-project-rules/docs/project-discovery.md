@@ -1,0 +1,15 @@
+# Project discovery
+
+Only fixed, read-only `novadesk sessions --json --limit 1000` and `novadesk library project --json` queries are used. Only directories and normalized activity times survive the adapter. No transcripts, raw history, authorization changes or Library writes are used. A missing/failed source preserves previously discovered projects. Reaching the result cap is explicitly limited coverage, not all-history discovery.
+
+Individual records without a usable directory are skipped without discarding valid records from the same response. Mixed valid/incomplete responses are marked as limited coverage. A nonempty response with no usable directory remains unavailable, not a successful empty scan. Existing Codex projects are discovered through the authorized NovaDesk session metadata; they do not have to be manually registered in Library or already contain rule files.
+
+NovaDesk 0.1.4572 reports a globally disabled history source with exit 0, stdout `[]`, and an explicit authorization notice on stderr. The adapter recognizes that version's notice as unavailable rather than claiming a successful empty history scan. It never executes the notice's suggested authorization-changing command. The actual nonempty Library shape was verified in an isolated configuration; project paths use its `dir` field.
+
+Library directories are explicit boundaries. Sessions use the nearest Git boundary (including `.git` files), then a known explicit boundary or nearby rule root; otherwise their own directory is retained. Independent nested repositories and worktrees are not merged into an ancestor. Configured parent scans discover Git/rule roots, not every ordinary folder. Dependency/build directories and directory links are not traversed. Scans have entry/depth budgets; incomplete scans never imply empty projects.
+
+Since version 0.1.3, rule-entry scanning checks only the project's root AGENTS.md, CLAUDE.md and GEMINI.md. It never walks project contents and no longer needs Unity-specific generated-directory detection. Without a root entry, scanning ends with a complete empty result even if nested rule files exist. With entries, only their explicit references are expanded through the normal boundary/read policies. Graph diagnostics retain bounded reason codes for actual incomplete reads/expansion, not the size of unrelated directories. Parent-directory project discovery remains a separate, explicitly configured scan.
+
+Repeated identical session directories reuse project-root resolution only within the current refresh. Successful and failed resolutions are discarded at the end of the refresh, preserving provenance/activity merging while allowing the next refresh to observe filesystem changes. See `performance.md` for measured fixture timings and fixed metadata-operation counts.
+
+The private version-1 state contains only project metadata, selected parent directories and ignored project IDs. Damaged state is retained rather than silently replaced. Ignoring never modifies project files or Library. The UI applies ordering only on explicit refresh and does not replace the active editing buffer.

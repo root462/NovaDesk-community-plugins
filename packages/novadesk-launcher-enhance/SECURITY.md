@@ -1,0 +1,11 @@
+# Security
+
+The launcher is a local, single-user Windows tool. It listens only on 127.0.0.1:47824 and requires a persistent, random 256-bit capability in the URL. Host must match its own loopback address; Origin must be its own origin or the opaque `null` origin used by NovaDesk's sandboxed embedded page. Only capability-authorized opaque-origin requests receive `Access-Control-Allow-Origin: null`; other cross-origin sites are rejected. Its CSP restricts resources and connections to the full capability path. It does not fetch external assets, accept user commands, edit agent credentials/models, or download software.
+
+Treat the capability URL and `%LOCALAPPDATA%\NovaDeskLauncherEnhance\connection-47824.json` as credentials. Do not attach them, `page/connection.js`, or screenshots of the full URL to public issues. The generated connection file is ignored by Git. Store the project and local data in a directory writable only by your Windows account. POSIX file modes are advisory on Windows; inherited Windows ACLs protect the data directory. Symlinks in its data path and credential/settings files are rejected.
+
+Launch requests accept a discovered agent ID and, for explicitly confirmed Codex restart, the one-use confirmation token. Commands and arguments are built on the server from fixed mappings and verified local installation paths. Child processes use argument arrays with shell disabled. The terminal helper is a fixed PowerShell file, decodes JSON, and invokes a verified executable through the call operator with an argument array. It does not evaluate strings. It uses RemoteSigned without altering machine policy. Unknown batch shims and unknown agent command mappings are unavailable instead of guessed.
+
+The server trusts the current Windows account and applications already installed by that account. It is not a sandbox against a malicious same-user process, a compromised installed executable, or a local administrator. The launcher does not accept a network bind address. Keep NovaDesk's own management interface private as recommended by NovaDesk.
+
+For a suspected vulnerability, contact the repository owner privately through GitHub. Give the affected version, the impact, and reproduction steps with all capability URLs and local credentials removed. Do not include model/provider keys, private agent settings, or command-line dumps.

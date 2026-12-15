@@ -1,0 +1,20 @@
+{
+  "name": "novadesk-workbuddy-search",
+  "version": "0.1.0",
+  "description": "NovaDesk web search using the existing WorkBuddy AI login",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "src/", "README.md", "README.zh-CN.md", "LICENSE"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/wanglz111/novadesk-workbuddy-search.git" },
+  "homepage": "https://github.com/wanglz111/novadesk-workbuddy-search#readme",
+  "bugs": { "url": "https://github.com/wanglz111/novadesk-workbuddy-search/issues" },
+  "keywords": ["novadesk", "novadesk-plugin", "opencode-plugin", "workbuddy", "web-search"],
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "peerDependencies": {
+    "@novadesk-community/opencode-workbuddy-auth": ">=0.1.24"
+  },
+  "engines": { "node": ">=22" },
+  "novadesk": { "maxConcurrency": 2 }
+}

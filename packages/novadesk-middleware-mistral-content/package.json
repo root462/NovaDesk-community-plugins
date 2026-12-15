@@ -1,0 +1,14 @@
+{
+  "name": "novadesk-middleware-mistral-content",
+  "version": "0.2.0",
+  "description": "Mistral-only fix for assistant content parts its Chat API rejects",
+  "type": "module",
+  "private": true,
+  "files": [
+    "mistral-content.middleware.js",
+    "README.md"
+  ],
+  "novadesk": {
+    "middleware": "./mistral-content.middleware.js"
+  }
+}

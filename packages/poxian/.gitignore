@@ -1,0 +1,20 @@
+node_modules/
+*.log
+.DS_Store
+
+# Operit 会话备份 / git 对象快照。含完整聊天与仓库对象，
+# 一旦 git add -A 会把它们整个提交进仓库。
+.backup/
+bench/*.jsonl
+bench/*.log
+
+# 单轮原始报告只留本地；结论已收进 bench/REPORT.md 与 bench/MATRIX.md
+bench/prompts-*.md
+bench/rejudge/
+bench/multiturn/
+bench/prefill/
+
+# 测试临时目录兜底（test/_tmpspace.mjs 在 os.tmpdir() 不可写时落这里），
+# 以及任何临时验证目录。
+test/.tmp/
+.tmptest/

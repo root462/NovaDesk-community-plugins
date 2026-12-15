@@ -1,0 +1,32 @@
+{
+  "name": "novadesk-agent-kelivo",
+  "version": "0.1.1",
+  "description": "Kelivo as a NovaDesk agent: pick one of NovaDesk's models on the Agents page and the plugin writes NovaDesk's gateway into Kelivo's own database",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "kelivo.agent.js",
+    "index.mjs",
+    "bridge.mjs",
+    "kelivo.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-agent",
+    "kelivo",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "agent": "./kelivo.agent.js",
+    "icon": "https://raw.githubusercontent.com/Chevey339/kelivo/master/assets/icons/kelivo.png"
+  }
+}

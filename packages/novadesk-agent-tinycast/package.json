@@ -1,0 +1,29 @@
+{
+  "name": "novadesk-agent-tinycast",
+  "version": "0.3.0",
+  "description": "Use NovaDesk models in Tinycast through its keyless local gateway",
+  "type": "module",
+  "files": ["tinycast.agent.js", "bridge.mjs", "native.swift", "bin", "scripts", "brand", "README.md", "CHANGELOG.md", "VALIDATION.md", "LICENSE", "THIRD_PARTY.md"],
+  "keywords": ["novadesk", "novadesk-plugin", "novadesk-agent", "tinycast"],
+  "license": "AGPL-3.0-or-later",
+  "repository": {"type": "git", "url": "git+https://github.com/BaksiLi/novadesk-agent-tinycast.git"},
+  "homepage": "https://github.com/BaksiLi/novadesk-agent-tinycast#readme",
+  "bugs": {"url": "https://github.com/BaksiLi/novadesk-agent-tinycast/issues"},
+  "os": ["darwin"],
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/doctor.mjs",
+    "sync": "node scripts/doctor.mjs --sync"
+  },
+  "novadesk": {
+    "name": "Tinycast",
+    "agent": "./tinycast.agent.js",
+    "icon": "https://raw.githubusercontent.com/BaksiLi/novadesk-agent-tinycast/main/brand/icon.svg",
+    "summary": {
+      "en": "Use NovaDesk models in Tinycast through a keyless local connection.",
+      "zh": "透過本機免金鑰連線，在 Tinycast 使用 NovaDesk 模型。"
+    }
+  }
+}

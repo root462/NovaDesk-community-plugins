@@ -1,0 +1,27 @@
+{
+  "name": "novadesk-tool-image-compat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Narrow Responses tool-image compatibility middleware for NovaDesk",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liuarui/novadesk-tool-image-compat.git"
+  },
+  "homepage": "https://github.com/liuarui/novadesk-tool-image-compat#readme",
+  "bugs": {
+    "url": "https://github.com/liuarui/novadesk-tool-image-compat/issues"
+  },
+  "keywords": ["novadesk-plugin", "middleware", "responses", "opencode"],
+  "novadesk": {
+    "middleware": "./tool-image-compat.middleware.js",
+    "name": "Tool Image Compatibility",
+    "summary": {
+      "en": "Add a text note to lone-image Responses tool outputs without removing images or history.",
+      "zh": "为 Responses 纯单图工具结果补充文字，保留图片和历史，缓解 OpenCode Go 格式校验错误。"
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/middleware.test.mjs"
+  }
+}

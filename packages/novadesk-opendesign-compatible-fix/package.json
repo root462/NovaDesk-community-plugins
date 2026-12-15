@@ -1,0 +1,21 @@
+{
+  "name": "novadesk-opendesign-compatible-fix",
+  "version": "0.1.0",
+  "description": "NovaDesk gateway middleware compatibility fix for Open Design (Haiku 5.5 thinking) and Codex tool-search history",
+  "type": "module",
+  "files": ["opendesign-compatible-fix.middleware.js", "README.md", "VALIDATION.md", "OPENDESIGN-THINKING-BLOCKER.md", "LICENSE"],
+  "license": "MIT",
+  "keywords": ["novadesk", "novadesk-plugin", "middleware", "claude", "haiku", "thinking"],
+  "repository": {"type": "git", "url": "git+https://github.com/HachinRo/novadesk-opendesign-compatible-fix.git"},
+  "novadesk": {
+    "middleware": "./opendesign-compatible-fix.middleware.js",
+    "options": {"mode": "adaptive", "defaultEffort": "medium", "removeSampling": true}
+  },
+  "scripts": {
+    "check": "node --check opendesign-compatible-fix.middleware.js",
+    "test": "node --test test/*.test.mjs",
+    "test:gateway": "node scripts/test-gateway.mjs",
+    "test:thinking:live": "node scripts/test-thinking-live.mjs --live"
+  },
+  "engines": {"node": ">=20"}
+}

@@ -1,0 +1,292 @@
+name: Build and Release Native Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-linux-x64:
+    name: Linux x64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build native engine
+        run: bash scripts/build-native.sh
+        env:
+          CARGO_BUILD_JOBS: 4
+
+      # The full suite needs the engine that was just built; the standalone Test
+      # workflow skips those cases on a fresh checkout.
+      - name: Run test suite
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-linux-x64
+          path: bin/grok-build-novadesk-bridge
+
+  build-linux-arm64:
+    name: Linux arm64
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build native engine
+        run: bash scripts/build-native.sh
+        env:
+          CARGO_BUILD_JOBS: 4
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-linux-arm64
+          path: bin/grok-build-novadesk-bridge
+
+  build-darwin-arm64:
+    name: macOS arm64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build native engine
+        run: bash scripts/build-native.sh
+        env:
+          CARGO_BUILD_JOBS: 4
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-darwin-arm64
+          path: bin/grok-build-novadesk-bridge
+
+  build-darwin-x64:
+    name: macOS x64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+
+      - name: Build native engine
+        run: bash scripts/build-native.sh
+        env:
+          CARGO_BUILD_JOBS: 4
+          CARGO_BUILD_TARGET: x86_64-apple-darwin
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-darwin-x64
+          path: bin/grok-build-novadesk-bridge
+
+  build-windows-x64:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build native engine
+        shell: pwsh
+        run: ./scripts/build-native.ps1
+        env:
+          CARGO_BUILD_JOBS: 4
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-windows-x64.exe
+          path: bin/grok-build-novadesk-bridge.exe
+
+  # Windows on ARM runs x64 binaries under emulation, so this build is an
+  # optimisation rather than a requirement. The runner label is newer than the
+  # rest of the matrix, hence continue-on-error: a missing runner must not block
+  # publishing the other five assets.
+  build-windows-arm64:
+    name: Windows arm64
+    runs-on: windows-11-arm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build native engine
+        shell: pwsh
+        run: ./scripts/build-native.ps1
+        env:
+          CARGO_BUILD_JOBS: 4
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-windows-arm64.exe
+          path: bin/grok-build-novadesk-bridge.exe
+
+  release:
+    name: Publish Release Assets
+    needs: [build-linux-x64, build-linux-arm64, build-darwin-arm64, build-darwin-x64, build-windows-x64, build-windows-arm64]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download x64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-linux-x64
+          path: artifacts/linux-x64
+
+      - name: Download arm64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-linux-arm64
+          path: artifacts/linux-arm64
+
+      - name: Download darwin-arm64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-darwin-arm64
+          path: artifacts/darwin-arm64
+
+      - name: Download darwin-x64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-darwin-x64
+          path: artifacts/darwin-x64
+
+      - name: Download windows-x64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-windows-x64.exe
+          path: artifacts/windows-x64
+
+      - name: Download windows-arm64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: grok-build-novadesk-bridge-windows-arm64.exe
+          path: artifacts/windows-arm64
+        continue-on-error: true
+
+      - name: Prepare release files
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          copy_asset() {
+            src="$1"; dest="$2"
+            if [ -f "$src" ]; then
+              cp "$src" "release-assets/$dest"
+            else
+              echo "skipping $dest: artifact not built"
+            fi
+          }
+          copy_asset artifacts/linux-x64/grok-build-novadesk-bridge grok-build-novadesk-bridge-linux-x64
+          copy_asset artifacts/linux-arm64/grok-build-novadesk-bridge grok-build-novadesk-bridge-linux-arm64
+          copy_asset artifacts/darwin-arm64/grok-build-novadesk-bridge grok-build-novadesk-bridge-darwin-arm64
+          copy_asset artifacts/darwin-x64/grok-build-novadesk-bridge grok-build-novadesk-bridge-darwin-x64
+          copy_asset artifacts/windows-x64/grok-build-novadesk-bridge.exe grok-build-novadesk-bridge-windows-x64.exe
+          copy_asset artifacts/windows-arm64/grok-build-novadesk-bridge.exe grok-build-novadesk-bridge-windows-arm64.exe
+          chmod +x release-assets/grok-build-novadesk-bridge-linux-* release-assets/grok-build-novadesk-bridge-darwin-* 2>/dev/null || true
+          cd release-assets && sha256sum grok-build-novadesk-bridge-* > SHA256SUMS
+
+      - name: Extract Changelog
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          touch release-notes.md
+          node -e '
+            const fs = require("fs");
+            if (!fs.existsSync("CHANGELOG.md")) process.exit(0);
+            const content = fs.readFileSync("CHANGELOG.md", "utf8");
+            const ver = process.argv[1];
+            const lines = content.split("\n");
+            let capturing = false;
+            const result = [];
+            for (const line of lines) {
+              if (line.startsWith("## ") && line.includes(ver)) {
+                capturing = true;
+                continue;
+              }
+              if (capturing && line.startsWith("## ")) {
+                break;
+              }
+              if (capturing) {
+                result.push(line);
+              }
+            }
+            const notes = result.join("\n").trim();
+            if (notes) {
+              fs.writeFileSync("release-notes.md", notes + "\n");
+            }
+          ' "$VERSION"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          # A glob, not a literal list: the Windows arm64 asset is optional and
+          # listing a file that was never built fails the whole upload.
+          files: release-assets/*
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+
+      # The release stays a draft until every asset is downloaded back and its
+      # hash matches SHA256SUMS. Publishing first and verifying afterwards only
+      # reports a broken release that users can already see.
+      - name: Verify release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          mkdir -p verify-assets
+          gh release download "$TAG" --dir verify-assets --clobber
+          cd verify-assets
+          # Required: every platform the plugin ships a launcher for.
+          for asset in \
+            grok-build-novadesk-bridge-linux-x64 \
+            grok-build-novadesk-bridge-linux-arm64 \
+            grok-build-novadesk-bridge-darwin-arm64 \
+            grok-build-novadesk-bridge-darwin-x64 \
+            grok-build-novadesk-bridge-windows-x64.exe \
+            SHA256SUMS; do
+            test -s "$asset" || { echo "missing or empty asset: $asset"; exit 1; }
+          done
+          # Optional: Windows arm64 depends on a newer runner and x64 binaries
+          # already run there under emulation, so its absence is not a failure.
+          if [ -s grok-build-novadesk-bridge-windows-arm64.exe ]; then
+            echo "windows-arm64 asset present"
+          else
+            echo "windows-arm64 asset absent (emulation fallback)"
+          fi
+          sha256sum -c SHA256SUMS
+          chmod +x grok-build-novadesk-bridge-linux-x64
+          ./grok-build-novadesk-bridge-linux-x64 --version
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${GITHUB_REF_NAME}" --draft=false --latest

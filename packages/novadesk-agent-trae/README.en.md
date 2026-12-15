@@ -1,0 +1,284 @@
+<div align="center">
+
+<img src="assets/trae.svg" alt="Trae" width="56" />
+
+# NovaDesk Agent for Trae CN
+
+Use NovaDesk models and routing groups right from the Trae CN model picker.
+
+[中文](README.md) | [English](README.en.md)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/lmy414/novadesk-agent-trae/ci.yml?branch=main&label=CI)](https://github.com/lmy414/novadesk-agent-trae/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/lmy414/novadesk-agent-trae)](https://github.com/lmy414/novadesk-agent-trae/releases)
+[![Node](https://img.shields.io/badge/Node-%3E%3D20-339933)](package.json)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-0078D4)](#compatibility-and-dual-channel-verification)
+[![License](https://img.shields.io/github/license/lmy414/novadesk-agent-trae)](LICENSE)
+
+[Overview](#overview) · [Compatibility](#compatibility-and-dual-channel-verification) · [Install](#install-and-update) · [How it works](#how-it-works) · [Configuration](#configuration-and-environment-variables) · [CLI](#cli-reference) · [Diagnostics](#diagnostics-and-state-files) · [Security](#security-and-privacy-boundaries)
+
+</div>
+
+## Overview
+
+The plugin runs a loopback bridge on `127.0.0.1` and forwards Trae model requests to the NovaDesk gateway. On supported Trae CN builds it also writes the NovaDesk catalog into the Trae account service, so models appear in Trae's model picker. Synced entries end in `· NovaDesk`.
+
+| Capability | Behavior |
+| --- | --- |
+| Model catalog | Syncs NovaDesk models and routing groups for selection in Trae |
+| Model capabilities | Syncs image support, context length, output length, and reasoning effort levels |
+| Request forwarding | Preserves streaming, images, tool calls, and reasoning parameters |
+| Catalog updates | Writes to the Trae account catalog and reads it back. Trae re-reads it when you reopen the picker, switch projects, or restart |
+| Removal and disconnect | Deletes unedited entries the plugin created and restores the previous configuration of entries it adopted |
+| Library | Syncs selected rules, skills, and MCP servers from NovaDesk Library. On macOS only rules and skills sync automatically |
+| Update check | A notify-only version check plus the manual `novadesk-trae update` command |
+
+Image support, tool calls, and reasoning depend on the upstream model. Upstream errors such as expired plans, rate limits, and insufficient balances are passed through unchanged.
+
+## Compatibility and Dual-Channel Verification
+
+The plugin scans the installed Trae CN libraries read-only and encodes the local bridge token and empty SK with AES-256-GCM. Windows 3.4.33 provides all encoding parameters in `harness.dll`. Older Windows builds also use `ai_agent.dll`. The plugin reads the encoding parameters at runtime.
+
+Trae CN 3.4.32 on macOS requires only `libharness.dylib`. On older builds that include `libai_agent.dylib`, the plugin checks both libraries.
+
+Credential verification has two channels. Both finish before anything is written to the cloud.
+
+| Channel | Builds | Evidence | `trust` value |
+| --- | --- | --- | --- |
+| Channel 1: verified whitelist | The fixed builds below | The library layout and SHA-256 hashes match the recorded build | `verified` |
+| Channel 2: evergreen `3.4.x` | Other `3.4.x` builds | The library structure matches and an existing account `ak` authenticates | `evergreen` → `cryptographically_verified` / `cached` |
+
+### Verified builds
+
+| Platform and version | Build | Validation |
+| --- | --- | --- |
+| Windows 3.4.18 | — | Catalog sync and DeepSeek chat verified in 0.3.x |
+| Windows 3.4.20 | — | Model creation, updates, deletion, and readback verified in 0.3.x |
+| Windows 3.4.24 | — | Credentials and sign-in session verified in 0.4.0. A temporary model was added, listed, and deleted with a real account, then cleaned up |
+| Windows 3.4.25 | 2.3.108162 | Background sync and account catalog readback verified for four existing models |
+| Windows 3.4.28 | 2.3.110868 | Both DLL SHA-256 hashes, local session reading, catalog readback for four models, and `ak` decryption verified |
+| Windows 3.4.33 | 2.3.116726 | Harness SHA-256, agreement with the native encoder, local credential decryption, and a read-only account catalog query verified |
+| macOS 3.4.20 | — | A reviewer verified model addition and removal, confirmed unchanged client files, and checked the app code signature |
+| macOS 3.4.28 | — | Both dylib SHA-256 hashes, credential derivation, catalog readback for four models, and one chat request verified |
+| macOS 3.4.32 | — | The plugin checks the SHA-256 hash of `libharness.dylib`. Automated tests cover single-library parsing and install detection in strict mode |
+
+macOS native sync requires a standard install at `/Applications/Trae CN.app` or `~/Applications/Trae CN.app`. Use manual setup for other macOS locations.
+
+### The three checks on channel 2
+
+1. Check the library structure. In a dual-library layout, the two libraries must agree on the encoding parameters. A Windows harness-only layout requires a recognizable key block and a unique AAD instruction sequence in `harness.dll`. On macOS, a harness-only build must have exactly one matching set of parameters between the two markers in `libharness.dylib`.
+2. Authenticate an existing `ak` from the account catalog. One successful decryption verifies the build's encoding parameters.
+3. After creating a model, read the catalog back and check that the stored `ak` decrypts to the local bridge token.
+
+### Cold start and circuit breaker
+
+| Situation | Behavior |
+| --- | --- |
+| The account has `ak` values, none decrypt | Throws `trae_credential_key_unverified`; no model is written |
+| A dual-library build has an empty catalog and allows provisional writes | Writes provisionally as `empty_catalog_provisional` and records the build after the first model reads back |
+| An unverified harness-only build has no existing `ak`, or a dual-library build disallows provisional writes | Throws `trae_credential_empty_catalog_unverified` before writing models |
+| An evergreen build passes verification | Saves its build fingerprints in `~/.config/novadesk-trae/verified-builds.json` |
+
+Each cache entry contains `version`, `platform`, `harness`, `legacy`, and `verifiedAt`. The `harness` and `legacy` fields hold their respective library hashes. For a harness-only layout, `legacy` is `null`. A cache hit requires the same version, platform, and library fingerprints.
+
+### Strict mode
+
+Channel 2 is on by default. With `NOVADESK_TRAE_STRICT_BUILD_GUARD=1` or the `"strictBuildGuard": true` plugin option, only whitelisted builds use native sync and everything else falls back to manual setup. This suits environments pinned to known builds.
+
+When `applicationName` exists and is not `trae-cn`, the client is treated as a non-Trae CN install and uses manual setup without reading the native libraries.
+
+## Install and Update
+
+Install and sign in to Trae CN, configure a working model in NovaDesk, then install the plugin from GitHub Releases:
+
+```sh
+novadesk plugin add "github:lmy414/novadesk-agent-trae#v0.4.5"
+```
+
+### Version check and manual upgrade
+
+The plugin checks GitHub Releases at most once every 6 hours (with ETag caching) and **only notifies; it never installs**. When a newer release exists, it logs one hint and reports both versions in the `update` field of `/health`. Upgrading stays your decision.
+
+```sh
+novadesk-trae update --check   # check GitHub Releases only
+novadesk-trae update           # check and hand the latest release tag to NovaDesk
+```
+
+Set `NOVADESK_TRAE_NO_UPDATE_CHECK=1` or the `"updateCheck": false` plugin option to turn the check off.
+
+### Other install paths
+
+| Method | Command | Use |
+| --- | --- | --- |
+| GitHub Release | `novadesk plugin add "github:lmy414/novadesk-agent-trae#v0.4.5"` | Default; installs a published release tag |
+| Track main | `novadesk plugin add "github:lmy414/novadesk-agent-trae"` | Follows the `main` branch; works with `novadesk plugin update` |
+| Offline | Download `novadesk-agent-trae-0.4.5.tgz`, verify its SHA-256, extract it, then run `novadesk plugin add .` from the `package` directory | No network access |
+
+The release page carries the `.tgz` and `SHA256SUMS.txt`: [Releases](https://github.com/lmy414/novadesk-agent-trae/releases)
+
+### Turning it on
+
+Enable Trae on NovaDesk's Agents page. If Trae is hidden, expand the remaining agents at the bottom of the list. The plugin uses `dir: '~/.trae-cn'` for discovery on Windows and macOS; that is Trae's cross-platform product data directory.
+
+After the initial sync, open Trae's model picker and select an entry ending in `· NovaDesk`. No Trae restart is required. **An already-open picker keeps its current list**: after adding or removing models in NovaDesk, wait for sync, then close and reopen the picker, or switch projects, or restart Trae.
+
+### Manual setup
+
+Run `novadesk-trae setup` for the bridge URL and local token, and `novadesk-trae models` for model IDs. From a source checkout use `node cli.mjs setup` and `node cli.mjs models`.
+
+Under **Settings → Models** in Trae, add an OpenAI Chat Completions custom model, enable the full URL option, and enter the bridge URL, local token, and model ID. Manage those entries in Trae's settings afterwards. [Trae model settings](https://docs.trae.cn/work_models)
+
+Keep NovaDesk running and Trae signed in. Restart NovaDesk after moving or upgrading Trae so the plugin detects the installation again. Install only one of the standalone and community packages so two runtimes never manage the same configuration.
+
+## How it works
+
+The diagram shows chat routing, catalog sync, and credential use.
+
+![NovaDesk and Trae chat routing, catalog sync, and credential use](assets/architecture.zh-CN.svg)
+
+### How models reach Trae
+
+`connect()` returns the NovaDesk gateway URL, key, and selected model capabilities; the NovaDesk host writes them to `~/.config/novadesk-trae/connection.json`. Trae's discovery directory is separate, so clearing the model selection leaves it in place. [`trae.agent.js`](trae.agent.js)
+
+The sync process converts selected models to Trae custom model entries and writes them to the Trae account service. The entries point at the local bridge. The plugin calls the model management API with the existing local Trae session and never writes Trae's SQLite model cache. [`sync.mjs`](sync.mjs), [`trae-api.mjs`](trae-api.mjs)
+
+Credential verification completes before the local token and empty SK are encoded into the native format. [`trae-local-token.mjs`](trae-local-token.mjs)
+
+### How chat requests are forwarded
+
+Trae's cloud still orchestrates TraeWork sessions. Model requests reach the local bridge through Trae's reverse tunnel, then NovaDesk calls the upstream according to its provider and routing configuration.
+
+The bridge listens on `127.0.0.1:3498` by default and accepts only local requests. It rejects browser `Origin` headers and checks the local `Host`, local token, and selected model ID. It forwards with the NovaDesk gateway key and preserves the request body and response stream. If the downstream connection closes early, the bridge closes the corresponding upstream request. [`bridge.mjs`](bridge.mjs)
+
+### Sync and rollback
+
+![Model sync, when Trae reads the catalog, and disconnect rollback](assets/lifecycle.zh-CN.svg)
+
+The sync process checks the connection configuration every 5 seconds. While the configuration stays the same it rechecks the Trae account catalog every 60 seconds. API requests and readback take additional time, so the check interval is not the sync duration.
+
+The plugin records each pending write before calling the API, then verifies it with a readback. If a response is lost, the next sync reads the catalog before deciding whether to retry. On removal or disconnect it acts only on journaled entries. It preserves user-edited entries and reports `model_edited_in_trae`. If the account changes, the plugin stops using the old account's journal.
+
+## Configuration and Environment Variables
+
+Plugin options live in NovaDesk's plugin configuration; environment variables belong to the environment that starts NovaDesk. Options take precedence over environment variables.
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `port` | option | `3498` | Bridge port; listens on `127.0.0.1` only |
+| `strictBuildGuard` | option | `false` | Accept only whitelisted builds, disabling the evergreen `3.4.x` channel |
+| `allowUnverifiedEmptyCatalog` | option | `true` | Allow provisional writes to an empty catalog for evergreen dual-library builds |
+| `updateCheck` | option | `true` | Enable the notify-only version check |
+| `TRAE_APP` | env | — | Resources directory containing `product.json` for a non-standard install |
+| `NOVADESK_TRAE_PORT` | env | `3498` | Port the `novadesk-trae` CLI queries on `/health` |
+| `NOVADESK_TRAE_STRICT_BUILD_GUARD` | env | unset | `1` equals `strictBuildGuard: true` |
+| `NOVADESK_TRAE_REQUIRE_EXISTING_AK` | env | unset | `1` equals `allowUnverifiedEmptyCatalog: false` |
+| `NOVADESK_TRAE_NO_UPDATE_CHECK` | env | unset | `1` disables the built-in version check |
+| `NOVADESK_BIN` | env | — | NovaDesk executable used by `novadesk-trae update` |
+
+On macOS, `TRAE_CN_APP_ROOT` can also point at the resources directory.
+
+Default options in `package.json`:
+
+```json
+{
+  "novadesk": {
+    "options": {
+      "port": 3498,
+      "strictBuildGuard": false,
+      "allowUnverifiedEmptyCatalog": true,
+      "updateCheck": true
+    }
+  }
+}
+```
+
+## CLI Reference
+
+| Command | Purpose |
+| --- | --- |
+| `novadesk-trae status` | Print `/health`: connection, sync state, `trust` channel, and the last request |
+| `novadesk-trae models` | Print the models the bridge currently serves |
+| `novadesk-trae setup` | Show platform, version, mode, `trust` channel, and the manual setup URL and token |
+| `novadesk-trae update [--check]` | Check GitHub Releases; without `--check`, hand the latest release tag to `novadesk plugin add` |
+| `novadesk-trae serve` | Run only the bridge, without native sync, for troubleshooting |
+| `novadesk-trae restore-client` | Clean up only the 0.3.x Windows client loader |
+
+`update` prints JSON. `action` is one of `checked`, `up_to_date`, `updated`, `failed`, or `error`. Only `failed` and `error` set exit code 1. A failed install includes a `hint` you can run by hand.
+
+## Diagnostics and State Files
+
+Run `novadesk-trae status` for bridge and sync state, and `novadesk-trae models` for the model list. `~` is the current user's home directory, `%USERPROFILE%` on Windows.
+
+| File | Location | Contents |
+| --- | --- | --- |
+| Connection | `~/.config/novadesk-trae/connection.json` | NovaDesk gateway URL, key, and selected models; may contain credentials |
+| Recovery journal | `~/.config/novadesk-trae/managed-models.json` | Sync journal used to roll back on disconnect; may contain credentials |
+| Sync status | `~/.config/novadesk-trae/sync-status.json` | State, model count, error code, `trust` channel |
+| Credential cache | `~/.config/novadesk-trae/local-credential.json` | Encoded local bridge token, bound to the current build |
+| Build cache | `~/.config/novadesk-trae/verified-builds.json` | Library layout, SHA-256 hashes, and verification time |
+| Update status | `~/.config/novadesk-trae/update-status.json` | Current version, latest version, source, and check time |
+
+The state directory is `0700` and files are `0600`.
+
+| Error code | Meaning | Action |
+| --- | --- | --- |
+| `trae_credential_version_unsupported` | Version is outside the whitelist and does not qualify for evergreen `3.4.x` (or strict mode is on) | Upgrade the plugin, or use manual setup |
+| `trae_credential_build_unsupported` | Library layout or hashes differ from the verified build | Check the Trae installation and reinstall if needed |
+| `trae_credential_layout_unsupported` | A required library is missing or the layout is unsupported | Check the installation or use manual setup |
+| `trae_credential_key_unverified` | The account has `ak` values, none decrypt with the local key | No model is written. Upgrade the plugin and retry |
+| `trae_credential_empty_catalog_unverified` | The catalog has no `ak` to verify and the build cannot write provisionally | Create a custom model in Trae first |
+| `trae_credential_profile_unknown` | Credential structure is missing or ambiguous, or cross-library checks failed | Check the installation and upgrade the plugin |
+| `trae_credential_self_check_failed` | An encoded value does not decode back | Upgrade the plugin and report the logs |
+| `model_edited_in_trae` | An entry was edited by hand in Trae | The plugin keeps it and stops overwriting |
+| `trae_account_changed` | The signed-in account differs from the journal | The plugin stops using the old journal; confirm the account and resync |
+| `trae_journal_scope_changed` | The enterprise tenant or API origin changed | Return to the recorded scope to finish withdrawal, or disconnect and reconnect |
+
+For issue reports, share the plugin and Trae versions, error codes, and status information with credentials removed. Connection and recovery files may contain credentials; do not upload them.
+
+## Rollback, Uninstall, and Legacy Cleanup
+
+- Manual setup: disable Trae in NovaDesk, remove unwanted manual entries under **Settings → Models** in Trae, then uninstall the plugin.
+- Native sync: disable Trae in NovaDesk, wait for the sync status to become `disconnected`, then uninstall. Keep `managed-models.json` until rollback finishes.
+- Roll back a version: `novadesk plugin add "github:lmy414/novadesk-agent-trae#v0.4.1"`, or use the matching `.tgz`.
+
+### Legacy 0.3.x cleanup
+
+The plugin modifies Trae client files only when you run the cleanup command.
+
+Older Windows installs may have a loader appended to `out/main.js`. For a standard Windows install, run `node cli.mjs restore-client` from a source checkout. It removes the loader only if it exactly matches the old version, and deletes `out/novadesk-model-refresh.cjs`. On macOS the command reports `not_needed`.
+
+`restore-client` only cleans 0.3.x leftovers; it does not restore model configuration.
+
+## Security and Privacy Boundaries
+
+| Boundary | Constraint |
+| --- | --- |
+| Network | The bridge listens on `127.0.0.1`, rejects browser `Origin`, and validates the local `Host` |
+| Local auth | `Authorization` must equal the public local bridge marker, which is not an upstream key |
+| Upstream key | The NovaDesk gateway key lives only in `connection.json`, is used only when forwarding, and never reaches logs or `/health` |
+| Trae sign-in | Only the existing local session is read; no login, renewal, or modification |
+| Native libraries | Read-only scans; the package ships no Trae client files and no embedded keys |
+| Key material | Read at runtime. The build cache holds library fingerprints and the verification time |
+| Cloud writes | Only entries this plugin created or adopted; Trae's SQLite cache is never written |
+| Update check | Queries only GitHub Releases API (with ETag caching), and only notifies; it never installs |
+
+## Development and Validation
+
+Node.js 20 or later is required. No npm dependencies are needed.
+
+```sh
+npm test              # unit tests
+npm run acceptance    # requires a local NovaDesk and its Bun host
+npm pack --dry-run    # inspect the package contents
+```
+
+`npm test` covers credential channels, single- and dual-library scanning and hash verification, the circuit breaker, cold start, the sync journal, rollback, bridge authentication, and update checks. `npm run acceptance` uses a temporary home and local test servers to check Agent registration, catalog changes, forwarding, and Library restoration without calling real model accounts.
+
+### Known issue
+
+The long-session `3003 / SSE finish` error remains open. Diagnostics observed a failed continuation after a tool result was submitted, and HTTP 500 responses from Trae's cloud. The root cause is unconfirmed.
+
+## License and Acknowledgments
+
+The project uses the MIT license and ships without Trae client files. The login-state decoder comes from a community implementation, and icon attribution is documented separately. [LICENSE](LICENSE), [THIRD_PARTY.md](THIRD_PARTY.md), [ASSET_NOTICE.md](ASSET_NOTICE.md)
+
+Windows multi-drive discovery follows CN-P5's [NovaDesk Trae Evergreen](https://github.com/CN-P5/novadesk-trae-evergreen). The adapter uses NovaDesk's Agent interface and references the community plugins. [NovaDesk Agent docs](https://usenovadesk.ai/docs/plugins#agents), [NovaDesk community plugins](https://github.com/novadesk-community/plugins)

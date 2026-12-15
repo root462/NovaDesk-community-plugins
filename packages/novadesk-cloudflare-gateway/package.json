@@ -1,0 +1,34 @@
+{
+  "name": "novadesk-cloudflare-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare AI Gateway provider plugin for NovaDesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/overstarry/novadesk-cloudflare-gateway/main/assets/icon.png"
+  },
+  "files": [
+    "assets/icon.png",
+    "index.mjs",
+    "lib.mjs",
+    "login.mjs",
+    "adapters.mjs",
+    "catalog.mjs",
+    "discovery.mjs",
+    "options.example.json",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "cloudflare",
+    "ai-gateway"
+  ]
+}

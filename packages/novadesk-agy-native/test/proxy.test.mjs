@@ -1,0 +1,376 @@
+// The endpoint between a stand-in for Google's Cloud Code and a stand-in for
+// novadesk's gateway, asked as Antigravity's language server asks it.
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import zlib from 'node:zlib'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createProxy, callerRefusal } from '../lib/proxy.mjs'
+import { PLACEHOLDER_SIGNATURE } from '../lib/signatures.mjs'
+import { ID_PREFIX } from '../lib/models.mjs'
+import { request } from './request.mjs'
+import { tempDir } from './tempdir.mjs'
+
+const CATALOGUE = {
+  models: {
+    'gemini-4-neon-high': { displayName: 'Gemini 4 Neon (High)', model: 'MODEL_PLACEHOLDER_M532', apiProvider: 'API_PROVIDER_GOOGLE_GEMINI', maxTokens: 1048576 },
+    'claude-opus-5-5-high': { displayName: 'Claude Opus 5.5 (High)', model: 'MODEL_PLACEHOLDER_M402', apiProvider: 'API_PROVIDER_ANTHROPIC_VERTEX' },
+  },
+  groupedModels: { 'gemini-4-neon': { displayName: 'Gemini 4 Neon' } },
+  agentModelSorts: [{ displayName: 'Recommended', groups: [{ modelIds: ['gemini-4-neon-high', 'claude-opus-5-5-high'] }] }],
+}
+const EXPERIMENTS = {
+  experimentIds: [7],
+  flags: [
+    { name: 'enable-orchestrator-model-selection', boolValue: true },
+    { name: 'orchestrator-model-roles', stringValue: '{"orchestrators":["gemini-4-neon"],"executors":["gemini-4-hydrogen"]}' },
+    { name: 'use-aicode-mendel', boolValue: true },
+  ],
+}
+const MODELS = [
+  { id: 'acme/gpt-6.2-sol', name: 'GPT-6.2 Sol', context: 922000, output: 128000, images: true, efforts: ['low', 'high'] },
+  { id: 'deepseek/v4-pro', name: 'DeepSeek V4 Pro', context: 1048576, output: 65536, images: false, efforts: [] },
+  { id: 'acme/broken-model', name: 'Broken', context: 200000, output: 8192, efforts: [] },
+]
+
+const google = []
+const novadesk = []
+let googleServer, novadeskServer, proxy, base, dir, stateFile, novadeskUrl, googleUrl
+
+const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))
+async function bodyOf(req) {
+  const chunks = []
+  for await (const chunk of req) chunks.push(chunk)
+  return Buffer.concat(chunks).toString('utf8')
+}
+let tick = 0
+function writeState(state) {
+  fs.writeFileSync(stateFile, JSON.stringify(state))
+  const when = new Date(Date.now() + ++tick * 1000)
+  fs.utimesSync(stateFile, when, when)
+}
+function events(text) {
+  return text.split(/\r?\n\r?\n/).filter(Boolean).map(block => JSON.parse(block.replace(/^data: /, '')))
+}
+function post(pathname, body, headers = {}) {
+  return request(base + pathname, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer GOOGLE-TOKEN', ...headers },
+    body: JSON.stringify(body),
+  })
+}
+const envelope = (model, request = {}) => ({
+  model, project: 'projects/p', requestId: 'agent/1', userAgent: 'antigravity', requestType: 'agent',
+  request: { contents: [{ role: 'user', parts: [{ text: 'hi' }] }], sessionId: '-42', labels: { x: 'y' },
+    generationConfig: { maxOutputTokens: 100, thinkingConfig: { includeThoughts: false, thinkingBudget: 0 } }, ...request },
+})
+
+before(async () => {
+  googleServer = http.createServer(async (req, res) => {
+    const body = await bodyOf(req)
+    google.push({ path: req.url, auth: req.headers.authorization, body })
+    if (req.url === '/v1internal:fetchAvailableModels') {
+      const json = JSON.stringify(CATALOGUE)
+      if (/gzip/.test(req.headers['accept-encoding'] || '')) {
+        res.writeHead(200, { 'content-type': 'application/json', 'content-encoding': 'gzip' })
+        res.end(zlib.gzipSync(json))
+      } else {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(json)
+      }
+      return
+    }
+    if (req.url === '/v1internal:listExperiments') {
+      res.writeHead(200, { 'content-type': 'application/json', 'content-encoding': 'gzip' })
+      res.end(zlib.gzipSync(JSON.stringify(EXPERIMENTS)))
+      return
+    }
+    if (req.url.startsWith('/v1internal:streamGenerateContent')) {
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      res.end('data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"from google"}]}}]}}\r\n\r\n')
+      return
+    }
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end('{"ok":"google"}')
+  })
+  novadeskServer = http.createServer(async (req, res) => {
+    const body = await bodyOf(req)
+    novadesk.push({ path: req.url, headers: req.headers, body: JSON.parse(body || '{}') })
+    if (req.url.includes('broken-model')) {
+      res.writeHead(429, { 'content-type': 'application/json' })
+      res.end('{"error":{"code":429,"message":"every account is used up"}}')
+      return
+    }
+    if (req.url.includes(':generateContent')) {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'whole' }] } }], usageMetadata: { promptTokenCount: 7 } }))
+      return
+    }
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    res.write('data: {"candidates":[{"content":{"role":"model","parts":[{"text":"Hel"}]}}]}\n\n')
+    res.write('data: {"candidates":[{"content":{"role":"model","parts":[{"text":"lo"},{"functionCall":{"id":"c1","name":"view_file","args":{"path":"a"}},"thoughtSignature":"REAL-SIG"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":12,"candidatesTokenCount":3,"totalTokenCount":15}}\n\n')
+    res.end()
+  })
+  const googlePort = await listen(googleServer)
+  googleUrl = `http://127.0.0.1:${googlePort}`
+  const novadeskPort = await listen(novadeskServer)
+  novadeskUrl = `http://127.0.0.1:${novadeskPort}`
+  dir = tempDir('agy-native-proxy-')
+  stateFile = path.join(dir, 'agy-native.json')
+  writeState({ enabled: true, gatewayUrl: novadeskUrl, gatewayKey: 'agent-key', models: MODELS })
+  proxy = createProxy({ stateFile, dataDir: path.join(dir, 'data'), options: { upstream: `http://127.0.0.1:${googlePort}` }, token: 'secret' })
+  const address = await proxy.listen(0)
+  base = `http://127.0.0.1:${address.port}`
+})
+
+after(async () => {
+  await proxy.close()
+  for (const server of [googleServer, novadeskServer]) {
+    server.closeAllConnections()
+    server.close()
+  }
+})
+
+test('the catalogue keeps every Google entry and gains novadesk entries', async () => {
+  const response = await post('/v1internal:fetchAvailableModels', { project: 'projects/p' }, { 'accept-encoding': 'gzip' })
+  assert.equal(response.status, 200)
+  const catalogue = await response.json()
+  for (const [id, entry] of Object.entries(CATALOGUE.models)) assert.deepEqual(catalogue.models[id], entry)
+  const ids = Object.keys(catalogue.models).filter(id => id.startsWith('novadesk-'))
+  assert.deepEqual(ids.sort(), ['novadesk-acme-broken-model', 'novadesk-acme-gpt-6.2-sol-high', 'novadesk-acme-gpt-6.2-sol-low', 'novadesk-deepseek-v4-pro'])
+  assert.equal(catalogue.models['novadesk-acme-gpt-6.2-sol-high'].apiProvider, 'API_PROVIDER_OPENAI_RESPONSES_VERTEX')
+  assert.equal(catalogue.agentModelSorts[0].groups[0].modelIds.length, 6)
+  const asked = google.at(-1)
+  assert.equal(asked.path, '/v1internal:fetchAvailableModels')
+  assert.equal(asked.auth, 'Bearer GOOGLE-TOKEN', "Google gets the language server's own request")
+})
+
+test("novadesk's models join the Orchestrator roles Google's experiments name", async () => {
+  const response = await post('/v1internal:listExperiments', { project: 'projects/p' }, { 'accept-encoding': 'gzip' })
+  assert.equal(response.status, 200)
+  const body = await response.json()
+  assert.deepEqual(body.flags[0], EXPERIMENTS.flags[0])
+  const roles = JSON.parse(body.flags[1].stringValue)
+  assert.equal(roles.orchestrators[0], 'gemini-4-neon')
+  assert.equal(roles.executors[0], 'gemini-4-hydrogen')
+  for (const id of ['novadesk-acme-gpt-6.2-sol', 'novadesk-deepseek-v4-pro']) {
+    assert.ok(roles.orchestrators.includes(id), id)
+    assert.ok(roles.executors.includes(id), id)
+  }
+  assert.deepEqual(body.flags[2], { name: 'use-aicode-mendel', boolValue: false }, 'flag polls stay where the endpoint sees them')
+  assert.equal(google.at(-1).auth, 'Bearer GOOGLE-TOKEN')
+})
+
+test('a novadesk model is served by novadesk, without the Google token or Cloud Code fields', async () => {
+  const before = google.length
+  const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope('novadesk-acme-gpt-6.2-sol-high'))
+  assert.equal(response.status, 200)
+  const chunks = events(await response.text())
+  assert.equal(chunks.length, 2)
+  assert.deepEqual(chunks.flatMap(c => c.response.candidates[0].content.parts.filter(p => p.text).map(p => p.text)), ['Hel', 'lo'])
+  const call = chunks[1].response.candidates[0].content.parts[1]
+  assert.equal(call.thoughtSignature, PLACEHOLDER_SIGNATURE, "novadesk's signature never reaches the language server")
+  assert.equal(chunks[1].response.usageMetadata.promptTokenCount, 12, 'usage reaches the language server, which compacts by it')
+  const asked = novadesk.at(-1)
+  assert.equal(asked.path, '/v1beta/models/acme/gpt-6.2-sol:streamGenerateContent?alt=sse')
+  assert.equal(asked.headers.authorization, 'Bearer agent-key')
+  assert.equal(asked.headers['x-novadesk-session'], 'agy--42')
+  assert.deepEqual(Object.keys(asked.body).sort(), ['contents', 'generationConfig'])
+  assert.deepEqual(asked.body.generationConfig, { maxOutputTokens: 100, thinkingConfig: { thinkingLevel: 'high', includeThoughts: true } })
+  assert.equal(google.length, before, 'nothing went to Google')
+})
+
+test('the history sent back to novadesk carries novadesk its signature again', async () => {
+  const request = {
+    contents: [
+      { role: 'user', parts: [{ text: 'hi' }] },
+      { role: 'model', parts: [{ functionCall: { id: 'c1', name: 'view_file', args: { path: 'a' } }, thoughtSignature: PLACEHOLDER_SIGNATURE }] },
+      { role: 'user', parts: [{ functionResponse: { id: 'c1', name: 'view_file', response: { output: 'x' } } }] },
+    ],
+  }
+  const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope('novadesk-acme-gpt-6.2-sol-low', request))
+  await response.text()
+  const asked = novadesk.at(-1)
+  assert.equal(asked.body.contents[1].parts[0].thoughtSignature, 'REAL-SIG')
+  assert.equal(asked.body.generationConfig.thinkingConfig.thinkingLevel, 'low')
+})
+
+// As agy's language server was seen to send it (2026-11-29): the stand-in comes back
+// re-encoded in standard base64, and the tool results in a "model" content.
+test('the history as the language server really sends it reaches novadesk fixed', async () => {
+  const RE_ENCODED = 'skip/thought/signature/validator'
+  const id = `${ID_PREFIX}acme-gpt-6.2-sol-high`
+  const first = await post('/v1internal:streamGenerateContent?alt=sse', envelope(id))
+  assert.ok((await first.text()).includes(PLACEHOLDER_SIGNATURE), 'the language server is given the stand-in')
+  const results = [{ functionResponse: { id: 'c1', name: 'view_file', response: { output: 'x' } } }]
+  const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope(id, {
+    contents: [
+      { role: 'user', parts: [{ text: 'hi' }] },
+      { role: 'model', parts: [{ text: 'Hello' }, { functionCall: { id: 'c1', name: 'view_file', args: { path: 'a' } }, thoughtSignature: RE_ENCODED }] },
+      { role: 'model', parts: results },
+    ],
+  }))
+  assert.equal(response.status, 200)
+  await response.text()
+  const asked = novadesk.at(-1).body
+  assert.deepEqual(asked.contents.map(c => c.role), ['user', 'model', 'user'])
+  assert.equal(asked.contents[1].parts[1].thoughtSignature, 'REAL-SIG', "the model's own signature, put back")
+  assert.deepEqual(asked.contents[2].parts, results, 'the tool results, from the user')
+  assert.equal(JSON.stringify(asked).includes(RE_ENCODED), false, 'the re-encoded stand-in never reaches novadesk')
+})
+
+test('a model without levels runs at its own default, unasked', async () => {
+  const response = await post('/v1internal:generateContent', envelope('novadesk-deepseek-v4-pro'))
+  assert.equal(response.status, 200)
+  const body = await response.json()
+  assert.equal(body.response.candidates[0].content.parts[0].text, 'whole')
+  const asked = novadesk.at(-1)
+  assert.equal(asked.path, '/v1beta/models/deepseek/v4-pro:generateContent')
+  assert.deepEqual(asked.body.generationConfig, { maxOutputTokens: 100 })
+})
+
+test("Google's own models go to Google as they came", async () => {
+  const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope('gemini-4-neon-high'))
+  assert.equal(response.status, 200)
+  assert.match(await response.text(), /from google/)
+  const asked = google.at(-1)
+  assert.equal(asked.path, '/v1internal:streamGenerateContent?alt=sse')
+  assert.equal(asked.auth, 'Bearer GOOGLE-TOKEN')
+  assert.deepEqual(JSON.parse(asked.body), envelope('gemini-4-neon-high'))
+})
+
+test("novadesk's refusal reaches the language server as a status it doesn't retry", async () => {
+  const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope('novadesk-acme-broken-model'))
+  assert.equal(response.status, 400)
+  const body = await response.json()
+  assert.equal(body.error.status, 'FAILED_PRECONDITION')
+  assert.match(body.error.message, /acme\/broken-model: novadesk answered 429: every account is used up/)
+})
+
+test('other Cloud Code calls pass through', async () => {
+  const response = await post('/v1internal:loadCodeAssist', { metadata: {} })
+  assert.deepEqual(await response.json(), { ok: 'google' })
+  const health = await (await request(base + '/__agy-native/health')).json()
+  assert.equal(health.name, 'novadesk-agy-native')
+  assert.equal(health.connected, true)
+  assert.equal(health.models, 3)
+})
+
+test('an entry novadesk no longer offers is refused, not sent to Google', async () => {
+  const before = google.length
+  const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope('novadesk-gone-model'))
+  assert.equal(response.status, 400)
+  assert.match((await response.json()).error.message, /no longer offers/)
+  assert.equal(google.length, before)
+})
+
+test('switched off in novadesk: the catalogue is Google’s alone, and novadesk entries are refused', async () => {
+  writeState({})
+  try {
+    const catalogue = await (await post('/v1internal:fetchAvailableModels', {})).json()
+    assert.deepEqual(catalogue, CATALOGUE)
+    assert.deepEqual(await (await post('/v1internal:listExperiments', {})).json(), EXPERIMENTS)
+    const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope('novadesk-deepseek-v4-pro'))
+    assert.equal(response.status, 400)
+    assert.match((await response.json()).error.message, /switched off in novadesk/)
+  } finally {
+    writeState({ enabled: true, gatewayUrl: novadeskUrl, gatewayKey: 'agent-key', models: MODELS })
+  }
+})
+
+test('novadesk down: a clear error, Google still reachable', async () => {
+  writeState({ enabled: true, gatewayUrl: 'http://127.0.0.1:9', gatewayKey: 'k', models: MODELS })
+  try {
+    const response = await post('/v1internal:streamGenerateContent?alt=sse', envelope('novadesk-deepseek-v4-pro'))
+    assert.equal(response.status, 400)
+    assert.match((await response.json()).error.message, /novadesk is not reachable/)
+    const google = await post('/v1internal:loadCodeAssist', {})
+    assert.equal(google.status, 200)
+  } finally {
+    writeState({ enabled: true, gatewayUrl: novadeskUrl, gatewayKey: 'agent-key', models: MODELS })
+  }
+})
+
+test('the exit route needs the token', async () => {
+  for (const headers of [{}, { 'x-agy-native-token': 'wrong' }, { 'x-agy-native-token': 'secreT' }]) {
+    const response = await request(base + '/__agy-native/exit', { method: 'POST', headers })
+    assert.equal(response.status, 403, JSON.stringify(headers))
+  }
+})
+
+// What a request is refused for; test/callers.test.mjs sends each through the endpoint.
+test('callerRefusal names what gives a web page away', () => {
+  const generate = '/v1internal:streamGenerateContent'
+  const at = { port: 47390, pathname: generate }
+  const json = { 'content-type': 'application/json' }
+  for (const host of ['127.0.0.1:47390', 'localhost:47390', 'LOCALHOST:47390', ' 127.0.0.1:47390 '])
+    assert.equal(callerRefusal({ host, ...json }, at), undefined, host)
+  for (const host of ['127.0.0.1', '127.0.0.1:1', 'localhost:47391', '[::1]:47390', 'x.localhost:47390', 'evil.example:47390', '127.0.0.1.nip.io:47390', 'localhost.:47390'])
+    assert.equal(callerRefusal({ host, ...json }, at), `Host ${JSON.stringify(host)}`, host)
+  assert.equal(callerRefusal(json, at), 'Host ""')
+  assert.equal(callerRefusal({ host: '127.0.0.1:47390' }), 'Host "127.0.0.1:47390"', 'no port given: nothing passes')
+  const loopback = { host: '127.0.0.1:47390', ...json }
+  assert.equal(callerRefusal({ ...loopback, origin: 'null' }, at), 'Origin "null"')
+  assert.equal(callerRefusal({ ...loopback, origin: 'http://127.0.0.1:47390' }, at), 'Origin "http://127.0.0.1:47390"')
+  assert.equal(callerRefusal({ ...loopback, 'sec-fetch-site': 'cross-site' }, at), 'Sec-Fetch-Site "cross-site"')
+  // what Node's own fetch adds, and what every browser sends
+  assert.equal(callerRefusal({ ...loopback, 'sec-fetch-mode': 'cors' }, at), 'Sec-Fetch-Mode "cors"')
+  assert.equal(callerRefusal({ ...loopback, 'sec-fetch-dest': 'empty' }, at), 'Sec-Fetch-Dest "empty"')
+  // a generation has to be JSON: a browser posts text/plain, a form or no type without asking first
+  assert.equal(callerRefusal({ ...loopback, 'content-type': 'application/json; charset=utf-8' }, at), undefined)
+  assert.equal(callerRefusal({ ...loopback, 'content-type': 'Application/JSON' }, at), undefined)
+  assert.equal(callerRefusal({ ...loopback, 'content-type': 'text/plain' }, at), 'Content-Type "text/plain" on a generation')
+  assert.equal(callerRefusal({ host: '127.0.0.1:47390' }, at), 'Content-Type "" on a generation')
+  assert.equal(callerRefusal({ host: '127.0.0.1:47390' }, { port: 47390, pathname: '/v1internal:generateContent' }), 'Content-Type "" on a generation')
+  assert.equal(callerRefusal({ host: '127.0.0.1:47390' }, { port: 47390, pathname: '/__agy-native/health' }), undefined, "the plugin's own health check")
+})
+
+test('the catalogue and role lines are written when they change, not at every fetch', async () => {
+  const lines = []
+  const quiet = createProxy({
+    stateFile, dataDir: path.join(dir, 'data-log'), options: { upstream: googleUrl },
+    log: (level, message) => lines.push(`${level} ${message}`),
+  })
+  const { port } = await quiet.listen(0)
+  try {
+    const ask = pathname => request(`http://127.0.0.1:${port}${pathname}`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }).then(r => r.text())
+    for (let i = 0; i < 3; i++) {
+      await ask('/v1internal:fetchAvailableModels')
+      await ask('/v1internal:listExperiments')
+    }
+    assert.equal(lines.filter(l => l.includes('catalogue:')).length, 1)
+    assert.equal(lines.filter(l => l.includes('Orchestrator roles')).length, 1)
+  } finally {
+    await quiet.close()
+  }
+})
+
+// The log says which model each turn went to and how it went: never what was asked or
+// answered, nor the Google token or novadesk's key (README, Privacy).
+test('no prompt, reply, Google token or gateway key reaches the log', async () => {
+  const lines = []
+  const logged = createProxy({
+    stateFile, dataDir: path.join(dir, 'data-private'), options: { upstream: googleUrl }, token: 'secret',
+    log: (level, message) => lines.push(`${level} ${message}`),
+  })
+  const { port } = await logged.listen(0)
+  try {
+    const prompt = 'PROMPT-7f3a9c'
+    const ask = (pathname, body) => request(`http://127.0.0.1:${port}${pathname}`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer GOOGLE-TOKEN-5e1d' }, body: JSON.stringify(body),
+    }).then(r => r.text())
+    for (const model of [`${ID_PREFIX}acme-gpt-6.2-sol-high`, `${ID_PREFIX}acme-broken-model`, 'gemini-4-neon-high']) {
+      await ask('/v1internal:streamGenerateContent?alt=sse', envelope(model, { contents: [{ role: 'user', parts: [{ text: prompt }] }] }))
+    }
+    await ask('/v1internal:fetchAvailableModels', {})
+    await ask('/v1internal:listExperiments', {})
+    const log = lines.join('\n')
+    assert.match(log, /→ acme\/gpt-6\.2-sol @high/, 'the model a turn went to is logged')
+    for (const secret of [prompt, 'GOOGLE-TOKEN-5e1d', 'agent-key', 'REAL-SIG', 'view_file']) {
+      assert.ok(!log.includes(secret), `${secret} in the log:\n${log}`)
+    }
+  } finally {
+    await logged.close()
+  }
+})

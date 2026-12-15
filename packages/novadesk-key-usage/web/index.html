@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Key usage</title>
+  <style>
+    /* shown until the page's script replaces it */
+    .boot { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 14px; font: 13px/1.5 var(--novadesk-font, -apple-system, BlinkMacSystemFont, "PingFang SC", system-ui, sans-serif); color: var(--novadesk-muted, #71717a); background: var(--novadesk-bg, #fff); }
+    html.dark .boot { background: var(--novadesk-bg, #0a0a0a); color: var(--novadesk-muted, #a1a1aa); }
+    .boot-bars { display: flex; align-items: flex-end; gap: 5px; height: 34px; }
+    .boot-bars i { width: 7px; border-radius: 3px; background: var(--novadesk-accent, #4f46e5); animation: boot-bar 1.1s ease-in-out infinite; }
+    .boot-bars i:nth-child(1) { animation-delay: -0.4s; }
+    .boot-bars i:nth-child(2) { animation-delay: -0.3s; }
+    .boot-bars i:nth-child(3) { animation-delay: -0.2s; }
+    .boot-bars i:nth-child(4) { animation-delay: -0.1s; }
+    @keyframes boot-bar { 0%, 100% { height: 8px; opacity: .45; } 50% { height: 34px; opacity: 1; } }
+    .boot b { color: var(--novadesk-fg, #18181b); font-size: 14px; font-weight: 600; }
+    html.dark .boot b { color: var(--novadesk-fg, #fafafa); }
+    .boot .zh { display: none; }
+    html:lang(zh) .boot .zh { display: inline; }
+    html:lang(zh) .boot .en { display: none; }
+    @media (prefers-reduced-motion: reduce) { .boot-bars i { animation: none; height: 20px; } }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="boot" role="status">
+      <div class="boot-bars"><i></i><i></i><i></i><i></i></div>
+      <b><span class="zh">Key 用量</span><span class="en">Key usage</span></b>
+      <span><span class="zh">正在加载…</span><span class="en">Loading…</span></span>
+    </div>
+  </div>
+  <script type="module" src="./src/main.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "name": "novadesk-skills-manager",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "An independent NovaDesk page for labeling and controlling library skills on Windows.",
+  "author": "Ivy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qaz139688/novadesk-skills-plugin.git"
+  },
+  "homepage": "https://github.com/qaz139688/novadesk-skills-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/qaz139688/novadesk-skills-plugin/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "skills",
+    "skills-manager"
+  ],
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "README.md",
+    "index.mjs",
+    "lib",
+    "page",
+    "!page/.service-capability-*.js"
+  ],
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "name": "Skills Management",
+    "page": {
+      "title": "Skills Management",
+      "titles": {
+        "zh": "技能管理"
+      },
+      "file": "page/boot.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3487,
+        "option": "port"
+      }
+    }
+  }
+}

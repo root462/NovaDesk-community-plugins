@@ -1,0 +1,31 @@
+{
+  "name": "append-user-message",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Append configurable text to the first user message in NovaDesk.",
+  "author": {
+    "name": "gittutan",
+    "email": "yz1158379616@163.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gittutan/prepend-user-message.git"
+  },
+  "homepage": "https://github.com/gittutan/prepend-user-message#readme",
+  "bugs": {
+    "url": "https://github.com/gittutan/prepend-user-message/issues"
+  },
+  "novadesk": {
+    "name": "用户消息追加",
+    "summary": {
+      "en": "Append configurable requirements to the first user message with Markdown bold formatting and ordered matching to update existing content.",
+      "zh": "在第一条用户消息末尾追加可配置要求，支持 Markdown 加粗与按匹配顺序更新已有内容。"
+    },
+    "middleware": "./prepend-user-message.middleware.js",
+    "options": {
+      "append": ""
+    }
+  }
+}

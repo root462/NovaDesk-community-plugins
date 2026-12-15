@@ -1,0 +1,49 @@
+{
+  "name": "gestwork-novadesk-plugin",
+  "version": "0.2.3",
+  "description": "GestaWorks / Keel as a NovaDesk Agent",
+  "type": "module",
+  "main": "./index.js",
+  "files": [
+    "index.js",
+    "gestaworks.agent.js",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "check": "node --check index.js && node --check gestaworks.agent.js && node --check src/config.js && node --check src/keel-client.js && node --check src/adapter.js && node --check src/model-metadata.js && node --check src/model-archive.js"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "keel",
+    "gestaworks",
+    "opencode",
+    "opencode-plugin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DuskLin/gestwork-novadesk-plugin.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.1.0"
+  },
+  "novadesk": {
+    "name": "GestaWorks",
+    "summary": {
+      "en": "Add GestaWorks / Keel to NovaDesk's Agents page and use your NovaDesk models.",
+      "zh": "把 GestaWorks / Keel 加到 NovaDesk 的 Agent 页，直接使用 NovaDesk 模型。"
+    },
+    "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23111'/%3E%3Cpath d='M14 18h10l8 12 8-12h10L36 36v12h-8V36z' fill='%23fff'/%3E%3C/svg%3E",
+    "agent": "./gestaworks.agent.js",
+    "options": {
+      "keelUrl": "",
+      "pollMs": 1000,
+      "requestTimeoutMs": 4000
+    }
+  }
+}

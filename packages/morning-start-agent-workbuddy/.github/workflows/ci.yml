@@ -1,0 +1,42 @@
+# Tests on every push and pull request. Publishing is publish.yml's job: this
+# workflow never tags, publishes or asks for a secret.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: bun test
+      # What a user installs is the tarball, not the checkout: a file left out of
+      # "files" is a plugin that installs and then cannot load.
+      - name: The tarball has everything novadesk loads
+        run: |
+          npm pack --silent >/dev/null
+          tar -tzf ./*.tgz > files.txt
+          for want in \
+            package/workbuddy.agent.js \
+            package/index.mjs \
+            package/cli.mjs \
+            package/src/sync.mjs \
+            package/src/plan.mjs \
+            package/package.json
+          do
+            grep -qx "$want" files.txt || { echo "the tarball is missing $want" >&2; exit 1; }
+          done
+          cat files.txt

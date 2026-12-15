@@ -1,0 +1,45 @@
+{
+  "name": "novadesk-hud",
+  "version": "0.4.1",
+  "private": true,
+  "description": "NovaDesk 模型网关的 Windows 桌面悬浮窗仪表盘",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "node src/launch.mjs",
+    "verify": "node src/selftest-ui.mjs",
+    "build": "node scripts/build.mjs",
+    "dist": "node scripts/build.mjs",
+    "install-plugin": "node scripts/install-plugin.mjs",
+    "uninstall-plugin": "node scripts/install-plugin.mjs --remove",
+    "sync-plugin": "node scripts/sync-plugin-lib.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.novadesk.hud",
+    "productName": "NovaDesk HUD",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        "dir"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WMM321/novadesk-hud.git"
+  },
+  "homepage": "https://github.com/WMM321/novadesk-hud",
+  "bugs": {
+    "url": "https://github.com/WMM321/novadesk-hud/issues"
+  },
+  "author": "WMM321"
+}

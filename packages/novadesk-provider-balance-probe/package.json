@@ -1,0 +1,67 @@
+{
+  "name": "novadesk-provider-balance-probe",
+  "version": "0.0.10",
+  "description": "Configures and repairs supported third-party balance endpoints for NovaDesk’s native balance display. Rate lookup is read-only.",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "provider",
+    "plugin",
+    "balance",
+    "probe",
+    "sub2api",
+    "new-api",
+    "one-api",
+    "litellm"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Singrun/novadesk-provider-balance-probe.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Singrun/novadesk-provider-balance-probe/issues"
+  },
+  "homepage": "https://github.com/Singrun/novadesk-provider-balance-probe#readme",
+  "type": "module",
+  "main": "index.js",
+  "module": "index.js",
+  "files": [
+    "index.js",
+    "cli.js",
+    "src",
+    "page",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./server": "./index.js"
+  },
+  "novadesk": {
+    "permissions": ["providers:list"],
+    "page": {
+      "title": "Provider overview",
+      "file": "page/index.html",
+      "service": { "port": 3497, "option": "port" },
+      "titles": {
+        "zh": "供应商速览",
+        "zh-TW": "供應商速覽"
+      }
+    },
+    "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'/%3E%3Ccircle cx='18' cy='6' r='3' fill='%2360a5fa'/%3E%3C/svg%3E",
+    "summary": {
+      "zh": "配置和修复受支持的第三方中转余额接口，由 NovaDesk 原生显示余额。计费倍率仅供查询，不写入配置。",
+      "en": "Configures and repairs supported third-party balance endpoints for NovaDesk’s native balance display. Rate lookup is read-only."
+    }
+  },
+  "scripts": {
+    "test": "bun test",
+    "scan": "bun cli.js",
+    "dry-run": "bun cli.js --dry-run"
+  }
+}

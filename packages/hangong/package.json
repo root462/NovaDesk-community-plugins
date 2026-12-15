@@ -1,0 +1,85 @@
+{
+  "name": "hangong",
+  "version": "2.2.0",
+  "description": "汉宫 (Han Gong) v2 · 载荷无关的网关系统提示词投递器 | Payload-agnostic system-prompt delivery for the novadesk gateway: bring your own payloads, target by provider, model or agent. 网关中间件 + 原生控制台页面",
+  "type": "module",
+  "files": [
+    "hangong.middleware.js",
+    "hangong-payloads.js",
+    "payloads/",
+    "page/",
+    "README.md",
+    "LICENSE",
+    "hangong.test.mjs",
+    "scripts/build-payloads.mjs",
+    "scripts/sync-pack.mjs",
+    "pack.lock.json",
+    "assets/icon.svg",
+    "docs/architecture.svg",
+    "docs/sequence.svg",
+    "page/novadesk-data.js",
+    "scripts/extract-novadesk-data.mjs"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-middleware",
+    "system-prompt",
+    "prompt-injection",
+    "llm-gateway",
+    "provider-routing",
+    "payload",
+    "opencode",
+    "prompt"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YaoGuaiLi/hangong.git"
+  },
+  "novadesk": {
+    "middleware": "./hangong.middleware.js",
+    "options": {
+      "enabled": true,
+      "providers": [],
+      "models": [],
+      "model_match": "prefix",
+      "agents": [],
+      "agents_off": [],
+      "selected": [],
+      "custom": [],
+      "separator": "\n\n",
+      "override": true,
+      "position": "prepend",
+      "cache": false,
+      "targets": {}
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdBMTUxMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiNBMzJBMUUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQzg0NTJDIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJnb2xkIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0Y3RTdCNCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNFM0MzNjgiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiByeD0iNTYiIGZpbGw9InVybCgjYmcpIi8+CiAgPHBhdGggZD0iTTM4IDYyIFExMjggMjYgMjE4IDYyIEwxOTYgNjYgUTEyOCA0MiA2MCA2NiBaIiBmaWxsPSJ1cmwoI2dvbGQpIiBvcGFjaXR5PSIwLjkyIi8+CiAgPHJlY3QgeD0iNTIiIHk9Ijc0IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjciIHJ4PSIzLjUiIGZpbGw9InVybCgjZ29sZCkiIG9wYWNpdHk9IjAuODUiLz4KICA8dGV4dCB4PSIxMjgiIHk9IjE4NSIgZm9udC1zaXplPSIxMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNGN0U3QjQiCiAgICAgICAgZm9udC1mYW1pbHk9IidOb3RvIFNhbnMgU0MnLCdNaWNyb3NvZnQgWWFIZWknLCdQaW5nRmFuZyBTQycsc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCI+5rGJPC90ZXh0Pgo8L3N2Zz4K",
+    "permissions": [
+      "providers:list",
+      "usage:summary"
+    ],
+    "page": {
+      "title": "Han Gong",
+      "titles": {
+        "en": "Han Gong",
+        "zh": "汉宫",
+        "zh-TW": "漢宮",
+        "ja": "漢宮"
+      },
+      "file": "page/index.html",
+      "icon": "assets/icon.svg",
+      "permissions": [
+        "providers:list",
+        "usage:summary"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node hangong.test.mjs",
+    "build": "node scripts/build-payloads.mjs",
+    "build:check": "node scripts/build-payloads.mjs --check",
+    "sync": "node scripts/sync-pack.mjs",
+    "extract": "node scripts/extract-novadesk-data.mjs"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "name": "novadesk-t3-feishu",
+  "version": "0.2.0",
+  "description": "Private Feishu ↔ T3 Code bridge through NovaDesk MCP",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "t3code",
+    "feishu",
+    "mcp"
+  ],
+  "files": [
+    "index.mjs",
+    "src",
+    "page",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check index.mjs && node --check src/service.mjs && node --check src/bridge.mjs && node --check page/app.js && node --check page/service.js && node --check src/discovery.mjs && node --check src/onboarding.mjs && node --check src/stats.mjs && node --check src/mcp.mjs && node --check src/t3-events.mjs"
+  },
+  "dependencies": {
+    "@larksuiteoapi/node-sdk": "^1.76.0",
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "@opencode-ai/plugin": "^1.0.0",
+    "qrcode": "^1.5.4"
+  },
+  "novadesk": {
+    "name": "T3 飞书桥",
+    "maxConcurrency": 1,
+    "page": {
+      "title": "T3 飞书桥",
+      "file": "page/index.html",
+      "service": {
+        "port": 18991,
+        "option": "port"
+      },
+      "icon": "page/feishu.svg"
+    },
+    "options": {
+      "port": 18991,
+      "controlToken": ""
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHRpdGxlPumjnuS5piAvIExhcms8L3RpdGxlPgogIDxwYXRoIGQ9Ik0xOC4xNDEgNy44MzNhOC4zODcgOC4zODcgMCAwMC0yLjc0OSAxLjU0Yy0uMTQ1LjEyMi0uNTk1LjU1NC0xLjM0OCAxLjI5Ny0uNDQ0LjQzNy0uODkuODc0LTEuMzM1IDEuMzA5YS4zMi4zMiAwIDAxLS4wNzQuMDUyIDU4LjQwMyA1OC40MDMgMCAwMC0uOTc3LTEuNjMgMzAuMzY0IDMwLjM2NCAwIDAwLTcuNDc0LTcuOTk1Yy0uMTA0LS4wNzgtLjIyMy0uMi0uMTMtLjMyNEEuMTk1LjE5NSAwIDAxNC4yMiAyYzIuNzgyLjAwNCA2LjIxNS4wMDUgMTAuMjk3LjAwMy41NjQgMCAuODY4LjI5OCAxLjIyNC43NjVhMTMuOTIzIDEzLjkyMyAwIDAxMi4zNzQgNC44N2MuMDE0LjA1LjAyMy4xMTYuMDI3LjE5NXoiIGZpbGw9IiMwMUQ2QkEiLz4KICA8cGF0aCBkPSJNMjAuNDI5IDE0LjYxMmEyLjQgMi40IDAgMDAtLjY0NS41Mi40NjguNDY4IDAgMDEtLjA2NC4wNjJjLTEuMDguODItMi4yOSAxLjIxMy0zLjYzIDEuMTc5LS41OC0uMDE1LTEuMjY2LS4xNDItMi4wNjEtLjM4MWEzMi43MTcgMzIuNzE3IDAgMDEtMy45NjItMS40NjggNy42NDYgNy42NDYgMCAwMC0uMjctLjExNSAyLjQ5NCAyLjQ5NCAwIDAxLS4yNjQtLjEyNCAxNC4zMjkgMTQuMzI5IDAgMDAzLjAyNC0yLjE1OC4zNzMuMzczIDAgMDAuMDc4LS4wOTYuMzIuMzIgMCAwMC4wNzQtLjA1MmMuNDQ2LS40MzUuODkxLS44NzIgMS4zMzUtMS4zMS43NTMtLjc0MiAxLjIwMy0xLjE3NCAxLjM0OC0xLjI5NmE4LjM4NyA4LjM4NyAwIDAxMi43NS0xLjU0Yy4yODQtLjA4NS41MTgtLjE0Ni43MDEtLjE4NiAxLjg0Mi0uMzk3IDMuNjExLS4xOTMgNS4zMS42MTFsLjAxNC4wMTFhLjAzOC4wMzggMCAwMS4wMDYuMDM1LjAzOC4wMzggMCAwMS0uMDEuMDE1IDcuNzQgNy43NCAwIDAwLTEuNDA1IDEuOTE4Yy0uMDI4LjA1NC0uNTQzIDEuMDgtMS41NDQgMy4wNzhhMTAuMTYgMTAuMTYgMCAwMS0uNzg1IDEuMjk3eiIgZmlsbD0iIzE1M0M5QiIvPgogIDxwYXRoIGQ9Ik05LjUzMyAxNC4yODVjLjA4Ny4wNDcuMTc1LjA4OS4yNjQuMTI0LjA5OC4wNC4xODguMDc4LjI3LjExNWEzMi43MSAzMi43MSAwIDAwMy45NjIgMS40NjhjLjc5NS4yMzkgMS40ODIuMzY2IDIuMDYuMzggMS4zNC4wMzUgMi41NTEtLjM1OCAzLjYzMS0xLjE3OGEuNDY3LjQ2NyAwIDAwLjA2NC0uMDYyIDIuNCAyLjQgMCAwMS42NDUtLjUyIDYuODQxIDYuODQxIDAgMDEtLjYxLjkyYy0xLjIyNyAxLjU3NS0yLjY5IDIuODU2LTQuNDI0IDMuODEyYTE0LjE4MSAxNC4xODEgMCAwMS0xMy43MDQtLjAyNWMtLjM2NC0uMjAyLS44Mi0uNDUyLTEuMTQyLS43NDctLjMxNS0uMjktLjM2Ny0uNjYzLS4zNjYtMS4xMjJMLjE3NSA4LjA4MWMwLS4xMDQuMDA1LS4yMDEuMDE1LS4yOWEuMTYyLjE2MiAwIDAxLjE2MS0uMTQzYy4wNTkgMCAuMTE3LjAzLjE3NC4wOTEgMi41OTUgMi43MzUgNS41NjEgNC45MDUgOC44OTkgNi41MS4wMzkuMDE4LjA3NS4wMy4xMDkuMDM2eiIgZmlsbD0iIzMzNzBGRiIvPgo8L3N2Zz4K"
+  }
+}

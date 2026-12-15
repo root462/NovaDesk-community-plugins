@@ -1,0 +1,36 @@
+{
+  "name": "novadesk-agent-omh",
+  "version": "0.1.0",
+  "description": "OH-MY-HERMES on novadesk's Agents page: pick one of novadesk's models for omh, and omh starts on it through novadesk's gateway (Windows).",
+  "type": "module",
+  "files": [
+    "omh.agent.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-agent",
+    "omh",
+    "oh-my-hermes",
+    "hermes",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hypsunk/novadesk-agent-omh.git"
+  },
+  "scripts": {
+    "test": "bun test",
+    "verify": "bun scripts/verify.mjs"
+  },
+  "novadesk": {
+    "agent": "./omh.agent.mjs",
+    "icon": "https://raw.githubusercontent.com/rlaope/oh-my-hermes/main/assets/omh-logo.png",
+    "name": "OH-MY-HERMES",
+    "summary": {
+      "en": "OH-MY-HERMES on novadesk's Agents page: pick one of novadesk's models for omh, and omh starts on it through novadesk's gateway."
+    }
+  }
+}

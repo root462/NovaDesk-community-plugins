@@ -1,0 +1,39 @@
+{
+  "name": "novadesk-opencode-2-free-plug-in",
+  "version": "1.0.2",
+  "description": "OpenCode 2's free models in novadesk and OpenCode, through the public credential of opencode.ai's inference gateway",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "provider.mjs",
+    "models.mjs",
+    "stream.mjs",
+    "tool-response.mjs",
+    "README.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode2",
+    "opencode-plugin",
+    "novadesk",
+    "free",
+    "provider"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ferocknew/novadesk-opencode-2-free-plug-in.git"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "novadesk": {
+    "icon": "https://opencode.ai/favicon-v3.ico",
+    "maxConcurrency": 2
+  }
+}

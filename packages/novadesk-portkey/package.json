@@ -1,0 +1,71 @@
+{
+  "name": "novadesk-portkey",
+  "version": "1.0.0",
+  "description": "Portkey provider for NovaDesk and pi: AWS Bedrock and native Vertex Gemini, with tools, vision, reasoning and prompt caching.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TianZuo555/novadesk-portkey.git"
+  },
+  "homepage": "https://github.com/TianZuo555/novadesk-portkey#readme",
+  "bugs": {
+    "url": "https://github.com/TianZuo555/novadesk-portkey/issues"
+  },
+  "type": "module",
+  "main": "./index.ts",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/TianZuo555/novadesk-portkey/main/icon.svg"
+  },
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "novadesk-plugin",
+    "provider",
+    "novadesk",
+    "portkey",
+    "bedrock",
+    "vertex",
+    "gemini"
+  ],
+  "files": [
+    "index.ts",
+    "vertex.ts",
+    "config.json",
+    "models.json",
+    "README.md",
+    "LICENSE",
+    "icon.svg",
+    "docs/marketplace.md"
+  ],
+  "engines": {
+    "node": ">=22.19",
+    "bun": ">=1.3"
+  },
+  "scripts": {
+    "test": "bun test test/",
+    "typecheck": "tsrs --noEmit",
+    "check": "npm run typecheck && npm test && npm run typecheck:workbuddy && npm run test:workbuddy",
+    "typecheck:workbuddy": "tsrs --noEmit -p workbuddy/tsconfig.json && tsrs --noEmit -p workbuddy/tsconfig.test.json",
+    "test:workbuddy": "workbuddy_test_home=$(mktemp -d) && trap 'rm -rf \"$workbuddy_test_home\"' EXIT && HOME=\"$workbuddy_test_home\" bun test workbuddy/"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "dependencies": {
+    "@ai-sdk/amazon-bedrock": "5.0.154",
+    "@ai-sdk/google-vertex": "5.0.154",
+    "ai": "7.1.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.2.0",
+    "@earendil-works/pi-coding-agent": "1.2.0",
+    "@types/bun": "^1.4.3",
+    "@types/node": "^26.0.0",
+    "tsrs": "0.18.0-ts7.1.0-dev.20260929"
+  }
+}

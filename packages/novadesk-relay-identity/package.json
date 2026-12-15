@@ -1,0 +1,38 @@
+{
+  "name": "novadesk-relay-identity",
+  "version": "0.1.2",
+  "description": "novadesk provider plugin for relays that only accept specific coding clients: choose none, a named client fingerprint, or your own headers. Spoofing a vendor's own CLI is a risk you opt into.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "relay",
+    "client-identity"
+  ],
+  "license": "MIT",
+  "author": "HYKSC-X",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HYKSC-X/novadesk-relay-identity.git"
+  },
+  "homepage": "https://github.com/HYKSC-X/novadesk-relay-identity#readme",
+  "bugs": {
+    "url": "https://github.com/HYKSC-X/novadesk-relay-identity/issues"
+  },
+  "novadesk": {
+    "name": "Relay client identity",
+    "summary": {
+      "en": "A relay provider whose request identity you choose; pretending to be a vendor's own CLI can get the account banned.",
+      "zh": "为中转选择请求身份；冒充厂商官方 CLI 有封号风险。"
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM2MGE1ZmEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyMmQzZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMGYxNzJhIi8+PHJlY3QgeD0iMjIiIHk9IjMwIiB3aWR0aD0iODQiIGhlaWdodD0iNjgiIHJ4PSIxNCIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSJ1cmwoI2cpIiBzdHJva2Utd2lkdGg9IjUiLz48Y2lyY2xlIGN4PSI0OCIgY3k9IjU1IiByPSI4LjUiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMzYgNzhjNC05IDIwLTkgMjQgMCIgc3Ryb2tlPSJ1cmwoI2cpIiBzdHJva2Utd2lkdGg9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik03MCA1MmgyMk03MCA2NGgxNk03MCA3NmgxMCIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg=="
+  }
+}

@@ -1,0 +1,635 @@
+/* 只补 novadesk bridge 的 :where() 基础样式，不重造一套视觉。
+   颜色全部走 --novadesk-* 变量，跟随窗口的明暗主题。 */
+
+:where(html) {
+  --page-gap: 22px;
+  --radius: 12px;
+}
+
+/* 页面在 novadesk 的 iframe 里，外面那层 .view 已经有 16px 的左右内边距
+   （app.css 的 body.window .view 比 .view.plugin-page 更具体，插件页
+   没能把它清掉），宽窗口时还会自己居中到 1200px。这里再给左右留白就是
+   双层留白——截图里那两条空沟就是这么来的。所以左右一律 0，让卡片
+   直接顶到 novadesk 给的那条边。
+   顶部只留一点：标题已经由面包屑承担，页面顶部直接是卡片。 */
+:where(body) {
+  padding: 4px 0 16px;
+}
+
+/* 宽度上限照抄 novadesk 自己页面的 1200px：窗口拉满时内容居中，行不会
+   长到眼睛跟不住；普通窗口下这条不起作用，卡片就是满宽。用 max-width
+   而不是内边距，所以窄窗口不会多出一层留白。 */
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+/* ---- 卡片 ---- */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border-radius: var(--radius);
+  background: var(--novadesk-card, Canvas);
+  box-shadow: inset 0 0 0 1px var(--novadesk-line, ButtonBorder);
+}
+
+.row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.row-head h2 {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: 0.01em;
+  color: var(--novadesk-fg-2, inherit);
+}
+
+.count,
+.status {
+  font-size: 11.5px;
+  color: var(--novadesk-faint, GrayText);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.3em;
+  transition: color 0.15s ease;
+}
+
+.status[data-kind="ok"] {
+  color: var(--novadesk-green, #189a58);
+}
+
+.status[data-kind="bad"] {
+  color: var(--novadesk-red, #d64545);
+}
+
+/* ---- 重置预告 ---- */
+
+/* active 徽标。这是"临时档位正在生效"的唯一可见信号，所以给足对比度：
+   用档位自己的颜色做前景，配一层同色系的浅底。 */
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--novadesk-accent, LinkText);
+  background: var(--novadesk-accent-soft, rgba(79, 70, 229, 0.12));
+}
+
+.badge[data-tier="ultrafast"] {
+  color: var(--novadesk-amber, #b45309);
+  background: color-mix(in srgb, var(--novadesk-amber, #b45309) 14%, transparent);
+}
+
+.badge[hidden] {
+  display: none;
+}
+
+.reset-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reset-when {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--novadesk-fg-2, inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+.reset-none {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--novadesk-faint, GrayText);
+}
+
+.reset-when[hidden],
+.reset-none[hidden] {
+  display: none;
+}
+
+/* 模式行紧贴下面的分段控件，和上面的预告文字拉开距离 */
+.reset-mode-head {
+  align-items: center;
+  margin-top: 4px;
+}
+
+.reset-mode-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--novadesk-fg-2, inherit);
+}
+
+/* 恢复/生效提示。用户明确要求"低可见度、别打扰"：比正文更小的字号、
+   faint 色，不配背景块也不用徽标。它常驻在卡片里，直到下一次预告武装
+   时由 hook 清掉——所以刻意做得像一句脚注，而不是一条通知。 */
+.reset-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--novadesk-faint, GrayText);
+}
+
+.reset-note[hidden] {
+  display: none;
+}
+
+/* 来源按钮。沙箱页面打不开外链，点它是复制链接，所以视觉上按"链接"
+   处理，不按按钮处理——否则用户会以为点了会跳转。 */
+.reset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--novadesk-faint, GrayText);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.reset-link:hover {
+  color: var(--novadesk-accent, LinkText);
+}
+
+.reset-link[hidden] {
+  display: none;
+}
+
+/* 底部一行：左边预告刷新，右边数据来源。窄窗口时换行，两块各自靠边。 */
+.reset-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: -4px;
+}
+
+.reset-rate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--novadesk-faint, GrayText);
+  cursor: pointer;
+}
+
+/* 原生 select 在 WebView2 里是系统控件，配色跟不上卡片；去掉原生外观
+   自己画一个。箭头用 ::after 画在 label 上，贴着 select 的右边缘。 */
+.reset-rate select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 3px 21px 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--novadesk-fg-2, inherit);
+  background: var(--novadesk-line, rgba(0, 0, 0, 0.06));
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.reset-rate select:hover {
+  background: color-mix(in srgb, var(--novadesk-fg, currentColor) 10%, transparent);
+}
+
+.reset-rate select:focus-visible {
+  outline: 1px solid var(--novadesk-accent, LinkText);
+  outline-offset: 1px;
+}
+
+.reset-rate::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-top: 1px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4px solid var(--novadesk-muted, GrayText);
+  pointer-events: none;
+}
+
+.reset-credit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--novadesk-faint, GrayText);
+}
+
+.reset-credit-site {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--novadesk-faint, GrayText);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.reset-credit-site:hover {
+  color: var(--novadesk-accent, LinkText);
+  text-decoration-color: currentColor;
+}
+
+/* 复制结果就地反馈。文案里带 URL，复制失败时用户也能直接从这行抄走，
+   所以允许任意断行，别让长链接把卡片撑宽。 */
+.reset-copied {
+  margin: -6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--novadesk-green, #189a58);
+  overflow-wrap: anywhere;
+}
+
+.reset-copied[hidden] {
+  display: none;
+}
+
+.reset-copied[data-kind="bad"] {
+  color: var(--novadesk-red, #d64545);
+}
+
+/* ---- 分段控件 ---- */
+
+.seg {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--novadesk-line, rgba(0, 0, 0, 0.06));
+}
+
+.seg button {
+  border: 0;
+  background: none;
+  height: 26px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--novadesk-muted, GrayText);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+
+.seg button:hover:not(.on) {
+  color: var(--novadesk-fg-2, inherit);
+}
+
+.seg button.on {
+  background: var(--novadesk-card, #fff);
+  color: var(--novadesk-fg, inherit);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.13), 0 0 0 0.5px rgba(0, 0, 0, 0.07);
+}
+
+/* 选中的档位用档位自己的颜色标出来，一眼看出哪档生效。
+   keep 和 none 都是"不改/去掉"，用中性色；两个加速档才有颜色。 */
+.seg button.on[data-tier="keep"],
+.seg button.on[data-tier="none"],
+.seg button.on[data-tier="off"] {
+  color: var(--novadesk-fg-2, inherit);
+  font-weight: 500;
+}
+
+.seg button.on[data-tier="priority"] {
+  color: var(--novadesk-accent, LinkText);
+  font-weight: 500;
+}
+
+.seg button.on[data-tier="ultrafast"] {
+  color: var(--novadesk-amber, #b45309);
+  font-weight: 500;
+}
+
+/* ---- 规则行 ---- */
+
+.rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rules:empty {
+  display: none;
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--novadesk-line, ButtonBorder);
+}
+
+.rule:first-child {
+  padding-top: 2px;
+}
+
+.rule:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.rule-name {
+  font-family: var(--novadesk-code, monospace);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.rule .seg {
+  flex: none;
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.rule .seg button {
+  flex: none;
+  height: 23px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+
+.rule-remove {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--novadesk-faint, GrayText);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.rule:hover .rule-remove,
+.rule-remove:focus-visible {
+  opacity: 1;
+}
+
+.rule-remove:hover {
+  color: var(--novadesk-red, crimson);
+  background: var(--novadesk-line, rgba(0, 0, 0, 0.05));
+}
+
+/* ---- 悬浮提示 ----
+   说明文字不铺在页面上，hover 或键盘聚焦时才出现。用真实的子元素而不是
+   ::after：伪元素的内容会被算进按钮的可访问名，读屏会把整段说明当成
+   按钮标签念出来。气泡本身 aria-hidden，说明通过 aria-describedby 关联。
+
+   定位一律交给 app.js 的 placeTip()，用 position: fixed + 视口坐标：
+   页面在 iframe 里，气泡只要超出 iframe 边界就会被裁掉，而卡片/分段控件
+   的 overflow、祖先的定位上下文都会让"贴着触发元素摆"这件事不可靠。
+   固定定位不受祖先 overflow 影响，剩下的只是把 left/top 夹在视口内，
+   水平和垂直两个方向一次解决，不需要给每类元素写对齐规则。 */
+
+.tip {
+  position: relative;
+}
+
+/* 气泡收起时必须 display: none，不能只靠 visibility: hidden —— 后者仍然
+   参与布局，会把它伸出去的那部分算进页面的滚动宽度，底栏就凭空多出一条
+   横向滚动条（实测 900px 视口被撑到 996px）。 */
+.tip-bubble {
+  display: none;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(250px, calc(100vw - 16px));
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--novadesk-fg, #1c1c21);
+  color: var(--novadesk-bg, #fff);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-align: left;
+  /* pre-line 而不是 normal：文案里用 \n 分段（比如"这个开关管什么 /
+     不管什么"），普通 normal 会把换行压成空格，两段并成一行。 */
+  white-space: pre-line;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  animation: tip-in 0.14s ease;
+}
+
+.tip:hover .tip-bubble,
+.tip:focus-visible .tip-bubble {
+  display: block;
+}
+
+.row-head h2.tip {
+  cursor: help;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip-bubble {
+    animation: none;
+  }
+}
+
+/* ---- 添加 ----
+   输入框不画方框，只留一条底线：卡片里已经有边框了，再加一个
+   描边矩形只会显得重。聚焦时底线换成 accent。 */
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--novadesk-line, ButtonBorder);
+  transition: border-color 0.16s ease;
+}
+
+.add:focus-within {
+  border-bottom-color: var(--novadesk-accent, LinkText);
+}
+
+/* 输入框和下拉列表共用一个定位容器，列表才能贴着输入框弹出 */
+.combo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.add input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  padding: 8px 1px;
+  font-size: 12.5px;
+  font-family: var(--novadesk-code, monospace);
+  color: var(--novadesk-fg, inherit);
+}
+
+.add input:focus {
+  outline: none;
+}
+
+.add input::placeholder {
+  color: var(--novadesk-faint, GrayText);
+  font-family: var(--novadesk-font, inherit);
+}
+
+/* ---- 模糊搜索列表 ----
+   添加框永远是卡片的最后一行，所以列表一律向上弹：向下弹会越过卡片底边，
+   在页面空白处飘一块，看起来像没画完。 */
+
+.combo-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 1px);
+  z-index: 10;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+  border-radius: 8px;
+  background: var(--novadesk-card, Canvas);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16), inset 0 0 0 1px var(--novadesk-line, ButtonBorder);
+  scrollbar-width: thin;
+}
+
+.combo-list[hidden] {
+  display: none;
+}
+
+.combo-item {
+  padding: 6px 9px;
+  border-radius: 5px;
+  font-family: var(--novadesk-code, monospace);
+  font-size: 12px;
+  color: var(--novadesk-fg-2, inherit);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combo-item.active {
+  background: var(--novadesk-accent-soft, rgba(0, 0, 0, 0.06));
+  color: var(--novadesk-accent, LinkText);
+}
+
+.btn {
+  flex: none;
+  height: 26px;
+  padding: 0 11px;
+  margin-bottom: 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--novadesk-accent-soft, rgba(0, 0, 0, 0.06));
+  color: var(--novadesk-accent, LinkText);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.btn:hover {
+  background: var(--novadesk-accent, LinkText);
+  color: var(--novadesk-accent-fg, #fff);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 只在出错时出现的一行提示。默认 hidden，所以不占版面。 */
+.hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--novadesk-faint, GrayText);
+}
+
+.hint[hidden] {
+  display: none;
+}
+
+.hint[data-kind="bad"] {
+  color: var(--novadesk-red, #d64545);
+}
+
+.empty {
+  margin: 0;
+  padding: 4px 0 6px;
+  font-size: 12px;
+  color: var(--novadesk-faint, GrayText);
+}
+
+.empty[hidden] {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  :where(body) {
+    padding: 4px 0 10px;
+  }
+  .rule {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  .rule-name {
+    flex-basis: 100%;
+  }
+  .rule .seg {
+    flex: 1;
+  }
+  .rule .seg button {
+    flex: 1;
+  }
+}

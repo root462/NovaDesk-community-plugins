@@ -1,0 +1,15 @@
+name: Validate plugin skeleton
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun test
+      - run: bun scripts/check.mjs
+      - run: bun scripts/sync-models.mjs --validate-only
+      # No live test step on purpose: live tests need a real account and
+      # are never run in CI (see test/live/README.md).

@@ -1,0 +1,138 @@
+:root {
+  color-scheme: light dark;
+  --bg: var(--novadesk-bg, #f8f8fa);
+  --fg: var(--novadesk-fg, #222227);
+  --card: var(--novadesk-card, #fff);
+  --line: var(--novadesk-line, #dedee3);
+  --divider: color-mix(in srgb, var(--line) 60%, var(--card));
+  --muted: color-mix(in srgb, var(--novadesk-muted, #686872) 82%, var(--fg));
+  --accent: var(--novadesk-accent, #4f56c8);
+  --hover: color-mix(in srgb, var(--fg) 4%, var(--card));
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font: 13px/1.4 var(--novadesk-font, "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif);
+}
+main { max-width: 860px; margin: 0 auto; padding: 8px 0 24px; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-size: 15px; line-height: 26px; font-weight: 600; }
+h1 { display: flex; align-items: center; gap: 8px; }
+h2, .heading { margin: 0 0 7px 2px; }
+.heading, .row, footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+section + section { margin-top: 20px; }
+strong { font-weight: 500; }
+.list { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+.list > * + *, #providers, #providers label + label { border-top: 1px solid var(--divider); }
+.row { padding: 12px 12px 12px 14px; min-height: 52px; }
+.description, .row > div { min-width: 0; }
+.hint, .caption, #status, #catalog-error, .note { font-size: 12px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.hint { display: block; margin-top: 3px; }
+.caption, #catalog-error { margin: 7px 3px 0; }
+.value, #provider-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.value { padding-right: 2px; }
+.truncate { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.segments {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fg) 6%, var(--card));
+}
+.segments label { position: relative; }
+.segments input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.segments span { display: block; padding: 0 10px; font-size: 12px; line-height: 22px; color: var(--muted); border-radius: 5px; }
+.segments label:hover span { color: var(--fg); }
+.segments input:checked + span {
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+}
+[data-theme="dark"] .segments input:checked + span { background: color-mix(in srgb, var(--fg) 16%, var(--card)); }
+
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary:hover, #providers label:hover { background: var(--hover); }
+.choice { display: flex; align-items: center; gap: 12px; padding-right: 4px; color: var(--novadesk-fg-2, var(--muted)); font-size: 12px; }
+#model-picker .choice { min-width: 0; max-width: 55%; }
+.choice::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+details[open] .choice::after { transform: rotate(225deg) translate(-1px, -1px); }
+.tools { padding: 4px 12px 12px 14px; }
+.tools .hint { margin-top: 6px; }
+#providers { max-height: min(300px, 38vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
+#providers:empty { display: none; }
+#providers label { min-height: 40px; padding: 8px 14px; cursor: pointer; }
+#providers label > div { display: flex; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
+#providers .hint { margin: 0; }
+input[type="checkbox"] { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.empty { text-align: center; margin: 0; padding: 12px 16px 20px; }
+.model-controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; }
+.model-controls label { display: grid; gap: 5px; color: var(--muted); min-width: 0; font-size: 12px; }
+.model-controls select { color: var(--fg); text-overflow: ellipsis; }
+#model-search { grid-column: 1 / -1; }
+.note { margin: 0; padding: 9px 14px; }
+#model-warning { color: var(--novadesk-amber, #94560a); }
+[data-theme="dark"] #model-warning { color: var(--novadesk-amber, #f1bb67); }
+
+button, input[type="search"], select {
+  color: inherit;
+  background: var(--card);
+  font: inherit;
+  font-size: 12px;
+  min-height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  padding: 3px 9px;
+}
+input[type="search"], select { width: 100%; min-width: 0; background: var(--bg); height: 28px; }
+input::placeholder { color: var(--muted); }
+input[type="search"] { caret-color: var(--accent); }
+button, select { cursor: pointer; }
+button { flex: none; font-weight: 500; }
+button:hover { background: var(--hover); }
+button:disabled, input:disabled, select:disabled { opacity: .6; cursor: default; }
+footer { position: sticky; bottom: 0; margin-top: 8px; padding: 12px 0; background: var(--bg); }
+#save { padding: 5px 14px; background: var(--accent); color: var(--novadesk-accent-fg, #fff); border-color: transparent; }
+#save:hover:enabled { background: color-mix(in srgb, var(--accent) 90%, var(--fg)); }
+#status[data-error="true"], #catalog-error { color: var(--novadesk-red, #b73137); }
+:focus-visible, .segments input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+summary:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 560px) {
+  main { padding: 6px 0 18px; }
+  .row { gap: 10px; padding: 11px 12px; }
+  .protection, #providers label > div { flex-direction: column; align-items: start; }
+  #providers label > div { gap: 1px; }
+  .model-controls { grid-template-columns: minmax(0, 1fr); }
+  .tools { padding-left: 12px; }
+  input[type="search"], select { height: 32px; }
+  #model-picker .choice { max-width: 48%; }
+}

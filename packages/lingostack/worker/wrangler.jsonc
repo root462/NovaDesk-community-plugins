@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lingostack",
+  "main": "worker.js",
+  "build": {
+    "command": "npm run build",
+    "watch_dir": ["../src", "src", "scripts", "check-size.mjs", "test-hardening.mjs"]
+  },
+  "compatibility_date": "2026-10-06",
+  "workers_dev": true,
+  "minify": true,
+  // API_KEY and DOUBAO_SESSION_ID (Doubao only) belong in Worker Secrets.
+  // keep_vars preserves dashboard plain/JSON variables, not migration between Workers.
+  // Renaming from doubao-translate targets a different Worker; reconfigure Secrets/routes before switching clients.
+  "keep_vars": true,
+  "vars": {
+    "DOUBAO_DEFAULT_TARGET_LANG": "zh",
+    "DOUBAO_DEFAULT_SCENE": "2",
+    "DOUBAO_MAX_CONCURRENCY": "4"
+  }
+}

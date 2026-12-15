@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request Patcher</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_novadesk/bridge.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="page" lang="en">
+    <header class="page-header">
+      <h1>Request Patcher</h1>
+    </header>
+
+    <section class="confirmed" aria-labelledby="confirmed-title">
+      <h2 id="confirmed-title">Saved settings</h2>
+      <div class="confirmed-summary" id="confirmed-fallback">
+        <p class="confirmed-value" id="confirmed-status-value">Checking…</p>
+        <code class="confirmed-detail" id="confirmed-status-detail">—</code>
+      </div>
+      <dl class="confirmed-list" id="confirmed-list" hidden>
+        <div class="confirmed-row">
+          <dt class="confirmed-label">Service Tier</dt>
+          <dd class="confirmed-summary">
+            <span class="confirmed-value" id="confirmed-tier-value"></span>
+            <code class="confirmed-detail" id="confirmed-tier-detail"></code>
+          </dd>
+        </div>
+        <div class="confirmed-row">
+          <dt class="confirmed-label">Cyber Access</dt>
+          <dd class="confirmed-summary">
+            <span class="confirmed-value" id="confirmed-cyber-value"></span>
+            <code class="confirmed-detail" id="confirmed-cyber-detail"></code>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="settings-section" aria-label="Request patch settings">
+      <fieldset class="controls" id="controls" disabled>
+        <legend class="visually-hidden">Request patch settings</legend>
+
+        <div class="control-section" role="group" aria-labelledby="codex-service-tier-title">
+          <div class="section-heading">
+            <h2 id="codex-service-tier-title">Codex Service Tier</h2>
+            <label class="toggle-control" for="enabled">
+              <span id="toggle-label" aria-hidden="true">OFF</span>
+              <input type="checkbox" role="switch" id="enabled" aria-label="Enable Codex Service Tier">
+            </label>
+          </div>
+
+          <fieldset class="tier-group">
+            <legend class="visually-hidden">Service tier</legend>
+            <div class="tier-options">
+              <label class="tier-option">
+                <input class="visually-hidden" type="radio" name="tier" value="priority" checked>
+                <span>Fast</span>
+              </label>
+              <label class="tier-option">
+                <input class="visually-hidden" type="radio" name="tier" value="ultrafast">
+                <span>Ultrafast</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="control-section" role="group" aria-labelledby="codex-cyber-access-title">
+          <div class="section-heading">
+            <h2 id="codex-cyber-access-title">Codex Cyber Access</h2>
+            <label class="toggle-control" for="cyber-access-enabled">
+              <span id="cyber-toggle-label" aria-hidden="true">OFF</span>
+              <input type="checkbox" role="switch" id="cyber-access-enabled" aria-label="Enable Codex Cyber Access" aria-describedby="codex-cyber-access-note">
+            </label>
+          </div>
+
+          <fieldset class="tier-group">
+            <legend class="visually-hidden">Cyber access program</legend>
+            <div class="tier-options">
+              <label class="tier-option">
+                <input class="visually-hidden" type="radio" name="cyberAccessProgram" value="standard" checked>
+                <span>Standard</span>
+              </label>
+              <label class="tier-option">
+                <input class="visually-hidden" type="radio" name="cyberAccessProgram" value="daybreak_blue">
+                <span>Daybreak Blue</span>
+              </label>
+              <label class="tier-option">
+                <input class="visually-hidden" type="radio" name="cyberAccessProgram" value="daybreak_red">
+                <span>Daybreak Red</span>
+              </label>
+            </div>
+          </fieldset>
+          <p class="section-note" id="codex-cyber-access-note">Only <code>/v1/responses</code> is supported. <code>/v1/chat/completions</code> is not supported and returns a 400 error.</p>
+        </div>
+      </fieldset>
+
+      <div class="save-feedback">
+        <p class="save-status" id="save-status" role="status" aria-live="polite" aria-atomic="true">Loading…</p>
+        <div class="error-message" id="error-message" role="alert" hidden>
+          <p id="error-text"></p>
+          <div class="recovery-actions">
+            <button type="button" id="retry-save" hidden>Retry</button>
+            <button type="button" id="retry-load" hidden>Load saved</button>
+            <button type="button" id="reload-page" hidden>Reload</button>
+          </div>
+          <p class="recovery-note" id="reload-note" hidden>Loading saved settings discards unsaved changes.</p>
+        </div>
+        <div class="pending-recovery" id="pending-recovery" role="status" hidden>
+          <p id="pending-text"></p>
+          <button type="button" id="reload-pending">Reload</button>
+          <p class="recovery-note">Reloading discards unsaved changes.</p>
+        </div>
+        <p class="invalid-notice" id="invalid-notice" hidden>Invalid settings. Patching is OFF. Change a setting to reset.</p>
+      </div>
+    </section>
+    <noscript><p class="noscript">JavaScript is required to change settings.</p></noscript>
+  </main>
+</body>
+</html>

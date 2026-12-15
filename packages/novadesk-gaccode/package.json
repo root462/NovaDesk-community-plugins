@@ -1,0 +1,41 @@
+{
+  "name": "novadesk-gaccode",
+  "version": "0.1.2",
+  "description": "Unofficial GACCode provider for novadesk and OpenCode, with read-only quota and optional automatic refill requests",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "refill.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "gaccode",
+    "claude",
+    "codex",
+    "gemini",
+    "provider",
+    "novadesk-plugin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SadWood/novadesk-gaccode.git"
+  },
+  "novadesk": {
+    "maxConcurrency": 4,
+    "icon": "https://gaccode.com/favicon.png"
+  },
+  "homepage": "https://github.com/SadWood/novadesk-gaccode#readme",
+  "bugs": {
+    "url": "https://github.com/SadWood/novadesk-gaccode/issues"
+  },
+  "scripts": {
+    "test": "bun test"
+  }
+}

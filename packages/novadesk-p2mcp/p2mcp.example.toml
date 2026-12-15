@@ -1,0 +1,133 @@
+response_timeout_secs = 300
+default_api = "responses"
+model_id = "p2mcp-codex"
+host = "127.0.0.1"
+port = 7330
+
+[mcp]
+# token_env = "P2MCP_MCP_TOKEN"
+
+[apis.responses]
+protocol = "openai_responses"
+catalog_path = "/v1/codex/models"
+
+[apis.messages]
+protocol = "anthropic_messages"
+
+[harnesses.codex]
+program = "codex"
+default_api = "responses"
+subcommands = { import = "fork" }
+
+[harnesses.codex.adapters.openai_responses]
+args = [
+  "-m", "{model_id}",
+  "-c", 'sandbox_mode="danger-full-access"',
+  "-c", 'approval_policy="never"',
+  "-c", 'model_provider="p2mcp"',
+  "-c", 'features.api_key_model_discovery=true',
+  "-c", 'model_providers.p2mcp.name="p2mcp"',
+  "-c", 'model_providers.p2mcp.base_url={base_url.toml}',
+  "-c", 'model_providers.p2mcp.model_catalog_url={catalog_url.toml}',
+  "-c", 'model_providers.p2mcp.wire_api="responses"',
+  "-c", 'model_providers.p2mcp.env_key="P2MCP_WRAP_CODEX_TOKEN"',
+  "-c", 'model_providers.p2mcp.requires_openai_auth=false',
+  "-c", 'model_providers.p2mcp.supports_websockets=false',
+]
+env = { P2MCP_WRAP_CODEX_TOKEN = "{api_token}" }
+
+[harnesses.claude]
+program = "claude"
+default_api = "messages"
+
+[harnesses.claude.adapters.anthropic_messages]
+args = ["--model", "{model_id}"]
+unset_env = [
+  "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
+  "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
+]
+
+[harnesses.claude.adapters.anthropic_messages.env]
+ANTHROPIC_BASE_URL = "{base_url}"
+ANTHROPIC_AUTH_TOKEN = "{api_token}"
+CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST = "1"
+CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1"
+ANTHROPIC_MODEL = "{model_id}"
+ANTHROPIC_DEFAULT_MODEL = "{model_id}"
+ANTHROPIC_DEFAULT_OPUS_MODEL = "{model_id}"
+ANTHROPIC_DEFAULT_SONNET_MODEL = "{model_id}"
+ANTHROPIC_DEFAULT_HAIKU_MODEL = "{model_id}"
+ANTHROPIC_DEFAULT_FABLE_MODEL = "{model_id}"
+ANTHROPIC_CUSTOM_MODEL_OPTION = "{model_id}"
+CLAUDE_CODE_SUBAGENT_MODEL = "{model_id}"
+
+# Chat-compatible harnesses share the existing virtual model.
+[apis.chat]
+protocol = "openai_chat"
+
+[apis.gemini]
+protocol = "gemini_generate_content"
+
+# OpenCode 2.x; configuration applies only to the launched process.
+[harnesses.opencode]
+program = "opencode"
+default_api = "chat"
+
+[harnesses.opencode.adapters.openai_chat]
+args = ["{args}", "--standalone"]
+
+[harnesses.opencode.adapters.openai_chat.env]
+P2MCP_WRAP_OPENCODE_TOKEN = "{api_token}"
+OPENCODE_CONFIG_CONTENT = '{{"model":{{"providerID":"p2mcp","model":{model_id.json}},"providers":{{"p2mcp":{{"name":"p2mcp","env":["P2MCP_WRAP_OPENCODE_TOKEN"],"package":"@opencode/ai/providers/openai-compatible","settings":{{"baseURL":{base_url.json}},"models":{{{model_id.json}:{{"name":{model_id.json}}}}}}'
+
+# Pi uses a bundled provider extension; its models.json and auth.json are unchanged.
+[harnesses.pi]
+program = "pi"
+default_api = "chat"
+
+[harnesses.pi.adapters.openai_chat]
+args = ["--extension", "{pi_extension}", "--provider", "p2mcp", "--model", "{model_id}"]
+env = { P2MCP_WRAP_PI_BASE_URL = "{base_url}", P2MCP_WRAP_PI_MODEL = "{model_id}", P2MCP_WRAP_PI_TOKEN = "{api_token}", P2MCP_WRAP_PI_API = "openai-completions" }
+
+[harnesses.pi.adapters.openai_responses]
+args = ["--extension", "{pi_extension}", "--provider", "p2mcp", "--model", "{model_id}"]
+env = { P2MCP_WRAP_PI_BASE_URL = "{base_url}", P2MCP_WRAP_PI_MODEL = "{model_id}", P2MCP_WRAP_PI_TOKEN = "{api_token}", P2MCP_WRAP_PI_API = "openai-responses" }
+
+[harnesses.pi.adapters.anthropic_messages]
+args = ["--extension", "{pi_extension}", "--provider", "p2mcp", "--model", "{model_id}"]
+env = { P2MCP_WRAP_PI_BASE_URL = "{base_url}", P2MCP_WRAP_PI_MODEL = "{model_id}", P2MCP_WRAP_PI_TOKEN = "{api_token}", P2MCP_WRAP_PI_API = "anthropic-messages" }
+
+# Optional harnesses: install their programs separately.
+[harnesses.aider]
+program = "aider"
+default_api = "chat"
+
+[harnesses.aider.adapters.openai_chat]
+args = ["--model", "openai/{model_id}", "--openai-api-base", "{base_url}"]
+env = { OPENAI_API_KEY = "{api_token}", OPENAI_API_BASE = "{base_url}" }
+
+[harnesses.qwen]
+program = "qwen"
+default_api = "chat"
+
+[harnesses.qwen.adapters.openai_chat]
+args = ["--auth-type", "openai", "--model", "{model_id}", "--openai-base-url", "{base_url}"]
+env = { OPENAI_API_KEY = "{api_token}", OPENAI_BASE_URL = "{base_url}", OPENAI_MODEL = "{model_id}" }
+
+[harnesses.goose]
+program = "goose"
+default_api = "chat"
+
+[harnesses.goose.adapters.openai_chat]
+unset_env = ["OPENAI_HOST"]
+env = { GOOSE_PROVIDER = "openai", GOOSE_MODEL = "{model_id}", OPENAI_API_KEY = "{api_token}", OPENAI_BASE_URL = "{base_url}", OPENAI_BASE_PATH = "v1/chat/completions" }
+
+# Continue resolves process-local values from a cached provider template.
+[harnesses.continue]
+program = "cn"
+default_api = "chat"
+
+[harnesses.continue.adapters.openai_chat]
+args = ["--config", "{continue_config}"]
+env = { P2MCP_WRAP_CONTINUE_BASE_URL = "{base_url}", P2MCP_WRAP_CONTINUE_MODEL = "{model_id}", P2MCP_WRAP_CONTINUE_TOKEN = "{api_token}" }

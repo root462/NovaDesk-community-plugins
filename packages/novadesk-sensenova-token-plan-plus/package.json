@@ -1,0 +1,45 @@
+{
+  "name": "novadesk-sensenova-token-plan-plus",
+  "version": "0.1.0",
+  "description": "商汤SenseNova for NovaDesk: sign-in, credit pools, live model discovery, latest chat and image models",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": {
+    ".": "./opencode2.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "lib/",
+    "README.md",
+    "NOTICE.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "sensenova",
+    "sensetime",
+    "token-plan",
+    "image"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "novadesk": {
+    "name": "商汤SenseNova",
+    "icon": "https://platform.sensenova.cn/favicon.ico",
+    "maxConcurrency": 1,
+    "summary": {
+      "en": "商汤SenseNova with live model discovery, latest chat and image models, and credit pools.",
+      "zh": "商汤SenseNova：实时模型发现、最新聊天/图片模型与积分池额度。"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+# Native API identity separate from provider inputs for LoongPass.
+# Source: https://github.com/yetone/novadesk @ f534245f1c0893c5eaaa5b2a1c918ff27085a9c3
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index f806176..d24a947 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -3438,7 +3438,7 @@ function validate(provider, index, key, value) {
+ // that one). It gives the provider and where the account is kept. again is
+ // the account the sign-in was started for, which settle keeps when the
+ // sign-in is that account.
+-async function save(provider, key, result, inputs, apiKey, method, again = "") {
++async function save(provider, key, result, inputs, apiKey, method, again = "", accountId) {
+   const id = result.provider ?? provider
+   if (id !== provider) key = freshKey(id)
+   if ("refresh" in result) {
+@@ -3446,7 +3446,7 @@ async function save(provider, key, result, inputs, apiKey, method, again = "") {
+     await setAuth(key, { type: "oauth", refresh, access, expires, ...extra })
+   } else if ("key" in result || apiKey) {
+     const md = { ...plainAnswers(provider, method, inputs), ...(result.metadata ?? {}) }
+-    await setAuth(key, { type: "api", key: result.key ?? apiKey, ...(Object.keys(md).length ? { metadata: md } : {}) })
++    await setAuth(key, { type: "api", key: result.key ?? apiKey, ...(accountId ? { accountId } : {}), ...(Object.keys(md).length ? { metadata: md } : {}) })
+   }
+   return { provider: id, account: await settle(id, key, id === provider ? again : "") }
+ }
+@@ -3657,14 +3657,17 @@ async function importFiles({ provider, texts, proxy }, signal) {
+   return { results }
+ }
+ 
+-async function apiKey({ provider, method, inputs, key, account, again, proxy }, signal) {
++async function apiKey({ provider, method, inputs, key, account, accountId, again, proxy }, signal) {
++  // A caller's scoped API identity is separate from the plugin's prompt inputs.
++  // OAuth results retain the official identity supplied by their auth hook.
++  accountId = typeof accountId === "string" ? accountId.trim() : ""
+   const m = authOf(provider).methods[method]
+   if (!m || m.type !== "api") throw new Error("not an API key method")
+   const at = signInKey(provider, account)
+   const to = againOf(provider, again)
+   if (typeof m.authorize !== "function") {
+     const md = inputs && Object.keys(inputs).length ? { metadata: inputs } : {}
+-    await setAuth(at, { type: "api", key, ...md })
++    await setAuth(at, { type: "api", key, ...(accountId ? { accountId } : {}), ...md })
+     return { ok: true, provider, account: await settle(provider, at, to) }
+   }
+   const r = await signingIn(signal, proxy ?? "", provider, at, () => m.authorize(inputs ?? {}, { signal }))
+@@ -3672,7 +3675,7 @@ async function apiKey({ provider, method, inputs, key, account, again, proxy },
+   if (!r || r.type !== "success") return failed(r)
+   // nothing to keep: no key typed, and the plugin's authorize gave none
+   if (!("key" in r) && !("refresh" in r) && !key) return { ok: false, error: `${provider}'s sign-in gave no key` }
+-  return { ok: true, ...(await save(provider, at, r, inputs, key, method, to)) }
++  return { ok: true, ...(await save(provider, at, r, inputs, key, method, to, accountId)) }
+ }
+ 
+ // ---- renewing a sign-in ------------------------------------------------------

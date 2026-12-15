@@ -1,0 +1,39 @@
+{
+  "name": "novadesk-agent-reeve",
+  "version": "0.2.2",
+  "description": "NovaDesk agent plugin for Reeve — route Reeve through NovaDesk's local AI gateway",
+  "type": "module",
+  "author": "MokitaStark",
+  "homepage": "https://github.com/MokitaStark/novadesk-agent-reeve#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MokitaStark/novadesk-agent-reeve.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MokitaStark/novadesk-agent-reeve/issues"
+  },
+  "scripts": {
+    "test": "bun test ./agent.test.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "reeve"
+  ],
+  "license": "MIT",
+  "files": [
+    "agent.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "novadesk": {
+    "name": "Reeve",
+    "agent": "./agent.js",
+    "icon": "https://raw.githubusercontent.com/MokitaStark/reeve-releases/main/assets/logo/reeve-mark-512.png",
+    "summary": {
+      "en": "Connect Reeve to NovaDesk's AI gateway with automatic model sync and fallback.",
+      "zh": "将 Reeve 接入 NovaDesk 本地 AI 网关，自动同步模型列表与默认路由。"
+    }
+  }
+}

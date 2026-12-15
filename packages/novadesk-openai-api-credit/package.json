@@ -1,0 +1,28 @@
+{
+  "name": "novadesk-openai-api-credit",
+  "version": "0.1.2",
+  "description": "Read OpenAI Platform API credit balances and grant expiry in NovaDesk.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "balance.cjs", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": ["novadesk", "novadesk-plugin", "openai", "billing", "credit-grants"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NoctisWang528/novadesk-openai-api-credit.git"
+  },
+  "novadesk": {
+    "name": "OpenAI API Credits",
+    "icon": "https://usenovadesk.ai/icons/openai.svg",
+    "options": {
+      "icon": "openai"
+    },
+    "summary": {
+      "en": "Show your OpenAI Platform credit balance and grant expiry.",
+      "zh": "查看 OpenAI Platform 的实际 API 余额和点数到期时间。"
+    }
+  }
+}

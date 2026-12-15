@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Compact panel inside NovaDesk's Usage page (slot: "usage", sandboxed connect-src 'none').
+     Today's token/call totals are omitted here because the host Usage page already displays them. -->
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub Heatmap Sync</title>
+  <link rel="stylesheet" href="panel.css">
+  <script src="_novadesk/bridge.js"></script>
+  <script src="panel.js" defer></script>
+</head>
+<body>
+  <div class="p-row">
+    <input id="inRepo" type="text" placeholder="owner/repo" autocomplete="off">
+    <input id="inBranch" type="text" placeholder="novadesk-heatmap" autocomplete="off">
+    <select id="inPreset" aria-label="Preset">
+      <option value="bento">Bento</option>
+      <option value="novadesk">NovaDesk</option>
+    </select>
+    <button id="btnSave" type="button">保存</button>
+    <button id="btnCopy" type="button" hidden>复制 MD</button>
+  </div>
+  <pre id="snippet" class="p-code" hidden></pre>
+  <div id="msg" class="p-msg" hidden></div>
+</body>
+</html>

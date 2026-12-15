@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>RTK for DSH</title>
+<link rel="stylesheet" href="style.css">
+<script src="_novadesk/bridge.js"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<h1>RTK for DSH</h1>
+<p class="lead">NovaDesk gateway middleware: route DSH pwsh tool calls through local RTK.</p>
+<div class="card">
+<div class="row"><span id="dot" class="dot"></span><strong id="status">loading...</strong></div>
+<button id="toggle" type="button" disabled>loading...</button>
+<p id="detail" class="hint"></p>
+</div>
+<p class="hint">This switch writes this plugin own options; it takes effect on the next request.</p>
+<p class="hint">Library - RTK is NovaDesk native RTK hook list. DSH showing not supported there does not mean this middleware is off.</p>
+</body>
+</html>

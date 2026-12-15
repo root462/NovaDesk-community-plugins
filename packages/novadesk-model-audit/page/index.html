@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模型一致性巡检</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f3f6fa; --surface:#fff; --fg:#21324b; --muted:#58677b; --line:#d1dbe7; --blue:#215fba; --soft:#e7f0ff; --danger:#a5223b; --good:#186751; }
+    @media(prefers-color-scheme:dark) { :root { --bg:#141d2a; --surface:#1c293b; --fg:#e2eaf6; --muted:#acbace; --line:#40506a; --blue:#96bdff; --soft:#243e61; --danger:#ffa7b2; --good:#8ed5b5; } }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif; }
+    main { max-width:1440px; margin:auto; padding:28px clamp(16px,3vw,44px) 48px; }
+    h1,h2,h3,p { margin:0; } h1 { font-size:27px; font-weight:650; letter-spacing:.02em; } h2 { font-size:18px; } h3 { font-size:15px; }
+    header { display:flex; gap:20px; justify-content:space-between; align-items:center; margin-bottom:24px; }
+    header p,.muted,small { color:var(--muted); } header p { margin-top:5px; }
+    button,input,textarea { font:inherit; } button { cursor:pointer; border:1px solid var(--line); border-radius:6px; padding:8px 15px; color:var(--fg); background:var(--surface); }
+    button.primary { background:var(--blue); color:var(--bg); border-color:var(--blue); font-weight:600; }
+    button:disabled { opacity:.55; cursor:wait; } :focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0; }
+    #notice { padding:10px 14px; border-left:4px solid var(--blue); background:var(--soft); margin-bottom:16px; overflow-wrap:anywhere; }
+    #notice.error { color:var(--danger); border-color:var(--danger); }
+    [hidden] { display:none !important; }
+    .status { display:flex; flex-wrap:wrap; gap:14px 32px; padding:16px 20px; border:1px solid var(--line); border-top:3px solid var(--blue); background:var(--surface); }
+    .status strong { display:block; font-size:17px; } .status span { color:var(--muted); font-size:13px; }
+    #last-error { margin-top:12px; color:var(--danger); white-space:pre-wrap; overflow-wrap:anywhere; }
+    .layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:24px; margin-top:24px; align-items:start; }
+    section,aside { min-width:0; } .panel { background:var(--surface); border:1px solid var(--line); padding:20px; }
+    .panel+.panel { margin-top:20px; } .section-head { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .chart { width:100%; display:block; min-height:220px; } .chart text { fill:var(--muted); font-size:12px; } .chart .grid { stroke:var(--line); } .chart .threshold { stroke:var(--danger); stroke-dasharray:6 4; }
+    .legend { display:flex; gap:8px 16px; flex-wrap:wrap; font-size:12px; } .legend span { overflow-wrap:anywhere; } .swatch { display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:6px; }
+    form { display:grid; gap:16px; margin-top:18px; } label { display:block; font-weight:600; } label small { display:block; font-weight:400; margin-top:3px; }
+    input:not([type=checkbox]),textarea { display:block; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--fg); margin-top:6px; }
+    .check { display:flex; align-items:start; gap:8px; } .check input { width:18px; height:18px; margin-top:4px; flex-shrink:0; }
+    .explanation { font-size:13px; color:var(--muted); margin-top:12px; }
+    .table-wrap { overflow:auto; max-height:650px; } table { width:100%; border-collapse:collapse; font-size:13px; text-align:left; }
+    th { background:var(--bg); color:var(--muted); font-weight:600; position:sticky; top:0; z-index:1; }
+    th,td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; min-width:90px; }
+    td { overflow-wrap:anywhere; max-width:320px; } td.pair { min-width:210px; } .num { font-variant-numeric:tabular-nums; } td.num { white-space:pre-line; }
+    .danger { color:var(--danger); } .good { color:var(--good); } summary { color:var(--blue); cursor:pointer; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.6 Consolas,monospace; max-height:400px; overflow:auto; background:var(--bg); padding:12px; margin:10px 0 0; }
+    details { margin-top:10px; } .empty { padding:28px 10px; color:var(--muted); text-align:center; }
+    footer { margin-top:20px; font-size:12px; color:var(--muted); }
+    @media(max-width:980px) { .layout { grid-template-columns:1fr; } aside { grid-row:2; } form { grid-template-columns:repeat(2,minmax(0,1fr)); } form .wide { grid-column:1/-1; } }
+    @media(max-width:560px) { main { padding-top:20px; } header { align-items:start; flex-direction:column; } h1 { font-size:23px; } .panel { padding:15px; } form { grid-template-columns:1fr; } .status { gap:12px 24px; } }
+  </style>
+  <!-- SERVICE -->
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>模型一致性巡检</h1><p>查看模型对比结果、实际路由与请求消耗</p></div>
+    <div class="actions"><button id="refresh" type="button">刷新数据</button><button id="run" type="button" class="primary" disabled>立即运行</button></div>
+  </header>
+  <p id="notice" role="status" aria-live="polite">正在连接本机巡检服务…</p>
+  <div class="status" aria-label="巡检状态">
+    <div><span>当前状态</span><strong id="running">加载中</strong></div>
+    <div><span>下次运行</span><strong id="next-run">—</strong></div>
+    <div><span>今日请求 / 上限</span><strong id="today-requests" class="num">—</strong></div>
+    <div><span>今日 Token</span><strong id="today-tokens" class="num">—</strong></div>
+    <div><span>累计记录</span><strong id="history-count" class="num">—</strong></div>
+  </div>
+  <p id="last-error" role="alert" hidden></p>
+  <p id="alert-error" class="danger" role="alert" hidden></p>
+  <div class="layout">
+    <div>
+      <section class="panel" aria-labelledby="trend-title">
+        <div class="section-head"><h2 id="trend-title">p 值趋势</h2><span id="alpha-note" class="muted"></span></div>
+        <div id="trend-empty" class="empty">尚无有效 p 值。巡检完成后在此查看趋势。</div>
+        <svg id="chart" class="chart" viewBox="0 0 760 260" role="img" aria-label="各模型对比的 p 值趋势，纵轴为 p 值，横轴为运行记录顺序" hidden></svg>
+        <div id="legend" class="legend"></div>
+        <p class="explanation">有效样本的 p 值低于 α 表示本次样本存在统计差异。统计差异不等于掺模型证明；高于阈值也不等于已证明模型相同。是否停用还取决于连续异常次数。</p>
+      </section>
+      <section class="panel" aria-labelledby="history-title">
+        <div class="section-head"><h2 id="history-title">模型对比记录</h2><span class="muted">每行一对模型 · 新记录在前</span></div>
+        <div id="history-empty" class="empty">暂无对比记录。可点击“立即运行”开始巡检。</div>
+        <div class="table-wrap"><table id="history-table" hidden><thead><tr><th>运行时间 / 类型</th><th>模型对</th><th>有效性 / 判定</th><th>p 值</th><th>实际路由</th><th>样本</th><th>请求 / Token</th><th>告警 / 处置</th><th>完整记录</th></tr></thead><tbody id="history-body"></tbody></table></div>
+      </section>
+      <section class="panel" aria-labelledby="usage-title">
+        <div class="section-head"><h2 id="usage-title">实际请求与用量</h2><span id="total-usage" class="muted num"></span></div>
+        <p class="explanation">请求数按 sent 事件统计，用量按 response 事件统计。下表按请求模型分组；实际路由以对比记录中的网关核验结果为准，不把响应自报模型当成路由证明。每日统计使用 Asia/Shanghai 时区。</p>
+        <div id="routes" class="table-wrap"></div>
+      </section>
+      <section class="panel" aria-labelledby="legacy-title" id="legacy" hidden>
+        <div class="section-head"><h2 id="legacy-title">旧 Tokenizer 巡检</h2><span class="muted">只读</span></div>
+        <p class="explanation">旧版检测的状态和历史记录。</p>
+        <div id="legacy-state"></div><div id="legacy-history" class="table-wrap"></div>
+      </section>
+    </div>
+    <aside class="panel" aria-labelledby="settings-title">
+      <h2 id="settings-title">运行设置</h2>
+      <p class="explanation">由 Python 调度器执行。保存后由调度器读取；下次运行以左侧状态为准。</p>
+      <form id="settings">
+        <label>运行间隔（小时）<input name="intervalHours" type="number" min="1" max="168" step="1" value="24" required><small>1–168 小时，默认每天一次</small></label>
+        <label>随机偏移（分钟）<input name="jitterMinutes" type="number" min="0" max="240" step="1" value="60" required><small>0–240 分钟，默认 60</small></label>
+        <label>每日请求上限<input name="dailyRequestLimit" type="number" min="0" max="4000" step="1" value="4000" required><small>0–4000，默认 4000；设为 0 可停止新请求</small></label>
+        <label>显著性阈值 α<input name="alpha" type="number" min="0.001" max="0.1" step="any" value="0.01" required><small>0.001–0.1，默认 0.01</small></label>
+        <label>连续异常次数<input name="consecutiveRequired" type="number" min="2" max="10" step="1" value="2" required><small>2–10 次，默认 2</small></label>
+        <label class="check wide"><input name="autoDisable" type="checkbox"><span>连续异常后自动停用<small>默认关闭。启用后仅停用待测模型所属的提供商。</small></span></label>
+        <label class="wide">网关 URL<input name="gatewayUrl" type="url" required></label>
+        <label class="wide">NovaDesk CLI<input name="novadeskCli" required></label>
+        <label class="wide">用量日志路径<input name="usageFile"><small>留空使用 NovaDesk 默认用量日志</small></label>
+        <label class="wide">模型对<textarea name="modelPairs" rows="5" required spellcheck="false"></textarea><small>JSON 数组，每组填写 model 和 reference，均使用 provider/model 格式</small></label>
+        <label class="wide">共享采样设置<textarea name="sampling" rows="8" required spellcheck="false"></textarea><small>同一组参数用于待测与参照端点</small></label>
+        <label class="wide">告警设置<textarea name="notifications" rows="6" required spellcheck="false"></textarea><small>type 可填 none、bark 或 webhook。URL 填无凭据地址。Bark 需填写 secretEnv，值为保存设备密钥的环境变量名。</small></label>
+        <button type="submit" class="primary wide" id="save" disabled>保存设置</button>
+        <span id="dirty" class="muted wide" hidden>有未保存的修改</span>
+      </form>
+      <h3 style="margin-top:20px">各模型连续异常</h3><div id="model-streaks"></div>
+      <details><summary>完整巡检状态</summary><pre id="state-json">{}</pre></details>
+    </aside>
+  </div>
+  <footer>页面每 15 秒更新，后台运行频率由调度器控制。<span id="updated"></span></footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const form = $('settings');
+  let dirty = false, refreshing = false, ready = false, submitting = false, running = false;
+  const number = value => typeof value === 'number' ? value.toLocaleString('zh-CN') : '—';
+  const pretty = value => typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? '—';
+  function el(tag, text, className) { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; }
+  function notice(text, error = false) { $('notice').textContent = text; $('notice').className = error ? 'error' : ''; $('notice').hidden = !text; }
+  function stamp(value) {
+    if (value === null || value === undefined || value === '') return '未安排';
+    const date = new Date(typeof value === 'number' && value < 1e12 ? value * 1000 : value);
+    return Number.isNaN(date.valueOf()) ? String(value) : date.toLocaleString('zh-CN', { hour12: false });
+  }
+  function find(record, names) {
+    if (!record || typeof record !== 'object') return undefined;
+    for (const name of names) if (record[name] !== undefined && record[name] !== null) return record[name];
+    for (const value of Object.values(record)) if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const found = find(value, names); if (found !== undefined) return found;
+    }
+  }
+  const pValue = row => { const p = find(row, ['p_value','pValue','pvalue','p']); return typeof p === 'number' && p >= 0 && p <= 1 ? p : null; };
+  function pair(row) {
+    const target = find(row, ['target_model','targetModel','target','model_a','modelA','model']);
+    const reference = find(row, ['reference_model','referenceModel','ref_model','reference','model_b','modelB']);
+    return [target, reference].filter(value => value !== undefined).map(value => typeof value === 'object' ? pretty(value) : String(value)).join(' ↔ ') || '模型对未记录';
+  }
+  function fullRecord(value, label = '查看全部字段') { const details = el('details'); details.append(el('summary', label), el('pre', pretty(value))); return details; }
+  function trend(history, alpha) {
+    const svg = $('chart'); svg.replaceChildren(); $('legend').replaceChildren();
+    const rows = history.filter(row => row?.valid === true && pValue(row) !== null);
+    svg.hidden = rows.length === 0; $('trend-empty').hidden = rows.length > 0;
+    $('alpha-note').textContent = `当前 α = ${alpha}`;
+    if (!rows.length) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    function shape(tag, attributes, text) { const node = document.createElementNS(ns, tag); for (const [key,value] of Object.entries(attributes)) node.setAttribute(key,value); if (text) node.textContent = text; svg.append(node); return node; }
+    const left = 52, right = 716, top = 16, bottom = 222;
+    const x = index => rows.length === 1 ? (left+right)/2 : left + index*(right-left)/(rows.length-1);
+    const y = p => bottom - p*(bottom-top);
+    for (const p of [0,0.25,0.5,0.75,1]) { shape('line',{x1:left,y1:y(p),x2:right,y2:y(p),class:'grid'}); shape('text',{x:10,y:y(p)+4}, String(p)); }
+    shape('line',{x1:left,y1:y(alpha),x2:right,y2:y(alpha),class:'threshold'});
+    shape('text',{x:right+5,y:y(alpha)-6}, 'α');
+    shape('text',{x:left,y:248}, '较早'); shape('text',{x:right-30,y:248}, '最新');
+    const groups = new Map();
+    rows.forEach((row,index) => { const name = `${pair(row)}（${row.kind === 'aa' ? 'A/A' : '日常巡检'}）`; if (!groups.has(name)) groups.set(name,[]); groups.get(name).push({row,index}); });
+    const colors = ['#3772c7','#a459a5','#28817b','#b56e23','#6774b3','#b04b64'];
+    let series = 0;
+    for (const [name, points] of groups) {
+      const color = colors[series++ % colors.length];
+      shape('polyline',{points:points.map(({row,index}) => `${x(index)},${y(pValue(row))}`).join(' '),fill:'none',stroke:color,'stroke-width':2});
+      for (const {row,index} of points) { const dot = shape('circle',{cx:x(index),cy:y(pValue(row)),r:4,fill:color}); const title = document.createElementNS(ns,'title'); title.textContent = `${name}\np = ${pValue(row)}\n${stamp(find(row,['ts','timestamp','startedAt','time']))}`; dot.append(title); }
+      const item = el('span'); const swatch = el('i',undefined,'swatch'); swatch.style.backgroundColor = color; item.append(swatch,document.createTextNode(name)); $('legend').append(item);
+    }
+  }
+  function historyTable(history, alpha) {
+    $('history-empty').hidden = history.length > 0; $('history-table').hidden = !history.length;
+    const body = $('history-body'); body.replaceChildren();
+    for (const record of [...history].reverse()) {
+      const tr = el('tr');
+      const time = el('td', stamp(find(record,['ts','timestamp','startedAt','time','finishedAt'])));
+      time.append(el('div',({aa:'A/A',audit:'日常巡检',probe:'探测'})[record?.kind] || record?.kind || '类型未记录','muted'));
+      tr.append(time, el('td', pair(record),'pair'));
+      const valid = record?.valid === true;
+      tr.append(el('td',valid ? (record.significant ? '有效 / 存在统计差异' : '有效 / 未检出统计差异') : '无效 / 不作判定',!valid || record.significant ? 'danger' : ''));
+      const p = pValue(record); tr.append(el('td',p === null ? '未记录' : p.toPrecision(4),`num ${valid && p !== null && p < alpha ? 'danger' : ''}`));
+      tr.append(el('td',pretty(find(record,['actual_route','actualRoute','routes','provenance','actual_model','actualModel','response_model']) ?? '未记录')));
+      tr.append(el('td',`待测：${number(record?.n_audit)}\n参照：${number(record?.n_reference)}`,'num'));
+      const requests = find(record,['requests_sent','requestsSent','request_count','requestCount','requests']);
+      const tokens = find(record,['tokens_used','tokensUsed','usage','total_tokens','tokens']);
+      tr.append(el('td',`请求：${pretty(requests)}\nToken：${pretty(tokens)}`,'num'));
+      const alert = record?.alert;
+      const action = el('td',alert ? (alert.ok ? '告警已发送' : `告警失败：${alert.error || '未配置或发送失败'}`) : '无告警');
+      if (alert && !alert.ok) action.className = 'danger';
+      if (record?.action) action.append(el('div',record.action));
+      tr.append(action);
+      const data = el('td'); data.append(fullRecord(record)); tr.append(data); body.append(tr);
+    }
+  }
+  function genericTable(target, records, emptyText) {
+    const container = $(target); container.replaceChildren();
+    if (!records.length) { container.append(el('p',emptyText,'empty')); return; }
+    const keys = [...new Set(records.flatMap(row => row && typeof row === 'object' && !Array.isArray(row) ? Object.keys(row) : ['记录']))];
+    const table = el('table'), head = el('thead'), heading = el('tr'), body = el('tbody');
+    for (const key of keys) heading.append(el('th',key)); head.append(heading);
+    for (const record of records) { const tr = el('tr'); for (const key of keys) tr.append(el('td',pretty(key === '记录' ? record : record?.[key]))); body.append(tr); }
+    table.append(head,body); container.append(table);
+  }
+  async function api(path, options) {
+    const response = await fetch(`api/${path}`, { cache:'no-store', ...options, headers:{...options?.headers,'X-Audit-Token':window.__AUDIT_TOKEN__} });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || `服务返回 ${response.status}`);
+    return body;
+  }
+  async function refresh() {
+    if (refreshing || !ready) return;
+    refreshing = true; $('refresh').disabled = true;
+    try {
+      const data = await api('state');
+      running = data.state.running;
+      $('running').textContent = running ? '巡检运行中' : '等待下一次巡检';
+      $('run').disabled = submitting || running;
+      $('next-run').textContent = stamp(data.state.nextRun);
+      $('today-requests').textContent = `${number(data.requests.today.requests)} / ${number(data.settings.dailyRequestLimit)}`;
+      $('today-tokens').textContent = number(data.requests.today.tokens);
+      $('history-count').textContent = number(data.history.length);
+      $('last-error').hidden = !data.state.lastError; $('last-error').textContent = data.state.lastError ? `最近错误：${pretty(data.state.lastError)}` : '';
+      $('state-json').textContent = pretty(data.state);
+      const alertFailures = data.history.filter(row => row?.alert && !row.alert.ok);
+      $('alert-error').hidden = !alertFailures.length;
+      $('alert-error').textContent = alertFailures.length ? `历史记录中有 ${alertFailures.length} 次告警发送失败。最近一次：${pretty(alertFailures.at(-1).alert)}。详情见下表。` : '';
+      genericTable('model-streaks',Object.entries(data.state.models || {}).map(([model,state]) => ({'模型':model,'连续异常次数':state.streak ?? 0})), '尚无模型状态');
+      if (!dirty) for (const [key,value] of Object.entries(data.settings)) { const field = form.elements.namedItem(key); if (field) { if (field.type === 'checkbox') field.checked = value; else field.value = field.tagName === 'TEXTAREA' ? pretty(value) : value; } }
+      $('save').disabled = submitting;
+      trend(data.history,data.settings.alpha); historyTable(data.history,data.settings.alpha);
+      $('total-usage').textContent = `累计 ${number(data.requests.total.requests)} 请求 / ${number(data.requests.total.tokens)} Token`;
+      genericTable('routes',data.requests.routes.map(row => ({'请求模型':row.model,'已发送':row.requests,'已响应':row.responses,'失败响应':row.failed,'用量缺失':row.usageMissing,'输入 Token':row.inputTokens,'输出 Token':row.outputTokens,'总 Token':row.tokens})), '尚无请求账本记录');
+      $('legacy').hidden = !data.legacy.enabled;
+      if (data.legacy.enabled) {
+        $('legacy-state').replaceChildren(fullRecord(data.legacy.state,'查看旧巡检完整状态'));
+        genericTable('legacy-history',[...data.legacy.history].reverse(),'尚无旧巡检记录');
+      }
+      notice(data.warnings.join('\n'),data.warnings.length > 0);
+      $('updated').textContent = `最近更新：${new Date().toLocaleTimeString('zh-CN')}`;
+    } catch (error) { notice(`读取失败：${error.message}。请确认本机服务已启动后重试。`,true); $('run').disabled = true; }
+    finally { refreshing = false; $('refresh').disabled = false; }
+  }
+  form.addEventListener('input', () => { dirty = true; $('dirty').hidden = false; });
+  form.addEventListener('submit', async event => {
+    event.preventDefault(); if (!form.reportValidity() || submitting) return;
+    submitting = true; $('save').disabled = true;
+    try {
+      const settings = {};
+      for (const field of form.elements) {
+        if (!field.name) continue;
+        if (field.tagName === 'TEXTAREA') {
+          try { settings[field.name] = JSON.parse(field.value); }
+          catch { throw new Error(`${field.name} 的 JSON 格式无效`); }
+        } else if (field.type === 'checkbox') settings[field.name] = field.checked;
+        else settings[field.name] = field.type === 'number' ? field.valueAsNumber : field.value;
+      }
+      await api('settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(settings)});
+      dirty = false; $('dirty').hidden = true; await refresh(); notice('设置已保存。');
+    }
+    catch (error) { notice(`保存失败：${error.message}`,true); }
+    finally { submitting = false; $('save').disabled = false; }
+  });
+  $('run').addEventListener('click', async () => {
+    if (submitting) return; submitting = true; $('run').disabled = true;
+    try { const result = await api('run',{method:'POST'}); await refresh(); notice(result.message); }
+    catch (error) { notice(`启动失败：${error.message}`,true); }
+    finally { submitting = false; $('run').disabled = running; }
+  });
+  $('refresh').addEventListener('click',refresh);
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) refresh(); });
+  async function boot() {
+    if (!window.__MODEL_AUDIT_SERVICE__) {
+      if (location.protocol !== 'file:') await new Promise((resolve,reject) => { const bridge = el('script'); bridge.src = '_novadesk/bridge.js'; bridge.onload = resolve; bridge.onerror = () => reject(new Error('无法加载 NovaDesk 页面连接')); document.head.append(bridge); });
+      await window.novadesk?.ready;
+      const options = await window.novadesk?.options?.get?.() || {};
+      const service = window.novadesk?.service;
+      const port = options.port ?? 3499;
+      if (!service && (!Number.isInteger(port) || port < 1 || port > 65535)) throw new Error('服务端口无效');
+      const host = location.hostname.toLowerCase();
+      if (!service && !['','localhost','wails.localhost','127.0.0.1','[::1]'].includes(host)) throw new Error('请通过 NovaDesk 的本机服务代理打开此页面');
+      location.replace(service || `http://127.0.0.1:${port}/`);
+      return;
+    }
+    ready = true; await refresh();
+    setInterval(() => { if (!document.hidden) refresh(); },15000);
+  }
+  boot().catch(error => notice(error.message,true));
+})();
+</script>
+</body>
+</html>

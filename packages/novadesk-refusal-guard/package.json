@@ -1,0 +1,31 @@
+{
+  "name": "novadesk-refusal-guard",
+  "version": "0.2.0",
+  "description": "NovaDesk gateway middleware: inject an engineering-mode system prompt and catch refusal-shaped replies in both streaming and non-streaming responses.",
+  "type": "module",
+  "files": [
+    "refusal-guard.middleware.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "middleware",
+    "gateway",
+    "prompt"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/leolinyoyo-code/novadesk-refusal-guard.git"
+  },
+  "novadesk": {
+    "middleware": "./refusal-guard.middleware.js",
+    "options": {
+      "inject": true,
+      "guard": true,
+      "action": "replace"
+    }
+  }
+}

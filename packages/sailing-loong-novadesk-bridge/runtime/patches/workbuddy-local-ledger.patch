@@ -1,0 +1,40 @@
+diff --git a/runtime/vendor/plugins/workbuddy/index.mjs b/runtime/vendor/plugins/workbuddy/index.mjs
+index ec26d71..b67f3b6 100644
+--- a/runtime/vendor/plugins/workbuddy/index.mjs
++++ b/runtime/vendor/plugins/workbuddy/index.mjs
+@@ -12,7 +12,7 @@
+ import { createHash, randomBytes } from "node:crypto"
+ import { closeSync, createReadStream, mkdirSync, openSync, readFileSync, readdirSync, readSync, renameSync, statSync, writeFileSync } from "node:fs"
+ import { arch, cpus, homedir, hostname, release, totalmem, userInfo } from "node:os"
+-import { dirname, isAbsolute, join } from "node:path"
++import { dirname, join } from "node:path"
+ import { createGunzip, gzipSync } from "node:zlib"
+ 
+ // SIGN_IN is how a browser sign-in waits for WorkBuddy to confirm it:
+@@ -4459,21 +4459,11 @@ const ledgerReads = { count: 0, appended: 0 }
+ const routingParsed = new Map()
+ const routingReads = { count: 0 }
+ 
+-// freeWindowLedger is the ledgers looked for, in novadesk's own folder order
+-// (appdir.Config()): the plugin host runs in that folder — the portable
+-// data folder when novadesk runs portable, $XDG_CONFIG_HOME/novadesk when that
+-// is set, ~/.config/novadesk otherwise — so its cwd answers first; the other
+-// two are named as well, for a plugin asked outside the host. The first
+-// readable ledger wins: a stale copy in a folder novadesk does not use must
+-// not hide the live one.
+-//
+-// $XDG_CONFIG_HOME counts only when it is absolute, as appdir.rooted has it:
+-// an empty or relative value is not where novadesk keeps its ledger.
+-function freeWindowLedger(cwd = process.cwd(), env = process.env, home = homedir()) {
+-  const dirs = [cwd]
+-  if (env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME)) dirs.push(join(env.XDG_CONFIG_HOME, "novadesk"))
+-  if (home) dirs.push(join(home, ".config", "novadesk"))
+-  return dirs.map((d) => join(d, "usage.jsonl"))
++// This host always starts in its private runtime directory. External NovaDesk
++// records bridge usage under "loongpass", not these native WorkBuddy slots.
++// Scanning another profile's full ledger cannot establish this grant's limit.
++function freeWindowLedger(cwd = process.cwd()) {
++  return [join(cwd, "usage.jsonl")]
+ }
+ 
+ // freeWindowRouting is the trace files a window can need, from the same root

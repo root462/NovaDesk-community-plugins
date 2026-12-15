@@ -1,0 +1,47 @@
+{
+  "name": "novadesk-jmds",
+  "version": "0.1.4",
+  "description": "OpenCode / novadesk provider plugin for jmds (绝命毒师, api.jmds.dev): subscription windows, extra usage, wallet balance and model prices as novadesk usage",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "./test/run.sh"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "jmds",
+    "provider",
+    "auth",
+    "jmds.dev",
+    "绝命毒师"
+  ],
+  "author": "Randy (broven)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jmds-api/novadesk-jmds.git"
+  },
+  "homepage": "https://github.com/jmds-api/novadesk-jmds#readme",
+  "bugs": {
+    "url": "https://github.com/jmds-api/novadesk-jmds/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+57ud5ZG95q+S5biIPC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+6Z2S6Imy5YWD57Sg5ZGo5pyf6KGo6aOO5qC855qE4oCc5q+S4oCd5a2X56uZ54K55Zu+5qCHPC9kZXNjPgoKICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYnJhbmQiIHgxPSI3MiIgeTE9IjQ4IiB4Mj0iNDQwIiB5Mj0iNDY0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzVERDBFMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0QUI4QzgiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgoKICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCNicmFuZCkiLz4KCiAgPGcgZmlsbD0iIzA4MTYxQSIgZm9udC1mYW1pbHk9Ik5vdG8gU2FucyBTQywgUGluZ0ZhbmcgU0MsIE1pY3Jvc29mdCBZYUhlaSwgc2Fucy1zZXJpZiI+CiAgICA8dGV4dCB4PSI2MiIgeT0iOTIiIGZvbnQtZmFtaWx5PSJKZXRCcmFpbnMgTW9ubywgU0ZNb25vLVJlZ3VsYXIsIENvbnNvbGFzLCBtb25vc3BhY2UiIGZvbnQtc2l6ZT0iNTIiIGZvbnQtd2VpZ2h0PSI3MDAiPjUxPC90ZXh0PgogICAgPHRleHQgeD0iMjU2IiB5PSIzMzgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMjcwIiBmb250LXdlaWdodD0iOTAwIj7mr5I8L3RleHQ+CiAgICA8dGV4dCB4PSI0NTAiIHk9IjQ1NCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9IkpldEJyYWlucyBNb25vLCBTRk1vbm8tUmVndWxhciwgQ29uc29sYXMsIG1vbm9zcGFjZSIgZm9udC1zaXplPSI0NiIgZm9udC13ZWlnaHQ9IjcwMCI+Sm08L3RleHQ+CiAgPC9nPgo8L3N2Zz4K",
+    "options": {
+      "baseURL": "https://api.jmds.dev"
+    }
+  }
+}

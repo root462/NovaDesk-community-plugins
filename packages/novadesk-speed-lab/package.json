@@ -1,0 +1,66 @@
+{
+  "name": "novadesk-speed-lab",
+  "version": "0.3.0",
+  "description": "为什么有时候快、有时候慢？现在该选哪个渠道、模型和思考档位？一键拆解首字等待、隐藏思考与真实吐字速率，结合历史账单与并发实测，直接算出最适合你的模型与档位排行榜。Find out why requests feel slow and which provider, model & reasoning effort you should pick right now.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "serve.mjs",
+    "cli.mjs",
+    "lib",
+    "page/index.html",
+    "page/boot.js",
+    "ui",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "novadesk-speed-lab": "./cli.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "benchmark",
+    "leaderboard",
+    "speed",
+    "ttft",
+    "reasoning-effort",
+    "telemetry"
+  ],
+  "license": "MIT",
+  "author": "leozejia (https://github.com/leozejia)",
+  "homepage": "https://github.com/leozejia/novadesk-speed-lab#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leozejia/novadesk-speed-lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/leozejia/novadesk-speed-lab/issues"
+  },
+  "engines": {
+    "novadesk": ">=0.1.1340"
+  },
+  "novadesk": {
+    "page": {
+      "title": "Speed & Effort Lab",
+      "titles": {
+        "zh": "测速与选型排行",
+        "zh-TW": "測速與選型排行",
+        "en": "Speed & Effort Lab"
+      },
+      "file": "page/index.html",
+      "icon": "assets/icon.svg"
+    },
+    "permissions": [],
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNSIgZmlsbD0iIzE2MTkyMCIvPjxwYXRoIGQ9Ik0xNiA0NiBhMjAgMjAgMCAxIDEgMzIgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2I4MmY2IiBzdHJva2Utd2lkdGg9IjQuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ii8+PHBhdGggZD0iTTE2IDQ2IGEyMCAyMCAwIDAgMSAxNiAtMzEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzEwYjk4MSIgc3Ryb2tlLXdpZHRoPSI0LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zMiAzNiBsMTEgLTEzIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjM2IiByPSI0LjUiIGZpbGw9IiMzYjgyZjYiLz48L3N2Zz4="
+  },
+  "scripts": {
+    "start": "node serve.mjs",
+    "report": "node cli.mjs report",
+    "probe": "node cli.mjs probe",
+    "test": "node --test test/*.test.mjs"
+  }
+}

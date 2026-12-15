@@ -1,0 +1,31 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {ensureStats,addStat,finishStats,statsSummary} from '../src/stats.mjs';
+import {discoverServers,listThreads,launchScratch} from '../src/discovery.mjs';
+import {FeishuOnboarding} from '../src/onboarding.mjs';
+import {Store} from '../src/store.mjs';
+test('statistics count once, retain history beyond job pruning and separate run/delivery',()=>{
+ const now=Date.parse('2026-11-13T17:00:00Z'),s={jobs:[]};ensureStats(s,now);addStat(s,'accepted',1,now);addStat(s,'runFailed',1,now);
+ const j={statsVersion:1,createdAt:now-1000,phase:'done',message:'PRIVATE',userId:'SECRET'};s.jobs.push(j);finishStats(s,j,now);finishStats(s,j,now);s.jobs=[];
+ const reloaded=JSON.parse(JSON.stringify(s)),r=statsSummary(reloaded,now,7);assert.equal(r.total.completed,1);assert.equal(r.total.runFailed,1);assert.equal(r.averageLatencyMs,1000);assert.equal(r.days.at(-1).date,'2026-11-14');assert.equal(r.rangeTotal.accepted,1);assert.doesNotMatch(JSON.stringify(r),/PRIVATE|SECRET/);
+ finishStats(s,{createdAt:now,phase:'done'},now);assert.equal(s.stats.total.completed,1);
+});
+test('aggregate daily retention keeps all-time totals and counts only known events',()=>{
+ const s={jobs:[]},now=Date.now();addStat(s,'accepted',1,now-100*86400000);addStat(s,'accepted',2,now);addStat(s,'secret',1,now);const r=statsSummary(s,now,90);assert.equal(r.total.accepted,3);assert.equal(r.rangeTotal.accepted,2);assert.equal(Object.keys(s.stats.days).length,1);assert.equal('secret' in r.total,false);
+});
+test('discovery returns only safe library server metadata',async()=>{const d=await mkdtemp(join(tmpdir(),'product-'));try{await writeFile(join(d,'library.json'),JSON.stringify({mcp:[{name:'T3 Code',transport:'http',headers:{Authorization:'SECRET'},url:'https://private?token=SECRET',oauth:{secret:'SECRET'}}]}));const r=await discoverServers(d);assert.deepEqual(r,[{name:'T3 Code',transport:'http',suggested:true}]);assert.doesNotMatch(JSON.stringify(r),/SECRET/);}finally{await rm(d,{recursive:true,force:true});}});
+test('thread picker preserves pagination and excludes unrelated fields',async()=>{let args;const r=await listThreads({call:async(n,a)=>{assert.equal(n,'t3_thread_list');args=a;return{threads:[{threadId:'t1',title:'Hello',projectId:'p1',status:'idle',private:'SECRET'}],nextCursor:100,total:101};}},{cursor:0,environmentId:'e'});assert.equal(args.allProjects,true);assert.equal(r.nextCursor,100);assert.equal(r.threads[0].environmentId,'e');assert.doesNotMatch(JSON.stringify(r),/SECRET/);});
+test('scratch creation requires supported idempotency and does not run model',async()=>{const d=await mkdtemp(join(tmpdir(),'launch-')),store=new Store(d);try{let calls=0;const client={tools:async()=>[{name:'t3_thread_launch',inputSchema:{properties:{scratch:{},clientRequestId:{}}}}],call:async(n,a)=>{calls++;assert.equal(a.scratch,true);assert.equal(a.message,undefined);return{threadId:'t-new',projectId:'scratch'};}};const args={requestId:'request-key-123456',serverName:'t3',title:'飞书 IM'};const a=await launchScratch(client,store,args),b=await launchScratch(client,store,args);assert.deepEqual(a,b);assert.equal(calls,1);await assert.rejects(()=>launchScratch(client,store,{...args,title:'different'}),/changed/);await assert.rejects(()=>launchScratch({...client,tools:async()=>[]},store,{...args,requestId:'unsupported-123456'}),e=>e.code==='unsupported_create');}finally{await rm(d,{recursive:true,force:true});}});
+test('QR onboarding keeps secrets server-side and uses explicit minimal scope',async()=>{let save,opts;const flow=new FeishuOnboarding({save:async r=>{save=r;},register:async o=>{opts=o;o.onQRCodeReady({url:'https://accounts.feishu.cn/device?q=x',expireIn:600});return{client_id:'cli_1234567890abcdef',client_secret:'PRIVATE',user_info:{open_id:'ou_me'}};}});flow.start();await flow.task;assert.equal(opts.createOnly,true);assert.equal(opts.addons.preset,false);assert.equal(save,undefined);assert.equal(flow.status().state,'authorized');await flow.apply();assert.equal(save.appSecret,'PRIVATE');assert.equal(flow.status().state,'complete');assert.equal(flow.status().openId,'ou_me');assert.doesNotMatch(JSON.stringify(flow.status()),/PRIVATE/);});
+test('cancelled QR cannot save a late result',async()=>{let resolve,saved=false;const flow=new FeishuOnboarding({save:async()=>{saved=true;},register:()=>new Promise(r=>resolve=r)});flow.start();flow.cancel();resolve({client_id:'cli_1234567890abcdef',client_secret:'SECRET'});await flow.task;assert.equal(saved,false);assert.equal(flow.status().state,'cancelled');});
+
+test('QR save is explicit, noncancellable once committed, and failed write remains retryable',async()=>{let finish;const flow=new FeishuOnboarding({register:async()=>({client_id:'cli_1234567890abcdef',client_secret:'SECRET'}),save:async(r,current,commit)=>{assert.equal(current(),true);assert.equal(commit(),true);await new Promise(resolve=>finish=resolve);}});flow.start();await flow.task;assert.equal(flow.state.state,'authorized');const apply=flow.apply();assert.equal(flow.state.state,'saving');assert.equal(flow.cancel(),false);finish();await apply;assert.equal(flow.state.state,'complete');const failed=new FeishuOnboarding({register:async()=>({client_id:'cli_1234567890abcdef',client_secret:'SECRET'}),save:async()=>{throw new Error('disk failed');}});failed.start();await failed.task;await assert.rejects(()=>failed.apply());assert.equal(failed.state.state,'authorized');assert.doesNotMatch(JSON.stringify(failed.status()),/SECRET|disk failed/);});
+
+test('reading legacy inactive stats does not manufacture or persist a start time',()=>{
+ const state={jobs:[]},now=Date.parse('2026-11-13T05:00:00Z');
+ for(let i=0;i<2;i++){const result=statsSummary(state,now+i,30);assert.equal(result.coverageEstablished,false);assert.equal(result.startedAt,null);assert.equal(result.asOf,now+i);assert.equal(state.stats,undefined);}
+ ensureStats(state,now);const result=statsSummary(state,now+100,30);assert.equal(result.coverageEstablished,true);assert.equal(result.startedAt,now);
+});

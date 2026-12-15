@@ -1,0 +1,22 @@
+name: Verify OpenCode OAuth
+on: [push, pull_request]
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        opencode: [1.18.34, 1.19.6, latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build && git diff --exit-code -- dist
+      - run: npm run typecheck && npm test && npm run pack:check
+      - run: npm install --prefix "${{ runner.temp }}/host" opencode-ai@${{ matrix.opencode }}
+      - run: npm run test:host && npm run test:integration
+        env:
+          OPENCODE_BIN: ${{ runner.temp }}/host/node_modules/opencode-ai/bin/opencode.exe

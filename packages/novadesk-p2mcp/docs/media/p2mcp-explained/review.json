@@ -1,0 +1,75 @@
+{
+  "film": "p2mcp-explained-zh-CN-1080p.mp4",
+  "sha256": "d735b9b017af435418c1b2774bb599209b87849bde55fce05ca22412c1c51e16",
+  "technical": {
+    "status": "passed",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "duration_seconds": 113,
+    "frames": 3390,
+    "video": "h264 yuv420p",
+    "audio": "aac 48000 Hz stereo",
+    "integrated_lufs": -18.0,
+    "true_peak_dbfs": -1.5,
+    "decoded_full_file": true,
+    "inspector_critical_frames": 138
+  },
+  "visual": {
+    "status": "reviewed_samples",
+    "observations": [
+      "Codex retains tool execution ownership in the encoded diagram.",
+      "Actual input field replaces the initial semantic history label.",
+      "Caption baseline preserves a bottom safe margin.",
+      "Respond output has a clear pale background and dark type.",
+      "Both directions visibly pass through p2mcp."
+    ],
+    "sampled_sequences_seconds": [
+      [
+        42.8,
+        45.8
+      ],
+      [
+        53,
+        58
+      ],
+      [
+        62.8,
+        70.8
+      ]
+    ],
+    "independent_review": "No remaining issue was identified in the inspected frames and local temporal samples.",
+    "owner_decision": "rejected: presentation-like composition and insufficient expressive tension"
+  },
+  "playback": {
+    "status": "not_reviewed_full_playback",
+    "public_asset_page": "Verified in the cloud browser: all five media assets and their sizes are present.",
+    "limitation": "The browser blocked the local inline review page URL scheme; complete normal-speed playback and audio perception were not claimed. Encoded-file decoding and local temporal frame review completed."
+  },
+  "audio_listening": {
+    "status": "not_reviewed",
+    "reason": "The available review runtime cannot perceive audio input. Decode, loudness and synthesis word-boundary alignment were measured; no claim of listened pronunciation or mix approval is made.",
+    "owner_decision": "rejected by owner; no assistant listening approval"
+  },
+  "originality": {
+    "subject": "One model request and response loop",
+    "techniques": [
+      "semantic-atlas-camera",
+      "representation-flow",
+      "causal-scan-trace",
+      "motion-sound-design",
+      "github-video-embed"
+    ],
+    "scope": "Product-specific scene code; no earlier film storyboard or artwork reused."
+  },
+  "decision": "rejected",
+  "classification": "negative-example",
+  "recommendation_eligible": false,
+  "owner_feedback": {
+    "date": "2026-12-09",
+    "quote": "配音垃圾，效果一般，比PPT稍微好点缺少表达张力，记录到反向例子去，这个不发布了。",
+    "scope": "Complete 113-second film; withdraw its derived preview and public placement.",
+    "numeric_rating": null
+  },
+  "publication_status": "withdrawn"
+}

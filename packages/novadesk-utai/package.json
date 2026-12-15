@@ -1,0 +1,49 @@
+{
+  "name": "novadesk-utai",
+  "version": "0.1.1",
+  "description": "UT account (ai.uniontech.com) provider plugin for novadesk: many UTxxxxxx accounts, one API key each, endpoints scanned per base.",
+  "type": "module",
+  "author": "groveer <groveer@outlook.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Groveer/novadesk-utai.git"
+  },
+  "homepage": "https://github.com/Groveer/novadesk-utai#readme",
+  "bugs": {
+    "url": "https://github.com/Groveer/novadesk-utai/issues"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "novadesk": {
+    "name": "UT 账号平台",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iIzJiNmVmMiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzEyYjVhNSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE0IiBmaWxsPSJ1cmwoI2cpIi8+PHBhdGggZD0iTTEyIDE4aDZ2MTRhNiA2IDAgMCAwIDEyIDBWMThoNnYxNGExMiAxMiAwIDAgMS0yNCAweiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0zOCAxOGgxNnY2aC01djIyaC02VjI0aC01eiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==",
+    "summary": {
+      "en": "UT accounts (UTxxxxxx), a key each, with the endpoints each base serves scanned.",
+      "zh": "UT 账号（UTxxxxxx）多账户，每账户一个 API Key，自动扫描每个地址可用的端点。"
+    },
+    "maxConcurrency": 4,
+    "options": {
+      "retryAfterSeconds": 10
+    }
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "uniontech",
+    "ai"
+  ],
+  "license": "MIT"
+}

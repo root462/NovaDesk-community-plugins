@@ -1,0 +1,42 @@
+{
+  "name": "novadesk-plugin-apikeycasa",
+  "version": "0.2.1",
+  "description": "novadesk provider plugin: APIKey.Casa (apikey.casa) OpenAI 兼容网关，支持邮箱密码登录、自动创建 API key 到 novadesk、同步模型列表",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "contexts.mjs",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "apikeycasa",
+    "apikey.casa",
+    "provider",
+    "openai",
+    "sub2api"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KerwinZheung/novadesk-plugin-apikeycasa.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KerwinZheung/novadesk-plugin-apikeycasa/issues"
+  },
+  "homepage": "https://github.com/KerwinZheung/novadesk-plugin-apikeycasa#readme",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/KerwinZheung/novadesk-plugin-apikeycasa/main/icon.svg",
+    "name": "APIKey.Casa",
+    "summary": {
+      "en": "APIKey.Casa (apikey.casa) OpenAI-compatible gateway: email/password sign-in, automatic API key provisioning and model sync.",
+      "zh": "APIKey.Casa（apikey.casa）OpenAI 兼容网关：邮箱密码登录，自动创建 API key 到 novadesk，并同步模型列表。"
+    },
+    "maxConcurrency": 4,
+    "options": {}
+  }
+}

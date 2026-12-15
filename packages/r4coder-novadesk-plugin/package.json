@@ -1,0 +1,35 @@
+{
+  "name": "@r4coder/novadesk-plugin",
+  "version": "0.2.1",
+  "description": "R4 Coder (api.r4.codes) provider plugin for novadesk: API-key sign-in, live model catalog and usage card.",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "openai-compatible",
+    "opencode",
+    "r4",
+    "r4coder"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YougLin-dev/r4coder-novadesk-plugin.git"
+  },
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test index.test.mjs"
+  },
+  "novadesk": {
+    "icon": "https://r4.codes/favicon.svg"
+  }
+}

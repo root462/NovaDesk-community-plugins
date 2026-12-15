@@ -1,0 +1,100 @@
+{
+  "package": "@morning-start/novadesk-workbuddy",
+  "upstream": {
+    "repository": "https://github.com/novadesk-community/plugins",
+    "path": "packages/workbuddy",
+    "npm": "@novadesk-community/opencode-workbuddy-auth",
+    "license": "MIT",
+    "authors": "the novadesk-community/plugins contributors"
+  },
+  "base": {
+    "commit": "b9792be6201d73022b6aa93d8a5c230f4ac936a4",
+    "date": "2026-12-07T04:26:56Z",
+    "version": "0.2.58",
+    "note": "The commit this package's code was taken from. index.mjs, opencode.mjs, opencode2.mjs, every test and testdata/ were copied from it unchanged; only the packaging (package.json, registry.json, README, LICENSE, workflows) is ours, plus the expiry patch in src/index.mjs."
+  },
+  "policy": {
+    "upstream": "reference",
+    "sync": "by hand, one upstream commit at a time",
+    "rule": "Upstream's commits are read and ported, not merged wholesale: each one is applied to this code, its tests are read for what they check, and this repository's own tests must stay green. The upstream file is not the source of truth here, and this package's version numbers its own line."
+  },
+  "pending": [
+    {
+      "sha": "87fed156bed2f1aced9c1f9169578910f1ebc70c",
+      "date": "2026-12-09T04:13:15Z",
+      "version": "0.2.65",
+      "summary": "a revoked sign-in is said as one and not tried again (#2156)",
+      "files": [
+        { "path": "packages/workbuddy/index.mjs", "note": "550 read as a refused sign-in; refusedRefresh keeps the refresh token WorkBuddy turned away, so a revoked sign-in is answered 401 expired without sending the chat" },
+        { "path": "packages/workbuddy/revoked.test.mjs", "note": "new" }
+      ]
+    },
+    {
+      "sha": "8aed325979d7b34b14133f37457d184243ae6bbc",
+      "date": "2026-12-08T10:10:49Z",
+      "version": "0.2.64",
+      "summary": "a failed renewal whose token is kept is said in app.log (#2156)",
+      "files": [
+        { "path": "packages/workbuddy/index.mjs", "note": "a renewal that fails ahead of its end is said through novadesk's client.app.log" },
+        { "path": "packages/workbuddy/refresh.test.mjs", "note": "one new test" }
+      ]
+    },
+    {
+      "sha": "43a8d423b0c5d1baff4be6b28a91621488da2d36",
+      "date": "2026-12-07T21:42:59Z",
+      "version": "0.2.63",
+      "summary": "a renewal this host couldn't save is not traded for the token it spent (#332, #2156)",
+      "files": [
+        { "path": "packages/workbuddy/index.mjs", "note": "a sign-in this host renewed and couldn't save is no longer taken from the store" },
+        { "path": "packages/workbuddy/renew-lock.test.mjs", "note": "new" }
+      ]
+    },
+    {
+      "sha": "6ccb26713830ec0384f9afab26bc76ef52a446c3",
+      "date": "2026-12-07T21:32:41Z",
+      "version": "0.2.62",
+      "summary": "a renewal in a request is made under novadesk's renewal lock (#332, #2156)",
+      "files": [
+        { "path": "packages/workbuddy/index.mjs", "note": "renew spends the refresh token inside client.auth.lock, so two hosts of one novadesk cannot spend it twice and revoke the account" },
+        { "path": "packages/workbuddy/renew-lock.test.mjs", "note": "new" }
+      ]
+    },
+    {
+      "sha": "f9e945a580faa31788099854ea73307857a48cae",
+      "date": "2026-12-07T16:36:57Z",
+      "version": "0.2.61",
+      "summary": "a model WorkBuddy says is offline leaves the list and fails over (#2158)",
+      "files": [
+        { "path": "packages/workbuddy/index.mjs", "note": "code 11166 marks the model offline for the site; it leaves every model list and the group asks its next member" },
+        { "path": "packages/workbuddy/offline.test.mjs", "note": "new" }
+      ]
+    },
+    {
+      "sha": "07cfa6656d2c783ff8b94b947973999ddd72e1f7",
+      "date": "2026-12-07T10:12:14Z",
+      "version": "0.2.60",
+      "summary": "WorkBuddy AI's glm-5.3-flash takes images (#2108)",
+      "files": [
+        { "path": "packages/workbuddy/index.mjs", "note": "glm-5.3-flash leaves the noImages list" },
+        { "path": "packages/workbuddy/usage.test.mjs", "note": "the GLM image test" },
+        { "path": "packages/workbuddy/declared-images.test.mjs", "note": "the named ids" }
+      ]
+    },
+    {
+      "sha": "e24ac9d98ae824055f7cfcd4fd6283dec21249cd",
+      "date": "2026-12-07T04:59:54Z",
+      "version": "0.2.59",
+      "summary": "a check-in that got no answer leaves as a throw, whatever code Bun gave it (#2134)",
+      "files": [
+        { "path": "packages/workbuddy/index.mjs", "note": "only an error with an HTTP status is WorkBuddy's answer; the rest is thrown, so novadesk uses its offline backoff" },
+        { "path": "packages/workbuddy/checkin.test.mjs", "note": "three new tests" }
+      ]
+    }
+  ],
+  "checked": {
+    "at": "2026-12-10T17:30:00+08:00",
+    "upstream_head": "87fed156bed2f1aced9c1f9169578910f1ebc70c",
+    "upstream_version": "0.2.65",
+    "command": "node scripts/upstream.mjs"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "novadesk-plugin-xingchi",
+  "version": "0.5.4",
+  "description": "novadesk provider plugin: 星驰 (api.xingchiapi.com) OpenAI Responses 网关，支持浏览器登录、每日签到与自动抽奖",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "browser.mjs",
+    "history.mjs",
+    "turn-limits.mjs",
+    "stream-limits.mjs",
+    "recovery.mjs",
+    "scripts/codex-handoff.mjs",
+    "examples/codex-handoff.hooks.json",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "xingchi",
+    "provider",
+    "checkin",
+    "novadesk-plugin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/postdare/novadesk-plugin-xingchi.git"
+  },
+  "bugs": {
+    "url": "https://github.com/postdare/novadesk-plugin-xingchi/issues"
+  },
+  "homepage": "https://github.com/postdare/novadesk-plugin-xingchi#readme",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/postdare/novadesk-plugin-xingchi/main/icon.svg",
+    "name": "星驰 Xingchi",
+    "summary": {
+      "en": "Xingchi (api.xingchiapi.com) OpenAI Responses gateway for coding agents: browser sign-in, multiple accounts and daily check-in.",
+      "zh": "星驰（api.xingchiapi.com）OpenAI Responses 网关：浏览器点击登录、支持多账号、可每日签到。"
+    },
+    "maxConcurrency": 4,
+    "options": {
+      "historyPacking": true,
+      "presetTurnLimits": true,
+      "repackQuantum": 15,
+      "upstreamRecovery": false,
+      "autoProvisionKeys": false,
+      "probeToolCapabilities": false,
+      "codexAutoHandoff": false,
+      "codexAutoOpen": true
+    }
+  }
+}

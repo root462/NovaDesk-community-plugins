@@ -1,0 +1,53 @@
+{
+  "name": "novadesk-cline-pass",
+  "version": "0.2.0",
+  "description": "Cline Pass for novadesk, based on dsh-cline-pass: subscription models with per-model upstream probing, pinning and pre-first-token failover.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "cline",
+    "clinepass",
+    "cline-pass",
+    "llm-provider"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaokang6/novadesk-cline-pass.git"
+  },
+  "homepage": "https://github.com/xiaokang6/novadesk-cline-pass#readme",
+  "bugs": {
+    "url": "https://github.com/xiaokang6/novadesk-cline-pass/issues"
+  },
+  "engines": {
+    "node": ">=20.3.0"
+  },
+  "novadesk": {
+    "maxConcurrency": 8,
+    "page": {
+      "title": "Cline Pass 钉住",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "titles": {
+        "en": "Cline Pass pins"
+      }
+    }
+  }
+}

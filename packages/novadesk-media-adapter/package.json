@@ -1,0 +1,43 @@
+{
+  "name": "novadesk-media-adapter",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Normalize media across NovaDesk models with automatic format profiles and optional overrides",
+  "type": "module",
+  "scripts": {
+    "test": "node --test media.test.mjs",
+    "check": "node --check media.middleware.js"
+  },
+  "novadesk": {
+    "name": "NovaDesk Media Adapter",
+    "middleware": "./media.middleware.js"
+  },
+  "files": [
+    "media.middleware.js",
+    "README.md",
+    "README.zh-CN.md",
+    "INSTALL.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE",
+    "NOTICE",
+    "COMPATIBILITY.md"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/double2tea/novadesk-media-adapter.git"
+  },
+  "homepage": "https://github.com/double2tea/novadesk-media-adapter#readme",
+  "bugs": {
+    "url": "https://github.com/double2tea/novadesk-media-adapter/issues"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "middleware",
+    "multimodal",
+    "audio",
+    "video"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "novadesk-ima-auth",
+  "version": "0.3.1",
+  "description": "novadesk/OpenCode provider plugin for ima's 知识库 and Copilot accounts (腾讯 ima.copilot)",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "scripts": {
+    "test": "node --test ima.test.mjs",
+    "smoke": "node smoke.mjs",
+    "scan": "node scripts/scan-personal.mjs",
+    "verify:live": "node scripts/verify-live.mjs",
+    "verify:quota": "node scripts/verify-quota-live.mjs",
+    "verify:renew": "node scripts/verify-auto-renew.mjs",
+    "verify:icon": "node scripts/verify-icon-url.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "icon.png",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "ima",
+    "ima-copilot",
+    "tencent"
+  ],
+  "license": "MIT",
+  "icon": "https://raw.githubusercontent.com/dongsujiang0205-coder/novadesk-ima-auth/v0.3.0/icon.png",
+  "author": "dongsujiang0205-coder",
+  "homepage": "https://github.com/dongsujiang0205-coder/novadesk-ima-auth#readme",
+  "bugs": {
+    "url": "https://github.com/dongsujiang0205-coder/novadesk-ima-auth/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dongsujiang0205-coder/novadesk-ima-auth.git"
+  }
+}

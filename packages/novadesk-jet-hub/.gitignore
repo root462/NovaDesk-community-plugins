@@ -1,0 +1,54 @@
+node_modules/
+*.log
+.DS_Store
+/tmp/
+/.cache/
+
+# 一次性探针与草稿：这类文件在根目录和 tests/ 里被反复起名（`.tmp-*.mjs`、
+# `.tmp-all.txt`、`_p-*.mjs`、`_probe-*.mjs`、`.poc-*.mjs`、`.mut-*.mjs`），
+# **没有任何脚本会写它们**，但 `git add -A` 会把它们一起提交进去
+# （2026-10-28 实测：`.tmp-all.txt` 没被忽略；2026-11-04 又实测 `.poc-sfs.mjs`
+# 与 `.mut-cors2.mjs` 同样漏网）。所以按形状忽略，而不是靠人记得删。
+.tmp-*
+.poc-*
+.mut-*
+_p-*.mjs
+_probe-*.mjs
+
+# 设计探索产物（2026-11-05 改控制台 UI 时产出）：三个方向页 + 截图 + 对比页。
+# 它们是给人看的草稿，不是运行时代码，`git add -A` 会把 ~1 MB 的 PNG 和
+# 55 万字节的对比页一起塞进来。要留档就单独建分支。
+/explore/
+/shots/
+/style-explorer.html
+
+# 凭据与「某台机器」的坐标——永远不属于这个插件仓库。
+# 2026-11-12 事故：部署脚本把面板 key、生产 IP + root、私钥路径提进了 public 历史。
+.ssh/
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+.env
+.env.*
+!.env.example
+*.credentials.yaml
+.credentials.yaml
+credentials.json
+# ⚠ 只忽略**数据文件**，不要写成 `*caller*key*` —— 那会连
+#   `src/novadesk-caller-key.mjs` 这类**源码**一起静默吞掉（二审实测）。
+**/caller-keys.json
+hosts.yml
+
+# 部署/运维脚本与手册：它们描述的是某台机器，不是插件本身。
+scripts/deploy-*.sh
+!scripts/deploy-*.sh.example
+ops/
+deploy/
+# DSH 会话的临时文件（提交信息草稿等），不进仓库
+.agents/

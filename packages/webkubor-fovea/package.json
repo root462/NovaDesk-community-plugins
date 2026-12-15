@@ -1,0 +1,66 @@
+{
+  "name": "fovea",
+  "version": "0.2.7",
+  "description": "novadesk gateway middleware: keep the recent window sharp, thin old history to head and tail, and on a saccade drop the old context on a new topic — with an evidence page",
+  "type": "module",
+  "files": [
+    "LICENSE",
+    "README.md",
+    "benchmark.mjs",
+    "brand/assets/*.svg",
+    "brand/manifest.json",
+    "brand/review.html",
+    "build.mjs",
+    "cases.json",
+    "fovea.middleware.js",
+    "fovea.protocols.test.mjs",
+    "fovea.test.mjs",
+    "page/*",
+    "preview.mjs",
+    "scripts/middleware.mjs",
+    "state-block.example.json"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-middleware",
+    "context",
+    "history",
+    "compaction",
+    "tool-results",
+    "token-budget",
+    "saccade",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webkubor/fovea.git"
+  },
+  "novadesk": {
+    "middleware": "./fovea.middleware.js",
+    "page": {
+      "title": "Fovea evidence",
+      "titles": {
+        "zh": "Fovea 对照证据"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": [],
+    "options": {
+      "threshold": 96000,
+      "keep_recent": 12,
+      "keep_recent_tokens": 16000,
+      "tool_head": 600,
+      "tool_tail": 300,
+      "text_head": 1200,
+      "text_tail": 400,
+      "drop_old_images": true,
+      "protect": [],
+      "saccade": "off",
+      "state_marker": "",
+      "cut_step": 24
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkZvdmVhIj4KICA8dGl0bGU+Rm92ZWEg4oCUIEYgb2YgY29udGV4dCByb3dzOiB0aGUgb2xkIHJvdyBjdXQgdG8gaGVhZCBhbmQgdGFpbCwgdGhlIHJlY2VudCByb3cgd2hvbGU8L3RpdGxlPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmb3ZlYS1wYWdlLW5lb24iIHgxPSIyNCIgeTE9IjI0IiB4Mj0iMTA0IiB5Mj0iMTA0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDBGMEZGIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN0M1Q0ZGIi8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZm92ZWEtcGFnZS10aWxlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMTI4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTQxNzI4Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDUwNjBCIi8+PC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0idXJsKCNmb3ZlYS1wYWdlLXRpbGUpIi8+CiAgPHJlY3QgeD0iMS41IiB5PSIxLjUiIHdpZHRoPSIxMjUiIGhlaWdodD0iMTI1IiByeD0iMjYuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBGMEZGIiBzdHJva2Utb3BhY2l0eT0iLjQ1IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8ZyBmaWxsPSIjRkYyQkQ2IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1IDQpIj4KICAgIDxyZWN0IHg9IjI4IiB5PSIyNCIgd2lkdGg9IjIyIiBoZWlnaHQ9IjgwIiByeD0iNCIvPjxyZWN0IHg9IjUwIiB5PSIyNCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIwIiByeD0iNCIvPjxyZWN0IHg9IjgyIiB5PSIyNCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIwIiByeD0iNCIvPjxyZWN0IHg9IjUwIiB5PSI1OCIgd2lkdGg9IjQyIiBoZWlnaHQ9IjIwIiByeD0iNCIvPgogIDwvZz4KICA8ZyBmaWxsPSJ1cmwoI2ZvdmVhLXBhZ2UtbmVvbikiPgogICAgPHJlY3QgeD0iMjgiIHk9IjI0IiB3aWR0aD0iMjIiIGhlaWdodD0iODAiIHJ4PSI0Ii8+PHJlY3QgeD0iNTAiIHk9IjI0IiB3aWR0aD0iMTgiIGhlaWdodD0iMjAiIHJ4PSI0Ii8+PHJlY3QgeD0iODIiIHk9IjI0IiB3aWR0aD0iMTgiIGhlaWdodD0iMjAiIHJ4PSI0Ii8+PHJlY3QgeD0iNTAiIHk9IjU4IiB3aWR0aD0iNDIiIGhlaWdodD0iMjAiIHJ4PSI0Ii8+CiAgPC9nPgo8L3N2Zz4K"
+  }
+}

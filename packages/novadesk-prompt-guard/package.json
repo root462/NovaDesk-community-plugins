@@ -1,0 +1,33 @@
+{
+  "name": "novadesk-prompt-guard",
+  "version": "0.1.0",
+  "description": "Community-maintained Antigravity / Cloud Code 429 blocklist, plus the novadesk plugin that rewrites those system-prompt fingerprints at the gateway.",
+  "type": "module",
+  "files": ["prompt-guard.middleware.js", "page", "phrases.json", "scripts", "README.md"],
+  "keywords": ["novadesk", "novadesk-plugin", "novadesk-middleware", "novadesk-page", "prompt", "antigravity"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ygq-future/novadesk-prompt-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ygq-future/novadesk-prompt-guard/issues"
+  },
+  "homepage": "https://github.com/ygq-future/novadesk-prompt-guard#readme",
+  "engines": {
+    "novadesk": ">=0.1.1283"
+  },
+  "novadesk": {
+    "middleware": "./prompt-guard.middleware.js",
+    "page": {
+      "title": "Prompt Guard",
+      "titles": { "zh": "提示词守卫" },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "options": {
+      "off": false,
+      "models": ["*gemini*"]
+    }
+  }
+}

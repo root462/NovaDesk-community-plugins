@@ -1,0 +1,76 @@
+{
+  "name": "novadesk-casa-gemini-compat",
+  "version": "0.3.5",
+  "description": "仅面向 CASA Gemini 系列的 NovAdeSk 全协议工具调用与前缀缓存兼容插件",
+  "type": "module",
+  "main": "./plugin.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node server.mjs",
+    "probe": "node scripts/probe-casa.mjs",
+    "ab": "node scripts/ab.mjs",
+    "audit": "node scripts/audit-usage.mjs",
+    "probe:wire": "node scripts/probe-cache-wire.mjs",
+    "smoke": "node scripts/smoke-novadesk.mjs",
+    "check:plugin": "node --test test/plugin.test.mjs",
+    "check:route": "node scripts/check-route.mjs",
+    "audit:parameters": "node scripts/audit-parameters.mjs",
+    "audit:schema": "node scripts/audit-schema.mjs",
+    "audit:effort": "node scripts/audit-effort.mjs",
+    "audit:stream": "node scripts/audit-stream.mjs",
+    "audit:codex": "node scripts/audit-codex.mjs",
+    "audit:native-parallel": "node scripts/audit-native-parallel.mjs",
+    "audit:native-stream": "node scripts/audit-native-stream.mjs",
+    "audit:parallel-stream": "node scripts/audit-parallel-stream.mjs",
+    "audit:casa-stream": "node scripts/audit-casa-stream.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alanbulan/novadesk-casa-gemini-compat.git"
+  },
+  "homepage": "https://github.com/alanbulan/novadesk-casa-gemini-compat#readme",
+  "bugs": {
+    "url": "https://github.com/alanbulan/novadesk-casa-gemini-compat/issues"
+  },
+  "files": [
+    "plugin.mjs",
+    "route.middleware.js",
+    "server.mjs",
+    "lib/",
+    "scripts/",
+    "test/",
+    "config.json",
+    "config.schema.json",
+    "assets/",
+    "docs/",
+    "README.md",
+    "LICENSE",
+    "gateway.mjs"
+  ],
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk-middleware",
+    "opencode",
+    "opencode-plugin",
+    "gemini",
+    "casa",
+    "prefix-cache"
+  ],
+  "novadesk": {
+    "name": "CASA Gemini 全协议工具与前缀缓存兼容",
+    "icon": "https://raw.githubusercontent.com/alanbulan/novadesk-casa-gemini-compat/main/assets/casa-logo.jpg",
+    "summary": {
+      "zh": "仅适配 CASA Gemini：保留原供应商统计，修复工具流、推理混入正文和用量字段，提供四协议与前缀缓存诊断。"
+    },
+    "maxConcurrency": 4,
+    "middleware": "./route.middleware.js",
+    "hooks": "./gateway.mjs"
+  },
+  "license": "MIT"
+}

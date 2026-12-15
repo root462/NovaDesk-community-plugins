@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+import { createBridge, DEFAULT_PORT } from './bridge.mjs';
+import { installClientRefresh } from './client-refresh.mjs';
+import { reclaimStaleEntries } from './sync.mjs';
+import { PLUGIN_ID } from './identity.mjs';
+
+const command = process.argv[2] || 'status';
+const port = Number(process.env.NOVADESK_TRAE_PORT || DEFAULT_PORT);
+if (command === 'setup') {
+  console.log('在 NovaDesk 的 Agent 页面打开 Trae 的接入开关。插件会自动同步 NovaDesk 模型目录；同步完成后，在 Trae 的模型菜单选择带“· NovaDesk”的模型。\n请保持 NovaDesk 运行，并使用已登录的 Trae CN。首次安装模型刷新组件后，重启 Trae 一次；之后目录变化自动刷新。\n运行 status 查看连接和原生目录同步状态，运行 models 查看目录。');
+} else if (command === 'restore-client') {
+  console.log(JSON.stringify(installClientRefresh({ restore: true }), null, 2));
+} else if (command === 'serve') {
+  const bridge = createBridge({ port });
+  await bridge.listen();
+  console.log(`Trae bridge listening on 127.0.0.1:${port}`);
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => { await bridge.close(); });
+} else if (command === 'cleanup') {
+  const apply = process.argv.includes('--apply');
+  const result = await reclaimStaleEntries({ apply, port });
+  console.log(JSON.stringify(result, null, 2));
+  if (!apply) console.error('Dry run: no entry was removed. Re-run with --apply to delete entries whose bridge is not answering.');
+} else if (command === 'status' || command === 'models') {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) });
+    const status = await response.json();
+    if (!response.ok || status.name !== PLUGIN_ID) throw new Error();
+    console.log(JSON.stringify(command === 'models' ? status.models : status, null, 2));
+  } catch { console.error('Trae bridge is not answering. Keep NovaDesk running and enable this plugin.'); process.exitCode = 1; }
+} else { console.error(`Usage: ${PLUGIN_ID} status|models|setup|serve|restore-client|cleanup [--apply]`); process.exitCode = 1; }

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宝盒网络哨兵</title>
+<style>
+  :root { color-scheme: light dark;
+    --m-bg: var(--novadesk-bg, Canvas); --m-fg: var(--novadesk-fg, CanvasText);
+    --m-card: var(--novadesk-card, ButtonFace); --m-line: var(--novadesk-line, ButtonBorder);
+    --m-muted: var(--novadesk-muted, GrayText); --m-accent: var(--novadesk-accent, Highlight);
+    --m-accent-soft: var(--novadesk-accent-soft, Highlight);
+    --m-ok: #2f9e6e; --m-warn: #d9a53a; --m-bad: #e5484d;
+    --m-radius: 12px; --m-radius-sm: 8px; }
+  html, body { margin:0; background:var(--m-bg); color:var(--m-fg);
+    font: 13px/1.55 var(--novadesk-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+    -webkit-font-smoothing: antialiased; }
+  body { padding: 22px 24px 32px; max-width: 1120px; margin: 0 auto; }
+
+  header { display:flex; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+  h1 { font-size:16px; font-weight:600; margin:0; letter-spacing:-.01em; display:flex; align-items:center; gap:8px; }
+  h1 svg { width:17px; height:17px; color:var(--m-accent); flex:none; }
+  .chip { font-size:11px; color:var(--m-muted); border:1px solid var(--m-line);
+    border-radius:999px; padding:2px 10px; font-variant-numeric: tabular-nums; }
+  .spacer { flex:1; }
+
+  /* 开关：原生 checkbox 换自绘 toggle */
+  .switch { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--m-muted);
+    cursor:pointer; user-select:none; }
+  .switch input { position:absolute; opacity:0; width:0; height:0; }
+  .switch .track { width:30px; height:17px; border-radius:99px; background:var(--m-line);
+    border:1px solid transparent; position:relative; transition:background .15s ease; flex:none; }
+  .switch .track::after { content:""; position:absolute; top:2px; left:2px; width:11px; height:11px;
+    border-radius:99px; background:var(--m-bg); transition:transform .15s ease; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .switch input:checked + .track { background:var(--m-accent); }
+  .switch input:checked + .track::after { transform:translateX(13px); }
+  .switch input:focus-visible + .track { outline:2px solid var(--m-accent); outline-offset:2px; }
+
+  button { font:inherit; font-size:12px; color:var(--m-fg); background:var(--m-card);
+    border:1px solid var(--m-line); border-radius:var(--m-radius-sm); padding:6px 12px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; transition:border-color .12s ease, background .12s ease; }
+  button:hover:not(:disabled) { border-color:var(--m-muted); }
+  button:active:not(:disabled) { transform:translateY(.5px); }
+  button:disabled { opacity:.45; cursor:default; }
+  button svg { width:14px; height:14px; flex:none; }
+  button.primary { background:var(--m-accent-soft); border-color:transparent; color:var(--m-accent); font-weight:500; }
+  button.armed { background:var(--m-bad); border-color:transparent; color:#fff; font-weight:500; }
+  button.ghost { background:transparent; }
+
+  /* 工具栏：按语义分组，危险操作独立成组 */
+  .toolbar { display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin:0 0 20px;
+    padding:12px 14px; border:1px solid var(--m-line); border-radius:var(--m-radius); background:var(--m-card); }
+  .group { display:flex; gap:6px; align-items:center; }
+  .group + .group { padding-left:18px; border-left:1px solid var(--m-line); }
+  .group .glabel { font-size:11px; color:var(--m-muted); margin-right:4px; }
+
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
+  @media (max-width: 900px) { .grid { grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width: 620px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--m-card); border:1px solid var(--m-line); border-radius:var(--m-radius);
+    padding:12px 14px; display:flex; flex-direction:column; gap:2px; min-height:82px; }
+  .card .t { display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--m-muted); letter-spacing:.01em; }
+  .dot { width:7px; height:7px; border-radius:99px; background:var(--m-muted); flex:none; }
+  .dot.ok { background:var(--m-ok); box-shadow:0 0 0 3px color-mix(in srgb, var(--m-ok) 18%, transparent); }
+  .dot.warn { background:var(--m-warn); box-shadow:0 0 0 3px color-mix(in srgb, var(--m-warn) 18%, transparent); }
+  .dot.bad { background:var(--m-bad); box-shadow:0 0 0 3px color-mix(in srgb, var(--m-bad) 18%, transparent); }
+  .card .v { font-size:13.5px; font-weight:550; word-break:break-word; margin-top:5px; }
+  .card .s { font-size:11px; color:var(--m-muted); margin-top:3px; word-break:break-word; }
+
+  h2 { font-size:12px; font-weight:600; color:var(--m-muted); margin:0 0 8px; letter-spacing:.02em; }
+  pre.log { background:var(--m-card); border:1px solid var(--m-line); border-radius:var(--m-radius);
+    padding:11px 13px; overflow:auto; max-height:240px; font:11px/1.6 var(--novadesk-code, ui-monospace, Menlo, monospace);
+    white-space:pre-wrap; word-break:break-word; color:var(--m-muted); margin:0; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--m-card);
+    border:1px solid var(--m-line); border-radius:var(--m-radius-sm); padding:8px 15px; font-size:12px;
+    box-shadow:0 6px 22px rgba(0,0,0,.20); display:none; max-width:80vw; word-break:break-word; z-index:9; }
+  .spin { display:inline-block; width:11px; height:11px; border:2px solid var(--m-line);
+    border-top-color:var(--m-accent); border-radius:99px; animation:sp .7s linear infinite; vertical-align:-1px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ 宝盒网络哨兵</h1>
+  <span class="chip" id="ver">…</span>
+  <span class="spacer"></span>
+  <label style="font-size:12px;color:var(--novadesk-muted,GrayText);display:flex;align-items:center;gap:5px">
+    <input type="checkbox" id="auto" checked style="accent-color:var(--novadesk-accent,Highlight)"> 自动刷新
+  </label>
+  <button id="refresh">刷新</button>
+</header>
+
+<div class="grid" id="cards"></div>
+
+<div class="toolbar">
+  <div class="group">
+    <span class="glabel">网络</span>
+    <button class="primary" id="a-reauth">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>重连网络</button>
+  </div>
+  <div class="group">
+    <span class="glabel">哨兵</span>
+    <button id="a-daemon" data-on="1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>停止哨兵</button>
+  </div>
+  <div class="group">
+    <span class="glabel">补丁</span>
+    <button id="a-patch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12v9M12 12 4 7.5M12 12l8-4.5"/></svg>注入</button>
+    <button id="a-restore">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 3v6h6"/></svg>还原</button>
+    <label class="switch" title="宝盒更新或补丁丢失时，哨兵自动重新注入">
+      <input type="checkbox" id="patch-auto" checked><span class="track"></span>自动注入</label>
+  </div>
+  <span class="note" id="anote"></span>
+</div>
+
+<h2>守望与自愈记录</h2>
+
+<pre class="log" id="log">加载中…</pre>
+<div id="toast"></div>
+
+<script>
+(function () {
+  // 本机自用：无 token（服务只绑 127.0.0.1 + Host/Origin 白名单）
+  // 主题：boot.js 经 query 带来的 novadesk 设计令牌
+  try {
+    const q = new URLSearchParams(location.search);
+    const t = q.get("tokens");
+    if (t) {
+      const slim = JSON.parse(decodeURIComponent(escape(atob(t))));
+      for (const [k, v] of Object.entries(slim || {}))
+        document.documentElement.style.setProperty("--novadesk-" + k, v);
+    }
+    if (q.get("theme")) document.documentElement.style.colorScheme = q.get("theme");
+  } catch { /* 主题带不过来就用系统色 */ }
+
+  const $ = (id) => document.getElementById(id);
+  function toast(msg, ms = 3800) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => (el.style.display = "none"), ms);
+  }
+
+  async function api(method, path, body) {
+    const res = await fetch(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await res.json().catch(() => ({ error: "HTTP " + res.status }));
+    if (!res.ok) throw new Error(j.error || "HTTP " + res.status);
+    return j;
+  }
+
+  function card(title, state, value, sub) {
+    const cls = state === true ? "ok" : state === false ? "bad" : "warn";
+    return `<div class="card"><div class="t"><span class="dot ${cls}"></span>${title}</div>
+      <div class="v">${value}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+  }
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function render(d) {
+    const cards = [];
+    const app = d.app || {}, portal = d.portal || {}, net = d.internet || {}, patch = d.patch || {}, w = d.watcher || {};
+    cards.push(card("宝盒进程", app.running === true, esc(app.running ? `运行中 · ${app.pid || "?"}` : "未运行"),
+      esc([app.version && "v" + app.version, app.started && "启动于 " + app.started].filter(Boolean).join(" · "))));
+    cards.push(card("内网认证 (10.10.9.2)", portal.authed === true, esc(portal.detail || "?"), "断网自动无头重连"));
+    cards.push(card("公网连通", net.ok === true, esc(net.detail || "?"), "223.5.5.5 DoH 全链路"));
+    cards.push(card("客户端补丁 (main.js)", patch.patched === true,
+      patch.patched ? "已注入" : "未注入",
+      esc([patch.version && "宝盒 " + patch.version, patch.detail].filter(Boolean).join(" · "))));
+    const wOk = w.running === true;
+    const wSub = wOk
+      ? `自 ${new Date(w.startedAt).toLocaleString("zh-CN", { hour12: false })} · 事件 ${w.events} · 自愈 ${w.healed}`
+      : "已停止 —— 点「启动哨兵」恢复";
+    cards.push(card("网络哨兵", wOk, wOk ? `运行中 · ${(w.intervalMs / 1000).toFixed(1)}s 轮询` : "已停止", esc(wSub)));
+    $("ver").textContent = "v" + (app.version || "?") + " · " + new Date(d.at).toLocaleTimeString("zh-CN", { hour12: false });
+    $("cards").innerHTML = cards.join("");
+    const L = d.log || {};
+    $("log").textContent =
+      "──── 最近断网/自愈（哨兵内存）────\n" +
+      (w.lastEvent ? `[事件] ${new Date(w.lastEvent.at).toLocaleString("zh-CN", { hour12: false })} ${w.lastEvent.reason}\n[结果] ${JSON.stringify(w.lastResult || {})}` : "(尚无)") +
+      (w.lastPatchEvent ? `\n[补丁] ${new Date(w.lastPatchEvent.at).toLocaleString("zh-CN", { hour12: false })} ${w.lastPatchEvent.ok ? "已自动重新注入" : "自动注入失败"}: ${w.lastPatchEvent.out}` : "") +
+      (L.out ? "\n\n──── 旧守护日志（历史）baohe-auth.log ────\n" + L.out : "");
+    syncWatcherBtn(w.running === true);
+    syncPatchAuto(w.patchAuto !== false);
+   }
+
+  function syncPatchAuto(on) {
+    const cb = $("patch-auto");
+    if (cb) cb.checked = on;
+  }
+
+  let busy = false;
+  async function refresh() {
+    if (busy) return;
+    busy = true;
+    try { render(await api("GET", "/api/status")); }
+    catch (e) { toast("刷新失败: " + e.message); }
+    finally { busy = false; }
+  }
+
+  async function act(btn, label, fn) {
+    const old = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> ' + esc(label) + "…";
+    $("anote").textContent = "";
+    try {
+      const r = await fn();
+      return r;
+    } catch (e) {
+      toast(label + " 失败: " + e.message, 6000);
+      return null;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = old;
+    }
+  }
+
+  $("refresh").onclick = () => refresh();
+  $("a-reauth").onclick = () => act($("a-reauth"), "重连", async () => {
+    const r = await api("POST", "/api/reauth");
+    toast(r.after?.authed ? `✅ 重连成功（${r.before?.authed ? "本来就在线" : "从断网恢复"}）` : `⚠️ 协议已触发，但门户仍显示: ${r.after?.detail || "?"}`, 6000);
+    refresh();
+  });
+  $("a-patch").onclick = () => act($("a-patch"), "注入补丁", async () => {
+    const r = await api("POST", "/api/patch");
+    toast(r.ok ? "✅ 补丁已注入（重启宝盒后生效）" : "❌ 注入失败: " + (r.err || r.out || "?"), 7000);
+    refresh();
+  });
+  // 还原走两段式确认（沙箱框架里 confirm() 被禁）：还原后哨兵不再自动注入，直到重新打开
+  let armRestore = null;
+  $("a-restore").onclick = () => {
+    if (armRestore) {
+      clearTimeout(armRestore); armRestore = null;
+      $("a-restore").classList.remove("armed");
+      act($("a-restore"), "还原补丁", async () => {
+        const r = await api("POST", "/api/patch-restore");
+        toast(r.ok ? "✅ 已还原原始 main.js（补丁已撤销；自动注入已关闭）" : "❌ 还原失败: " + (r.err || r.out || "?"), 7000);
+        refresh();
+      });
+      return;
+    }
+    $("a-restore").classList.add("armed");
+    armRestore = setTimeout(() => { armRestore = null; $("a-restore").classList.remove("armed"); }, 3500);
+  };
+  $("patch-auto").onchange = async (e) => {
+    try {
+      const r = await api("POST", "/api/patch-auto", { enabled: e.target.checked });
+      toast(r.patchAuto ? "✅ 补丁自动注入已开启" : "⏸ 补丁自动注入已关闭（还原后不会再被自动注回）", 5000);
+    } catch (err) {
+      toast("切换失败: " + err.message, 6000);
+      e.target.checked = !e.target.checked;
+    }
+  };
+  $("a-daemon").onclick = () => {
+    const running = $("a-daemon").dataset.on === "1";
+    act($("a-daemon"), running ? "停止哨兵" : "启动哨兵", async () => {
+      const r = await api("POST", "/api/watcher", { action: running ? "stop" : "start" });
+      const w = r.watcher || {};
+      toast(w.running ? "✅ 网络哨兵运行中" : "⏸ 网络哨兵已停止", 5000);
+      syncWatcherBtn(w.running);
+      refresh();
+    });
+  };
+  function syncWatcherBtn(on) {
+    const b = $("a-daemon");
+    if (!b) return;
+    b.dataset.on = on ? "1" : "0";
+    const label = on ? "停止哨兵" : "启动哨兵";
+    if (b.textContent !== label) b.textContent = label;
+    b.classList.toggle("primary", !on);
+  }
+  setInterval(() => { if (document.visibilityState === "visible" && $("auto").checked) refresh(); }, 5000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+  refresh();
+})();
+</script>
+</body>
+</html>

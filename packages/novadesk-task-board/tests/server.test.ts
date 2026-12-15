@@ -1,0 +1,540 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { BoardStore } from "../src/core/store.ts";
+import { startBoardServer, type BoardServer } from "../src/server/app.ts";
+import type { DirectoryPicker } from "../src/server/picker.ts";
+import type {
+  AllTasksBoardView,
+  BoardView,
+  Comment,
+  ProjectInfo,
+  Task,
+} from "../src/core/types.ts";
+import { cleanup, tempDir } from "./helpers.ts";
+
+const dirs: string[] = [];
+const servers: BoardServer[] = [];
+
+async function makeServer(
+  options: {
+    token?: string;
+    version?: string;
+    projects?: string[];
+    projectsFile?: string;
+    workspaceFile?: string;
+    pickDirectory?: DirectoryPicker;
+  } = {},
+) {
+  const base = await tempDir();
+  dirs.push(base);
+  const server = await startBoardServer({
+    projectsFile: options.projectsFile ?? join(base, "projects.json"),
+    workspaceFile: options.workspaceFile,
+    projects: options.projects?.map((directory) => ({ directory })),
+    port: 0,
+    token: options.token,
+    version: options.version,
+    pickDirectory: options.pickDirectory,
+  });
+  servers.push(server);
+  return { base, server };
+}
+
+async function request<T>(
+  server: BoardServer,
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<{ status: number; data: T }> {
+  const init: RequestInit = { method: options.method ?? "GET", headers: {} };
+  if (options.body !== undefined) {
+    init.headers = { "content-type": "application/json" };
+    init.body = JSON.stringify(options.body);
+  }
+  const response = await fetch(`${server.url}${path}`, init);
+  const text = await response.text();
+  return {
+    status: response.status,
+    data: (text ? JSON.parse(text) : null) as T,
+  };
+}
+
+async function addProject(
+  server: BoardServer,
+  directory: string,
+  name?: string,
+): Promise<{ status: number; data: { project: ProjectInfo } }> {
+  return request(server, "/api/projects/add", {
+    method: "POST",
+    body: { directory, name },
+  });
+}
+
+afterEach(async () => {
+  for (const server of servers.splice(0)) server.stop();
+  await Promise.all(dirs.splice(0).map((dir) => cleanup(dir)));
+});
+
+describe("HTTP board UI server", () => {
+  test("serves the board app and its assets", async () => {
+    const { server } = await makeServer();
+    const page = await fetch(server.url);
+    const html = await page.text();
+    expect(page.status).toBe(200);
+    expect(page.headers.get("content-type")).toContain("text/html");
+    expect(page.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(html).toContain('id="board"');
+    expect(html).toContain('id="project-menu"');
+    expect(html).toContain('id="project-menu-delete"');
+    expect(html).toContain('id="browse-project"');
+    expect(html).toContain('src="/app.js"');
+
+    const script = await fetch(`${server.url}/app.js`);
+    expect(script.status).toBe(200);
+    const scriptText = await script.text();
+    expect(scriptText).toContain("openTaskDialog");
+    expect(scriptText).toContain("openProjectMenu");
+    expect(scriptText).toContain("/api/projects/pick-directory");
+    expect(scriptText).not.toContain("project-remove");
+    const theme = await fetch(`${server.url}/theme.js`);
+    expect(theme.status).toBe(200);
+    expect(await theme.text()).toContain("dataset.theme");
+    for (const font of ["InterVariable.woff2", "NotoSansSC-GBK.woff2"]) {
+      const response = await fetch(`${server.url}/fonts/${font}`, {
+        method: "HEAD",
+      });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("font/woff2");
+    }
+    expect((await fetch(`${server.url}/nope`)).status).toBe(404);
+  });
+
+  test("starts with no projects and reports health", async () => {
+    const { server } = await makeServer();
+    const health = await request<{ ok: boolean }>(server, "/api/health");
+    expect(health.status).toBe(200);
+    expect(health.data).toEqual({ ok: true });
+
+    const empty = await request<{ projects: ProjectInfo[] }>(server, "/api/projects");
+    expect(empty.status).toBe(200);
+    expect(empty.data).toEqual({ projects: [] });
+  });
+
+  test("supports the full project and task workflow", async () => {
+    const { base, server } = await makeServer();
+    const website = join(base, "website");
+
+    const createdProject = await addProject(server, website, "Website");
+    expect(createdProject.status).toBe(201);
+    expect(createdProject.data.project.id).toBe("website");
+    expect(createdProject.data.project.name).toBe("Website");
+    expect(await Bun.file(join(website, "TaskBoard.md")).text()).toContain(
+      "# Website",
+    );
+
+    const again = await addProject(server, website);
+    expect(again.status).toBe(201);
+    expect(again.data.project.id).toBe("website");
+    expect(
+      (await request<{ projects: ProjectInfo[] }>(server, "/api/projects")).data
+        .projects,
+    ).toHaveLength(1);
+
+    const createdTask = await request<Task>(
+      server,
+      "/api/tasks?project=website",
+      {
+        method: "POST",
+        body: {
+          title: "Draft copy",
+          status: "in-progress",
+          priority: "medium",
+        },
+      },
+    );
+    expect(createdTask.status).toBe(201);
+    const task = createdTask.data;
+    expect(task.status).toBe("in-progress");
+
+    const patched = await request<Task>(
+      server,
+      `/api/tasks/${task.id}?project=website`,
+      { method: "PATCH", body: { description: "Write the landing page." } },
+    );
+    expect(patched.data.description).toBe("Write the landing page.");
+
+    const moved = await request<Task>(
+      server,
+      `/api/tasks/${task.id}/move?project=website`,
+      { method: "POST", body: { status: "confirm", position: 0 } },
+    );
+    expect(moved.data.status).toBe("confirm");
+
+    const comment = await request<Comment>(
+      server,
+      `/api/tasks/${task.id}/comments?project=website`,
+      { method: "POST", body: { body: "Ready for review" } },
+    );
+    expect(comment.status).toBe(201);
+
+    const board = await request<BoardView>(
+      server,
+      "/api/board?project=website",
+    );
+    expect(board.data.exists).toBe(true);
+    expect(board.data.columns[0]!.tasks[0]!.comments).toHaveLength(1);
+    expect(board.data.columns.map((column) => column.label)).toEqual([
+      "Awaiting Confirmation",
+      "To Do",
+      "In Progress",
+    ]);
+    expect(board.data.project.counts.confirm).toBe(1);
+    expect(
+      await Bun.file(join(website, "TaskBoard.md")).text(),
+    ).toContain("Ready for review");
+
+    const removedComment = await request<{ deleted: boolean }>(
+      server,
+      `/api/tasks/${task.id}/comments/${comment.data.id}?project=website`,
+      { method: "DELETE" },
+    );
+    expect(removedComment.data.deleted).toBe(true);
+
+    const removedTask = await request<{ deleted: boolean }>(
+      server,
+      `/api/tasks/${task.id}?project=website`,
+      { method: "DELETE" },
+    );
+    expect(removedTask.data.deleted).toBe(true);
+
+    const after = await request<BoardView>(server, "/api/board?project=website");
+    expect(after.data.columns[0]!.tasks).toEqual([]);
+
+    const removed = await request<{ removed: boolean }>(
+      server,
+      "/api/projects/remove",
+      { method: "POST", body: { project: "website" } },
+    );
+    expect(removed.status).toBe(200);
+    expect(removed.data).toEqual({ removed: true });
+    expect(await Bun.file(join(website, "TaskBoard.md")).exists()).toBe(true);
+    expect(
+      (await request<{ projects: ProjectInfo[] }>(server, "/api/projects")).data,
+    ).toEqual({ projects: [] });
+    expect(
+      (await request<{ error: string }>(server, "/api/board?project=website")).status,
+    ).toBe(404);
+  });
+
+  test("uses the only project when a request omits the project", async () => {
+    const folder = await tempDir();
+    dirs.push(folder);
+    const { server } = await makeServer({ projects: [folder] });
+
+    const board = await request<BoardView>(server, "/api/board");
+    expect(board.status).toBe(200);
+    expect(board.data.exists).toBe(false);
+    expect(board.data.columns).toHaveLength(3);
+
+    const task = await request<Task>(server, "/api/tasks", {
+      method: "POST",
+      body: { title: "Default project task" },
+    });
+    expect(task.status).toBe(201);
+    expect(await Bun.file(join(folder, "TaskBoard.md")).text()).toContain(
+      "### Default project task",
+    );
+  });
+
+  test("asks for a project when several are registered", async () => {
+    const { base, server } = await makeServer();
+    await addProject(server, join(base, "one"));
+    await addProject(server, join(base, "two"));
+
+    const missing = await request<{ error: string }>(server, "/api/board");
+    expect(missing.status).toBe(400);
+    expect(missing.data.error).toContain("Project is required");
+
+    const board = await request<BoardView>(server, "/api/board?project=two");
+    expect(board.status).toBe(200);
+    expect(board.data.project.id).toBe("two");
+  });
+
+  test("merges every board into an all-tasks view", async () => {
+    const { base, server } = await makeServer();
+
+    const empty = await request<AllTasksBoardView>(server, "/api/board?all=1");
+    expect(empty.status).toBe(200);
+    expect(empty.data.exists).toBe(false);
+
+    const rootDir = join(base, "Root");
+    const siteDir = join(base, "Site");
+    await addProject(server, rootDir, "Root Board");
+    await addProject(server, siteDir, "Site Board");
+    await request(server, "/api/tasks?project=root", {
+      method: "POST",
+      body: { title: "Root task" },
+    });
+    await request(server, "/api/tasks?project=site", {
+      method: "POST",
+      body: { title: "Site task", status: "confirm" },
+    });
+
+    const all = await request<AllTasksBoardView>(server, "/api/board?all=1");
+    expect(all.status).toBe(200);
+    expect(all.data.title).toBe("所有任务");
+    expect(all.data.exists).toBe(true);
+    expect(all.data.columns.map((column) => column.status)).toEqual([
+      "confirm",
+      "todo",
+      "in-progress",
+    ]);
+    expect(
+      all.data.columns.flatMap((column) =>
+        column.tasks.map((task) => [task.title, task.projectId, task.projectName]),
+      ),
+    ).toEqual([
+      ["Site task", "site", "Site Board"],
+      ["Root task", "root", "Root Board"],
+    ]);
+  });
+
+  test("drops a legacy Done section when the server starts", async () => {
+    const base = await tempDir();
+    dirs.push(base);
+    const folder = join(base, "legacy");
+    await mkdir(folder, { recursive: true });
+    await writeFile(
+      join(folder, "TaskBoard.md"),
+      "# Legacy\n\nIntro stays.\n\n## To Do\n\n### Keep\n- id: \`TASK-1\`\n\n## Done\n\n### Gone\n- id: \`TASK-2\`\n",
+      "utf8",
+    );
+    const projectsFile = join(base, "projects.json");
+    await writeFile(
+      projectsFile,
+      JSON.stringify({ projects: [{ id: "legacy", directory: folder }] }),
+      "utf8",
+    );
+
+    const server = await startBoardServer({ projectsFile, port: 0 });
+    servers.push(server);
+
+    const text = await Bun.file(join(folder, "TaskBoard.md")).text();
+    expect(text).not.toContain("## Done");
+    expect(text).not.toContain("Gone");
+    expect(text).toContain("Intro stays.");
+
+    const board = await request<BoardView>(server, "/api/board?project=legacy");
+    expect(board.data.columns.map((column) => column.status)).toEqual([
+      "confirm",
+      "todo",
+      "in-progress",
+    ]);
+    expect(board.data.columns[1]!.tasks.map((task) => task.id)).toEqual(["TASK-1"]);
+  });
+
+  test("reports validation, unknown projects and malformed requests", async () => {
+    const { base, server } = await makeServer();
+
+    const badTask = await request<{ error: string }>(server, "/api/tasks", {
+      method: "POST",
+      body: { title: "" },
+    });
+    expect(badTask.status).toBe(400);
+
+    const missingProject = await request<{ error: string }>(
+      server,
+      "/api/board?project=unknown",
+    );
+    expect(missingProject.status).toBe(404);
+
+    const relative = await request<{ error: string }>(
+      server,
+      "/api/projects/add",
+      { method: "POST", body: { directory: "relative/folder" } },
+    );
+    expect(relative.status).toBe(400);
+    expect(relative.data.error).toContain("absolute");
+
+    const noDirectory = await request<{ error: string }>(
+      server,
+      "/api/projects/add",
+      { method: "POST", body: {} },
+    );
+    expect(noDirectory.status).toBe(400);
+
+    const missingRemove = await request<{ error: string }>(
+      server,
+      "/api/projects/remove",
+      { method: "POST", body: { project: "nope" } },
+    );
+    expect(missingRemove.status).toBe(404);
+
+    const created = await addProject(server, join(base, "kept"));
+    expect(created.status).toBe(201);
+    const noProject = await request<{ error: string }>(
+      server,
+      "/api/projects/remove",
+      { method: "POST", body: {} },
+    );
+    expect(noProject.status).toBe(400);
+
+    const malformed = await fetch(`${server.url}/api/projects/add`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    });
+    expect(malformed.status).toBe(400);
+
+    expect((await fetch(`${server.url}/api/workspace`)).status).toBe(404);
+  });
+
+  test("migrates an old workspace file once", async () => {
+    const base = await tempDir();
+    dirs.push(base);
+    const root = join(base, "legacy");
+    await mkdir(root, { recursive: true });
+    await new BoardStore(root).init("Legacy Board");
+    const nested = join(root, "nested");
+    await mkdir(nested, { recursive: true });
+    await new BoardStore(nested).init("Nested Board");
+    const workspaceFile = join(base, "workspace.json");
+    await writeFile(workspaceFile, JSON.stringify({ root }), "utf8");
+    const projectsFile = join(base, "projects.json");
+
+    const server = await startBoardServer({ projectsFile, workspaceFile, port: 0 });
+    servers.push(server);
+
+    const list = await request<{ projects: ProjectInfo[] }>(server, "/api/projects");
+    expect(list.data.projects.map((project) => project.id)).toEqual([
+      "legacy",
+      "nested",
+    ]);
+    expect(await Bun.file(workspaceFile).exists()).toBe(false);
+    expect(JSON.parse(await Bun.file(projectsFile).text()).projects).toHaveLength(2);
+  });
+
+  test("accepts the page token and answers CORS preflights", async () => {
+    const token = "test-token-123";
+    const { server } = await makeServer({ token, version: "9.9.9" });
+
+    expect((await fetch(`${server.url}/api/projects`)).status).toBe(401);
+    const page = await fetch(server.url);
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain(`content="${token}"`);
+    expect(html).toContain("9.9.9");
+    expect(page.headers.get("set-cookie")).toContain(`tb_session=${token}`);
+
+    const byCookie = await fetch(`${server.url}/api/projects`, {
+      headers: { cookie: `tb_session=${token}` },
+    });
+    expect(byCookie.status).toBe(200);
+
+    const byToken = await fetch(`${server.url}/api/projects`, {
+      headers: { "x-taskboard-token": token },
+    });
+    expect(byToken.status).toBe(200);
+
+    expect(
+      (
+        await fetch(`${server.url}/api/projects`, {
+          headers: { "x-taskboard-token": "wrong" },
+        })
+      ).status,
+    ).toBe(401);
+  });
+
+  test("allows the sandboxed page origin and rejects other origins", async () => {
+    const token = "test-token-456";
+    const { server } = await makeServer({ token });
+
+    const preflight = await fetch(`${server.url}/api/projects`, {
+      method: "OPTIONS",
+      headers: {
+        origin: "null",
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "x-taskboard-token",
+      },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe("null");
+    expect(preflight.headers.get("access-control-allow-headers")).toContain(
+      "x-taskboard-token",
+    );
+
+    const crossOrigin = await fetch(`${server.url}/api/projects`, {
+      headers: { origin: "null", "x-taskboard-token": token },
+    });
+    expect(crossOrigin.status).toBe(200);
+    expect(crossOrigin.headers.get("access-control-allow-origin")).toBe("null");
+
+    const foreign = await fetch(`${server.url}/api/projects`, {
+      headers: { origin: "https://evil.example", "x-taskboard-token": token },
+    });
+    expect(foreign.status).toBe(403);
+  });
+
+  test("answers preflights on a server without a page token", async () => {
+    const { server } = await makeServer();
+    const preflight = await fetch(`${server.url}/api/tasks/TASK-1`, {
+      method: "OPTIONS",
+      headers: {
+        origin: "null",
+        "access-control-request-method": "PATCH",
+        "access-control-request-headers": "content-type",
+      },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe("null");
+    expect(preflight.headers.get("access-control-allow-methods")).toContain("PATCH");
+  });
+
+  test("picks a project directory through the configured picker", async () => {
+    const calls: Array<{ initialDirectory?: string; title?: string }> = [];
+    let nextResult: string | null = "C:\\Users\\demo\\project";
+    const { server } = await makeServer({
+      pickDirectory: async (options) => {
+        calls.push(options ?? {});
+        return nextResult;
+      },
+    });
+
+    const picked = await request<{ directory: string | null; cancelled: boolean }>(
+      server,
+      "/api/projects/pick-directory",
+      { method: "POST", body: { directory: "C:\\initial" } },
+    );
+    expect(picked.status).toBe(200);
+    expect(picked.data).toEqual({
+      directory: "C:\\Users\\demo\\project",
+      cancelled: false,
+    });
+    expect(calls).toEqual([
+      { initialDirectory: "C:\\initial", title: "选择项目文件夹" },
+    ]);
+
+    nextResult = null;
+    const cancelled = await request<{ directory: string | null; cancelled: boolean }>(
+      server,
+      "/api/projects/pick-directory",
+      { method: "POST", body: {} },
+    );
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.data).toEqual({ directory: null, cancelled: true });
+
+    const wrongMethod = await fetch(`${server.url}/api/projects/pick-directory`);
+    expect(wrongMethod.status).toBe(405);
+
+    const tokenServer = await makeServer({
+      token: "secret-picker-token",
+      pickDirectory: async () => "C:\\picked",
+    });
+    const unauth = await fetch(`${tokenServer.server.url}/api/projects/pick-directory`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(unauth.status).toBe(401);
+  });
+});

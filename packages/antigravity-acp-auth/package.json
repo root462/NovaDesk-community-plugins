@@ -1,0 +1,46 @@
+{
+  "name": "antigravity-acp-auth",
+  "version": "0.2.2",
+  "description": "Google Antigravity on your own Google account through the official agy ACP channel — Claude, Gemini models — in OpenCode, novadesk and Astra, bridged by a local liftgate gateway",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "astra",
+    "antigravity",
+    "google",
+    "gemini",
+    "agy",
+    "liftgate"
+  ],
+  "author": "yanamianna0501",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yanamianna0501/antigravity-acp-auth.git"
+  },
+  "homepage": "https://github.com/yanamianna0501/antigravity-acp-auth#readme",
+  "bugs": {
+    "url": "https://github.com/yanamianna0501/antigravity-acp-auth/issues"
+  },
+  "novadesk": {
+    "name": "Antigravity ACP (liftgate)",
+    "summary": {
+      "en": "Google Antigravity through the official agy ACP channel, bridged by a local liftgate gateway",
+      "zh": "走官方 agy ACP 通道的 Antigravity 提供商，经本机 liftgate 网关桥接"
+    },
+    "icon": "https://unpkg.com/@lobehub/icons-static-svg@1.95.1/icons/antigravity-color.svg",
+    "maxConcurrency": 4
+  }
+}

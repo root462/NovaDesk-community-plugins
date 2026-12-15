@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: NovaDesk Project Rules Workspace
+  version: 0.1.0
+  description: 'Local authenticated API. Normative bootstrap, authorization, error and lifecycle rules are defined in workspace-protocol.md beside this file. No arbitrary file path APIs. Lists are bounded snapshots, not paginated; partial results are explicit. Loopback only. Bodies limited to 2 MiB UTF-8 bytes, documents to 1 MiB UTF-8 bytes, responses to 16 MiB. At most 1000 tracked operations and one write per document. No unbounded automatic retry.'
+x-local-protocol: ./workspace-protocol.md
+servers:
+  - url: /api/v1
+security:
+  - WorkspaceToken: []
+paths:
+  /catalog:
+    get:
+      operationId: getCatalog
+      responses:
+        '200': {description: Catalog snapshot, content: {application/json: {schema: {$ref: '#/components/schemas/Catalog'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /refresh:
+    post:
+      operationId: refreshProjects
+      responses:
+        '200': {description: Refreshed catalog, content: {application/json: {schema: {$ref: '#/components/schemas/Catalog'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /settings:
+    put:
+      operationId: updateSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scanRoots, ignored]
+              properties:
+                scanRoots: {type: array, maxItems: 32, items: {type: string, minLength: 1, maxLength: 4096}}
+                ignored: {type: array, maxItems: 10000, items: {type: string, minLength: 1, maxLength: 128}}
+      responses:
+        '200': {description: Updated snapshot, content: {application/json: {schema: {$ref: '#/components/schemas/Catalog'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /projects/{projectId}/graph:
+    parameters: [{$ref: '#/components/parameters/ProjectId'}]
+    get:
+      operationId: getGraph
+      responses:
+        '200': {description: Document relationship graph, content: {application/json: {schema: {$ref: '#/components/schemas/Graph'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /projects/{projectId}/documents/{documentId}:
+    parameters:
+      - {$ref: '#/components/parameters/ProjectId'}
+      - {name: documentId, in: path, required: true, schema: {type: string, maxLength: 128}}
+    get:
+      operationId: readDocument
+      responses:
+        '200': {description: Current document and content version, content: {application/json: {schema: {$ref: '#/components/schemas/Document'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /projects/{projectId}/documents/{documentId}/reveal:
+    parameters:
+      - {$ref: '#/components/parameters/ProjectId'}
+      - {name: documentId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    post:
+      operationId: revealDocument
+      description: 'User-initiated Windows Explorer or macOS Finder dispatch for an available, revalidated project document. Never accepts filesystem paths or commands. No automatic retry; success confirms dispatch, not a visible window.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, maxProperties: 0}
+      responses:
+        '200':
+          description: Explorer process dispatch requested
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [requested]
+                properties:
+                  requested: {type: boolean, enum: [true]}
+        default: {$ref: '#/components/responses/Error'}
+  /projects/{projectId}/operations:
+    parameters: [{$ref: '#/components/parameters/ProjectId'}]
+    post:
+      operationId: submitOperation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - {$ref: '#/components/schemas/SaveRequest'}
+                - {$ref: '#/components/schemas/CreateEntryRequest'}
+                - {$ref: '#/components/schemas/CreateReferenceRequest'}
+      responses:
+        '202': {description: Operation accepted or same matching operation returned; poll terminal state before retrying, content: {application/json: {schema: {$ref: '#/components/schemas/Operation'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /operations/{operationId}:
+    parameters:
+      - {name: operationId, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8,128}$'}}
+    get:
+      operationId: getOperation
+      responses:
+        '200': {description: Operation status within this backend epoch, content: {application/json: {schema: {$ref: '#/components/schemas/Operation'}}}}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    WorkspaceToken: {type: apiKey, in: header, name: x-rules-token}
+  parameters:
+    ProjectId: {name: projectId, in: path, required: true, schema: {type: string, maxLength: 128}}
+  responses:
+    Error:
+      description: '400 malformed request; 401 missing/invalid token; 403 forbidden Origin/Host/path; 404 unknown resource or unknown operation (not proof of failure); 409 version conflict, identity changed, busy or operation ID reused; 413 resource limit; 415 content type; 422 invalid fields; 429 operation capacity; 500 I/O or internal error; 503 unavailable/unsupported. No raw stack traces or file contents in errors.'
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [error, message]
+            properties:
+              error: {type: string}
+              message: {type: string}
+  schemas:
+    Project:
+      type: object
+      required: [id, name, path, sources, last, status, ruleCount, partial]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        path: {type: string}
+        sources: {type: array, items: {type: string}}
+        last: {type: string, description: RFC3339 timestamp or empty string when unknown, maxLength: 40}
+        status: {type: string, enum: [pending, empty, ready, inaccessible]}
+        ruleCount: {type: integer, minimum: 0}
+        partial: {type: boolean}
+    Source:
+      type: object
+      required: [name, status]
+      properties:
+        name: {type: string}
+        status: {type: string, enum: [ok, unavailable, limited]}
+    Catalog:
+      type: object
+      required: [epoch, projects, sources, settings, warning]
+      properties:
+        epoch: {type: string}
+        projects: {type: array, maxItems: 2000, items: {$ref: '#/components/schemas/Project'}}
+        sources: {type: array, items: {$ref: '#/components/schemas/Source'}}
+        warning: {type: string}
+        settings:
+          type: object
+          required: [scanRoots, ignored]
+          properties:
+            scanRoots: {type: array, items: {type: string}}
+            ignored: {type: array, items: {type: string}}
+    Node:
+      type: object
+      required: [id, path, status, entry, createPlan]
+      properties:
+        id: {type: string}
+        path: {type: string}
+        status: {type: string, enum: [available, missing, external, invalid, inaccessible, limited]}
+        entry: {type: boolean}
+        createPlan: {$ref: '#/components/schemas/CreatePlan'}
+    CreatePlan:
+      type: object
+      required: [allowed, reason, target, directories]
+      properties:
+        allowed: {type: boolean}
+        reason: {type: string}
+        target: {type: string, maxLength: 4096}
+        directories: {type: array, maxItems: 32, items: {type: string, maxLength: 4096}}
+    Edge:
+      type: object
+      required: [from, to, line, kind, raw, cycle]
+      properties:
+        from: {type: string}
+        to: {type: string}
+        line: {type: integer, minimum: 1}
+        kind: {type: string, enum: [at, link, code]}
+        raw: {type: string}
+        cycle: {type: boolean}
+    Graph:
+      type: object
+      required: [projectId, roots, nodes, edges, partial]
+      properties:
+        projectId: {type: string}
+        roots: {type: array, items: {type: string}}
+        nodes: {type: array, maxItems: 512, items: {$ref: '#/components/schemas/Node'}}
+        edges: {type: array, maxItems: 2048, items: {$ref: '#/components/schemas/Edge'}}
+        partial: {type: boolean}
+        issues:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            enum: [entry-limit, directory-depth, directory-access, cancelled, document-size, graph-nodes, graph-edges, reference-depth, graph-bytes, document-access]
+    Document:
+      type: object
+      required: [id, path, content, version, readOnly, reason]
+      properties:
+        id: {type: string}
+        path: {type: string}
+        content: {type: string}
+        version: {type: string}
+        readOnly: {type: boolean}
+        reason: {type: string}
+    SaveRequest:
+      type: object
+      additionalProperties: false
+      required: [operationId, kind, documentId, version, content]
+      properties:
+        operationId: {type: string, pattern: '^[A-Za-z0-9_-]{8,128}$'}
+        kind: {type: string, enum: [save]}
+        documentId: {type: string, minLength: 1, maxLength: 128}
+        version: {type: string, minLength: 1, maxLength: 512}
+        content: {type: string, maxLength: 1048576}
+    CreateEntryRequest:
+      type: object
+      additionalProperties: false
+      required: [operationId, kind, entryName]
+      properties:
+        operationId: {type: string, pattern: '^[A-Za-z0-9_-]{8,128}$'}
+        kind: {type: string, enum: [create-entry]}
+        entryName: {type: string, enum: [AGENTS.md, CLAUDE.md, GEMINI.md]}
+    CreateReferenceRequest:
+      type: object
+      additionalProperties: false
+      required: [operationId, kind, documentId]
+      properties:
+        operationId: {type: string, pattern: '^[A-Za-z0-9_-]{8,128}$'}
+        kind: {type: string, enum: [create-reference]}
+        documentId: {type: string, minLength: 1, maxLength: 128}
+    Operation:
+      type: object
+      required: [id, epoch, state]
+      properties:
+        id: {type: string}
+        epoch: {type: string}
+        state: {type: string, enum: [pending, succeeded, failed, unknown]}
+        result: {$ref: '#/components/schemas/Document'}
+        error: {type: string}
+        message: {type: string}
+      oneOf:
+        - properties: {state: {enum: [pending]}}
+          not: {anyOf: [{required: [result]}, {required: [error]}]}
+        - required: [result]
+          properties: {state: {enum: [succeeded]}}
+          not: {required: [error]}
+        - required: [error, message]
+          properties: {state: {enum: [failed]}}
+          not: {required: [result]}
+        - required: [error, message]
+          properties: {state: {enum: [unknown]}}
+          not: {required: [result]}

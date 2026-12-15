@@ -1,0 +1,83 @@
+# The release this package ships with: a tag publishes, nothing else does.
+#
+#   1. bump "version" in package.json
+#   2. commit it
+#   3. git tag v0.1.1
+#   4. git push --follow-tags
+#
+# This workflow checks the tag against package.json, checks that the manifest
+# names this GitHub repository, runs the tests, and publishes that version to
+# npm with provenance.
+#
+# Authentication is OIDC only: the package's Trusted Publisher (on npm, set to
+# this repository and this file) lets GitHub Actions mint a short-lived
+# credential. There is no token and no secret to rotate — a repository secret
+# named NPM_TOKEN is ignored on purpose, so a leftover one can never quietly
+# become the way releases go out. The first version of a brand-new package
+# cannot be published this way (trusted publishing only exists for packages
+# already on npm); it is published once by hand, and this workflow takes over
+# from the next version.
+name: publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # OIDC: npm provenance and trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Trusted publishing needs an npm that speaks OIDC (11.5.1 and later).
+      - name: Use the npm that can publish with provenance
+        run: npm install -g npm@latest
+      - name: No token is set, and none is needed
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "warning: a NPM_TOKEN secret is set but unused; publishing uses OIDC. Remove the secret." >&2
+          fi
+      - name: The manifest names this repository
+        run: |
+          url="$(node -p "(() => { const p = JSON.parse(require('fs').readFileSync('package.json', 'utf8')); return (p.repository && p.repository.url) || p.repository || '' })()")"
+          url="${url#git+}"
+          url="${url%.git}"
+          want="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          want="${want%.git}"
+          if [ "${url,,}" != "${want,,}" ]; then
+            echo "package.json repository is ${url:-<missing>}; expected ${want}" >&2
+            echo "set repository.url to this repository before publishing: npm provenance records where the package came from" >&2
+            exit 1
+          fi
+      - name: The tag and the manifest agree
+        run: |
+          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json $version" >&2
+            echo "bump the version, commit it, and tag that commit" >&2
+            exit 1
+          fi
+          echo "publishing $version"
+      - name: Test
+        run: bun test
+      # No token, no .npmrc: npm asks GitHub for an OIDC token and exchanges it
+      # for a publish credential that lives for this run only.
+      - name: Publish
+        run: npm publish --provenance --access public
+      - name: Open the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes

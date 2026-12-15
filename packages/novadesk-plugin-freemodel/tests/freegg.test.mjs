@@ -1,0 +1,447 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { test } from 'node:test';
+
+const directory = process.env.NOVADESK_PLUGIN_UNDER_TEST ?? fileURLToPath(new URL('../', import.meta.url));
+const plugins = await import(pathToFileURL(join(directory, 'index.mjs')).href);
+
+const TOKEN = 'freegg-readonly-' + 's'.repeat(24);
+const API_KEY = 'sk-freegg-model-' + 'k'.repeat(24);
+
+function reply(response, value, status = 200) {
+  response.statusCode = status;
+  response.setHeader('content-type', 'application/json');
+  response.end(JSON.stringify(value));
+}
+
+const REFRESH_COOKIE = 'freegg-refresh-' + 'r'.repeat(24);
+const NEXT_REFRESH_COOKIE = 'freegg-refresh-' + 'n'.repeat(24);
+const ACCESS_TOKEN = 'freegg-access-' + 'a'.repeat(24);
+const SESSION_ID = '00000000-0000-4000-8000-000000000001';
+
+function freeggBundle(state) {
+  return {
+    access_token: ACCESS_TOKEN,
+    token_type: 'Bearer',
+    access_expires_at: Math.floor(Date.now() / 1000) + 900,
+    session: {
+      sid: SESSION_ID,
+      current: true,
+      login_method: 'oauth:github',
+      ip: '127.0.0.1',
+      user_agent: 'novadesk-test',
+      created_at: Math.floor(Date.now() / 1000) - 60,
+      last_active_at: Math.floor(Date.now() / 1000),
+      expires_at: Math.floor(Date.now() / 1000) + 30 * 24 * 3600,
+    },
+    user: { id: 51, username: 'freegg-fixture', role: 1, quota: state.quota },
+  };
+}
+
+async function fixture(t, initial = {}) {
+  const state = {
+    requests: [],
+    quota: 3750000,
+    quotaAfterAllowance: 3750000 + 250000,
+    allowance: false,
+    refreshAccepted: true,
+    refreshAcceptedOnce: false,
+    ...initial,
+  };
+  const server = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const path = new URL(request.url, 'http://localhost').pathname;
+    const body = chunks.length ? Buffer.concat(chunks).toString() : undefined;
+    if (path !== '/api/user/auth/refresh') {
+      state.requests.push({ method: request.method, path, userAgent: request.headers['user-agent'],
+        originator: request.headers.originator, windowId: request.headers['x-codex-window-id'],
+        sessionId: request.headers['session-id'],
+        authorization: request.headers.authorization, body });
+    }
+    if (state.statusCode) return reply(response, { success: false }, state.statusCode);
+    if (state.malformed) return reply(response, { success: true, data: { quota: 'unknown' } });
+    if (state.redirect) {
+      response.writeHead(302, { location: state.redirect });
+      return response.end();
+    }
+    if (path === '/api/user/self') return reply(response, {
+      success: true,
+      data: { id: 51, username: 'freegg-fixture', quota: state.allowance ? state.quotaAfterAllowance : state.quota },
+    });
+    if (path === '/api/user/auth/refresh') {
+      state.refreshUserAgents = state.refreshUserAgents ?? [];
+      state.refreshUserAgents.push(request.headers['user-agent']);
+      state.refreshFingerprints = state.refreshFingerprints ?? [];
+      state.refreshFingerprints.push({ originator: request.headers.originator,
+        windowId: request.headers['x-codex-window-id'], sessionId: request.headers['session-id'] });
+      if (!state.refreshAccepted || (state.refreshAcceptedOnce && state.refreshCalls > 0)) {
+        return reply(response, { success: false, code: 'AUTH_SESSION_MISMATCH', message: 'Conflict' }, 409);
+      }
+      state.refreshCalls = (state.refreshCalls ?? 0) + 1;
+      const quota = state.allowance ? state.quotaAfterAllowance : state.quota;
+      const bundle = freeggBundle({ ...state, quota });
+      state.lastBundle = bundle;
+      response.setHeader('set-cookie',
+        `new_api_refresh=${NEXT_REFRESH_COOKIE}; Path=/api/user/auth; HttpOnly; SameSite=Strict`);
+      return reply(response, { success: true, data: bundle });
+    }
+    if (path === '/api/status') return reply(response, {
+      success: true, data: { checkin_enabled: false, quota_per_unit: 250000 },
+    });
+    if (path === '/api/token/' && request.method === 'GET') {
+      const tokens = state.tokens ?? [{
+        id: 7, status: 1, key: 'sk-' + 'x'.repeat(40), unlimited_quota: true,
+        expired_time: -1, name: 'default',
+      }];
+      return reply(response, { success: true, data: { items: tokens, total: tokens.length } });
+    }
+    if (/^\/api\/token\/\d+\/key$/.test(path) && request.method === 'POST') {
+      if (state.keyRateLimited) {
+        response.setHeader('retry-after', String(state.keyRateLimited));
+        return reply(response, { success: false, message: 'rate limited' }, 429);
+      }
+      const id = Number(path.split('/')[3]);
+      const token = (state.tokens ?? []).find(entry => entry.id === id);
+      if (!token) return reply(response, { success: false, message: 'not found' }, 404);
+      if (state.maskTokenKeys) return reply(response, { success: true, data: token.key });
+      return reply(response, { success: true, data: token.fullKey ?? token.key });
+    }
+    if (path === '/v1/models') return reply(response, {
+      data: state.models ?? [{ id: 'gpt-fixture', display_name: 'Fixture Model' }]
+    });
+    if (path === '/v1/responses') return reply(response, { id: 'fixture-response' });
+    return reply(response, { error: `Unexpected fixture request: ${request.method} ${path}` }, 404);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const directory = await mkdtemp(join(tmpdir(), 'novadesk-freemodel-'));
+  const saved = [];
+  const input = { directory, client: { auth: {
+    async set({ path, body }) {
+      saved.push({ id: path.id, body: structuredClone(body) });
+    },
+    async lock(_options, work) {
+      const latest = state.latestAuth ?? { type: 'api', key: API_KEY, accountId: '51', metadata: {} };
+      return work(structuredClone(latest));
+    },
+  } } };
+  const plugin = typeof plugins.FreeggPlugin === 'function'
+    ? await plugins.FreeggPlugin(input, {
+      sites: { freegg: { apiBaseUrl: origin, panelBaseUrl: origin, baseUrl: `${origin}/v1` } },
+    })
+    : undefined;
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+  return { plugin, origin, state, saved };
+}
+
+test('FreeGG is an independently exported NovaDesk provider', async () => {
+  assert.equal(typeof plugins.FreeggPlugin, 'function');
+  const provider = await plugins.FreeggPlugin({ directory: tmpdir() }, {});
+  assert.equal(provider.auth.provider, 'freegg');
+  assert.equal(provider.provider.id, 'freegg');
+});
+
+test('FreeGG export includes the GitHub login method from the host factory', async () => {
+  const provider = await plugins.FreeggPlugin({ directory: tmpdir() }, {});
+  const github = provider.auth.methods.find(method => method.id === 'github');
+  assert.equal(github?.type, 'oauth');
+  assert.match(github?.label ?? '', /GitHub/);
+  assert.equal(typeof github?.authorize, 'function');
+});
+
+test('FreeGG long-lived token reads only its owner balance and stays separate from model keys', async t => {
+  const f = await fixture(t);
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  const session = f.plugin.auth.methods.find(method => method.id === 'session');
+  const result = await session.authorize({ accessToken: TOKEN });
+  assert.equal(result.type, 'success');
+  assert.equal(result.metadata.externalId, '51');
+  assert.equal(result.metadata.checkinOnly, true);
+  assert.equal(result.panelToken, TOKEN);
+  const usage = await f.plugin.auth.usage(async () => result);
+  assert.equal(usage.balance, '15.00 USD');
+  assert.equal(usage.user, 'freegg-fixture');
+  assert.equal((await f.plugin.auth.checkin(async () => result)).outcome, 'inactive');
+  assert.ok(f.state.requests.filter(request => request.path === '/api/user/self')
+    .every(request => request.authorization === `Bearer ${TOKEN}`));
+  assert.ok(f.state.requests.filter(request => request.path === '/api/user/self')
+    .every(request => String(request.userAgent).startsWith('codex_cli_rs/')));
+  assert.ok(f.state.requests.filter(request => request.path === '/api/user/self')
+    .every(request => request.originator === 'codex_cli_rs' && request.windowId === request.sessionId &&
+      /^[0-9a-f-]{36}$/i.test(request.windowId)));
+  assert.ok(f.state.requests.every(request => request.authorization !== `Bearer ${API_KEY}`));
+});
+
+test('FreeGG verifies the model API key, lists live models, and blocks cross-origin credential forwarding', async t => {
+  const f = await fixture(t);
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  const method = f.plugin.auth.methods.find(entry => entry.id === 'key');
+  const authorized = await method.authorize({ apiKey: API_KEY });
+  assert.equal(authorized.type, 'success');
+  assert.equal(authorized.key, API_KEY);
+  const models = await f.plugin.provider.models({}, { auth: { type: 'api', key: API_KEY } });
+  assert.deepEqual(Object.keys(models), ['gpt-fixture']);
+  assert.ok(f.state.requests.filter(request => request.path === '/v1/models')
+    .every(request => String(request.userAgent).startsWith('codex_cli_rs/')));
+  assert.ok(f.state.requests.filter(request => request.path === '/v1/models')
+    .every(request => request.originator === 'codex_cli_rs' && request.windowId === request.sessionId));
+  const loader = await f.plugin.auth.loader(async () => ({ type: 'api', key: API_KEY }));
+  const response = await loader.fetch(`${f.origin}/v1/responses`, { method: 'POST', body: '{}' });
+  assert.equal(response.status, 200);
+  assert.equal(f.state.requests.at(-1).authorization, `Bearer ${API_KEY}`);
+  await assert.rejects(loader.fetch('https://example.invalid/v1/responses'), /同源/);
+  assert.ok(f.state.requests.every(request => request.authorization !== `Bearer ${API_KEY}` || request.path.startsWith('/v1/')));
+});
+
+test('FreeGG exposes and forwards persistent for GPT-6.3-Astra', async t => {
+  const f = await fixture(t, { models: [{ id: 'gpt-6.3-astra', display_name: 'GPT-6.3 Astra' }] });
+  const auth = { type: 'api', key: API_KEY };
+  const models = await f.plugin.provider.models({}, { auth });
+  const model = models['gpt-6.3-astra'];
+  assert.deepEqual(Object.keys(model.variants), ['low', 'medium', 'high', 'xhigh', 'max', 'persistent']);
+
+  const loader = await f.plugin.auth.loader(async () => auth);
+  const response = await loader.fetch(`${f.origin}/v1/responses`, {
+    method: 'POST',
+    body: JSON.stringify({
+      model: 'gpt-6.3-astra', input: 'fixture', stream: true,
+      reasoning: { effort: 'persistent' }
+    })
+  });
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(f.state.requests.at(-1).body).reasoning.effort, 'persistent');
+});
+
+test('FreeGG oauth loader attaches the discovered model key to model requests', async t => {
+  const f = await fixture(t);
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  const oauthAuth = {
+    type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000,
+    accountId: '51', metadata: { externalId: '51', modelKey: API_KEY },
+  };
+  const loader = await f.plugin.auth.loader(async () => oauthAuth);
+  const response = await loader.fetch(`${f.origin}/v1/responses`, { method: 'POST', body: '{}' });
+  assert.equal(response.status, 200);
+  assert.equal(f.state.requests.at(-1).authorization, `Bearer ${API_KEY}`);
+  await assert.rejects(loader.fetch('https://example.invalid/v1/responses'), /同源/);
+});
+
+test('invalid FreeGG tokens are rejected before any request', async t => {
+  const f = await fixture(t);
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  const method = f.plugin.auth.methods.find(entry => entry.id === 'session');
+  for (const accessToken of ['', 'short', 'token with spaces']) {
+    assert.equal((await method.authorize({ accessToken })).type, 'failed');
+  }
+  assert.equal(f.state.requests.length, 0);
+});
+
+test('FreeGG authorization reports rejected tokens and malformed profiles without saving an account', async t => {
+  for (const state of [{ statusCode: 401 }, { statusCode: 403 }, { malformed: true }]) {
+    const f = await fixture(t, state);
+    assert.ok(f.plugin, 'FreeGG provider export is required');
+    const result = await f.plugin.auth.methods.find(method => method.id === 'session').authorize({ accessToken: TOKEN });
+    assert.equal(result.type, 'failed');
+    assert.ok(result.error);
+    assert.equal(result.panelToken, undefined);
+  }
+});
+
+test('FreeGG rejects redirects instead of forwarding panel or model credentials', async t => {
+  let foreignRequests = 0;
+  const foreign = createServer((_request, response) => {
+    foreignRequests++;
+    reply(response, { data: [] });
+  });
+  await new Promise(resolve => foreign.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    foreign.closeAllConnections();
+    await new Promise(resolve => foreign.close(resolve));
+  });
+  const f = await fixture(t, { redirect: `http://127.0.0.1:${foreign.address().port}/leak` });
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  for (const method of f.plugin.auth.methods.filter(entry => entry.id !== 'github')) {
+    const result = await method.authorize({ accessToken: TOKEN, apiKey: API_KEY });
+    assert.equal(result.type, 'failed');
+  }
+  const loader = await f.plugin.auth.loader(async () => ({ type: 'api', key: API_KEY }));
+  const response = await loader.fetch(`${f.origin}/v1/responses`);
+  assert.equal(response.status, 302);
+  assert.equal(foreignRequests, 0);
+});
+
+test('FreeGG cannot send a model key to panel paths or reuse a removed account key', async t => {
+  const f = await fixture(t);
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  let auth = { type: 'api', key: API_KEY };
+  const loader = await f.plugin.auth.loader(async () => auth);
+  await assert.rejects(loader.fetch(`${f.origin}/api/user/self`), /模型/);
+  auth = undefined;
+  await assert.rejects(loader.fetch(`${f.origin}/v1/responses`), /API Key/);
+  assert.equal(f.state.requests.length, 0);
+});
+
+test('FreeGG GitHub session check-in refreshes once and reports the allowance credit', async t => {
+  const f = await fixture(t, { allowance: true });
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  const oauthAuth = {
+    type: 'oauth',
+    refresh: REFRESH_COOKIE,
+    expires: Date.now() + 3600_000,
+    accountId: '51',
+    metadata: { externalId: '51', identityLabel: 'freegg-fixture', lastQuota: 3750000 },
+  };
+  f.state.latestAuth = oauthAuth;
+  const result = await f.plugin.auth.checkin(async () => oauthAuth);
+  assert.equal(result.outcome, 'claimed');
+  assert.equal(result.credit, 1);
+  assert.equal(f.state.refreshUserAgents?.length, 1);
+  assert.ok(String(f.state.refreshUserAgents[0]).startsWith('codex_cli_rs/'));
+  const fp = f.state.refreshFingerprints[0];
+  assert.equal(fp.originator, 'codex_cli_rs');
+  assert.equal(fp.windowId, fp.sessionId);
+  const saved = f.saved[0];
+  assert.equal(saved.id, 'freegg');
+  assert.equal(saved.body.type, 'oauth');
+  assert.equal(saved.body.refresh, NEXT_REFRESH_COOKIE);
+  assert.equal(saved.body.access, ACCESS_TOKEN);
+  assert.equal(saved.body.expires, f.state.lastBundle.session.expires_at * 1000);
+  assert.equal(saved.body.metadata.lastQuota, 4000000);
+});
+
+test('FreeGG reports done without credit when the allowance was already granted today', async t => {
+  const f = await fixture(t, { allowance: false });
+  const oauthAuth = { type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000 };
+  f.state.latestAuth = oauthAuth;
+  const result = await f.plugin.auth.checkin(async () => oauthAuth);
+  assert.equal(result.outcome, 'done');
+  assert.equal(f.state.refreshUserAgents?.length, 1);
+});
+
+test('FreeGG GitHub login rotates the session cookie and reports live balance', async t => {
+  const f = await fixture(t);
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  const oauthAuth = {
+    type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000, accountId: '51',
+    metadata: { externalId: '51', identityLabel: 'freegg-fixture', lastQuota: 3750000 },
+  };
+  f.state.latestAuth = oauthAuth;
+  const result = await f.plugin.auth.usage(async () => oauthAuth);
+  assert.equal(result.balance, '15.00 USD');
+  assert.equal(result.user, 'freegg-fixture');
+  const saved = f.saved[0];
+  assert.equal(saved.id, 'freegg');
+  assert.equal(saved.body.type, 'oauth');
+  assert.equal(saved.body.refresh, NEXT_REFRESH_COOKIE);
+  assert.equal(saved.body.access, ACCESS_TOKEN);
+  assert.equal(saved.body.expires, f.state.lastBundle.session.expires_at * 1000);
+  assert.equal(saved.body.metadata.lastQuota, 3750000);
+  assert.equal(f.state.refreshUserAgents?.length, 1);
+});
+
+test('FreeGG GitHub check-in without a session cookie is ineligible and never calls refresh', async t => {
+  const f = await fixture(t);
+  const result = await f.plugin.auth.checkin(async () => ({ type: 'oauth', expires: 0 }));
+  assert.equal(result.outcome, 'ineligible');
+  assert.equal(f.state.refreshUserAgents?.length ?? 0, 0);
+});
+
+test('FreeGG session expiry surfaces as expired and keeps the old cookie', async t => {
+  const f = await fixture(t, { refreshAccepted: false });
+  const oauthAuth = { type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000 };
+  f.state.latestAuth = oauthAuth;
+  await assert.rejects(
+    f.plugin.auth.checkin(async () => oauthAuth),
+    error => error?.signIn === 'expired'
+  );
+  assert.equal(f.saved.length, 0);
+});
+
+test('FreeGG auth.refresh rotates the cookie for due oauth accounts only', async t => {
+  const f = await fixture(t);
+  const due = { type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() - 1000 };
+  f.state.latestAuth = due;
+  const renewed = await f.plugin.auth.refresh(due);
+  assert.equal(renewed.refresh, NEXT_REFRESH_COOKIE);
+  assert.ok(renewed.expires > Date.now());
+  assert.equal(typeof renewed.access, 'string');
+  assert.equal(f.saved[0]?.body?.refresh, NEXT_REFRESH_COOKIE);
+  const apiAuth = { type: 'api', key: API_KEY };
+  assert.deepEqual(await f.plugin.auth.refresh(apiAuth), {});
+});
+
+test('FreeGG oauth models discover an enabled token key and load the catalog', async t => {
+  const f = await fixture(t, {
+    tokens: [{ id: 7, status: 1, key: '', fullKey: API_KEY, unlimited_quota: true, expired_time: -1 }],
+  });
+  assert.ok(f.plugin, 'FreeGG provider export is required');
+  const oauthAuth = {
+    type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000,
+    access: ACCESS_TOKEN, accountId: '51', metadata: { externalId: '51' },
+  };
+  f.state.latestAuth = oauthAuth;
+  const models = await f.plugin.provider.models({}, { auth: oauthAuth });
+  assert.deepEqual(Object.keys(models), ['gpt-fixture']);
+  const tokenKeyCalls = f.state.requests.filter(request => request.path === '/api/token/7/key');
+  assert.equal(tokenKeyCalls.length, 1);
+  assert.equal(tokenKeyCalls[0].authorization, `Bearer ${ACCESS_TOKEN}`);
+  const saved = f.saved.at(-1);
+  assert.equal(saved?.body?.metadata?.modelKey, API_KEY);
+});
+
+test('FreeGG oauth models prefer an existing metadata key and skip discovery', async t => {
+  const f = await fixture(t);
+  const oauthAuth = {
+    type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000,
+    access: ACCESS_TOKEN, accountId: '51', metadata: { externalId: '51', modelKey: API_KEY },
+  };
+  f.state.latestAuth = oauthAuth;
+  const models = await f.plugin.provider.models({}, { auth: oauthAuth });
+  assert.deepEqual(Object.keys(models), ['gpt-fixture']);
+  assert.equal(f.state.requests.filter(request => request.path.startsWith('/api/token')).length, 0);
+});
+
+test('FreeGG oauth models skip disabled or expired tokens and report the empty result', async t => {
+  const f = await fixture(t, {
+    tokens: [
+      { id: 1, status: 2, key: '', fullKey: API_KEY, expired_time: -1 },
+      { id: 2, status: 1, key: '', fullKey: API_KEY, expired_time: Math.floor(Date.now() / 1000) - 100 },
+      { id: 3, status: 1, key: '', fullKey: API_KEY, expired_time: -1 },
+    ],
+    maskTokenKeys: false,
+  });
+  const oauthAuth = {
+    type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000,
+    access: ACCESS_TOKEN, accountId: '51', metadata: { externalId: '51' },
+  };
+  f.state.latestAuth = oauthAuth;
+  const models = await f.plugin.provider.models({}, { auth: oauthAuth });
+  assert.deepEqual(Object.keys(models), ['gpt-fixture']);
+  assert.ok(f.state.requests.some(request => request.path === '/api/token/3/key'));
+  assert.ok(!f.state.requests.some(request => request.path === '/api/token/1/key'));
+  assert.ok(!f.state.requests.some(request => request.path === '/api/token/2/key'));
+});
+
+test('FreeGG oauth models surface the key rate limit with retry seconds', async t => {
+  const f = await fixture(t, {
+    tokens: [{ id: 9, status: 1, key: 'masked', fullKey: API_KEY, expired_time: -1 }],
+    keyRateLimited: 257,
+  });
+  const oauthAuth = {
+    type: 'oauth', refresh: REFRESH_COOKIE, expires: Date.now() + 3600_000,
+    access: ACCESS_TOKEN, accountId: '51', metadata: { externalId: '51' },
+  };
+  f.state.latestAuth = oauthAuth;
+  const error = await f.plugin.provider.models({}, { auth: oauthAuth }).catch(e => e);
+  assert.match(error?.message ?? '', /257|限流/);
+  assert.equal(error?.code ?? error?.name, 'error');
+});

@@ -1,0 +1,2020 @@
+[
+  {
+    "id": "spec-first-then-build",
+    "kind": "workflow",
+    "dims": [
+      "H1.1",
+      "H1.3",
+      "A1.1"
+    ],
+    "source": {
+      "name": "github/spec-kit · spec-driven.md",
+      "url": "https://github.com/github/spec-kit/blob/main/spec-driven.md",
+      "license": "MIT",
+      "version": "main · checked 2026-12",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "先写规格，再让 AI 动手",
+        "what": "先用几段话写清「要什么、做到什么算完」，再让 AI 出计划，最后才开始做。这套流程把想法落成文字，AI 做的范围也随之有了边界。",
+        "try": "下次开工前，先写五行：目标、不做什么、做完的样子，再让 AI 照着出计划。",
+        "prompt": "我想做的事是：……\n不做的部分：……\n做完的样子：……\n请先只根据这三条列一份计划，不要动手，等我确认。",
+        "skip": "事情很小、一步就能做完时，不必先写规格。",
+        "near": "和「起意」「交代」两面相邻：方向先由你写下，再交给 AI。",
+        "when": "任务超过一步、容易做跑偏，或返工成本较高时。",
+        "prereq": "能用 3–5 行说清目标、不做项和完成标准，无需安装额外工具。",
+        "effort": "约 3–5 分钟，多一轮计划确认。",
+        "check": "动手后返工次数是否减少，AI 是否不再顺手改到范围外。"
+      },
+      "en": {
+        "title": "Write the spec, then build",
+        "what": "Write a short spec first: what you want, and what counts as done. Ask the AI for a plan from that spec, and start the work only after that. The spec puts your intent in words and sets the edge of what the AI does.",
+        "try": "Before your next task, write five lines: the goal, what is out of scope, and what done looks like. Then ask for a plan from those lines.",
+        "prompt": "Here is what I want: ...\nOut of scope: ...\nWhat done looks like: ...\nDraft a plan from only these three points. Do not start yet. Wait for my go-ahead.",
+        "skip": "For a small task that takes one step, a spec is extra work and you can skip it.",
+        "near": "Next to the 'origin' and 'briefing' lenses: you write the direction down first, then hand it over.",
+        "when": "Multi-step tasks that easily drift or are costly to rework.",
+        "prereq": "Able to state goal, non-goals, and done criteria in 3–5 lines; no install needed.",
+        "effort": "3–5 minutes and one extra planning turn.",
+        "check": "Fewer rework rounds and fewer out-of-scope changes."
+      },
+      "ja": {
+        "title": "先に仕様を書いてから作る",
+        "what": "まず短い仕様を書きます。何が欲しいか、どこまでできたら完了か、の二点です。その仕様から AI に計画を出してもらい、作業に入るのはそのあとです。仕様にすることで、あなたの意図が言葉になり、AI が動く範囲にも縁ができます。",
+        "try": "次の作業の前に、五行書いてみてください。目標、やらないこと、完成の姿。その五行から計画を出してもらいます。",
+        "prompt": "やりたいこと：……\nやらないこと：……\n完成の姿：……\nこの三点だけをもとに計画を作ってください。まだ作業は始めず、私の了承を待ってください。",
+        "skip": "一手で終わる小さな作業なら、仕様は余分な手間です。省いて構いません。",
+        "near": "「起意」「申し送り」の鏡の隣：方向をまずあなたが書き、それから渡します。",
+        "when": "Multi-step tasks that easily drift or are costly to rework.",
+        "prereq": "Able to state goal, non-goals, and done criteria in 3–5 lines; no install needed.",
+        "effort": "3–5 minutes and one extra planning turn.",
+        "check": "Fewer rework rounds and fewer out-of-scope changes."
+      },
+      "es": {
+        "title": "Escribe la especificación y luego construye",
+        "what": "Escribe primero una especificación breve: qué quieres y qué cuenta como terminado. Pide a la IA un plan a partir de esa especificación y empieza el trabajo solo después. La especificación pone tu intención en palabras y marca hasta dónde llega la IA.",
+        "try": "Antes de tu próxima tarea, escribe cinco líneas: el objetivo, lo que queda fuera y cómo se ve lo terminado. Después pide un plan a partir de esas líneas.",
+        "prompt": "Esto es lo que quiero: ...\nQueda fuera: ...\nCómo se ve lo terminado: ...\nRedacta un plan solo a partir de estos tres puntos. No empieces todavía. Espera mi visto bueno.",
+        "skip": "En una tarea pequeña que se resuelve en un paso, la especificación es trabajo de más y puedes omitirla.",
+        "near": "Junto a las lentes «origen» y «encargo»: tú escribes primero la dirección y luego la entregas.",
+        "when": "Multi-step tasks that easily drift or are costly to rework.",
+        "prereq": "Able to state goal, non-goals, and done criteria in 3–5 lines; no install needed.",
+        "effort": "3–5 minutes and one extra planning turn.",
+        "check": "Fewer rework rounds and fewer out-of-scope changes."
+      },
+      "fr": {
+        "title": "Écrire la spécification, puis construire",
+        "what": "Écrivez d'abord une courte spécification : ce que vous voulez et ce qui compte comme terminé. Demandez à l'IA un plan à partir de cette spécification, et ne commencez le travail qu'ensuite. La spécification met votre intention en mots et fixe la limite de ce que fait l'IA.",
+        "try": "Avant votre prochaine tâche, écrivez cinq lignes : l'objectif, ce qui est hors périmètre, et à quoi ressemble le travail terminé. Demandez ensuite un plan à partir de ces lignes.",
+        "prompt": "Voici ce que je veux : ...\nHors périmètre : ...\nÀ quoi ressemble le travail terminé : ...\nRédige un plan à partir de ces trois points seulement. Ne commence pas encore. Attends mon feu vert.",
+        "skip": "Pour une petite tâche qui se règle en une étape, la spécification est un effort en trop : vous pouvez vous en passer.",
+        "near": "À côté des miroirs « origine » et « consigne » : vous écrivez d'abord la direction, puis vous la confiez.",
+        "when": "Multi-step tasks that easily drift or are costly to rework.",
+        "prereq": "Able to state goal, non-goals, and done criteria in 3–5 lines; no install needed.",
+        "effort": "3–5 minutes and one extra planning turn.",
+        "check": "Fewer rework rounds and fewer out-of-scope changes."
+      },
+      "de": {
+        "title": "Erst die Spezifikation schreiben, dann bauen",
+        "what": "Schreib zuerst eine kurze Spezifikation: was du willst und was als fertig gilt. Lass dir von der KI aus dieser Spezifikation einen Plan machen und fang erst danach mit der Arbeit an. Die Spezifikation bringt deine Absicht in Worte und legt fest, wie weit die KI geht.",
+        "try": "Schreib vor der nächsten Aufgabe fünf Zeilen: das Ziel, was nicht dazugehört und wie das Fertige aussieht. Bitte dann um einen Plan aus diesen Zeilen.",
+        "prompt": "Das möchte ich: ...\nNicht dabei: ...\nSo sieht das Fertige aus: ...\nEntwirf einen Plan nur aus diesen drei Punkten. Fang noch nicht an. Warte auf mein Okay.",
+        "skip": "Bei einer kleinen Aufgabe, die in einem Schritt erledigt ist, ist eine Spezifikation Mehraufwand. Dann kannst du sie weglassen.",
+        "near": "Neben den Linsen „Anstoß“ und „Auftrag“: Du schreibst die Richtung zuerst auf und gibst sie dann weiter.",
+        "when": "Multi-step tasks that easily drift or are costly to rework.",
+        "prereq": "Able to state goal, non-goals, and done criteria in 3–5 lines; no install needed.",
+        "effort": "3–5 minutes and one extra planning turn.",
+        "check": "Fewer rework rounds and fewer out-of-scope changes."
+      },
+      "ru": {
+        "title": "Сначала спецификация, потом работа",
+        "what": "Сначала напишите короткую спецификацию: чего вы хотите и что считается готовым. Попросите ИИ составить по ней план и начинайте работу только после этого. Спецификация переводит ваше намерение в слова и задаёт границу того, что делает ИИ.",
+        "try": "Перед следующей задачей напишите пять строк: цель, что не входит в задачу и как выглядит готовый результат. Затем попросите план по этим строкам.",
+        "prompt": "Вот что я хочу: ...\nНе входит: ...\nКак выглядит готовый результат: ...\nСоставь план только по этим трём пунктам. Пока не начинай. Дождись моего «давай».",
+        "skip": "Если задача небольшая и делается за один шаг, спецификация — лишняя работа, её можно пропустить.",
+        "near": "Рядом с гранями «замысел» и «постановка»: сначала вы записываете направление, потом передаёте его дальше.",
+        "when": "Multi-step tasks that easily drift or are costly to rework.",
+        "prereq": "Able to state goal, non-goals, and done criteria in 3–5 lines; no install needed.",
+        "effort": "3–5 minutes and one extra planning turn.",
+        "check": "Fewer rework rounds and fewer out-of-scope changes."
+      },
+      "pt": {
+        "title": "Escreva a especificação e só depois construa",
+        "what": "Escreva primeiro uma especificação curta: o que você quer e o que conta como pronto. Peça à IA um plano a partir dela e comece o trabalho só depois disso. A especificação põe sua intenção em palavras e marca até onde a IA vai.",
+        "try": "Antes da sua próxima tarefa, escreva cinco linhas: o objetivo, o que fica de fora e como é o resultado pronto. Depois peça um plano a partir dessas linhas.",
+        "prompt": "Isto é o que eu quero: ...\nFica de fora: ...\nComo é o resultado pronto: ...\nFaça um plano apenas a partir destes três pontos. Não comece ainda. Espere o meu sinal.",
+        "skip": "Numa tarefa pequena, que se resolve em um passo, a especificação é trabalho a mais e você pode dispensá-la.",
+        "near": "Ao lado das lentes “origem” e “instrução”: você escreve a direção primeiro e depois a entrega.",
+        "when": "Multi-step tasks that easily drift or are costly to rework.",
+        "prereq": "Able to state goal, non-goals, and done criteria in 3–5 lines; no install needed.",
+        "effort": "3–5 minutes and one extra planning turn.",
+        "check": "Fewer rework rounds and fewer out-of-scope changes."
+      },
+      "ko": {
+        "title": "사양을 먼저 적고 AI가 움직이게 하기",
+        "what": "먼저 몇 줄로 ‘무엇을 원하는지, 어디까지 하면 끝인지’ 분명히 적은 뒤 AI에게 계획을 세우게 하고, 마지막에 실행에 들어갑니다. 생각을 글로 옮기면 AI가 일할 범위의 경계도 자연스럽게 생깁니다.",
+        "when": "작업이 한 단계를 넘고 방향이 어긋나기 쉽거나, 다시 고치는 비용이 클 때.",
+        "prereq": "목표·하지 않을 일·완료 기준을 3~5줄로 적을 수 있으면 됩니다. 별도 도구는 필요 없습니다.",
+        "try": "다음에 일을 시작하기 전에 목표, 하지 않을 부분, 완료된 모습 세 가지를 다섯 줄로 먼저 적고, 이를 바탕으로 AI에게 계획부터 세워 달라고 해 보세요.",
+        "effort": "약 3~5분, 계획 확인 한 차례 추가.",
+        "check": "실행 후 되돌려 고치는 횟수가 줄었는지, AI가 범위 밖까지 임의로 건드리지 않는지 확인합니다.",
+        "prompt": "내가 하고 싶은 일: ……\n하지 않을 부분: ……\n완료된 모습: ……\n우선 이 세 가지만 바탕으로 계획을 세워 주세요. 바로 실행하지 말고 내 확인을 기다려 주세요.",
+        "skip": "일이 작고 한 번에 끝낼 수 있을 때는 굳이 사양부터 적지 않아도 됩니다.",
+        "near": "‘방향 잡기’와 ‘전달’ 영역과 맞닿아 있습니다. 방향을 내가 먼저 적은 뒤 AI에게 넘깁니다."
+      }
+    }
+  },
+  {
+    "id": "verify-draft-independently",
+    "kind": "workflow",
+    "dims": [
+      "H2.2",
+      "A2.2",
+      "A2.1"
+    ],
+    "source": {
+      "name": "Chain-of-Verification · arXiv 2309.11495",
+      "url": "https://arxiv.org/abs/2309.11495",
+      "license": "论文",
+      "version": "arXiv:2309.11495",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "起草之后，逐条自检",
+        "what": "先让 AI 起草，再让它列出要核对的问题，各自独立作答，最后根据答案改写。关键是核对问题的回答不看初稿，避免顺着初稿说。",
+        "try": "下次拿到带事实的长回答，让 AI 列出三个核对问题，在新对话里单独回答，再对照初稿。",
+        "prompt": "第一步：针对你刚才的回答，列出 3 个可以单独核对的事实问题，先不要回答。\n（开新对话后）第二步：请分别回答下面这些问题，只凭你确知的内容，不确定就说不确定。",
+        "skip": "内容只是自己看的草稿，或本来就要逐条人工核对时，可以省掉这一圈。",
+        "near": "和「求证」这一面相邻：把核对放到初稿之外去做。",
+        "when": "长文、调研或技术方案里包含关键事实、数据或日期，错不起时。",
+        "prereq": "能另开一个干净对话窗口（不带初稿上下文）。",
+        "effort": "约 3–5 分钟，多开一次短对话。",
+        "check": "新对话里是否抓出了初稿顺嘴编造或前后矛盾的细节。"
+      },
+      "en": {
+        "title": "Draft, then check each claim apart",
+        "what": "Have the AI draft first. Then it lists questions that would check the draft, answers each one on its own, and rewrites using those answers. The checking answers are written without looking at the draft, so they do not echo it.",
+        "try": "Next time a long answer holds facts, ask for three checking questions. Answer them in a fresh chat, then compare with the draft.",
+        "prompt": "Step 1: For your answer above, list 3 factual questions I can check separately. Do not answer them yet.\n(In a new chat) Step 2: Answer each question below using only what you know well. Say so when you are unsure.",
+        "skip": "If the text is a private draft, or you will check every line by hand anyway, you can skip this round.",
+        "near": "Next to the 'verification' lens: the check happens outside the first draft.",
+        "when": "Long drafts or research containing facts, figures, or dates that must hold up.",
+        "prereq": "Ability to open a fresh chat without the draft in context.",
+        "effort": "3–5 minutes and one short fresh chat.",
+        "check": "Whether the fresh chat catches contradictions or fabricated details in the draft."
+      },
+      "ja": {
+        "title": "下書きのあと、一つずつ確かめる",
+        "what": "まず AI に下書きを書かせます。次に、その下書きを確かめるための質問を挙げさせ、それぞれ単独で答えさせ、答えをもとに書き直します。確認の答えは下書きを見ずに書くので、下書きに引きずられません。",
+        "try": "事実を含む長い回答をもらったら、確認用の質問を三つ出してもらいます。新しいチャットで単独で答えさせ、下書きと見比べます。",
+        "prompt": "手順1：先ほどの回答について、個別に確かめられる事実の質問を3つ挙げてください。まだ答えないでください。\n（新しいチャットで）手順2：以下の質問にそれぞれ答えてください。確かな範囲だけで答え、不確かなときはそう伝えてください。",
+        "skip": "自分だけが読む下書きや、どのみち一行ずつ手で確かめる文章なら、この一巡は省けます。",
+        "near": "「検証」の鏡の隣：確認は最初の下書きの外で行います。",
+        "when": "Long drafts or research containing facts, figures, or dates that must hold up.",
+        "prereq": "Ability to open a fresh chat without the draft in context.",
+        "effort": "3–5 minutes and one short fresh chat.",
+        "check": "Whether the fresh chat catches contradictions or fabricated details in the draft."
+      },
+      "es": {
+        "title": "Primero el borrador, luego cada afirmación por separado",
+        "what": "Pide primero un borrador a la IA. Luego ella enumera preguntas que sirvan para comprobarlo, responde cada una por separado y reescribe con esas respuestas. Las respuestas de comprobación se escriben sin mirar el borrador, así que no lo repiten.",
+        "try": "La próxima vez que una respuesta larga contenga datos, pide tres preguntas de comprobación. Respóndelas en un chat nuevo y compáralas con el borrador.",
+        "prompt": "Paso 1: Para tu respuesta anterior, enumera 3 preguntas de hechos que yo pueda comprobar por separado. No las respondas todavía.\n(En un chat nuevo) Paso 2: Responde cada pregunta de abajo usando solo lo que sepas bien. Di cuándo no estés seguro.",
+        "skip": "Si el texto es un borrador privado, o vas a revisar cada línea a mano de todos modos, puedes omitir esta ronda.",
+        "near": "Junto a la lente «verificación»: la comprobación ocurre fuera del primer borrador.",
+        "when": "Long drafts or research containing facts, figures, or dates that must hold up.",
+        "prereq": "Ability to open a fresh chat without the draft in context.",
+        "effort": "3–5 minutes and one short fresh chat.",
+        "check": "Whether the fresh chat catches contradictions or fabricated details in the draft."
+      },
+      "fr": {
+        "title": "Un brouillon, puis chaque affirmation vérifiée à part",
+        "what": "Demandez d'abord un brouillon à l'IA. Elle liste ensuite des questions qui permettraient de le vérifier, répond à chacune séparément, puis réécrit à partir de ces réponses. Les réponses de vérification sont écrites sans regarder le brouillon : elles n'en sont donc pas l'écho.",
+        "try": "La prochaine fois qu'une longue réponse contient des faits, demandez trois questions de vérification. Répondez-y dans une nouvelle conversation, puis comparez avec le brouillon.",
+        "prompt": "Étape 1 : Pour ta réponse ci-dessus, liste 3 questions factuelles que je peux vérifier séparément. N'y réponds pas encore.\n(Dans une nouvelle conversation) Étape 2 : Réponds à chaque question ci-dessous en n'utilisant que ce que tu sais bien. Dis-le quand tu n'es pas sûr.",
+        "skip": "Si le texte est un brouillon privé, ou si vous vérifierez chaque ligne à la main de toute façon, vous pouvez sauter ce tour.",
+        "near": "À côté du miroir « vérification » : le contrôle a lieu en dehors du premier brouillon.",
+        "when": "Long drafts or research containing facts, figures, or dates that must hold up.",
+        "prereq": "Ability to open a fresh chat without the draft in context.",
+        "effort": "3–5 minutes and one short fresh chat.",
+        "check": "Whether the fresh chat catches contradictions or fabricated details in the draft."
+      },
+      "de": {
+        "title": "Entwurf, dann jede Aussage einzeln prüfen",
+        "what": "Lass die KI zuerst einen Entwurf schreiben. Danach listet sie Fragen auf, mit denen sich der Entwurf prüfen lässt, beantwortet jede einzeln und schreibt mit diesen Antworten neu. Die Prüfantworten entstehen, ohne den Entwurf anzusehen, und wiederholen ihn deshalb nicht.",
+        "try": "Wenn eine lange Antwort Fakten enthält, bitte beim nächsten Mal um drei Prüffragen. Beantworte sie in einem neuen Chat und vergleiche dann mit dem Entwurf.",
+        "prompt": "Schritt 1: Liste zu deiner Antwort oben 3 Faktenfragen auf, die ich einzeln prüfen kann. Beantworte sie noch nicht.\n(In einem neuen Chat) Schritt 2: Beantworte jede der folgenden Fragen nur mit dem, was du sicher weißt. Sag es, wenn du dir nicht sicher bist.",
+        "skip": "Ist der Text ein privater Entwurf, oder prüfst du ohnehin jede Zeile von Hand, kannst du diese Runde auslassen.",
+        "near": "Neben der Linse „Überprüfung“: Die Prüfung findet außerhalb des ersten Entwurfs statt.",
+        "when": "Long drafts or research containing facts, figures, or dates that must hold up.",
+        "prereq": "Ability to open a fresh chat without the draft in context.",
+        "effort": "3–5 minutes and one short fresh chat.",
+        "check": "Whether the fresh chat catches contradictions or fabricated details in the draft."
+      },
+      "ru": {
+        "title": "Черновик, затем проверка каждого утверждения отдельно",
+        "what": "Сначала пусть ИИ напишет черновик. Затем он перечисляет вопросы, по которым черновик можно проверить, отвечает на каждый отдельно и переписывает текст с учётом ответов. Ответы на проверочные вопросы пишутся без взгляда на черновик, поэтому не повторяют его.",
+        "try": "В следующий раз, когда в длинном ответе есть факты, попросите три проверочных вопроса. Ответьте на них в новом чате и сравните с черновиком.",
+        "prompt": "Шаг 1: Для своего ответа выше перечисли 3 фактических вопроса, которые я могу проверить отдельно. Пока не отвечай на них.\n(В новом чате) Шаг 2: Ответь на каждый из вопросов ниже, опираясь только на то, что знаешь твёрдо. Если не уверен, так и скажи.",
+        "skip": "Если текст — личный черновик или вы всё равно проверите каждую строку вручную, этот круг можно пропустить.",
+        "near": "Рядом с гранью «проверка»: проверка происходит вне первого черновика.",
+        "when": "Long drafts or research containing facts, figures, or dates that must hold up.",
+        "prereq": "Ability to open a fresh chat without the draft in context.",
+        "effort": "3–5 minutes and one short fresh chat.",
+        "check": "Whether the fresh chat catches contradictions or fabricated details in the draft."
+      },
+      "pt": {
+        "title": "Primeiro o rascunho, depois cada afirmação à parte",
+        "what": "Peça à IA um rascunho primeiro. Depois ela lista perguntas que servem para conferir o rascunho, responde a cada uma separadamente e reescreve com essas respostas. As respostas de conferência são escritas sem olhar o rascunho, então não o repetem.",
+        "try": "Na próxima vez que uma resposta longa trouxer fatos, peça três perguntas de conferência. Responda a elas num chat novo e compare com o rascunho.",
+        "prompt": "Passo 1: Para a sua resposta acima, liste 3 perguntas de fato que eu possa conferir separadamente. Não responda ainda.\n(Em um chat novo) Passo 2: Responda a cada pergunta abaixo usando apenas o que você sabe bem. Diga quando não tiver certeza.",
+        "skip": "Se o texto é um rascunho só seu, ou se você vai conferir cada linha à mão de qualquer jeito, pode pular esta rodada.",
+        "near": "Ao lado da lente “verificação”: a conferência acontece fora do primeiro rascunho.",
+        "when": "Long drafts or research containing facts, figures, or dates that must hold up.",
+        "prereq": "Ability to open a fresh chat without the draft in context.",
+        "effort": "3–5 minutes and one short fresh chat.",
+        "check": "Whether the fresh chat catches contradictions or fabricated details in the draft."
+      },
+      "ko": {
+        "title": "초안을 쓴 뒤 항목별로 따로 검증하기",
+        "what": "먼저 AI에게 초안을 쓰게 하고, 이어서 확인할 질문을 뽑게 한 뒤, 각 질문에 독립적으로 답하게 하고 마지막에 그 답을 바탕으로 고쳐 씁니다. 핵심은 확인 질문에 답할 때 초안을 보지 않게 해, 초안 흐름에 끌려가지 않도록 하는 것입니다.",
+        "when": "긴 글이나 조사, 기술 문서에 핵심 사실·수치·날짜가 들어가 틀리면 곤란할 때.",
+        "prereq": "초안 문맥이 없는 새 대화 창을 하나 열 수 있으면 됩니다.",
+        "try": "다음에 사실 정보가 담긴 긴 답변을 받으면 AI에게 확인할 질문 3개를 뽑게 하고, 새 대화에서 따로 답하게 한 뒤 초안과 대조해 보세요.",
+        "effort": "약 3~5분, 짧은 새 대화 한 번.",
+        "check": "새 대화에서 초안이 슬쩍 지어내거나 앞뒤가 어긋난 세부 사항을 잡아냈는지 확인합니다.",
+        "prompt": "1단계: 방금 답변을 바탕으로 따로 사실 확인이 가능한 질문 3개만 뽑아 주세요. 아직 답은 쓰지 마세요.\n(새 대화를 연 뒤) 2단계: 아래 질문들에 각각 답해 주세요. 확실히 아는 내용만 쓰고, 불확실하면 불확실하다고 말해 주세요.",
+        "skip": "혼자 볼 메모이거나 어차피 직접 하나씩 확인할 내용이라면 이 단계를 건너뛰어도 됩니다.",
+        "near": "‘검증’ 영역과 맞닿아 있습니다. 확인 작업을 초안 바깥으로 분리해 수행합니다."
+      }
+    }
+  },
+  {
+    "id": "draft-critique-revise",
+    "kind": "workflow",
+    "dims": [
+      "H2.3",
+      "A1.3",
+      "H1.2"
+    ],
+    "source": {
+      "name": "Self-Refine · arXiv 2303.17651",
+      "url": "https://arxiv.org/abs/2303.17651",
+      "license": "论文",
+      "version": "arXiv:2303.17651",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "写稿、点评、再改一轮",
+        "what": "让 AI 先出一稿，再按你给的标准点评这一稿，最后依点评修改。每一步分开做，你可以在任何一步看一眼、改标准。",
+        "try": "下次写文字时，先说两条标准（例如「不超过 300 字」「例子要具体」），让它按这两条点评自己的稿，再改。",
+        "prompt": "请先写初稿。然后只按这两条标准点评你的初稿：①……②……。最后依点评改一版，并说明改了哪几处。",
+        "skip": "第一稿已经合你意，或稿子很短时，不必再走这一圈。",
+        "near": "和「改动」这一面相邻：每一步修改都摆在你眼前。",
+        "when": "初稿方向对了，但表达空泛、重点不清或结构松散时。",
+        "prereq": "已有初稿，并能说出 1–2 个评判角度（如读者、逻辑或简洁度）。",
+        "effort": "约 2–4 分钟，同一对话多两轮。",
+        "check": "二稿是否比初稿明显更具体，你手动大改的段落是否变少。"
+      },
+      "en": {
+        "title": "Draft, critique, revise",
+        "what": "Ask the AI for a draft. Then ask it to critique that draft against criteria you name, and revise from the critique. Each step is separate, so you can look in and change the criteria at any point.",
+        "try": "Next time you write, name two criteria, such as 'under 300 words' or 'concrete examples'. Ask the AI to critique its draft on those two, then revise.",
+        "prompt": "Write a first draft. Then critique it using only these two criteria: 1) ... 2) ... Finally revise it based on the critique and list what you changed.",
+        "skip": "If the first draft already fits, or the text is very short, the extra round adds little.",
+        "near": "Next to the 'edits' lens: each revision is laid out where you can see it.",
+        "when": "The draft has the right direction but feels vague, wordy, or loosely structured.",
+        "prereq": "An existing draft and 1–2 review criteria (audience, clarity, logic).",
+        "effort": "2–4 minutes across two extra turns.",
+        "check": "Whether the revised version is noticeably sharper and needs less manual rewriting."
+      },
+      "ja": {
+        "title": "下書き、講評、書き直し",
+        "what": "AI に下書きを頼みます。次に、あなたが挙げた基準でその下書きを講評させ、講評をもとに書き直させます。各段階が分かれているので、途中で中身を見たり、基準を変えたりできます。",
+        "try": "次に文章を書くとき、基準を二つ決めます。たとえば「300字以内」「具体例を入れる」。その二つで下書きを講評させ、書き直させます。",
+        "prompt": "まず下書きを書いてください。次に、次の二つの基準だけで講評してください：1) …… 2) ……。最後に、講評をもとに書き直し、変えた点を挙げてください。",
+        "skip": "最初の下書きで十分なときや、ごく短い文章のときは、もう一巡しても得るものは少ないです。",
+        "near": "「改稿」の鏡の隣：直した箇所の一つひとつが目に見えます。",
+        "when": "The draft has the right direction but feels vague, wordy, or loosely structured.",
+        "prereq": "An existing draft and 1–2 review criteria (audience, clarity, logic).",
+        "effort": "2–4 minutes across two extra turns.",
+        "check": "Whether the revised version is noticeably sharper and needs less manual rewriting."
+      },
+      "es": {
+        "title": "Borrador, crítica y revisión",
+        "what": "Pide a la IA un borrador. Luego pídele que lo critique según los criterios que tú nombres y que lo revise a partir de esa crítica. Cada paso es independiente, así que puedes mirar dentro y cambiar los criterios en cualquier momento.",
+        "try": "La próxima vez que escribas, nombra dos criterios, como «menos de 300 palabras» o «ejemplos concretos». Pide a la IA que critique su borrador con esos dos y que luego lo revise.",
+        "prompt": "Escribe un primer borrador. Luego critícalo usando solo estos dos criterios: 1) ... 2) ... Por último, revísalo según la crítica y enumera lo que cambiaste.",
+        "skip": "Si el primer borrador ya sirve, o el texto es muy corto, la ronda extra aporta poco.",
+        "near": "Junto a la lente «ediciones»: cada revisión queda a la vista.",
+        "when": "The draft has the right direction but feels vague, wordy, or loosely structured.",
+        "prereq": "An existing draft and 1–2 review criteria (audience, clarity, logic).",
+        "effort": "2–4 minutes across two extra turns.",
+        "check": "Whether the revised version is noticeably sharper and needs less manual rewriting."
+      },
+      "fr": {
+        "title": "Brouillon, critique, révision",
+        "what": "Demandez un brouillon à l'IA. Demandez-lui ensuite de le critiquer selon des critères que vous nommez, puis de le réviser à partir de cette critique. Chaque étape est séparée : vous pouvez regarder à l'intérieur et changer les critères à tout moment.",
+        "try": "La prochaine fois que vous écrivez, nommez deux critères, par exemple « moins de 300 mots » ou « des exemples concrets ». Demandez à l'IA de critiquer son brouillon selon ces deux critères, puis de le réviser.",
+        "prompt": "Écris un premier brouillon. Critique-le ensuite en utilisant seulement ces deux critères : 1) ... 2) ... Enfin, révise-le d'après la critique et liste ce que tu as changé.",
+        "skip": "Si le premier brouillon convient déjà, ou si le texte est très court, ce tour supplémentaire apporte peu.",
+        "near": "À côté du miroir « retouches » : chaque révision est posée sous vos yeux.",
+        "when": "The draft has the right direction but feels vague, wordy, or loosely structured.",
+        "prereq": "An existing draft and 1–2 review criteria (audience, clarity, logic).",
+        "effort": "2–4 minutes across two extra turns.",
+        "check": "Whether the revised version is noticeably sharper and needs less manual rewriting."
+      },
+      "de": {
+        "title": "Entwurf, Kritik, Überarbeitung",
+        "what": "Bitte die KI um einen Entwurf. Lass sie ihn dann nach Kriterien kritisieren, die du nennst, und anhand der Kritik überarbeiten. Jeder Schritt steht für sich, sodass du jederzeit hineinsehen und die Kriterien ändern kannst.",
+        "try": "Nenne beim nächsten Schreiben zwei Kriterien, etwa „unter 300 Wörter“ oder „konkrete Beispiele“. Lass die KI ihren Entwurf nach diesen beiden kritisieren und dann überarbeiten.",
+        "prompt": "Schreibe einen ersten Entwurf. Kritisiere ihn dann nur anhand dieser zwei Kriterien: 1) ... 2) ... Überarbeite ihn zum Schluss anhand der Kritik und liste auf, was du geändert hast.",
+        "skip": "Passt der erste Entwurf schon oder ist der Text sehr kurz, bringt die zusätzliche Runde wenig.",
+        "near": "Neben der Linse „Änderungen“: Jede Überarbeitung liegt vor dir offen.",
+        "when": "The draft has the right direction but feels vague, wordy, or loosely structured.",
+        "prereq": "An existing draft and 1–2 review criteria (audience, clarity, logic).",
+        "effort": "2–4 minutes across two extra turns.",
+        "check": "Whether the revised version is noticeably sharper and needs less manual rewriting."
+      },
+      "ru": {
+        "title": "Черновик, критика, правка",
+        "what": "Попросите ИИ написать черновик. Затем попросите его раскритиковать черновик по критериям, которые назовёте вы, и исправить текст по этой критике. Каждый шаг отдельный, поэтому вы в любой момент можете заглянуть внутрь и поменять критерии.",
+        "try": "В следующий раз назовите два критерия, например «не больше 300 слов» или «конкретные примеры». Пусть ИИ раскритикует свой черновик по этим двум и затем исправит.",
+        "prompt": "Напиши первый черновик. Потом раскритикуй его только по двум критериям: 1) ... 2) ... В конце исправь текст по критике и перечисли, что изменил.",
+        "skip": "Если первый черновик уже подходит или текст очень короткий, лишний круг мало что даёт.",
+        "near": "Рядом с гранью «правки»: каждая правка разложена у вас перед глазами.",
+        "when": "The draft has the right direction but feels vague, wordy, or loosely structured.",
+        "prereq": "An existing draft and 1–2 review criteria (audience, clarity, logic).",
+        "effort": "2–4 minutes across two extra turns.",
+        "check": "Whether the revised version is noticeably sharper and needs less manual rewriting."
+      },
+      "pt": {
+        "title": "Rascunho, crítica, revisão",
+        "what": "Peça um rascunho à IA. Depois peça que ela o critique segundo critérios que você nomear e o revise a partir da crítica. Cada passo é separado, então você pode olhar por dentro e mudar os critérios a qualquer momento.",
+        "try": "Na próxima vez que escrever, nomeie dois critérios, como “menos de 300 palavras” ou “exemplos concretos”. Peça que a IA critique o rascunho nesses dois e depois o revise.",
+        "prompt": "Escreva um primeiro rascunho. Depois critique-o usando apenas estes dois critérios: 1) ... 2) ... Por fim, revise-o com base na crítica e liste o que você mudou.",
+        "skip": "Se o primeiro rascunho já serve, ou o texto é muito curto, a rodada extra acrescenta pouco.",
+        "near": "Ao lado da lente “alterações”: cada revisão fica à vista.",
+        "when": "The draft has the right direction but feels vague, wordy, or loosely structured.",
+        "prereq": "An existing draft and 1–2 review criteria (audience, clarity, logic).",
+        "effort": "2–4 minutes across two extra turns.",
+        "check": "Whether the revised version is noticeably sharper and needs less manual rewriting."
+      },
+      "ko": {
+        "title": "초안·비평·수정으로 한 바퀴 돌리기",
+        "what": "AI에게 초안을 먼저 쓰게 하고, 내가 정한 기준으로 그 초안을 비평하게 한 뒤, 비평에 따라 고쳐 쓰게 합니다. 단계를 나누어 두면 어느 단계에서든 중간에 확인하고 기준을 조정할 수 있습니다.",
+        "when": "초안의 방향은 맞지만 표현이 뭉뚱그려져 있거나 핵심이 흐리고 구조가 느슨할 때.",
+        "prereq": "초안이 있고, 독자·논리·간결함 같은 평가 기준 1~2가지를 말할 수 있으면 됩니다.",
+        "try": "다음에 글을 쓸 때 기준 두 가지(예: ‘300자 이내’, ‘사례를 구체적으로’)를 먼저 제시하고, AI가 자기 초안을 그 기준으로 비평한 뒤 고치게 해 보세요.",
+        "effort": "약 2~4분, 같은 대화에서 두 차례 추가.",
+        "check": "수정본이 초안보다 눈에 띄게 구체적이 되었는지, 내가 직접 크게 고쳐야 할 문단이 줄었는지 확인합니다.",
+        "prompt": "먼저 초안을 써 주세요. 그런 다음 딱 두 가지 기준(①…… ②……)으로만 초안을 비평해 주세요. 마지막으로 비평을 반영해 한 번 고쳐 쓰고, 어느 부분을 바꿨는지 알려 주세요.",
+        "skip": "첫 초안이 이미 마음에 들거나 글이 아주 짧을 때는 굳이 한 바퀴 더 돌리지 않아도 됩니다.",
+        "near": "‘수정’ 영역과 맞닿아 있습니다. 매 단계의 변경 과정이 내 눈앞에 드러납니다."
+      }
+    }
+  },
+  {
+    "id": "human-checkpoints",
+    "kind": "workflow",
+    "dims": [
+      "H1.5",
+      "H1.4",
+      "A3.3"
+    ],
+    "source": {
+      "name": "humanlayer/12-factor-agents · factor 7",
+      "url": "https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-07-contact-humans-with-tools.md",
+      "license": "CC BY-SA 4.0（内容）；Apache-2.0（代码）",
+      "version": "main · checked 2026-12",
+      "compatibility": "Coding & tool-using agents (DSH / Codex / Claude Code / Antigravity)"
+    },
+    "text": {
+      "zh": {
+        "title": "在关键处，让它先来问你",
+        "what": "给 Agent 约定几个必须停下来问你的节点，例如要花钱、要删东西、要对外发送。到了节点它就提问，等你回答后再继续。",
+        "try": "下次交给 Agent 一件长任务，先写一句：「遇到删除或对外发送，先停下问我」。",
+        "prompt": "做这件事的过程中，凡是要删除文件、花钱或对外发送内容，请先停下来，写明你要做什么，等我回答再继续。",
+        "skip": "任务在沙盒里、做错也能整个重来时，不设节点也完全合理。",
+        "near": "和「授权」「看护」两面相邻：你不在场时，它能做什么，由你事先划定。",
+        "when": "AI 需要改多处文件、发外部消息或执行不可逆命令时。",
+        "prereq": "在任务开始前约定好哪一步必须停下来等你确认。",
+        "effort": "约 1 分钟写清停顿点，执行中确认 1–2 次。",
+        "check": "关键操作前 AI 是否如约停下，不再未经同意直接越位执行。"
+      },
+      "en": {
+        "title": "Set points where it asks you first",
+        "what": "Agree on a few points where the agent must stop and ask: spending money, deleting things, sending something out. At such a point it asks a question and waits for your answer before it goes on.",
+        "try": "For your next long task, add one line: 'Stop and ask me before deleting or sending anything out.'",
+        "prompt": "While you do this, stop before you delete files, spend money or send anything outside. Say what you are about to do and wait for my answer.",
+        "skip": "If the task runs in a sandbox where a mistake can be fully undone, no checkpoints is a fair choice.",
+        "near": "Next to the 'delegation' and 'oversight' lenses: you set in advance what it may do while you are away.",
+        "when": "An agent will edit many files, send external messages, or run irreversible commands.",
+        "prereq": "Define upfront which step requires your explicit sign-off.",
+        "effort": "1 minute to set checkpoints; 1–2 quick approvals during execution.",
+        "check": "Whether the agent pauses at the agreed boundaries instead of acting unasked."
+      },
+      "ja": {
+        "title": "先に確認を取る地点を決めておく",
+        "what": "エージェントが止まって尋ねるべき地点を、いくつか取り決めておきます。お金を使う、ものを消す、外に何かを送る、など。その地点に来たら質問を出し、あなたの答えを待ってから先へ進みます。",
+        "try": "次の長い作業に、一行足します。「ファイルを消す前と、外に何かを送る前には、止まって私に聞いてください。」",
+        "prompt": "この作業の間、ファイルを削除する前、お金を使う前、外部に何かを送る前には止まってください。何をするつもりかを伝え、私の返事を待ってください。",
+        "skip": "ミスを完全に元に戻せるサンドボックスでの作業なら、確認地点を置かない選択も妥当です。",
+        "near": "「委任」「見守り」の鏡の隣：留守の間に何ができるかを、前もってあなたが決めます。",
+        "when": "An agent will edit many files, send external messages, or run irreversible commands.",
+        "prereq": "Define upfront which step requires your explicit sign-off.",
+        "effort": "1 minute to set checkpoints; 1–2 quick approvals during execution.",
+        "check": "Whether the agent pauses at the agreed boundaries instead of acting unasked."
+      },
+      "es": {
+        "title": "Fija puntos donde te pregunte antes",
+        "what": "Acuerda unos cuantos puntos en los que el agente deba detenerse y preguntar: gastar dinero, borrar cosas, enviar algo fuera. En ese punto hace una pregunta y espera tu respuesta antes de continuar.",
+        "try": "En tu próxima tarea larga, añade una línea: «Detente y pregúntame antes de borrar algo o enviar algo fuera.»",
+        "prompt": "Mientras haces esto, detente antes de borrar archivos, gastar dinero o enviar algo al exterior. Dime qué vas a hacer y espera mi respuesta.",
+        "skip": "Si la tarea corre en un entorno aislado donde cualquier error se puede deshacer por completo, no poner puntos de control es una opción razonable.",
+        "near": "Junto a las lentes «delegación» y «supervisión»: tú fijas de antemano lo que puede hacer mientras no estás.",
+        "when": "An agent will edit many files, send external messages, or run irreversible commands.",
+        "prereq": "Define upfront which step requires your explicit sign-off.",
+        "effort": "1 minute to set checkpoints; 1–2 quick approvals during execution.",
+        "check": "Whether the agent pauses at the agreed boundaries instead of acting unasked."
+      },
+      "fr": {
+        "title": "Fixer des points où l'agent vous demande d'abord",
+        "what": "Convenez de quelques points où l'agent doit s'arrêter et demander : dépenser de l'argent, supprimer des fichiers, envoyer quelque chose à l'extérieur. À ce point, il pose une question et attend votre réponse avant de continuer.",
+        "try": "Pour votre prochaine longue tâche, ajoutez une ligne : « Arrête-toi et demande-moi avant de supprimer ou d'envoyer quoi que ce soit à l'extérieur. »",
+        "prompt": "Pendant que tu fais cela, arrête-toi avant de supprimer des fichiers, de dépenser de l'argent ou d'envoyer quoi que ce soit à l'extérieur. Dis ce que tu comptes faire et attends ma réponse.",
+        "skip": "Si la tâche s'exécute dans un bac à sable où toute erreur peut être entièrement annulée, ne pas poser de points de contrôle est un choix raisonnable.",
+        "near": "À côté des miroirs « délégation » et « suivi » : vous fixez d'avance ce qu'il peut faire en votre absence.",
+        "when": "An agent will edit many files, send external messages, or run irreversible commands.",
+        "prereq": "Define upfront which step requires your explicit sign-off.",
+        "effort": "1 minute to set checkpoints; 1–2 quick approvals during execution.",
+        "check": "Whether the agent pauses at the agreed boundaries instead of acting unasked."
+      },
+      "de": {
+        "title": "Haltepunkte festlegen, an denen die KI zuerst fragt",
+        "what": "Vereinbare ein paar Punkte, an denen der Agent anhalten und fragen muss: Geld ausgeben, etwas löschen, etwas nach außen schicken. An so einem Punkt stellt er eine Frage und wartet auf deine Antwort, bevor er weitermacht.",
+        "try": "Füge bei deiner nächsten langen Aufgabe eine Zeile hinzu: „Halte an und frag mich, bevor du etwas löschst oder nach außen schickst.“",
+        "prompt": "Halte dabei an, bevor du Dateien löschst, Geld ausgibst oder etwas nach außen schickst. Sag, was du vorhast, und warte auf meine Antwort.",
+        "skip": "Läuft die Aufgabe in einer Sandbox, in der sich jeder Fehler vollständig rückgängig machen lässt, ist es vertretbar, keine Haltepunkte zu setzen.",
+        "near": "Neben den Linsen „Delegation“ und „Aufsicht“: Du legst vorab fest, was die KI in deiner Abwesenheit tun darf.",
+        "when": "An agent will edit many files, send external messages, or run irreversible commands.",
+        "prereq": "Define upfront which step requires your explicit sign-off.",
+        "effort": "1 minute to set checkpoints; 1–2 quick approvals during execution.",
+        "check": "Whether the agent pauses at the agreed boundaries instead of acting unasked."
+      },
+      "ru": {
+        "title": "Точки, где ИИ сначала спрашивает вас",
+        "what": "Договоритесь о нескольких точках, где агент должен остановиться и спросить: потратить деньги, что-то удалить, отправить что-то наружу. В такой точке он задаёт вопрос и ждёт вашего ответа, прежде чем идти дальше.",
+        "try": "В следующую длинную задачу добавьте одну строку: «Остановись и спроси меня, прежде чем что-то удалять или отправлять наружу».",
+        "prompt": "Пока ты это делаешь, останавливайся перед тем, как удалять файлы, тратить деньги или отправлять что-либо наружу. Скажи, что собираешься сделать, и дождись моего ответа.",
+        "skip": "Если задача идёт в песочнице, где любую ошибку можно полностью откатить, обойтись без точек остановки — разумный выбор.",
+        "near": "Рядом с гранями «поручение» и «присмотр»: вы заранее задаёте, что ИИ может делать, пока вас нет.",
+        "when": "An agent will edit many files, send external messages, or run irreversible commands.",
+        "prereq": "Define upfront which step requires your explicit sign-off.",
+        "effort": "1 minute to set checkpoints; 1–2 quick approvals during execution.",
+        "check": "Whether the agent pauses at the agreed boundaries instead of acting unasked."
+      },
+      "pt": {
+        "title": "Defina pontos em que ela pergunta antes",
+        "what": "Combine alguns pontos em que o agente deve parar e perguntar: gastar dinheiro, apagar coisas, enviar algo para fora. Nesse ponto ele faz uma pergunta e espera a sua resposta antes de continuar.",
+        "try": "Na sua próxima tarefa longa, acrescente uma linha: “Pare e pergunte antes de apagar ou enviar qualquer coisa para fora.”",
+        "prompt": "Enquanto faz isto, pare antes de apagar arquivos, gastar dinheiro ou enviar qualquer coisa para fora. Diga o que vai fazer e espere a minha resposta.",
+        "skip": "Se a tarefa roda num ambiente isolado em que qualquer erro pode ser totalmente desfeito, não pôr pontos de controle é uma escolha razoável.",
+        "near": "Ao lado das lentes “delegação” e “acompanhamento”: você define de antemão o que ela pode fazer enquanto você está fora.",
+        "when": "An agent will edit many files, send external messages, or run irreversible commands.",
+        "prereq": "Define upfront which step requires your explicit sign-off.",
+        "effort": "1 minute to set checkpoints; 1–2 quick approvals during execution.",
+        "check": "Whether the agent pauses at the agreed boundaries instead of acting unasked."
+      },
+      "ko": {
+        "title": "중요한 지점에서는 먼저 물어보게 하기",
+        "what": "비용이 들거나, 무언가를 삭제하거나, 외부로 발송하는 것처럼 꼭 멈춰서 물어봐야 할 지점을 Agent와 미리 약속해 둡니다. 그 지점에 도달하면 Agent가 질문하고, 내가 답한 뒤에 이어서 진행합니다.",
+        "when": "AI가 여러 파일을 수정하거나 외부 메시지를 보내거나 되돌리기 어려운 명령을 실행해야 할 때.",
+        "prereq": "작업을 시작하기 전에 어느 단계에서 멈춰 확인을 받을지 미리 정해 둡니다.",
+        "try": "다음에 긴 작업을 Agent에게 맡길 때 먼저 한 문장을 적어 두세요. ‘삭제나 외부 발송이 필요하면 먼저 멈추고 내게 물어봐 줘.’",
+        "effort": "멈출 지점을 적는 데 약 1분, 실행 중 1~2회 확인.",
+        "check": "중요한 작업 앞에서 AI가 약속대로 멈추는지, 동의 없이 선을 넘어 실행하지 않는지 확인합니다.",
+        "prompt": "이 일을 진행하는 동안 파일을 삭제하거나 비용이 발생하거나 외부로 내용을 보내야 할 때는 먼저 멈추고 무엇을 하려는지 알려 주세요. 내가 답한 뒤에 계속 진행해 주세요.",
+        "skip": "샌드박스 안에서 진행되어 잘못돼도 통째로 다시 할 수 있는 작업이라면 굳이 멈춤 지점을 두지 않아도 괜찮습니다.",
+        "near": "‘위임’과 ‘살핌’ 영역과 맞닿아 있습니다. 내가 자리를 비웠을 때 AI가 할 수 있는 범위를 미리 정해 둡니다."
+      }
+    }
+  },
+  {
+    "id": "fresh-reader-test",
+    "kind": "workflow",
+    "dims": [
+      "S3.2",
+      "S2.2",
+      "A1.2"
+    ],
+    "source": {
+      "name": "anthropics/skills · doc-coauthoring（Stage 3: Reader Testing）",
+      "url": "https://github.com/anthropics/skills/blob/main/skills/doc-coauthoring/SKILL.md",
+      "license": "未注明许可",
+      "version": "main · checked 2026-12",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "交稿前，找个没看过的读者",
+        "what": "写完文档后，开一个全新的对话，只贴文档，不给任何背景，请 AI 当第一次读的人提问。它答不上来的地方，就是别人也可能读不懂的地方。",
+        "try": "下次交稿前，开新对话贴上全文，请它列出三处读不懂的地方，再回去改。",
+        "prompt": "你是第一次读这份文档的人，手上没有任何背景。请只根据全文，列出你读不懂或需要追问的三处。",
+        "skip": "文档只有你自己看，或读者本来就熟悉背景时，不必做这一步。",
+        "near": "和「整装」「顾及」两面相邻：出门前，先替读者读一遍。",
+        "when": "准备发给同事、客户或公开发表的文档，担心自己写太熟反而说不清时。",
+        "prereq": "一份成稿和一扇不带写作前情的新对话。",
+        "effort": "约 3 分钟，一次新对话测试。",
+        "check": "新对话能否只靠文档准确复述核心意思，并指出容易误解的句子。"
+      },
+      "en": {
+        "title": "Hand it to a reader who has not seen it",
+        "what": "After writing a document, open a new chat and paste only the document, with no background. Ask the AI to read it as a first-time reader and ask questions. Where it cannot answer, other readers may stall too.",
+        "try": "Before sending your next document, paste it into a fresh chat and ask for three places that are unclear. Then go back and fix them.",
+        "prompt": "You are reading this document for the first time and have no background. Using only the text, list three places you cannot follow or would need to ask about.",
+        "skip": "If only you will read it, or the readers already know the background, skip this.",
+        "near": "Next to the 'preparation' and 'consideration' lenses: read it once as the reader, before it goes out.",
+        "when": "Before sharing a doc with colleagues, clients, or the public.",
+        "prereq": "A finished draft and a clean chat with no prior context.",
+        "effort": "About 3 minutes in one fresh chat.",
+        "check": "Whether the fresh reader accurately summarizes the doc and spots ambiguous lines."
+      },
+      "ja": {
+        "title": "まだ読んでいない読み手に渡してみる",
+        "what": "文書を書いたら、新しいチャットを開き、文書だけを貼ります。背景は添えません。初めて読む人として読み、質問を出してもらいます。AI が答えに詰まる箇所では、ほかの読み手も詰まるかもしれません。",
+        "try": "次の文書を送る前に、新しいチャットへ貼り、分かりにくい箇所を三つ挙げてもらいます。戻って直します。",
+        "prompt": "あなたはこの文書を初めて読む人で、背景は知りません。本文だけをもとに、読んで分からない箇所、または聞きたくなる箇所を三つ挙げてください。",
+        "skip": "自分しか読まない場合や、読み手がすでに背景を知っている場合は、省いて構いません。",
+        "near": "「身支度」「気配り」の鏡の隣：送り出す前に、読み手として一度読みます。",
+        "when": "Before sharing a doc with colleagues, clients, or the public.",
+        "prereq": "A finished draft and a clean chat with no prior context.",
+        "effort": "About 3 minutes in one fresh chat.",
+        "check": "Whether the fresh reader accurately summarizes the doc and spots ambiguous lines."
+      },
+      "es": {
+        "title": "Dáselo a un lector que aún no lo ha visto",
+        "what": "Cuando termines un documento, abre un chat nuevo y pega solo el documento, sin contexto. Pide a la IA que lo lea como un lector que lo ve por primera vez y que haga preguntas. Donde no pueda responder, puede que otros lectores también se atasquen.",
+        "try": "Antes de enviar tu próximo documento, pégalo en un chat nuevo y pide tres puntos poco claros. Luego vuelve y corrígelos.",
+        "prompt": "Estás leyendo este documento por primera vez y no tienes contexto. Usando solo el texto, enumera tres puntos que no puedas seguir o sobre los que tendrías que preguntar.",
+        "skip": "Si solo lo vas a leer tú, o los lectores ya conocen el contexto, omítelo.",
+        "near": "Junto a las lentes «preparación» y «consideración»: léelo una vez como lector antes de que salga.",
+        "when": "Before sharing a doc with colleagues, clients, or the public.",
+        "prereq": "A finished draft and a clean chat with no prior context.",
+        "effort": "About 3 minutes in one fresh chat.",
+        "check": "Whether the fresh reader accurately summarizes the doc and spots ambiguous lines."
+      },
+      "fr": {
+        "title": "Le confier à un lecteur qui ne l'a pas vu",
+        "what": "Une fois le document écrit, ouvrez une nouvelle conversation et collez seulement le document, sans contexte. Demandez à l'IA de le lire comme un lecteur qui le découvre et de poser des questions. Là où elle ne sait pas répondre, d'autres lecteurs risquent aussi de buter.",
+        "try": "Avant d'envoyer votre prochain document, collez-le dans une nouvelle conversation et demandez trois passages peu clairs. Revenez ensuite les corriger.",
+        "prompt": "Tu lis ce document pour la première fois et tu n'as aucun contexte. En t'appuyant seulement sur le texte, liste trois passages que tu ne peux pas suivre ou sur lesquels tu aurais besoin de poser une question.",
+        "skip": "Si vous êtes seul à le lire, ou si les lecteurs connaissent déjà le contexte, passez.",
+        "near": "À côté des miroirs « préparation » et « égards » : relisez-le une fois en lecteur avant qu'il ne parte.",
+        "when": "Before sharing a doc with colleagues, clients, or the public.",
+        "prereq": "A finished draft and a clean chat with no prior context.",
+        "effort": "About 3 minutes in one fresh chat.",
+        "check": "Whether the fresh reader accurately summarizes the doc and spots ambiguous lines."
+      },
+      "de": {
+        "title": "Einem Leser geben, der den Text noch nicht kennt",
+        "what": "Öffne nach dem Schreiben eines Dokuments einen neuen Chat und füge nur das Dokument ein, ohne Hintergrund. Bitte die KI, es als Erstleser zu lesen und Fragen zu stellen. Wo sie nicht antworten kann, stocken vielleicht auch andere Leser.",
+        "try": "Füge dein nächstes Dokument vor dem Versand in einen neuen Chat ein und bitte um drei unklare Stellen. Geh dann zurück und bessere sie aus.",
+        "prompt": "Du liest dieses Dokument zum ersten Mal und hast keinen Hintergrund. Liste allein anhand des Textes drei Stellen auf, denen du nicht folgen kannst oder zu denen du nachfragen müsstest.",
+        "skip": "Wenn nur du es liest oder die Leser den Hintergrund schon kennen, lass es aus.",
+        "near": "Neben den Linsen „Vorbereitung“ und „Rücksicht“: Lies den Text einmal als Leser, bevor er hinausgeht.",
+        "when": "Before sharing a doc with colleagues, clients, or the public.",
+        "prereq": "A finished draft and a clean chat with no prior context.",
+        "effort": "About 3 minutes in one fresh chat.",
+        "check": "Whether the fresh reader accurately summarizes the doc and spots ambiguous lines."
+      },
+      "ru": {
+        "title": "Дать тому, кто текста ещё не видел",
+        "what": "Написав документ, откройте новый чат и вставьте только сам документ, без предыстории. Попросите ИИ прочитать его как человек, который видит его впервые, и задать вопросы. Там, где он не сможет ответить, могут споткнуться и другие читатели.",
+        "try": "Перед отправкой следующего документа вставьте его в новый чат и попросите назвать три неясных места. Потом вернитесь и поправьте.",
+        "prompt": "Ты читаешь этот документ впервые и ничего о нём не знаешь. Опираясь только на текст, назови три места, которые не можешь понять или о которых пришлось бы спросить.",
+        "skip": "Если текст прочтёте только вы или читатели уже знают предысторию, пропустите это.",
+        "near": "Рядом с гранями «подготовка» и «внимание к читателю»: прочтите текст один раз глазами читателя, прежде чем отправлять.",
+        "when": "Before sharing a doc with colleagues, clients, or the public.",
+        "prereq": "A finished draft and a clean chat with no prior context.",
+        "effort": "About 3 minutes in one fresh chat.",
+        "check": "Whether the fresh reader accurately summarizes the doc and spots ambiguous lines."
+      },
+      "pt": {
+        "title": "Entregue a um leitor que ainda não viu o texto",
+        "what": "Depois de escrever um documento, abra um chat novo e cole só o documento, sem contexto. Peça à IA que o leia como quem o vê pela primeira vez e faça perguntas. Onde ela não souber responder, outros leitores também podem travar.",
+        "try": "Antes de enviar o próximo documento, cole-o num chat novo e peça três trechos pouco claros. Depois volte e corrija.",
+        "prompt": "Você está lendo este documento pela primeira vez e não tem nenhum contexto. Usando só o texto, liste três trechos que você não consegue acompanhar ou sobre os quais precisaria perguntar.",
+        "skip": "Se só você vai ler, ou os leitores já conhecem o contexto, pule.",
+        "near": "Ao lado das lentes “preparo” e “consideração”: leia uma vez como leitor antes de o texto sair.",
+        "when": "Before sharing a doc with colleagues, clients, or the public.",
+        "prereq": "A finished draft and a clean chat with no prior context.",
+        "effort": "About 3 minutes in one fresh chat.",
+        "check": "Whether the fresh reader accurately summarizes the doc and spots ambiguous lines."
+      },
+      "ko": {
+        "title": "제출 전에 처음 읽는 독자에게 시험해 보기",
+        "what": "문서를 다 쓴 뒤 완전히 새로운 대화를 열어 배경 설명 없이 문서만 붙여 넣고, 처음 읽는 사람 입장에서 질문하게 합니다. AI가 이해하지 못하는 대목은 다른 독자도 막히기 쉬운 대목입니다.",
+        "when": "동료나 고객에게 보내거나 공개할 문서인데, 내가 너무 익숙해서 설명을 빠뜨렸을까 걱정될 때.",
+        "prereq": "완성된 초안과 작성 배경이 남아 있지 않은 새 대화 창.",
+        "try": "다음에 문서를 넘기기 전, 새 대화에 전문을 붙여 넣고 이해되지 않는 부분 세 곳을 짚어 달라고 한 뒤 돌아와 고쳐 보세요.",
+        "effort": "약 3분, 새 대화 한 번 시험.",
+        "check": "새 대화에서 문서만 보고 핵심 뜻을 정확히 요약하는지, 오해하기 쉬운 문장을 짚어 주는지 확인합니다.",
+        "prompt": "당신은 이 문서를 처음 읽는 사람이며 배경 지식이 전혀 없습니다. 오직 문서 내용만 보고 이해가 안 되거나 추가 질문이 필요한 세 곳을 적어 주세요.",
+        "skip": "나 혼자 볼 메모이거나 독자가 이미 배경을 잘 알고 있다면 생략해도 됩니다.",
+        "near": "‘다듬기’와 ‘타인 배려’ 영역과 맞닿아 있습니다. 내보내기 전에 독자 대신 한 번 읽어 봅니다."
+      }
+    }
+  },
+  {
+    "id": "skill-creator",
+    "kind": "skill",
+    "dims": [
+      "H1.3",
+      "H3.4",
+      "H4.1"
+    ],
+    "source": {
+      "name": "anthropics/skills · skill-creator",
+      "url": "https://github.com/anthropics/skills/tree/main/skills/skill-creator",
+      "license": "Apache-2.0",
+      "version": "main · checked 2026-12",
+      "compatibility": "Agent Skills hosts (Claude Code / Codex / Antigravity / Cursor / WorkBuddy)"
+    },
+    "text": {
+      "zh": {
+        "title": "把你的做法写成 Skill",
+        "what": "用 skill-creator 这个技能，把你反复在做的流程写成一份 SKILL.md，之后任何支持这种格式的 Agent 都能照着做。你的做法留在你自己的文件里。",
+        "try": "挑一件你已经交代过三次的事，让 AI 用 skill-creator 帮你写成一份 SKILL.md。",
+        "prompt": "请按 skill-creator 的步骤，帮我把下面这套做法写成一份 SKILL.md。先问我几个问题，再动笔：……",
+        "skip": "事情只做一两次，或每次都要看情况现想时，不必写成技能。",
+        "near": "和「交代」「去留」两面相邻：你的做法写成文件，换个 AI 也带得走。",
+        "when": "同一类流程或输出规范每周都要重复交代给 AI 时。",
+        "prereq": "宿主支持本地 Skill 目录（SKILL.md），并有 2–3 个真实样例。",
+        "effort": "约 15–20 分钟起草并试跑一次。",
+        "check": "下次同类任务只需一句触发，输出是否稳定达到你的标准。"
+      },
+      "en": {
+        "title": "Turn your routine into a Skill",
+        "what": "Use the skill-creator skill to write a routine you repeat as a SKILL.md file. Any agent that reads this format can then follow it. Your way of working stays in a file you own.",
+        "try": "Pick one thing you have explained three times, and ask the AI to write it up as a SKILL.md with skill-creator.",
+        "prompt": "Following the skill-creator steps, help me write the routine below as a SKILL.md. Ask me a few questions first, then write: ...",
+        "skip": "If you do the task once or twice, or decide fresh each time, a skill is not needed.",
+        "near": "Next to the 'briefing' and 'portability' lenses: your routine lives in a file, and moves with you to another AI.",
+        "when": "You repeat the same multi-step workflow or style rules every week.",
+        "prereq": "A host supporting local Skill folders (SKILL.md) plus 2–3 sample tasks.",
+        "effort": "15–20 minutes to draft and test once.",
+        "check": "Whether future runs hit your standard with a single short prompt."
+      },
+      "ja": {
+        "title": "いつもの手順を Skill にする",
+        "what": "skill-creator という Skill を使って、繰り返している手順を SKILL.md ファイルに書き出します。この形式を読めるエージェントなら、どれでもその手順に従えます。あなたのやり方が、自分の持つファイルに残ります。",
+        "try": "三回説明したことを一つ選び、skill-creator で SKILL.md にまとめてもらいます。",
+        "prompt": "skill-creator の手順に沿って、以下の手順を SKILL.md にまとめるのを手伝ってください。まずいくつか質問し、そのあとで書いてください：……",
+        "skip": "一、二回しかやらない作業や、毎回その場で決める作業には、Skill は要りません。",
+        "near": "「申し送り」「持ち運び」の鏡の隣：手順がファイルになり、別の AI にも持っていけます。",
+        "when": "You repeat the same multi-step workflow or style rules every week.",
+        "prereq": "A host supporting local Skill folders (SKILL.md) plus 2–3 sample tasks.",
+        "effort": "15–20 minutes to draft and test once.",
+        "check": "Whether future runs hit your standard with a single short prompt."
+      },
+      "es": {
+        "title": "Convierte tu rutina en una Skill",
+        "what": "Usa la skill skill-creator para escribir en un archivo SKILL.md una rutina que repites. Cualquier agente que lea ese formato podrá seguirla. Tu manera de trabajar queda en un archivo que es tuyo.",
+        "try": "Elige algo que ya hayas explicado tres veces y pide a la IA que lo escriba como SKILL.md con skill-creator.",
+        "prompt": "Siguiendo los pasos de skill-creator, ayúdame a escribir la siguiente rutina como SKILL.md. Hazme primero unas preguntas y luego escribe: ...",
+        "skip": "Si la tarea la haces una o dos veces, o decides de nuevo cada vez, no necesitas una skill.",
+        "near": "Junto a las lentes «encargo» y «portabilidad»: tu rutina vive en un archivo y se va contigo a otra IA.",
+        "when": "You repeat the same multi-step workflow or style rules every week.",
+        "prereq": "A host supporting local Skill folders (SKILL.md) plus 2–3 sample tasks.",
+        "effort": "15–20 minutes to draft and test once.",
+        "check": "Whether future runs hit your standard with a single short prompt."
+      },
+      "fr": {
+        "title": "Transformer votre routine en Skill",
+        "what": "Utilisez le skill skill-creator pour écrire une routine que vous répétez dans un fichier SKILL.md. Tout agent qui lit ce format pourra ensuite la suivre. Votre façon de travailler reste dans un fichier qui vous appartient.",
+        "try": "Choisissez une chose que vous avez déjà expliquée trois fois et demandez à l'IA de la rédiger en SKILL.md avec skill-creator.",
+        "prompt": "En suivant les étapes de skill-creator, aide-moi à écrire la routine ci-dessous en SKILL.md. Pose-moi d'abord quelques questions, puis écris : ...",
+        "skip": "Si vous faites la tâche une ou deux fois, ou décidez à neuf chaque fois, un skill n'est pas nécessaire.",
+        "near": "À côté des miroirs « consigne » et « portabilité » : votre routine vit dans un fichier et vous suit chez une autre IA.",
+        "when": "You repeat the same multi-step workflow or style rules every week.",
+        "prereq": "A host supporting local Skill folders (SKILL.md) plus 2–3 sample tasks.",
+        "effort": "15–20 minutes to draft and test once.",
+        "check": "Whether future runs hit your standard with a single short prompt."
+      },
+      "de": {
+        "title": "Die eigene Routine zu einem Skill machen",
+        "what": "Nutze den Skill skill-creator, um eine Routine, die du wiederholst, als SKILL.md-Datei aufzuschreiben. Jeder Agent, der dieses Format liest, kann ihr dann folgen. Deine Arbeitsweise bleibt in einer Datei, die dir gehört.",
+        "try": "Wähle etwas, das du schon dreimal erklärt hast, und lass es von der KI mit skill-creator als SKILL.md aufschreiben.",
+        "prompt": "Hilf mir, nach den Schritten von skill-creator die folgende Routine als SKILL.md aufzuschreiben. Stell mir zuerst ein paar Fragen und schreib dann: ...",
+        "skip": "Machst du die Aufgabe ein- oder zweimal oder entscheidest du jedes Mal neu, brauchst du keinen Skill.",
+        "near": "Neben den Linsen „Auftrag“ und „Mitnehmbarkeit“: Deine Routine liegt in einer Datei und zieht mit dir zu einer anderen KI.",
+        "when": "You repeat the same multi-step workflow or style rules every week.",
+        "prereq": "A host supporting local Skill folders (SKILL.md) plus 2–3 sample tasks.",
+        "effort": "15–20 minutes to draft and test once.",
+        "check": "Whether future runs hit your standard with a single short prompt."
+      },
+      "ru": {
+        "title": "Превратить свою рутину в Skill",
+        "what": "Используйте skill-creator, чтобы записать повторяющуюся рутину в файл SKILL.md. Любой агент, читающий этот формат, сможет ей следовать. Ваш способ работы остаётся в файле, который принадлежит вам.",
+        "try": "Выберите то, что вы уже трижды объясняли, и попросите ИИ записать это как SKILL.md через skill-creator.",
+        "prompt": "Следуя шагам skill-creator, помоги мне записать рутину ниже как SKILL.md. Сначала задай несколько вопросов, потом пиши: ...",
+        "skip": "Если вы делаете это раз-другой или каждый раз решаете заново, Skill не нужен.",
+        "near": "Рядом с гранями «поручение» и «переносимость»: рутина живёт в файле и уходит с вами к другому ИИ.",
+        "when": "You repeat the same multi-step workflow or style rules every week.",
+        "prereq": "A host supporting local Skill folders (SKILL.md) plus 2–3 sample tasks.",
+        "effort": "15–20 minutes to draft and test once.",
+        "check": "Whether future runs hit your standard with a single short prompt."
+      },
+      "pt": {
+        "title": "Transforme sua rotina em uma Skill",
+        "what": "Use a skill skill-creator para escrever num arquivo SKILL.md uma rotina que você repete. Qualquer agente que leia esse formato poderá segui-la. Seu jeito de trabalhar fica num arquivo que é seu.",
+        "try": "Escolha algo que você já explicou três vezes e peça à IA que o escreva como SKILL.md com o skill-creator.",
+        "prompt": "Seguindo os passos do skill-creator, ajude-me a escrever a rotina abaixo como SKILL.md. Faça-me primeiro algumas perguntas e depois escreva: ...",
+        "skip": "Se você faz a tarefa uma ou duas vezes, ou decide do zero a cada vez, uma skill não é necessária.",
+        "near": "Ao lado das lentes “instrução” e “portabilidade”: sua rotina mora num arquivo e vai com você para outra IA.",
+        "when": "You repeat the same multi-step workflow or style rules every week.",
+        "prereq": "A host supporting local Skill folders (SKILL.md) plus 2–3 sample tasks.",
+        "effort": "15–20 minutes to draft and test once.",
+        "check": "Whether future runs hit your standard with a single short prompt."
+      },
+      "ko": {
+        "title": "내 작업 방식을 Skill로 적어 두기",
+        "what": "skill-creator를 활용해 반복해서 하는 절차를 한 편의 SKILL.md로 정리해 두면, 이 형식을 지원하는 어떤 Agent라도 그대로 따를 수 있습니다. 나만의 방식이 내 파일 안에 남습니다.",
+        "when": "같은 유형의 절차나 출력 기준을 매주 AI에게 반복해서 설명하고 있을 때.",
+        "prereq": "로컬 Skill 폴더(SKILL.md)를 지원하는 호스트와 실제 사례 2~3개.",
+        "try": "이미 세 번 이상 설명했던 일 하나를 골라, AI에게 skill-creator를 써서 SKILL.md로 정리해 달라고 해 보세요.",
+        "effort": "약 15~20분, 초안 작성 및 한 번 시험 실행.",
+        "check": "다음에 같은 일을 한마디로 불러냈을 때 결과가 내 기준에 안정적으로 맞는지 확인합니다.",
+        "prompt": "skill-creator 절차에 따라 아래 작업 방식을 SKILL.md로 작성해 주세요. 먼저 내게 몇 가지 질문을 한 뒤 작성해 주세요: ……",
+        "skip": "한두 번만 할 일이거나 매번 상황에 따라 즉흥적으로 풀어야 하는 일은 Skill로 만들지 않아도 됩니다.",
+        "near": "‘전달’과 ‘남김’ 영역과 맞닿아 있습니다. 내 방식을 파일로 남기면 다른 AI로 옮겨도 그대로 가져갈 수 있습니다."
+      }
+    }
+  },
+  {
+    "id": "discernment-nudge",
+    "kind": "skill",
+    "dims": [
+      "H2.1",
+      "H2.2",
+      "A2.1",
+      "A5.2"
+    ],
+    "source": {
+      "name": "anthropics/skills · discernment-nudge",
+      "url": "https://github.com/anthropics/skills/tree/main/skills/discernment-nudge",
+      "license": "Apache-2.0",
+      "version": "main · checked 2026-12",
+      "compatibility": "Agent Skills hosts & any chat agent (prompt-adaptable)"
+    },
+    "text": {
+      "zh": {
+        "title": "答完之后，附三个核对问题",
+        "what": "这个技能让 AI 在给出建议、估算或事实后，附上两三个短问题，每个都对着答案里的某处，帮你核对事实、看推理、想到漏掉的背景。每段对话只问一次。",
+        "try": "装上后，下次它答完一个你要据以行动的问题，看它附的问题，挑一个去外面查。",
+        "prompt": "回答之后，请附 2 到 3 个短问题，每个对着你答案里的一个具体地方，帮我核对事实、检查推理、补上缺失的背景。",
+        "skip": "只是闲聊、写作或简单查询时，不需要这些问题。",
+        "near": "和「追问」「核对」两面相邻：它把判断的一步交还给你。",
+        "when": "发现自己频繁直接照单全收 AI 答案，或希望在关键判断上保持独立思考时。",
+        "prereq": "安装该 Skill，或在对话中直接贴入对应的追问约定。",
+        "effort": "约 2 分钟，每轮多看一个反方或关键前提。",
+        "check": "你是否更容易发现 AI 隐藏的前提假设，减少盲目采纳。"
+      },
+      "en": {
+        "title": "Add three checking questions after the answer",
+        "what": "This skill makes the AI add two or three short questions after advice, an estimate or a factual claim. Each points at a spot in the answer and helps you check facts, follow the reasoning, or notice missing context. It asks once per conversation.",
+        "try": "Once installed, read the questions it adds after the next answer you plan to act on, and pick one to check elsewhere.",
+        "prompt": "After your answer, add 2 or 3 short questions, each about a specific spot in your answer, to help me check facts, test the reasoning and fill in missing context.",
+        "skip": "For casual chat, creative writing or a simple lookup, the questions add nothing.",
+        "near": "Next to the 'follow-up' and 'verification' lenses: it hands the judging step back to you.",
+        "when": "You catch yourself accepting AI answers wholesale on important decisions.",
+        "prereq": "Install the Skill or paste its core prompt rule into your chat.",
+        "effort": "About 2 minutes; one extra check on key assumptions.",
+        "check": "Whether you spot hidden assumptions earlier and make more deliberate calls."
+      },
+      "ja": {
+        "title": "回答のあとに確認の質問を三つ添える",
+        "what": "この Skill は、助言、見積もり、事実の主張のあとに、AI が短い質問を二、三問添えるようにします。質問はそれぞれ回答のある箇所を指し、事実の確認、筋道の追跡、足りない前提への気づきを助けます。質問は会話ごとに一度だけです。",
+        "try": "入れたら、次に行動の根拠にする回答のあとに添えられた質問を読み、一つを選んで別の場所で確かめます。",
+        "prompt": "回答のあとに、回答の具体的な箇所についての短い質問を2、3問添えてください。事実の確認、筋道の検討、足りない前提の補足に使います。",
+        "skip": "雑談、創作、簡単な調べものには、質問は要りません。",
+        "near": "「追問」「検証」の鏡の隣：判断の一手をあなたに戻します。",
+        "when": "You catch yourself accepting AI answers wholesale on important decisions.",
+        "prereq": "Install the Skill or paste its core prompt rule into your chat.",
+        "effort": "About 2 minutes; one extra check on key assumptions.",
+        "check": "Whether you spot hidden assumptions earlier and make more deliberate calls."
+      },
+      "es": {
+        "title": "Tres preguntas de comprobación tras la respuesta",
+        "what": "Esta skill hace que la IA añada dos o tres preguntas breves después de un consejo, una estimación o una afirmación de hecho. Cada una señala un punto de la respuesta y te ayuda a comprobar datos, seguir el razonamiento o notar contexto que falta. Pregunta una vez por conversación.",
+        "try": "Una vez instalada, lee las preguntas que añade tras la próxima respuesta en la que vayas a basar una decisión y elige una para comprobar en otro sitio.",
+        "prompt": "Después de tu respuesta, añade 2 o 3 preguntas breves, cada una sobre un punto concreto de tu respuesta, para ayudarme a comprobar datos, probar el razonamiento y completar el contexto que falta.",
+        "skip": "Para charla informal, escritura creativa o una consulta sencilla, las preguntas no aportan nada.",
+        "near": "Junto a las lentes «repregunta» y «verificación»: devuelve el paso de juzgar a tus manos.",
+        "when": "You catch yourself accepting AI answers wholesale on important decisions.",
+        "prereq": "Install the Skill or paste its core prompt rule into your chat.",
+        "effort": "About 2 minutes; one extra check on key assumptions.",
+        "check": "Whether you spot hidden assumptions earlier and make more deliberate calls."
+      },
+      "fr": {
+        "title": "Trois questions de vérification après la réponse",
+        "what": "Ce skill fait ajouter par l'IA deux ou trois courtes questions après un conseil, une estimation ou une affirmation factuelle. Chacune désigne un endroit de la réponse et vous aide à vérifier les faits, à suivre le raisonnement ou à repérer un contexte manquant. Elle ne les pose qu'une fois par conversation.",
+        "try": "Une fois installé, lisez les questions ajoutées après la prochaine réponse sur laquelle vous comptez agir, et choisissez-en une à vérifier ailleurs.",
+        "prompt": "Après ta réponse, ajoute 2 ou 3 courtes questions, chacune portant sur un endroit précis de ta réponse, pour m'aider à vérifier les faits, à tester le raisonnement et à combler le contexte manquant.",
+        "skip": "Pour une conversation informelle, un texte créatif ou une simple recherche, les questions n'apportent rien.",
+        "near": "À côté des miroirs « relance » et « vérification » : il vous rend l'étape du jugement.",
+        "when": "You catch yourself accepting AI answers wholesale on important decisions.",
+        "prereq": "Install the Skill or paste its core prompt rule into your chat.",
+        "effort": "About 2 minutes; one extra check on key assumptions.",
+        "check": "Whether you spot hidden assumptions earlier and make more deliberate calls."
+      },
+      "de": {
+        "title": "Nach der Antwort drei Prüffragen anhängen",
+        "what": "Dieser Skill lässt die KI nach einem Rat, einer Schätzung oder einer Tatsachenbehauptung zwei oder drei kurze Fragen anfügen. Jede zeigt auf eine Stelle der Antwort und hilft dir, Fakten zu prüfen, dem Gedankengang zu folgen oder fehlenden Kontext zu bemerken. Sie fragt einmal pro Gespräch.",
+        "try": "Lies nach der Installation die Fragen, die nach der nächsten Antwort stehen, auf die du dich stützen willst, und wähle eine, die du anderswo prüfst.",
+        "prompt": "Füge nach deiner Antwort 2 oder 3 kurze Fragen an, jeweils zu einer bestimmten Stelle deiner Antwort, die mir helfen, Fakten zu prüfen, die Argumentation zu testen und fehlenden Kontext zu ergänzen.",
+        "skip": "Bei lockerem Gespräch, kreativem Schreiben oder einer einfachen Abfrage bringen die Fragen nichts.",
+        "near": "Neben den Linsen „Nachfrage“ und „Überprüfung“: Der Schritt des Urteilens geht an dich zurück.",
+        "when": "You catch yourself accepting AI answers wholesale on important decisions.",
+        "prereq": "Install the Skill or paste its core prompt rule into your chat.",
+        "effort": "About 2 minutes; one extra check on key assumptions.",
+        "check": "Whether you spot hidden assumptions earlier and make more deliberate calls."
+      },
+      "ru": {
+        "title": "Три проверочных вопроса после ответа",
+        "what": "Этот Skill заставляет ИИ добавлять два-три коротких вопроса после совета, оценки или фактического утверждения. Каждый указывает на место в ответе и помогает проверить факты, проследить рассуждение или заметить недостающий контекст. Спрашивает один раз за разговор.",
+        "try": "После установки прочтите вопросы, добавленные к следующему ответу, на который вы собираетесь опираться, и выберите один для проверки в другом месте.",
+        "prompt": "После ответа добавь 2–3 коротких вопроса, каждый о конкретном месте твоего ответа, чтобы помочь мне проверить факты, проверить рассуждение и восполнить недостающий контекст.",
+        "skip": "Для обычной беседы, творческого текста или простой справки вопросы ничего не добавят.",
+        "near": "Рядом с гранями «уточнение» и «проверка»: шаг оценки возвращается к вам.",
+        "when": "You catch yourself accepting AI answers wholesale on important decisions.",
+        "prereq": "Install the Skill or paste its core prompt rule into your chat.",
+        "effort": "About 2 minutes; one extra check on key assumptions.",
+        "check": "Whether you spot hidden assumptions earlier and make more deliberate calls."
+      },
+      "pt": {
+        "title": "Três perguntas de conferência depois da resposta",
+        "what": "Esta skill faz a IA acrescentar duas ou três perguntas curtas depois de um conselho, uma estimativa ou uma afirmação de fato. Cada uma aponta para um ponto da resposta e ajuda você a conferir fatos, acompanhar o raciocínio ou notar contexto que falta. Ela pergunta uma vez por conversa.",
+        "try": "Depois de instalar, leia as perguntas que ela acrescenta após a próxima resposta em que você pretende se basear e escolha uma para conferir em outro lugar.",
+        "prompt": "Depois da sua resposta, acrescente 2 ou 3 perguntas curtas, cada uma sobre um ponto específico da resposta, para me ajudar a conferir fatos, testar o raciocínio e completar o contexto que falta.",
+        "skip": "Em conversa casual, escrita criativa ou uma consulta simples, as perguntas não acrescentam nada.",
+        "near": "Ao lado das lentes “repergunta” e “verificação”: ela devolve a você o passo de julgar.",
+        "when": "You catch yourself accepting AI answers wholesale on important decisions.",
+        "prereq": "Install the Skill or paste its core prompt rule into your chat.",
+        "effort": "About 2 minutes; one extra check on key assumptions.",
+        "check": "Whether you spot hidden assumptions earlier and make more deliberate calls."
+      },
+      "ko": {
+        "title": "답변 끝에 확인 질문 세 개 덧붙이기",
+        "what": "AI가 조언·추정·사실을 답한 뒤, 답변 속 구체적인 대목을 가리키는 짧은 질문 두세 개를 덧붙이게 하는 Skill입니다. 사실 확인, 추론 점검, 빠진 맥락을 떠올리도록 돕고 대화당 한 번만 묻습니다.",
+        "when": "AI 답변을 그대로 받아들이는 일이 잦아졌거나, 중요한 판단에서 독립적인 사고를 지키고 싶을 때.",
+        "prereq": "해당 Skill을 설치하거나, 대화에 확인 질문 약속을 직접 붙여 넣습니다.",
+        "try": "설치한 뒤, 앞으로 실행 근거로 삼을 질문에 AI가 답하면 덧붙은 질문 중 하나를 골라 바깥에서 직접 확인해 보세요.",
+        "effort": "약 2분, 답변마다 반론이나 핵심 전제 하나 더 살피기.",
+        "check": "AI 답변에 숨은 전제를 더 잘 발견하고 맹목적인 수용이 줄었는지 확인합니다.",
+        "prompt": "답변을 마친 뒤, 답변 속 구체적인 부분을 짚는 짧은 질문 2~3개를 덧붙여 주세요. 사실 확인, 추론 점검, 빠진 배경을 보완하는 데 도움이 되도록 해 주세요.",
+        "skip": "가벼운 잡담이나 글쓰기, 단순 조회에는 이런 질문이 필요하지 않습니다.",
+        "near": "‘되묻기’와 ‘확인’ 영역과 맞닿아 있습니다. 판단의 한 걸음을 다시 나에게 돌려놓습니다."
+      }
+    }
+  },
+  {
+    "id": "brainstorming-skill",
+    "kind": "skill",
+    "dims": [
+      "H1.1",
+      "H1.2",
+      "H1.3",
+      "A5.2"
+    ],
+    "source": {
+      "name": "obra/superpowers · brainstorming",
+      "url": "https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md",
+      "license": "MIT",
+      "version": "main · checked 2026-12",
+      "compatibility": "Agent Skills hosts & any chat agent"
+    },
+    "text": {
+      "zh": {
+        "title": "动手之前，先被问清楚",
+        "what": "brainstorming 是 obra/superpowers 里的一个技能。它要求 AI 在动手前先弄清你真正要什么、为什么，摆出几种做法由你选，写成短设计稿，经你认可后才进入计划。",
+        "try": "下次让 AI 做新东西，先说一句：「先用 brainstorming 的方式问我，再动手」。",
+        "prompt": "开工前，请先问我几个问题，弄清我要什么和为什么。然后摆出两到三种做法，我选定后再写短设计稿。",
+        "skip": "需求已经完整写在请求里、一步能做完时，直接做就好。",
+        "near": "和「起意」「拍板」两面相邻：方向和选择，都先由你说了算。",
+        "when": "想法还模糊、方向不止一种，不希望 AI 上来就按第一种猜想硬写代码或方案时。",
+        "prereq": "安装 superpowers 的 brainstorming Skill，或直接让 AI 先问清再给 2–3 个备选。",
+        "effort": "约 5–10 分钟前期对齐。",
+        "check": "动手前是否看清了至少两种取舍方案，避免做到一半推倒重来。"
+      },
+      "en": {
+        "title": "Be asked first, then build",
+        "what": "brainstorming is a skill in obra/superpowers. It has the AI find out what you really want and why before it builds. It lays out a few approaches for you to pick, writes a short design note, and moves to a plan after you approve.",
+        "try": "Next time you ask for something new, add: 'Ask me questions first, brainstorming style, then build.'",
+        "prompt": "Before you start, ask me a few questions to find out what I want and why. Then lay out two or three approaches. After I pick one, write a short design note.",
+        "skip": "If the request already says everything and takes one step, just do it.",
+        "near": "Next to the 'origin' and 'decision' lenses: direction and choice stay with you first.",
+        "when": "Your idea is still fuzzy and you do not want the AI to lock into its first guess.",
+        "prereq": "Install superpowers/brainstorming or ask the AI to clarify and compare 2–3 options first.",
+        "effort": "5–10 minutes of upfront alignment.",
+        "check": "Whether you compare real trade-offs before building and avoid mid-way restarts."
+      },
+      "ja": {
+        "title": "先に質問されてから作る",
+        "what": "brainstorming は obra/superpowers にある Skill です。作る前に、あなたが本当に何を、なぜ望むのかを AI に探らせます。いくつかの案を並べて選ばせ、短い設計メモを書き、あなたが承認してから計画に進みます。",
+        "try": "次に新しいことを頼むとき、一言足します。「先に質問して。brainstorming 方式で、そのあと作って。」",
+        "prompt": "始める前に、私が何を、なぜ望んでいるかを知るために、いくつか質問してください。そのあと二、三の案を示してください。私が一つ選んだら、短い設計メモを書いてください。",
+        "skip": "依頼文がすでにすべてを言っていて、一手で済むなら、そのまま実行して構いません。",
+        "near": "「起意」「決断」の鏡の隣：方向と選択を、まずあなたの手に残します。",
+        "when": "Your idea is still fuzzy and you do not want the AI to lock into its first guess.",
+        "prereq": "Install superpowers/brainstorming or ask the AI to clarify and compare 2–3 options first.",
+        "effort": "5–10 minutes of upfront alignment.",
+        "check": "Whether you compare real trade-offs before building and avoid mid-way restarts."
+      },
+      "es": {
+        "title": "Que te pregunte primero y construya después",
+        "what": "brainstorming es una skill de obra/superpowers. Hace que la IA averigüe qué quieres de verdad y por qué antes de construir. Presenta unos cuantos enfoques para que elijas, escribe una nota de diseño breve y pasa a un plan cuando lo apruebas.",
+        "try": "La próxima vez que pidas algo nuevo, añade: «Hazme preguntas primero, al estilo brainstorming, y luego construye.»",
+        "prompt": "Antes de empezar, hazme unas preguntas para saber qué quiero y por qué. Luego presenta dos o tres enfoques. Cuando elija uno, escribe una nota de diseño breve.",
+        "skip": "Si la petición ya lo dice todo y se resuelve en un paso, hazlo sin más.",
+        "near": "Junto a las lentes «origen» y «decisión»: la dirección y la elección siguen primero contigo.",
+        "when": "Your idea is still fuzzy and you do not want the AI to lock into its first guess.",
+        "prereq": "Install superpowers/brainstorming or ask the AI to clarify and compare 2–3 options first.",
+        "effort": "5–10 minutes of upfront alignment.",
+        "check": "Whether you compare real trade-offs before building and avoid mid-way restarts."
+      },
+      "fr": {
+        "title": "Être interrogé d'abord, puis construire",
+        "what": "brainstorming est un skill de obra/superpowers. Il fait chercher à l'IA ce que vous voulez vraiment, et pourquoi, avant de construire. Il présente quelques approches à choisir, écrit une courte note de conception et passe à un plan une fois que vous avez approuvé.",
+        "try": "La prochaine fois que vous demandez quelque chose de nouveau, ajoutez : « Pose-moi d'abord des questions, façon brainstorming, puis construis. »",
+        "prompt": "Avant de commencer, pose-moi quelques questions pour savoir ce que je veux et pourquoi. Présente ensuite deux ou trois approches. Quand j'en aurai choisi une, écris une courte note de conception.",
+        "skip": "Si la demande dit déjà tout et tient en une étape, faites-le simplement.",
+        "near": "À côté des miroirs « origine » et « décision » : la direction et le choix restent d'abord entre vos mains.",
+        "when": "Your idea is still fuzzy and you do not want the AI to lock into its first guess.",
+        "prereq": "Install superpowers/brainstorming or ask the AI to clarify and compare 2–3 options first.",
+        "effort": "5–10 minutes of upfront alignment.",
+        "check": "Whether you compare real trade-offs before building and avoid mid-way restarts."
+      },
+      "de": {
+        "title": "Erst gefragt werden, dann bauen",
+        "what": "brainstorming ist ein Skill aus obra/superpowers. Die KI findet damit zuerst heraus, was du wirklich willst und warum, bevor sie baut. Sie legt einige Ansätze zur Auswahl vor, schreibt eine kurze Entwurfsnotiz und geht nach deiner Zustimmung zu einem Plan über.",
+        "try": "Füge beim nächsten neuen Auftrag hinzu: „Stell mir zuerst Fragen, im Stil von brainstorming, und bau dann.“",
+        "prompt": "Stell mir vor dem Start ein paar Fragen, um herauszufinden, was ich will und warum. Zeig dann zwei oder drei Ansätze. Wenn ich einen gewählt habe, schreib eine kurze Entwurfsnotiz.",
+        "skip": "Sagt die Anfrage schon alles und ist in einem Schritt erledigt, mach es einfach.",
+        "near": "Neben den Linsen „Anstoß“ und „Entscheidung“: Richtung und Wahl liegen zuerst bei dir.",
+        "when": "Your idea is still fuzzy and you do not want the AI to lock into its first guess.",
+        "prereq": "Install superpowers/brainstorming or ask the AI to clarify and compare 2–3 options first.",
+        "effort": "5–10 minutes of upfront alignment.",
+        "check": "Whether you compare real trade-offs before building and avoid mid-way restarts."
+      },
+      "ru": {
+        "title": "Сначала вопросы вам, потом работа",
+        "what": "brainstorming — это Skill из obra/superpowers. Он заставляет ИИ перед работой выяснить, чего вы на самом деле хотите и зачем. ИИ излагает несколько подходов на выбор, пишет короткую заметку о замысле и переходит к плану после вашего одобрения.",
+        "try": "В следующий раз, когда просите что-то новое, добавьте: «Сначала задай мне вопросы, как в brainstorming, потом делай».",
+        "prompt": "Прежде чем начать, задай мне несколько вопросов, чтобы выяснить, чего я хочу и зачем. Потом изложи два-три подхода. Когда я выберу один, напиши короткую заметку о замысле.",
+        "skip": "Если запрос уже говорит всё и делается за один шаг, просто выполняйте.",
+        "near": "Рядом с гранями «замысел» и «решение»: направление и выбор сначала остаются за вами.",
+        "when": "Your idea is still fuzzy and you do not want the AI to lock into its first guess.",
+        "prereq": "Install superpowers/brainstorming or ask the AI to clarify and compare 2–3 options first.",
+        "effort": "5–10 minutes of upfront alignment.",
+        "check": "Whether you compare real trade-offs before building and avoid mid-way restarts."
+      },
+      "pt": {
+        "title": "Seja perguntado primeiro, depois construa",
+        "what": "brainstorming é uma skill do obra/superpowers. Ela faz a IA descobrir o que você realmente quer e por quê, antes de construir. Apresenta algumas abordagens para você escolher, escreve uma nota de design curta e passa a um plano depois da sua aprovação.",
+        "try": "Na próxima vez que pedir algo novo, acrescente: “Faça-me perguntas primeiro, no estilo brainstorming, e depois construa.”",
+        "prompt": "Antes de começar, faça-me algumas perguntas para descobrir o que eu quero e por quê. Depois apresente duas ou três abordagens. Quando eu escolher uma, escreva uma nota de design curta.",
+        "skip": "Se o pedido já diz tudo e se resolve em um passo, simplesmente faça.",
+        "near": "Ao lado das lentes “origem” e “decisão”: a direção e a escolha ficam primeiro com você.",
+        "when": "Your idea is still fuzzy and you do not want the AI to lock into its first guess.",
+        "prereq": "Install superpowers/brainstorming or ask the AI to clarify and compare 2–3 options first.",
+        "effort": "5–10 minutes of upfront alignment.",
+        "check": "Whether you compare real trade-offs before building and avoid mid-way restarts."
+      },
+      "ko": {
+        "title": "움직이기 전에 먼저 충분히 질문받기",
+        "what": "obra/superpowers에 들어 있는 brainstorming Skill입니다. AI가 바로 손을 대지 않고 내가 진짜 원하는 것과 이유를 먼저 파악한 뒤, 몇 가지 선택지를 제시하고 내가 고른 안으로 짧은 설계 초안을 확인받은 다음 계획으로 넘어가게 합니다.",
+        "when": "아이디어가 아직 흐릿하고 방향이 여러 가지인데, AI가 첫 짐작대로 곧장 코드나 초안을 밀어붙이는 걸 피하고 싶을 때.",
+        "prereq": "superpowers의 brainstorming Skill을 설치하거나, AI에게 먼저 질문하고 대안 2~3개를 보여 달라고 요청합니다.",
+        "try": "다음에 새 작업을 맡길 때 먼저 한마디 건네 보세요. ‘바로 시작하지 말고 brainstorming 방식으로 먼저 내게 질문해 줘.’",
+        "effort": "초기 방향 정렬에 약 5~10분.",
+        "check": "시작 전에 최소 두 가지 이상의 절충안을 비교했는지, 중간에 갈아엎는 일이 줄었는지 확인합니다.",
+        "prompt": "시작하기 전에 먼저 내게 몇 가지 질문을 해서 내가 무엇을 왜 원하는지 파악해 주세요. 그다음 두세 가지 방안을 제시하고, 내가 고른 뒤에 짧은 설계안을 써 주세요.",
+        "skip": "요구사항이 이미 요청문에 다 적혀 있고 한 번에 끝낼 수 있는 일이라면 바로 진행하면 됩니다.",
+        "near": "‘起意(뜻 세우기)’와 ‘결정’ 영역과 맞닿아 있습니다. 방향과 선택을 내가 먼저 결정합니다."
+      }
+    }
+  },
+  {
+    "id": "self-quiz-pattern",
+    "kind": "skill",
+    "dims": [
+      "H4.2",
+      "H4.3",
+      "H3.2"
+    ],
+    "source": {
+      "name": "danielmiessler/fabric · patterns/create_quiz",
+      "url": "https://github.com/danielmiessler/Fabric/blob/main/data/patterns/create_quiz/system.md",
+      "license": "MIT",
+      "version": "main · checked 2026-12",
+      "compatibility": "Any chat agent or Fabric CLI"
+    },
+    "text": {
+      "zh": {
+        "title": "学完之后，让 AI 出题考你",
+        "what": "fabric 的 create_quiz 是一份现成的提示模板：根据你给的学习目标出复习题，而且不替你作答。题由它出，答案由你自己想。",
+        "try": "学完一块内容后，把学习目标贴给它，让它出五道题，先自己答，再对答案。",
+        "prompt": "这是我刚学的学习目标：……\n请据此出 5 道复习题。先不要给答案，等我答完再核对。",
+        "skip": "只想快速拿到一个答案、不打算记住它时，不必出题。",
+        "near": "和「原理」「回头」两面相邻：同一类事，换成你自己能答出来。",
+        "when": "用 AI 学新概念、读长文档，想确认自己是真懂了而不是「看懂了」时。",
+        "prereq": "一段刚学过的材料，无需安装工具（也可配合 Fabric CLI）。",
+        "effort": "约 5 分钟，答完 3–5 道应用题。",
+        "check": "不看原文能否答对核心问题，答错之处是否精准暴露盲区。"
+      },
+      "en": {
+        "title": "Have the AI quiz you after you learn",
+        "what": "create_quiz in fabric is a ready prompt template. It writes review questions from learning goals you give it, and does not answer them. It asks, and you work out the answers.",
+        "try": "After you study a topic, paste your learning goals and ask for five questions. Answer first, then check.",
+        "prompt": "Here are the learning goals I just studied: ...\nWrite 5 review questions. Do not give answers yet. Wait until I answer, then check them.",
+        "skip": "If you only need an answer now and do not plan to remember it, skip the quiz.",
+        "near": "Next to the 'principles' and 'return visits' lenses: the same topic, answered from your own head.",
+        "when": "Learning a new topic with AI and checking real retention rather than surface familiarity.",
+        "prereq": "A short passage or notes you just studied; no install required.",
+        "effort": "About 5 minutes to answer 3–5 applied questions.",
+        "check": "Whether you can answer without peeking and spot exact gaps."
+      },
+      "ja": {
+        "title": "学んだあとに AI から問題を出してもらう",
+        "what": "fabric の create_quiz は、できあいのプロンプト・テンプレートです。あなたが渡す学習目標から復習の問題を作り、答えは書きません。問うのは AI、答えを導くのはあなたです。",
+        "try": "一つの話題を学んだら、学習目標を貼って五問頼みます。先に自分で答え、それから確かめます。",
+        "prompt": "今学んだ学習目標は次のとおりです：……\n復習問題を5問作ってください。まだ答えは出さず、私が答えるのを待ってから採点してください。",
+        "skip": "今すぐ答えだけが要り、覚えておくつもりがないなら、問題は要りません。",
+        "near": "「原理」「再訪」の鏡の隣：同じ話題を、自分の頭から答えます。",
+        "when": "Learning a new topic with AI and checking real retention rather than surface familiarity.",
+        "prereq": "A short passage or notes you just studied; no install required.",
+        "effort": "About 5 minutes to answer 3–5 applied questions.",
+        "check": "Whether you can answer without peeking and spot exact gaps."
+      },
+      "es": {
+        "title": "Que la IA te examine después de aprender",
+        "what": "create_quiz, en fabric, es una plantilla de prompt lista para usar. Escribe preguntas de repaso a partir de los objetivos de aprendizaje que le des y no las responde. Ella pregunta y tú averiguas las respuestas.",
+        "try": "Después de estudiar un tema, pega tus objetivos de aprendizaje y pide cinco preguntas. Responde primero y comprueba después.",
+        "prompt": "Estos son los objetivos de aprendizaje que acabo de estudiar: ...\nEscribe 5 preguntas de repaso. No des las respuestas todavía. Espera a que yo responda y entonces corrígelas.",
+        "skip": "Si solo necesitas una respuesta ahora y no piensas recordarla, omite el cuestionario.",
+        "near": "Junto a las lentes «principios» y «volver a pasar»: el mismo tema, respondido desde tu propia cabeza.",
+        "when": "Learning a new topic with AI and checking real retention rather than surface familiarity.",
+        "prereq": "A short passage or notes you just studied; no install required.",
+        "effort": "About 5 minutes to answer 3–5 applied questions.",
+        "check": "Whether you can answer without peeking and spot exact gaps."
+      },
+      "fr": {
+        "title": "Se faire interroger par l'IA après avoir appris",
+        "what": "create_quiz, dans fabric, est un modèle de prompt prêt à l'emploi. Il écrit des questions de révision à partir des objectifs d'apprentissage que vous donnez, sans y répondre. Il pose les questions, et vous trouvez les réponses.",
+        "try": "Après avoir étudié un sujet, collez vos objectifs d'apprentissage et demandez cinq questions. Répondez d'abord, vérifiez ensuite.",
+        "prompt": "Voici les objectifs d'apprentissage que je viens d'étudier : ...\nÉcris 5 questions de révision. Ne donne pas encore les réponses. Attends que je réponde, puis corrige.",
+        "skip": "Si vous avez seulement besoin d'une réponse maintenant et ne comptez pas la retenir, sautez le quiz.",
+        "near": "À côté des miroirs « principes » et « retours » : le même sujet, traité de tête.",
+        "when": "Learning a new topic with AI and checking real retention rather than surface familiarity.",
+        "prereq": "A short passage or notes you just studied; no install required.",
+        "effort": "About 5 minutes to answer 3–5 applied questions.",
+        "check": "Whether you can answer without peeking and spot exact gaps."
+      },
+      "de": {
+        "title": "Sich nach dem Lernen von der KI abfragen lassen",
+        "what": "create_quiz in fabric ist eine fertige Prompt-Vorlage. Sie schreibt Wiederholungsfragen zu den Lernzielen, die du angibst, und beantwortet sie nicht. Sie fragt, und du erarbeitest die Antworten.",
+        "try": "Füge nach dem Lernen eines Themas deine Lernziele ein und bitte um fünf Fragen. Antworte zuerst, prüfe dann.",
+        "prompt": "Das sind die Lernziele, die ich gerade durchgearbeitet habe: ...\nSchreib 5 Wiederholungsfragen. Gib noch keine Antworten. Warte, bis ich antworte, und prüfe sie dann.",
+        "skip": "Brauchst du jetzt nur eine Antwort und willst sie dir nicht merken, lass das Quiz aus.",
+        "near": "Neben den Linsen „Prinzipien“ und „Wiederkehr“: dasselbe Thema, aus dem eigenen Kopf beantwortet.",
+        "when": "Learning a new topic with AI and checking real retention rather than surface familiarity.",
+        "prereq": "A short passage or notes you just studied; no install required.",
+        "effort": "About 5 minutes to answer 3–5 applied questions.",
+        "check": "Whether you can answer without peeking and spot exact gaps."
+      },
+      "ru": {
+        "title": "Пусть ИИ проверит вас после обучения",
+        "what": "create_quiz в fabric — готовый шаблон промпта. Он пишет вопросы для повторения по заданным вами учебным целям и не отвечает на них. Он спрашивает, а ответы находите вы.",
+        "try": "Изучив тему, вставьте свои учебные цели и попросите пять вопросов. Сначала ответьте сами, потом проверьте.",
+        "prompt": "Вот учебные цели, которые я только что изучил: ...\nНапиши 5 вопросов для повторения. Ответы пока не давай. Дождись моих ответов и тогда проверь их.",
+        "skip": "Если ответ нужен только сейчас и запоминать его вы не собираетесь, пропустите проверку.",
+        "near": "Рядом с гранями «принципы» и «возвращение»: та же тема, но ответ из собственной головы.",
+        "when": "Learning a new topic with AI and checking real retention rather than surface familiarity.",
+        "prereq": "A short passage or notes you just studied; no install required.",
+        "effort": "About 5 minutes to answer 3–5 applied questions.",
+        "check": "Whether you can answer without peeking and spot exact gaps."
+      },
+      "pt": {
+        "title": "Peça que a IA faça um quiz depois que você aprender",
+        "what": "create_quiz, no fabric, é um modelo de prompt pronto. Ele escreve perguntas de revisão a partir dos objetivos de aprendizagem que você der e não as responde. Ele pergunta, e você descobre as respostas.",
+        "try": "Depois de estudar um assunto, cole seus objetivos de aprendizagem e peça cinco perguntas. Responda primeiro e confira depois.",
+        "prompt": "Estes são os objetivos de aprendizagem que acabei de estudar: ...\nEscreva 5 perguntas de revisão. Não dê as respostas ainda. Espere eu responder e então corrija.",
+        "skip": "Se você só precisa de uma resposta agora e não pretende guardá-la, pule o quiz.",
+        "near": "Ao lado das lentes “princípios” e “retornos”: o mesmo assunto, respondido de cabeça.",
+        "when": "Learning a new topic with AI and checking real retention rather than surface familiarity.",
+        "prereq": "A short passage or notes you just studied; no install required.",
+        "effort": "About 5 minutes to answer 3–5 applied questions.",
+        "check": "Whether you can answer without peeking and spot exact gaps."
+      },
+      "ko": {
+        "title": "공부한 뒤 AI에게 문제 내게 하기",
+        "what": "fabric의 create_quiz는 학습 목표에 맞춰 복습 문제를 내고 답은 대신 적지 않는 프롬프트 템플릿입니다. 문제는 AI가 내고, 답은 내가 직접 생각합니다.",
+        "when": "AI로 새 개념을 배우거나 긴 문서를 읽은 뒤, ‘눈으로 이해한 느낌’이 아니라 진짜 이해했는지 확인하고 싶을 때.",
+        "prereq": "방금 공부한 자료 한 단락. 별도 도구 없이도 쓸 수 있으며 Fabric CLI와 함께 써도 됩니다.",
+        "try": "한 주제를 공부한 뒤 학습 목표를 붙여 주고 문제 5개를 내 달라고 하세요. 내가 먼저 답한 뒤 정답을 맞혀 봅니다.",
+        "effort": "약 5분, 응용 문제 3~5개 풀기.",
+        "check": "원문을 보지 않고 핵심 질문에 답할 수 있는지, 틀린 부분이 정확히 내 빈틈을 드러내는지 확인합니다.",
+        "prompt": "방금 공부한 학습 목표는 다음과 같습니다: ……\n이를 바탕으로 복습 문제 5개를 내 주세요. 답은 먼저 알려 주지 말고, 내가 다 푼 뒤에 채점해 주세요.",
+        "skip": "당장 답 하나만 빨리 얻으면 되고 기억할 필요는 없을 때는 문제를 낼 필요가 없습니다.",
+        "near": "‘원리’와 ‘되짚기’ 영역과 맞닿아 있습니다. 같은 주제를 내가 직접 답할 수 있게 바꿉니다."
+      }
+    }
+  },
+  {
+    "id": "verify-before-done",
+    "kind": "skill",
+    "dims": [
+      "A2.3",
+      "H1.4",
+      "H2.2"
+    ],
+    "source": {
+      "name": "obra/superpowers · verification-before-completion",
+      "url": "https://github.com/obra/superpowers/blob/main/skills/verification-before-completion/SKILL.md",
+      "license": "MIT",
+      "version": "main · checked 2026-12",
+      "compatibility": "Coding & tool-using agents (Claude Code / Codex / Antigravity / DSH)"
+    },
+    "text": {
+      "zh": {
+        "title": "说完成之前，先拿出证据",
+        "what": "这个技能要求 AI 在说「做好了」「测试通过」前，先真的运行验证命令、读完输出，再带着证据开口。没有新鲜的证据，就只说现状。",
+        "try": "下次让 Agent 改完东西，要它贴出刚跑过的命令和输出，再看它的结论。",
+        "prompt": "在说任务完成之前，请先运行能证明它的命令，贴出完整输出，再说结论。没跑过的，请直说没跑。",
+        "skip": "改动是一行文字、一眼就能看出对错时，不必走这一步。",
+        "near": "和「言行」这一面相邻：它说做了的，有没有做，摆出来给你看。",
+        "when": "AI 经常嘴上说「已修复/已通过」，但实际没跑测试或漏了边界情况时。",
+        "prereq": "项目有可执行的测试或检查命令；可装 Skill 或写进项目规则。",
+        "effort": "约 1–2 分钟，要求交付前附实际命令与输出。",
+        "check": "AI 是否每次都先跑实际验收命令并贴出真实结果，不再口头宣称完成。"
+      },
+      "en": {
+        "title": "Show evidence before saying done",
+        "what": "This skill has the AI run the verifying command and read the output before it says 'done' or 'tests pass'. It speaks with that evidence. Without fresh evidence, it reports the actual state only.",
+        "try": "Next time an agent finishes an edit, ask it to paste the command it just ran and the output before you read its conclusion.",
+        "prompt": "Before you say the task is done, run the command that proves it and paste the full output. Then state the result. If you did not run it, say so.",
+        "skip": "If the change is one line of text and plainly right or wrong at a glance, skip this.",
+        "near": "Next to the 'say and do' lens: whether it did what it said is laid out for you to see.",
+        "when": "An agent claims \"fixed\" or \"passing\" without actually running verification.",
+        "prereq": "A runnable test or check command; install the Skill or add it to project rules.",
+        "effort": "1–2 minutes to require command output before completion claims.",
+        "check": "Whether the agent consistently runs real checks and cites actual output before declaring done."
+      },
+      "ja": {
+        "title": "完了と言う前に証拠を見せる",
+        "what": "この Skill は、AI が「完了」や「テスト通過」と言う前に、確認のコマンドを実行して出力を読むようにします。発言はその証拠に基づきます。新しい証拠がないときは、実際の状態だけを報告します。",
+        "try": "次にエージェントが編集を終えたら、結論を読む前に、実行したコマンドとその出力を貼ってもらいます。",
+        "prompt": "完了と言う前に、それを裏づけるコマンドを実行し、出力を全文貼ってください。そのあと結果を述べてください。実行していなければ、そう言ってください。",
+        "skip": "一行の文字の変更で、ひと目で正誤が分かるなら、省いて構いません。",
+        "near": "「言行」の鏡の隣：言ったとおりにしたかが、目に見える形で並びます。",
+        "when": "An agent claims \"fixed\" or \"passing\" without actually running verification.",
+        "prereq": "A runnable test or check command; install the Skill or add it to project rules.",
+        "effort": "1–2 minutes to require command output before completion claims.",
+        "check": "Whether the agent consistently runs real checks and cites actual output before declaring done."
+      },
+      "es": {
+        "title": "Mostrar pruebas antes de decir «hecho»",
+        "what": "Esta skill hace que la IA ejecute el comando que verifica y lea la salida antes de decir «hecho» o «las pruebas pasan». Habla con esa evidencia. Sin evidencia reciente, solo informa del estado real.",
+        "try": "La próxima vez que un agente termine una edición, pídele que pegue el comando que acaba de ejecutar y su salida antes de leer su conclusión.",
+        "prompt": "Antes de decir que la tarea está hecha, ejecuta el comando que lo demuestra y pega la salida completa. Después indica el resultado. Si no lo ejecutaste, dilo.",
+        "skip": "Si el cambio es una línea de texto y se ve de un vistazo si está bien o mal, omítelo.",
+        "near": "Junto a la lente «decir y hacer»: si hizo lo que dijo queda a la vista.",
+        "when": "An agent claims \"fixed\" or \"passing\" without actually running verification.",
+        "prereq": "A runnable test or check command; install the Skill or add it to project rules.",
+        "effort": "1–2 minutes to require command output before completion claims.",
+        "check": "Whether the agent consistently runs real checks and cites actual output before declaring done."
+      },
+      "fr": {
+        "title": "Montrer la preuve avant de dire « terminé »",
+        "what": "Ce skill fait lancer à l'IA la commande qui vérifie et lire la sortie avant de dire « terminé » ou « les tests passent ». Elle parle à partir de cette preuve. Sans preuve récente, elle ne rapporte que l'état réel.",
+        "try": "La prochaine fois qu'un agent termine une modification, demandez-lui de coller la commande qu'il vient de lancer et sa sortie avant de lire sa conclusion.",
+        "prompt": "Avant de dire que la tâche est terminée, lance la commande qui le prouve et colle la sortie complète. Donne ensuite le résultat. Si tu ne l'as pas lancée, dis-le.",
+        "skip": "Si le changement tient en une ligne de texte et qu'on voit d'un coup d'œil s'il est juste ou faux, passez.",
+        "near": "À côté du miroir « dire et faire » : ce qu'il a fait par rapport à ce qu'il a dit est mis sous vos yeux.",
+        "when": "An agent claims \"fixed\" or \"passing\" without actually running verification.",
+        "prereq": "A runnable test or check command; install the Skill or add it to project rules.",
+        "effort": "1–2 minutes to require command output before completion claims.",
+        "check": "Whether the agent consistently runs real checks and cites actual output before declaring done."
+      },
+      "de": {
+        "title": "Belege zeigen, bevor „fertig“ gesagt wird",
+        "what": "Dieser Skill lässt die KI den prüfenden Befehl ausführen und die Ausgabe lesen, bevor sie „fertig“ oder „Tests bestanden“ sagt. Sie spricht auf Grundlage dieses Belegs. Ohne frischen Beleg meldet sie nur den tatsächlichen Stand.",
+        "try": "Wenn ein Agent das nächste Mal eine Änderung beendet, bitte ihn, den eben ausgeführten Befehl und die Ausgabe einzufügen, bevor du sein Fazit liest.",
+        "prompt": "Bevor du sagst, die Aufgabe sei erledigt, führe den Befehl aus, der es belegt, und füge die vollständige Ausgabe ein. Nenne dann das Ergebnis. Wenn du ihn nicht ausgeführt hast, sag es.",
+        "skip": "Ist die Änderung eine Textzeile und auf einen Blick klar richtig oder falsch, lass es aus.",
+        "near": "Neben der Linse „Sagen und Tun“: Ob es getan hat, was es sagte, liegt vor dir.",
+        "when": "An agent claims \"fixed\" or \"passing\" without actually running verification.",
+        "prereq": "A runnable test or check command; install the Skill or add it to project rules.",
+        "effort": "1–2 minutes to require command output before completion claims.",
+        "check": "Whether the agent consistently runs real checks and cites actual output before declaring done."
+      },
+      "ru": {
+        "title": "Показать доказательство, прежде чем сказать «готово»",
+        "what": "Этот Skill заставляет ИИ выполнить проверяющую команду и прочитать вывод, прежде чем сказать «готово» или «тесты проходят». Он говорит, опираясь на это доказательство. Без свежего доказательства он сообщает только фактическое состояние.",
+        "try": "В следующий раз, когда агент закончит правку, попросите его вставить команду, которую он только что запускал, и её вывод — до того, как вы прочтёте его вывод.",
+        "prompt": "Прежде чем сказать, что задача готова, запусти команду, которая это доказывает, и вставь вывод целиком. Потом назови результат. Если не запускал, так и скажи.",
+        "skip": "Если правка — одна строка текста и сразу видно, верно она или нет, пропустите.",
+        "near": "Рядом с гранью «слово и дело»: сделано ли то, о чём он сказал, лежит у вас перед глазами.",
+        "when": "An agent claims \"fixed\" or \"passing\" without actually running verification.",
+        "prereq": "A runnable test or check command; install the Skill or add it to project rules.",
+        "effort": "1–2 minutes to require command output before completion claims.",
+        "check": "Whether the agent consistently runs real checks and cites actual output before declaring done."
+      },
+      "pt": {
+        "title": "Mostre a evidência antes de dizer “pronto”",
+        "what": "Esta skill faz a IA rodar o comando que verifica e ler a saída antes de dizer “pronto” ou “os testes passam”. Ela fala com base nessa evidência. Sem evidência recente, só informa o estado real.",
+        "try": "Na próxima vez que um agente terminar uma edição, peça que cole o comando que acabou de rodar e a saída antes de você ler a conclusão.",
+        "prompt": "Antes de dizer que a tarefa está pronta, rode o comando que comprova isso e cole a saída completa. Depois diga o resultado. Se você não o rodou, diga.",
+        "skip": "Se a mudança é uma linha de texto e se vê num relance se está certa ou errada, pule.",
+        "near": "Ao lado da lente “dizer e fazer”: se ela fez o que disse fica à sua vista.",
+        "when": "An agent claims \"fixed\" or \"passing\" without actually running verification.",
+        "prereq": "A runnable test or check command; install the Skill or add it to project rules.",
+        "effort": "1–2 minutes to require command output before completion claims.",
+        "check": "Whether the agent consistently runs real checks and cites actual output before declaring done."
+      },
+      "ko": {
+        "title": "완료라고 말하기 전에 증거부터 내놓기",
+        "what": "AI가 ‘다 됐습니다’, ‘테스트 통과했습니다’라고 말하기 전에 실제로 검증 명령을 실행하고 출력을 끝까지 읽은 뒤 증거와 함께 보고하게 하는 Skill입니다. 방금 얻은 증거가 없으면 현재 상태만 말합니다.",
+        "when": "AI가 말로는 ‘수정 완료/통과’라고 하면서 실제로는 테스트를 안 돌렸거나 경계 조건을 놓치는 일이 잦을 때.",
+        "prereq": "프로젝트에 실행 가능한 테스트나 점검 명령이 있어야 합니다. Skill로 설치하거나 프로젝트 규칙에 적어 둘 수 있습니다.",
+        "try": "다음에 Agent가 수정을 마치면 방금 실행한 명령과 출력을 그대로 붙여 달라고 한 뒤 결론을 확인해 보세요.",
+        "effort": "약 1~2분, 완료 보고 전 실제 명령과 출력 첨부 요구.",
+        "check": "AI가 매번 실제 검증 명령을 먼저 돌리고 결과를 붙여 주는지, 말로만 완료를 선언하지 않는지 확인합니다.",
+        "prompt": "작업이 끝났다고 말하기 전에, 이를 증명할 수 있는 명령을 먼저 실행하고 전체 출력을 붙여 준 뒤 결론을 말해 주세요. 실행하지 않은 항목은 실행하지 않았다고 솔직히 적어 주세요.",
+        "skip": "한 줄짜리 문구 수정처럼 눈으로 바로 맞고 틀림을 확인할 수 있을 때는 생략해도 됩니다.",
+        "near": "‘언행 일치’ 영역과 맞닿아 있습니다. 했다고 말한 일을 실제로 했는지 눈앞에 놓습니다."
+      }
+    }
+  },
+  {
+    "id": "quote-first",
+    "kind": "technique",
+    "dims": [
+      "H2.1",
+      "A2.2",
+      "S3.3"
+    ],
+    "source": {
+      "name": "Anthropic 官方文档 · Reduce hallucinations",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+      "license": "官方文档",
+      "version": "official docs · checked 2026-12",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "先摘原文，再下结论",
+        "what": "处理长材料时，先让 AI 摘出相关的原文句子，再只依据这些句子作答。结论能回到原文，你核对也只需对着那几句。",
+        "try": "下次贴长文件，加一句：「先摘原文，再只根据摘出的句子回答」。",
+        "prompt": "请先从材料里摘出与问题最相关的原文句子，逐条编号；找不到就写「没有相关原文」。然后只依据这些句子回答，并标出引用的编号。",
+        "skip": "材料很短，或你要的只是一个总的印象时，不必摘原文。",
+        "near": "和「追问」「依据」两面相邻：证据先摆出来，结论后说。",
+        "when": "让 AI 总结长文档、合同、日志或聊天记录，需要确保结论有出处时。",
+        "prereq": "把待查原文放进当前上下文，无需额外配置。",
+        "effort": "约 30 秒，在提示词里加一句「先摘原话，再给结论」。",
+        "check": "每条结论旁是否都能直接核对到原文片段，明显减少脑补。"
+      },
+      "en": {
+        "title": "Pull the quotes first, then conclude",
+        "what": "With a long source, ask the AI to pull out the relevant sentences word for word. Then it answers using only those sentences. The conclusion traces back to the source, and checking it means looking at a few lines.",
+        "try": "Next time you paste a long file, add: 'Quote first, then answer only from the quotes.'",
+        "prompt": "First pull the sentences from the material that bear most on my question, numbered. If none, write 'no relevant quotes'. Then answer using only those sentences, and cite the numbers.",
+        "skip": "If the material is short, or you want only a general impression, skip the quoting.",
+        "near": "Next to the 'asking for grounds' and 'sources' lenses: the evidence is laid out before the conclusion.",
+        "when": "Summarizing long docs, logs, or transcripts where every claim needs grounding.",
+        "prereq": "Source text in context; no extra setup.",
+        "effort": "30 seconds to add \"quote exact lines first, then conclude\".",
+        "check": "Whether each conclusion maps to a verifiable quote with less guesswork."
+      },
+      "ja": {
+        "title": "まず引用を抜き出し、それから結論を出す",
+        "what": "長い資料があるとき、AI に関係する文をそのまま抜き出してもらいます。そのうえで、その文だけを使って答えさせます。結論が出典まで辿れるので、確かめるのも数行を見れば済みます。",
+        "try": "次に長いファイルを貼るとき、一言足します。「まず引用し、答えは引用だけから出して。」",
+        "prompt": "まず、資料から私の質問に最も関係する文を、番号を付けて抜き出してください。なければ「関連する引用なし」と書いてください。そのあと、その文だけを使って答え、番号を示してください。",
+        "skip": "資料が短いときや、おおまかな印象だけが欲しいときは、引用は省けます。",
+        "near": "「根拠を問う」「出典」の鏡の隣：結論の前に、証拠を並べます。",
+        "when": "Summarizing long docs, logs, or transcripts where every claim needs grounding.",
+        "prereq": "Source text in context; no extra setup.",
+        "effort": "30 seconds to add \"quote exact lines first, then conclude\".",
+        "check": "Whether each conclusion maps to a verifiable quote with less guesswork."
+      },
+      "es": {
+        "title": "Extraer las citas primero y concluir después",
+        "what": "Con una fuente larga, pide a la IA que extraiga literalmente las frases relevantes. Luego responde usando solo esas frases. La conclusión se remonta a la fuente y comprobarla significa mirar unas pocas líneas.",
+        "try": "La próxima vez que pegues un archivo largo, añade: «Cita primero y responde solo a partir de las citas.»",
+        "prompt": "Primero extrae, numeradas, las frases del material que más tengan que ver con mi pregunta. Si no hay ninguna, escribe «sin citas relevantes». Luego responde usando solo esas frases y cita los números.",
+        "skip": "Si el material es corto, o solo quieres una impresión general, omite las citas.",
+        "near": "Junto a las lentes «pedir fundamentos» y «fuentes»: la evidencia va antes que la conclusión.",
+        "when": "Summarizing long docs, logs, or transcripts where every claim needs grounding.",
+        "prereq": "Source text in context; no extra setup.",
+        "effort": "30 seconds to add \"quote exact lines first, then conclude\".",
+        "check": "Whether each conclusion maps to a verifiable quote with less guesswork."
+      },
+      "fr": {
+        "title": "Extraire les citations d'abord, conclure ensuite",
+        "what": "Avec une longue source, demandez à l'IA d'extraire mot pour mot les phrases pertinentes. Elle répond ensuite en s'appuyant uniquement sur ces phrases. La conclusion remonte à la source, et la vérifier revient à regarder quelques lignes.",
+        "try": "La prochaine fois que vous collez un long fichier, ajoutez : « Cite d'abord, puis réponds uniquement à partir des citations. »",
+        "prompt": "Commence par extraire du document, numérotées, les phrases qui touchent le plus ma question. S'il n'y en a pas, écris « aucune citation pertinente ». Réponds ensuite en utilisant seulement ces phrases et cite les numéros.",
+        "skip": "Si le document est court, ou si vous ne voulez qu'une impression générale, sautez les citations.",
+        "near": "À côté des miroirs « demander des preuves » et « sources » : les éléments de preuve passent avant la conclusion.",
+        "when": "Summarizing long docs, logs, or transcripts where every claim needs grounding.",
+        "prereq": "Source text in context; no extra setup.",
+        "effort": "30 seconds to add \"quote exact lines first, then conclude\".",
+        "check": "Whether each conclusion maps to a verifiable quote with less guesswork."
+      },
+      "de": {
+        "title": "Erst die Zitate herausziehen, dann folgern",
+        "what": "Bitte die KI bei einer langen Quelle, die einschlägigen Sätze wörtlich herauszuziehen. Dann antwortet sie nur anhand dieser Sätze. Die Schlussfolgerung lässt sich zur Quelle zurückverfolgen, und das Prüfen heißt, ein paar Zeilen anzusehen.",
+        "try": "Füge beim nächsten Mal, wenn du eine lange Datei einfügst, hinzu: „Zitiere zuerst und antworte nur aus den Zitaten.“",
+        "prompt": "Zieh zuerst die Sätze aus dem Material heraus, die meine Frage am meisten betreffen, nummeriert. Gibt es keine, schreib „keine einschlägigen Zitate“. Antworte dann nur anhand dieser Sätze und nenne die Nummern.",
+        "skip": "Ist das Material kurz oder willst du nur einen allgemeinen Eindruck, lass das Zitieren weg.",
+        "near": "Neben den Linsen „Begründung einfordern“ und „Quellen“: Die Belege liegen vor der Schlussfolgerung auf dem Tisch.",
+        "when": "Summarizing long docs, logs, or transcripts where every claim needs grounding.",
+        "prereq": "Source text in context; no extra setup.",
+        "effort": "30 seconds to add \"quote exact lines first, then conclude\".",
+        "check": "Whether each conclusion maps to a verifiable quote with less guesswork."
+      },
+      "ru": {
+        "title": "Сначала цитаты, потом вывод",
+        "what": "Если источник длинный, попросите ИИ дословно выписать подходящие предложения. Затем он отвечает, используя только эти предложения. Вывод прослеживается до источника, а чтобы его проверить, достаточно взглянуть на несколько строк.",
+        "try": "В следующий раз, вставляя длинный файл, добавьте: «Сначала процитируй, потом отвечай только по цитатам».",
+        "prompt": "Сначала выпиши из материала предложения, которые больше всего относятся к моему вопросу, с номерами. Если таких нет, напиши «подходящих цитат нет». Потом отвечай, используя только эти предложения, и укажи номера.",
+        "skip": "Если материал короткий или вам нужно лишь общее впечатление, цитаты можно не просить.",
+        "near": "Рядом с гранями «спросить об основаниях» и «источники»: доказательства выложены раньше вывода.",
+        "when": "Summarizing long docs, logs, or transcripts where every claim needs grounding.",
+        "prereq": "Source text in context; no extra setup.",
+        "effort": "30 seconds to add \"quote exact lines first, then conclude\".",
+        "check": "Whether each conclusion maps to a verifiable quote with less guesswork."
+      },
+      "pt": {
+        "title": "Extraia as citações primeiro, depois conclua",
+        "what": "Com uma fonte longa, peça à IA que extraia literalmente as frases relevantes. Depois ela responde usando só essas frases. A conclusão pode ser rastreada até a fonte, e conferir significa olhar algumas linhas.",
+        "try": "Na próxima vez que colar um arquivo longo, acrescente: “Cite primeiro e responda só a partir das citações.”",
+        "prompt": "Primeiro extraia do material as frases que mais dizem respeito à minha pergunta, numeradas. Se não houver nenhuma, escreva “sem citações relevantes”. Depois responda usando só essas frases e indique os números.",
+        "skip": "Se o material é curto, ou você quer só uma impressão geral, pule as citações.",
+        "near": "Ao lado das lentes “pedir fundamentos” e “fontes”: a evidência vem antes da conclusão.",
+        "when": "Summarizing long docs, logs, or transcripts where every claim needs grounding.",
+        "prereq": "Source text in context; no extra setup.",
+        "effort": "30 seconds to add \"quote exact lines first, then conclude\".",
+        "check": "Whether each conclusion maps to a verifiable quote with less guesswork."
+      },
+      "ko": {
+        "title": "원문을 먼저 뽑고 결론 내리기",
+        "what": "긴 자료를 다룰 때 AI에게 관련된 원문 문장부터 뽑게 하고, 그 문장들만 근거로 답하게 합니다. 결론이 원문으로 돌아갈 수 있어, 내가 확인할 때도 그 몇 문장만 대조하면 됩니다.",
+        "when": "AI에게 긴 문서·계약서·로그·대화 기록을 요약하게 하면서 결론마다 출처를 확인해야 할 때.",
+        "prereq": "확인할 원문을 현재 대화 문맥에 넣어 두면 되며 별도 설정은 필요 없습니다.",
+        "try": "다음에 긴 파일을 붙여 넣을 때 한 줄 덧붙여 보세요. ‘먼저 관련 원문을 뽑고, 뽑은 문장만 근거로 답해 줘.’",
+        "effort": "약 30초, 프롬프트에 ‘원문 먼저, 결론은 나중’ 한 문장 추가.",
+        "check": "모든 결론 옆에서 원문 발췌를 바로 대조할 수 있는지, 추측성 덧붙임이 눈에 띄게 줄었는지 확인합니다.",
+        "prompt": "먼저 자료에서 질문과 가장 관련된 원문 문장을 뽑아 번호를 매겨 주세요. 찾을 수 없으면 ‘관련 원문 없음’이라고 써 주세요. 그런 다음 오직 그 문장들만 근거로 답하고 인용 번호를 표시해 주세요.",
+        "skip": "자료가 아주 짧거나 전체적인 인상만 훑고 싶을 때는 원문을 따로 뽑지 않아도 됩니다.",
+        "near": "‘되묻기’와 ‘근거’ 영역과 맞닿아 있습니다. 증거를 먼저 꺼내 놓고 결론을 나중에 말합니다."
+      }
+    }
+  },
+  {
+    "id": "allow-i-dont-know",
+    "kind": "technique",
+    "dims": [
+      "A2.1",
+      "A2.2",
+      "H2.1"
+    ],
+    "source": {
+      "name": "Anthropic 官方文档 · Reduce hallucinations",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+      "license": "官方文档",
+      "version": "official docs · checked 2026-12",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "准许它说「我不确定」",
+        "what": "在问题里明说：不确定或材料里没有，就直说。这样它拿不准的地方更容易露出来，不会用顺滑的句子盖过去。",
+        "try": "下次提问末尾加一句：「拿不准或材料没写的，直接告诉我」。",
+        "prompt": "如果你对某一部分不确定，或材料里没有相关信息，请直接写「我没有足够信息判断」，不要猜。",
+        "skip": "问的是创作、发散想法，本来就没有标准答案时，不必加。",
+        "near": "和「笃定」这一面相邻：把它的把握程度也说出来。",
+        "when": "问冷门事实、内部细节或不确定问题，担心 AI 为了配合而硬编答案时。",
+        "prereq": "无需任何工具，直接在提问末尾加上允许留白的话。",
+        "effort": "约 10 秒，一句话。",
+        "check": "遇到缺材料时 AI 是否如实说「不确定」或指出缺什么信息，而不是自信瞎编。"
+      },
+      "en": {
+        "title": "Give it permission to say 'not sure'",
+        "what": "State in the question that if it is unsure, or the material does not say, say so. Then the spots where it is unsure show up more easily, rather than being smoothed over.",
+        "try": "Next time, end your question with: 'If you are unsure, or the material does not say, tell me.'",
+        "prompt": "If you are unsure about any part, or the material does not hold the information, write 'I do not have enough information to judge this'. Do not guess.",
+        "skip": "For creative work or open brainstorming, where no single answer is expected, there is no need.",
+        "near": "Next to the 'confidence' lens: how sure it is gets said out loud.",
+        "when": "Asking about niche facts or incomplete context where confident guessing is risky.",
+        "prereq": "None—just add explicit permission to say \"I am not sure\".",
+        "effort": "10 seconds, one sentence.",
+        "check": "Whether the AI flags uncertainty instead of fabricating details."
+      },
+      "ja": {
+        "title": "「分からない」と言う許可を出す",
+        "what": "質問の中に、確信がないときや資料に書かれていないときは、そう言ってよいと書いておきます。すると、確信のない箇所が、ならされずに見えやすくなります。",
+        "try": "次の質問の終わりに、一言足します。「確信がないとき、資料に書かれていないときは、教えて。」",
+        "prompt": "確信が持てない部分や、資料に情報がない部分は、「これは判断するだけの情報がありません」と書いてください。推測はしないでください。",
+        "skip": "創作や自由な発想出しなど、一つの答えを求めない作業では不要です。",
+        "near": "「確信度」の鏡の隣：どのくらい確かかを、声に出して言います。",
+        "when": "Asking about niche facts or incomplete context where confident guessing is risky.",
+        "prereq": "None—just add explicit permission to say \"I am not sure\".",
+        "effort": "10 seconds, one sentence.",
+        "check": "Whether the AI flags uncertainty instead of fabricating details."
+      },
+      "es": {
+        "title": "Dale permiso para decir «no estoy seguro»",
+        "what": "Indica en la pregunta que, si no está seguro o el material no lo dice, lo diga. Así los puntos de duda se ven con más facilidad, en lugar de quedar disimulados.",
+        "try": "La próxima vez, termina tu pregunta con: «Si no estás seguro, o el material no lo dice, avísame.»",
+        "prompt": "Si no estás seguro de alguna parte, o el material no contiene la información, escribe «No tengo información suficiente para juzgar esto». No adivines.",
+        "skip": "En trabajo creativo o lluvia de ideas abierta, donde no se espera una única respuesta, no hace falta.",
+        "near": "Junto a la lente «seguridad»: cuánta certeza tiene se dice en voz alta.",
+        "when": "Asking about niche facts or incomplete context where confident guessing is risky.",
+        "prereq": "None—just add explicit permission to say \"I am not sure\".",
+        "effort": "10 seconds, one sentence.",
+        "check": "Whether the AI flags uncertainty instead of fabricating details."
+      },
+      "fr": {
+        "title": "Lui donner la permission de dire « je ne suis pas sûr »",
+        "what": "Précisez dans la question que, s'il n'est pas sûr ou si le document ne le dit pas, il doit le dire. Les endroits où il hésite deviennent alors plus faciles à repérer, au lieu d'être lissés.",
+        "try": "La prochaine fois, terminez votre question par : « Si tu n'es pas sûr, ou si le document ne le dit pas, dis-le-moi. »",
+        "prompt": "Si tu n'es pas sûr d'une partie, ou si le document ne contient pas l'information, écris « Je n'ai pas assez d'informations pour en juger ». Ne devine pas.",
+        "skip": "Pour un travail créatif ou un remue-méninges ouvert, où l'on n'attend pas de réponse unique, ce n'est pas utile.",
+        "near": "À côté du miroir « assurance » : son degré de certitude est dit à voix haute.",
+        "when": "Asking about niche facts or incomplete context where confident guessing is risky.",
+        "prereq": "None—just add explicit permission to say \"I am not sure\".",
+        "effort": "10 seconds, one sentence.",
+        "check": "Whether the AI flags uncertainty instead of fabricating details."
+      },
+      "de": {
+        "title": "Erlauben, „nicht sicher“ zu sagen",
+        "what": "Schreib in die Frage, dass die KI es sagen soll, wenn sie unsicher ist oder das Material es nicht hergibt. Dann fallen die unsicheren Stellen eher auf, statt geglättet zu werden.",
+        "try": "Beende deine Frage beim nächsten Mal mit: „Wenn du unsicher bist oder das Material es nicht hergibt, sag es mir.“",
+        "prompt": "Wenn du dir bei einem Teil nicht sicher bist oder das Material die Information nicht enthält, schreib „Mir fehlen die Informationen, um das zu beurteilen“. Rate nicht.",
+        "skip": "Bei kreativer Arbeit oder offenem Brainstorming, wo keine einzelne Antwort erwartet wird, ist es nicht nötig.",
+        "near": "Neben der Linse „Gewissheit“: Wie sicher es ist, wird ausgesprochen.",
+        "when": "Asking about niche facts or incomplete context where confident guessing is risky.",
+        "prereq": "None—just add explicit permission to say \"I am not sure\".",
+        "effort": "10 seconds, one sentence.",
+        "check": "Whether the AI flags uncertainty instead of fabricating details."
+      },
+      "ru": {
+        "title": "Разрешить сказать «не уверен»",
+        "what": "Укажите в вопросе: если не уверен или в материале этого нет, скажи об этом. Тогда места сомнения заметнее и не сглаживаются.",
+        "try": "В следующий раз закончите вопрос так: «Если не уверен или в материале этого нет, скажи мне».",
+        "prompt": "Если в какой-то части ты не уверен или в материале нет нужных сведений, напиши «Мне не хватает информации, чтобы это оценить». Не угадывай.",
+        "skip": "В творческой работе или свободном мозговом штурме, где единого ответа не ждут, это не нужно.",
+        "near": "Рядом с гранью «уверенность»: степень уверенности называется вслух.",
+        "when": "Asking about niche facts or incomplete context where confident guessing is risky.",
+        "prereq": "None—just add explicit permission to say \"I am not sure\".",
+        "effort": "10 seconds, one sentence.",
+        "check": "Whether the AI flags uncertainty instead of fabricating details."
+      },
+      "pt": {
+        "title": "Dê permissão para dizer “não tenho certeza”",
+        "what": "Diga na pergunta que, se ela não tiver certeza ou o material não disser, deve avisar. Assim os pontos de dúvida aparecem mais facilmente, em vez de serem alisados.",
+        "try": "Na próxima vez, termine a pergunta com: “Se você não tiver certeza, ou o material não disser, me avise.”",
+        "prompt": "Se você não tiver certeza sobre alguma parte, ou o material não tiver a informação, escreva “Não tenho informação suficiente para julgar isto”. Não adivinhe.",
+        "skip": "Em trabalho criativo ou brainstorming aberto, em que não se espera uma única resposta, não é preciso.",
+        "near": "Ao lado da lente “convicção”: o grau de certeza é dito em voz alta.",
+        "when": "Asking about niche facts or incomplete context where confident guessing is risky.",
+        "prereq": "None—just add explicit permission to say \"I am not sure\".",
+        "effort": "10 seconds, one sentence.",
+        "check": "Whether the AI flags uncertainty instead of fabricating details."
+      },
+      "ko": {
+        "title": "‘잘 모르겠습니다’라고 말할 여지 주기",
+        "what": "질문할 때 불확실하거나 자료에 없으면 솔직히 말해 달라고 분명히 적습니다. 그래야 AI가 확실치 않은 대목을 매끄러운 문장으로 덮어 버리지 않고 드러냅니다.",
+        "when": "생소한 사실이나 내부 세부 사항, 불확실한 문제를 물으면서 AI가 맞춰 주려고 억지로 지어낼까 걱정될 때.",
+        "prereq": "별도 도구 없이 질문 끝에 여백을 허용하는 한 문장만 덧붙이면 됩니다.",
+        "try": "다음 질문 끝에 한 줄 붙여 보세요. ‘확실하지 않거나 자료에 없는 내용은 그대로 말해 줘.’",
+        "effort": "약 10초, 한 문장.",
+        "check": "자료가 부족할 때 AI가 자신 있게 지어내지 않고 ‘불확실하다’거나 어떤 정보가 빠졌는지 솔직히 말하는지 확인합니다.",
+        "prompt": "어떤 부분이 확실하지 않거나 자료에 관련 정보가 없다면 추측하지 말고 ‘판단할 정보가 충분하지 않습니다’라고 바로 적어 주세요.",
+        "skip": "정답이 없는 창작이나 아이디어 발산에는 붙이지 않아도 됩니다.",
+        "near": "‘확신도’ 영역과 맞닿아 있습니다. AI가 얼마나 확신하는지도 함께 드러내게 합니다."
+      }
+    }
+  },
+  {
+    "id": "ask-me-questions-first",
+    "kind": "technique",
+    "dims": [
+      "H1.1",
+      "H1.3",
+      "A1.2"
+    ],
+    "source": {
+      "name": "github/spec-kit · templates/commands/clarify.md",
+      "url": "https://github.com/github/spec-kit/blob/main/templates/commands/clarify.md",
+      "license": "MIT",
+      "version": "main · checked 2026-12",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "让 AI 先问你几个问题",
+        "what": "动手前，请 AI 先对任务里含糊的地方问你至多五个问题。你的回答会补进任务说明，这样交出去的东西带着你自己的想法。",
+        "try": "下次开新任务，先说：「先问我最多五个问题，再开始」。",
+        "prompt": "在开始之前，请先指出这个任务里含糊的地方，问我最多 5 个有针对性的问题。我回答后，你再把答案并入任务说明。",
+        "skip": "任务清楚、一句话就能说完时，直接做就行。",
+        "near": "和「交代」「贴合」两面相邻：你的想法先进来，成品更像是为你做的。",
+        "when": "需求涉及多个隐含前提，不想在 AI 写完一大段后才发现理解反了时。",
+        "prereq": "无需工具，开头让 AI 先问 3 个最影响方案的问题。",
+        "effort": "约 2 分钟，先答 3 个短问题。",
+        "check": "AI 提的问题是否切中要害，之后首版输出是否更贴近你真正要的东西。"
+      },
+      "en": {
+        "title": "Let the AI ask you a few questions first",
+        "what": "Before it starts, ask the AI to ask up to five questions about whatever is vague in the task. Your answers go into the task description, so what comes back carries your own thinking.",
+        "try": "For your next new task, say: 'Ask me up to five questions first, then begin.'",
+        "prompt": "Before you start, point out what is vague in this task and ask me at most 5 targeted questions. After I answer, fold the answers into the task description.",
+        "skip": "If the task is clear and fits in one sentence, just do it.",
+        "near": "Next to the 'briefing' and 'fit' lenses: your thinking goes in first, so the result is made for you.",
+        "when": "A task has hidden assumptions and you want to avoid a wrong full-length first draft.",
+        "prereq": "None—ask the AI to pose 3 key clarifying questions first.",
+        "effort": "About 2 minutes to answer 3 focused questions.",
+        "check": "Whether the questions surface real ambiguities and improve the first draft."
+      },
+      "ja": {
+        "title": "AI から先に少し質問してもらう",
+        "what": "始める前に、課題の曖昧な点について、最大五つまで質問してもらいます。あなたの答えを課題の説明に書き込むので、返ってくるものにあなた自身の考えが入ります。",
+        "try": "次の新しい作業で、こう言います。「先に最大五つ質問して、それから始めて。」",
+        "prompt": "始める前に、この課題の曖昧な点を指摘し、的を絞った質問を最大5つしてください。私が答えたら、その答えを課題の説明に組み込んでください。",
+        "skip": "課題が明確で一文に収まるなら、そのまま実行して構いません。",
+        "near": "「申し送り」「合致」の鏡の隣：あなたの考えを先に入れるので、成果物があなたのために作られたものになります。",
+        "when": "A task has hidden assumptions and you want to avoid a wrong full-length first draft.",
+        "prereq": "None—ask the AI to pose 3 key clarifying questions first.",
+        "effort": "About 2 minutes to answer 3 focused questions.",
+        "check": "Whether the questions surface real ambiguities and improve the first draft."
+      },
+      "es": {
+        "title": "Que la IA te haga unas preguntas antes",
+        "what": "Antes de empezar, pide a la IA que haga hasta cinco preguntas sobre lo que sea vago en la tarea. Tus respuestas pasan a la descripción de la tarea, de modo que lo que vuelve lleva tu propio pensamiento.",
+        "try": "En tu próxima tarea nueva, di: «Hazme hasta cinco preguntas primero y luego empieza.»",
+        "prompt": "Antes de empezar, señala lo que sea vago en esta tarea y hazme como máximo 5 preguntas concretas. Cuando responda, incorpora las respuestas a la descripción de la tarea.",
+        "skip": "Si la tarea está clara y cabe en una frase, hazla sin más.",
+        "near": "Junto a las lentes «encargo» y «ajuste»: tu pensamiento entra primero, así el resultado está hecho para ti.",
+        "when": "A task has hidden assumptions and you want to avoid a wrong full-length first draft.",
+        "prereq": "None—ask the AI to pose 3 key clarifying questions first.",
+        "effort": "About 2 minutes to answer 3 focused questions.",
+        "check": "Whether the questions surface real ambiguities and improve the first draft."
+      },
+      "fr": {
+        "title": "Laisser l'IA vous poser d'abord quelques questions",
+        "what": "Avant de commencer, demandez à l'IA de poser jusqu'à cinq questions sur ce qui est flou dans la tâche. Vos réponses entrent dans la description de la tâche : ce qui revient porte donc votre propre réflexion.",
+        "try": "Pour votre prochaine nouvelle tâche, dites : « Pose-moi d'abord jusqu'à cinq questions, puis commence. »",
+        "prompt": "Avant de commencer, signale ce qui est flou dans cette tâche et pose-moi au plus 5 questions ciblées. Quand j'aurai répondu, intègre les réponses à la description de la tâche.",
+        "skip": "Si la tâche est claire et tient en une phrase, faites-la simplement.",
+        "near": "À côté des miroirs « consigne » et « adéquation » : votre réflexion entre d'abord, le résultat est donc fait pour vous.",
+        "when": "A task has hidden assumptions and you want to avoid a wrong full-length first draft.",
+        "prereq": "None—ask the AI to pose 3 key clarifying questions first.",
+        "effort": "About 2 minutes to answer 3 focused questions.",
+        "check": "Whether the questions surface real ambiguities and improve the first draft."
+      },
+      "de": {
+        "title": "Sich zuerst von der KI ein paar Fragen stellen lassen",
+        "what": "Bitte die KI vor dem Start, bis zu fünf Fragen zu allem Unklaren in der Aufgabe zu stellen. Deine Antworten fließen in die Aufgabenbeschreibung ein, sodass das Ergebnis dein eigenes Denken enthält.",
+        "try": "Sag bei deiner nächsten neuen Aufgabe: „Stell mir zuerst bis zu fünf Fragen, dann leg los.“",
+        "prompt": "Weise vor dem Start auf alles Unklare in dieser Aufgabe hin und stell mir höchstens 5 gezielte Fragen. Wenn ich geantwortet habe, arbeite die Antworten in die Aufgabenbeschreibung ein.",
+        "skip": "Ist die Aufgabe klar und passt in einen Satz, mach sie einfach.",
+        "near": "Neben den Linsen „Auftrag“ und „Passung“: Dein Denken geht zuerst hinein, das Ergebnis ist also für dich gemacht.",
+        "when": "A task has hidden assumptions and you want to avoid a wrong full-length first draft.",
+        "prereq": "None—ask the AI to pose 3 key clarifying questions first.",
+        "effort": "About 2 minutes to answer 3 focused questions.",
+        "check": "Whether the questions surface real ambiguities and improve the first draft."
+      },
+      "ru": {
+        "title": "Пусть ИИ сначала задаст вам несколько вопросов",
+        "what": "Перед началом попросите ИИ задать до пяти вопросов о том, что в задаче неясно. Ваши ответы входят в описание задачи, поэтому результат несёт ваши собственные мысли.",
+        "try": "Для следующей новой задачи скажите: «Сначала задай мне до пяти вопросов, потом начинай».",
+        "prompt": "Прежде чем начать, укажи, что в этой задаче неясно, и задай мне не больше 5 точных вопросов. Когда я отвечу, включи ответы в описание задачи.",
+        "skip": "Если задача ясна и умещается в одно предложение, просто выполняйте.",
+        "near": "Рядом с гранями «поручение» и «соответствие»: ваши мысли входят первыми, поэтому результат сделан для вас.",
+        "when": "A task has hidden assumptions and you want to avoid a wrong full-length first draft.",
+        "prereq": "None—ask the AI to pose 3 key clarifying questions first.",
+        "effort": "About 2 minutes to answer 3 focused questions.",
+        "check": "Whether the questions surface real ambiguities and improve the first draft."
+      },
+      "pt": {
+        "title": "Deixe a IA fazer algumas perguntas antes",
+        "what": "Antes de começar, peça à IA que faça até cinco perguntas sobre o que estiver vago na tarefa. Suas respostas entram na descrição da tarefa, e o que volta leva o seu próprio raciocínio.",
+        "try": "Na sua próxima tarefa nova, diga: “Faça-me até cinco perguntas primeiro e depois comece.”",
+        "prompt": "Antes de começar, aponte o que está vago nesta tarefa e faça-me no máximo 5 perguntas objetivas. Quando eu responder, incorpore as respostas à descrição da tarefa.",
+        "skip": "Se a tarefa é clara e cabe numa frase, simplesmente faça.",
+        "near": "Ao lado das lentes “instrução” e “ajuste”: seu raciocínio entra primeiro, e o resultado é feito para você.",
+        "when": "A task has hidden assumptions and you want to avoid a wrong full-length first draft.",
+        "prereq": "None—ask the AI to pose 3 key clarifying questions first.",
+        "effort": "About 2 minutes to answer 3 focused questions.",
+        "check": "Whether the questions surface real ambiguities and improve the first draft."
+      },
+      "ko": {
+        "title": "AI가 먼저 몇 가지 묻게 하기",
+        "what": "시작하기 전에 AI가 작업에서 모호한 부분을 짚어 최대 다섯 가지 질문을 먼저 하게 합니다. 내 답이 작업 설명에 반영되므로 결과물에도 내 생각이 자연스럽게 담깁니다.",
+        "when": "요구사항에 숨은 전제가 많아, AI가 긴 결과물을 다 쓴 뒤에야 반대로 이해했다는 걸 알고 싶지 않을 때.",
+        "prereq": "별도 도구 없이 처음에 AI에게 방향을 좌우할 질문 3가지를 먼저 물어보게 합니다.",
+        "try": "다음 새 작업을 열 때 먼저 말해 보세요. ‘시작하기 전에 내게 최대 다섯 가지만 먼저 물어봐 줘.’",
+        "effort": "약 2분, 짧은 질문 3개에 먼저 답하기.",
+        "check": "AI의 질문이 핵심을 짚었는지, 그 뒤 나온 첫 결과물이 내가 진짜 원하던 것에 더 가까워졌는지 확인합니다.",
+        "prompt": "시작하기 전에 이 작업에서 모호한 부분을 짚어 핵심 질문 최대 5개를 먼저 물어봐 주세요. 내가 답하면 그 내용을 작업 설명에 반영해 주세요.",
+        "skip": "작업이 명확하고 한 문장으로 끝나는 요청이라면 바로 시작하면 됩니다.",
+        "near": "‘전달’과 ‘맞춤’ 영역과 맞닿아 있습니다. 내 생각이 먼저 들어가야 결과물도 나를 위한 것이 됩니다."
+      }
+    }
+  },
+  {
+    "id": "say-ai-was-involved",
+    "kind": "technique",
+    "dims": [
+      "S2.3",
+      "S2.2",
+      "S4.3"
+    ],
+    "source": {
+      "name": "ICMJE · Use of AI by Authors",
+      "url": "https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html",
+      "license": "官方文档",
+      "version": "official guidelines · checked 2026-12",
+      "compatibility": "Any writing or publishing workflow"
+    },
+    "text": {
+      "zh": {
+        "title": "交出前，写明 AI 帮了什么",
+        "what": "文字或成果要给别人看时，用一两句话写明用了哪个工具、做了哪一部分。人来审阅和负责，AI 的参与也被说出来。",
+        "try": "下次交稿，在末尾加一行：「本文的××部分由 AI 协助，内容经我核对。」",
+        "prompt": "请帮我写一句说明：我用 AI 工具协助了这份稿子的哪几部分（……），内容由我审阅并负责。语气平实，不超过两句。",
+        "skip": "成果只留给自己，或所在场合并不要求说明时，不必写。",
+        "near": "和「署名」这一面相邻：AI 的参与有没有被说出来。",
+        "when": "向外发布文章、报告、代码或研究材料，且 AI 参与了起草、润色或分析时。",
+        "prereq": "记住自己让 AI 做了哪一步、哪一步由人最终核对。",
+        "effort": "约 1 分钟，文末或说明里加一两句实话。",
+        "check": "读者或合作者能否清楚知道 AI 的角色与人的把关边界，避免后续信任摩擦。"
+      },
+      "en": {
+        "title": "Say what the AI did before it goes out",
+        "what": "When your work goes to others, add a sentence or two on which tool you used and for which part. A person reviews it and is responsible for it, and the AI's part is stated.",
+        "try": "Next time you send something out, add a line: 'The ... part was done with AI help; I checked the content.'",
+        "prompt": "Help me write a note, at most two sentences, saying which parts of this piece I did with AI tools (...), and that I reviewed the content and am responsible for it. Plain tone.",
+        "skip": "If the work stays with you, or your setting does not ask for a note, skip it.",
+        "near": "Next to the 'credit' lens: whether the AI's part is said aloud.",
+        "when": "Publishing articles, reports, or research where AI assisted drafting or analysis.",
+        "prereq": "Note which steps AI assisted and which you verified yourself.",
+        "effort": "1 minute to add a brief disclosure note.",
+        "check": "Whether readers clearly see AI’s role and your human verification boundary."
+      },
+      "ja": {
+        "title": "外に出す前に AI が何をしたかを書く",
+        "what": "作ったものを他の人に渡すとき、どのツールをどの部分に使ったかを一、二文で添えます。人が確認し責任を負い、AI の関与が明記されます。",
+        "try": "次に何かを送るとき、一行足します。「……の部分は AI の助けで作成し、内容は私が確認しました。」",
+        "prompt": "この作品のどの部分を AI ツール（……）で作り、内容は私が確認し責任を負うことを示す、二文以内の注記を書くのを手伝ってください。トーンは平易に。",
+        "skip": "成果物があなたの手元にとどまる場合や、環境が注記を求めない場合は、省いて構いません。",
+        "near": "「クレジット」の鏡の隣：AI の関与が声に出されているかを見ます。",
+        "when": "Publishing articles, reports, or research where AI assisted drafting or analysis.",
+        "prereq": "Note which steps AI assisted and which you verified yourself.",
+        "effort": "1 minute to add a brief disclosure note.",
+        "check": "Whether readers clearly see AI’s role and your human verification boundary."
+      },
+      "es": {
+        "title": "Di qué hizo la IA antes de publicar",
+        "what": "Cuando tu trabajo llegue a otras personas, añade una o dos frases sobre qué herramienta usaste y para qué parte. Una persona lo revisa y responde de ello, y la parte de la IA queda dicha.",
+        "try": "La próxima vez que envíes algo, añade una línea: «La parte de ... se hizo con ayuda de IA; revisé el contenido.»",
+        "prompt": "Ayúdame a escribir una nota, de dos frases como máximo, que diga qué partes de este trabajo hice con herramientas de IA (...) y que revisé el contenido y respondo de él. En tono sencillo.",
+        "skip": "Si el trabajo se queda contigo, o tu entorno no pide una nota, omítelo.",
+        "near": "Junto a la lente «autoría»: si la parte de la IA se dice en voz alta.",
+        "when": "Publishing articles, reports, or research where AI assisted drafting or analysis.",
+        "prereq": "Note which steps AI assisted and which you verified yourself.",
+        "effort": "1 minute to add a brief disclosure note.",
+        "check": "Whether readers clearly see AI’s role and your human verification boundary."
+      },
+      "fr": {
+        "title": "Dire ce que l'IA a fait avant de diffuser",
+        "what": "Quand votre travail part vers d'autres personnes, ajoutez une ou deux phrases sur l'outil utilisé et la partie concernée. Une personne relit et en répond ; la part de l'IA est indiquée.",
+        "try": "La prochaine fois que vous envoyez quelque chose, ajoutez une ligne : « La partie ... a été réalisée avec l'aide d'une IA ; j'en ai vérifié le contenu. »",
+        "prompt": "Aide-moi à rédiger une note, de deux phrases au plus, indiquant quelles parties de ce texte j'ai faites avec des outils d'IA (...), et que j'en ai relu le contenu et en réponds. Ton simple.",
+        "skip": "Si le travail reste chez vous, ou si votre contexte ne demande pas de mention, passez.",
+        "near": "À côté du miroir « attribution » : la part de l'IA est-elle dite à voix haute ?",
+        "when": "Publishing articles, reports, or research where AI assisted drafting or analysis.",
+        "prereq": "Note which steps AI assisted and which you verified yourself.",
+        "effort": "1 minute to add a brief disclosure note.",
+        "check": "Whether readers clearly see AI’s role and your human verification boundary."
+      },
+      "de": {
+        "title": "Vor der Veröffentlichung sagen, was die KI getan hat",
+        "what": "Wenn deine Arbeit an andere geht, füge ein oder zwei Sätze dazu an, welches Werkzeug du für welchen Teil genutzt hast. Eine Person prüft sie und trägt die Verantwortung, und der Anteil der KI ist benannt.",
+        "try": "Füge beim nächsten Versand eine Zeile hinzu: „Der Teil ... entstand mit KI-Hilfe; den Inhalt habe ich geprüft.“",
+        "prompt": "Hilf mir, einen Hinweis von höchstens zwei Sätzen zu schreiben, der sagt, welche Teile dieses Beitrags ich mit KI-Werkzeugen (...) erstellt habe und dass ich den Inhalt geprüft habe und dafür verantwortlich bin. Schlichter Ton.",
+        "skip": "Bleibt die Arbeit bei dir oder verlangt dein Umfeld keinen Hinweis, lass es aus.",
+        "near": "Neben der Linse „Urheberschaft“: ob der Anteil der KI ausgesprochen wird.",
+        "when": "Publishing articles, reports, or research where AI assisted drafting or analysis.",
+        "prereq": "Note which steps AI assisted and which you verified yourself.",
+        "effort": "1 minute to add a brief disclosure note.",
+        "check": "Whether readers clearly see AI’s role and your human verification boundary."
+      },
+      "ru": {
+        "title": "Сказать, что делал ИИ, прежде чем отправить",
+        "what": "Когда работа уходит к другим, добавьте одно-два предложения о том, каким инструментом и для какой части вы пользовались. Человек проверяет работу и отвечает за неё, а доля ИИ названа.",
+        "try": "В следующий раз, отправляя что-то, добавьте строку: «Часть ... сделана с помощью ИИ; содержание я проверил(а)».",
+        "prompt": "Помоги мне написать пометку не длиннее двух предложений: какие части этой работы я сделал с помощью ИИ-инструментов (...) и что я проверил содержание и отвечаю за него. Простым тоном.",
+        "skip": "Если работа остаётся у вас или в вашей среде пометка не нужна, пропустите.",
+        "near": "Рядом с гранью «авторство»: названа ли вслух доля ИИ.",
+        "when": "Publishing articles, reports, or research where AI assisted drafting or analysis.",
+        "prereq": "Note which steps AI assisted and which you verified yourself.",
+        "effort": "1 minute to add a brief disclosure note.",
+        "check": "Whether readers clearly see AI’s role and your human verification boundary."
+      },
+      "pt": {
+        "title": "Diga o que a IA fez antes de publicar",
+        "what": "Quando o seu trabalho for para outras pessoas, acrescente uma ou duas frases sobre qual ferramenta você usou e em que parte. Uma pessoa revisa e responde por ele, e a parte da IA fica declarada.",
+        "try": "Na próxima vez que enviar algo, acrescente uma linha: “A parte ... foi feita com ajuda de IA; eu conferi o conteúdo.”",
+        "prompt": "Ajude-me a escrever uma nota, de no máximo duas frases, dizendo quais partes deste trabalho fiz com ferramentas de IA (...), e que revisei o conteúdo e respondo por ele. Tom simples.",
+        "skip": "Se o trabalho fica com você, ou seu contexto não pede nota, pule.",
+        "near": "Ao lado da lente “crédito”: se a parte da IA é dita em voz alta.",
+        "when": "Publishing articles, reports, or research where AI assisted drafting or analysis.",
+        "prereq": "Note which steps AI assisted and which you verified yourself.",
+        "effort": "1 minute to add a brief disclosure note.",
+        "check": "Whether readers clearly see AI’s role and your human verification boundary."
+      },
+      "ko": {
+        "title": "건네기 전에 AI가 도운 부분을 밝히기",
+        "what": "글이나 결과물을 다른 사람에게 보여 줄 때, 어떤 도구를 써서 어느 부분을 도움받았는지 한두 문장으로 적습니다. 검토와 책임은 사람이 지되, AI의 참여도 투명하게 밝힙니다.",
+        "when": "외부에 글·보고서·코드·조사 자료를 공개할 때 초안 작성·다듬기·분석 등에 AI가 참여했다면.",
+        "prereq": "AI에게 어느 단계를 맡겼고 어느 단계를 내가 최종 확인했는지 기억해 둡니다.",
+        "try": "다음에 글을 건넬 때 끝에 한 줄 덧붙여 보세요. ‘이 글의 ○○ 부분은 AI의 도움을 받았으며 내용은 직접 확인했습니다.’",
+        "effort": "약 1분, 말미나 안내에 솔직한 한두 문장 추가.",
+        "check": "독자나 협업자가 AI의 역할과 사람의 검토 경계를 분명히 알고 신뢰 마찰을 줄일 수 있는지 확인합니다.",
+        "prompt": "이 원고의 어느 부분(……)에 AI 도구의 도움을 받았고, 내용은 내가 검토하고 책임진다는 안내 문구를 담백하게 두 문장 이내로 써 주세요.",
+        "skip": "혼자만 보는 자료이거나 해당 자리에서 밝힐 필요가 없을 때는 쓰지 않아도 됩니다.",
+        "near": "‘서명’ 영역과 맞닿아 있습니다. AI의 참여가 정직하게 드러나는지 살핍니다."
+      }
+    }
+  },
+  {
+    "id": "compare-several-runs",
+    "kind": "technique",
+    "dims": [
+      "H2.2",
+      "A2.1",
+      "A4.1"
+    ],
+    "source": {
+      "name": "Anthropic 官方文档 · Reduce hallucinations",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+      "license": "官方文档",
+      "version": "official docs · checked 2026-12",
+      "compatibility": "Any chat or coding agent"
+    },
+    "text": {
+      "zh": {
+        "title": "同一个问题，问它三遍",
+        "what": "把同一个事实问题分别问几次，对比答案。几次都一致，再去核对的优先级可以放低；说法不一的地方，值得去外面查。",
+        "try": "下次碰到要用的数字或日期，开三个新对话各问一次，看答案是否一样。",
+        "prompt": "（在三个新对话里各问一次）请回答：……只给答案和一句依据，不确定就直说。",
+        "skip": "问题没有标准答案，或你已经能在别处直接查到时，不必这样做。",
+        "near": "和「核对」「笃定」两面相邻：用说法的差异，找出该去核对的地方。",
+        "when": "面临重要架构选择、高风险判断或模棱两可的结论，怕单一回答碰巧带偏时。",
+        "prereq": "能开 2 个独立对话，或换用两个不同模型问同一个问题。",
+        "effort": "约 3–5 分钟，多问一到两次并对照分歧点。",
+        "check": "两次回答一致的地方更稳妥，分歧处是否正好暴露了需要你亲自核对的关键点。"
+      },
+      "en": {
+        "title": "Ask the same question three times",
+        "what": "Ask a factual question in several fresh chats and compare the answers. Where they agree, checking elsewhere can wait. Where they differ, it is worth looking outside.",
+        "try": "Next time you need a number or a date, ask in three new chats and see whether the answers match.",
+        "prompt": "(Ask in three separate new chats) Answer: ... Give only the answer and one line of grounds. Say so if you are unsure.",
+        "skip": "If the question has no single answer, or you can look it up directly, skip this.",
+        "near": "Next to the 'verification' and 'confidence' lenses: differences in the answers show where to check.",
+        "when": "High-stakes decisions or ambiguous questions where one run might steer you wrong.",
+        "prereq": "Ability to run 2 fresh chats or compare 2 different models on the same prompt.",
+        "effort": "3–5 minutes to compare agreements and disagreements.",
+        "check": "Whether disagreements pinpoint the exact assumptions you need to verify yourself."
+      },
+      "ja": {
+        "title": "同じ質問を三回する",
+        "what": "事実についての質問を、新しいチャットで何度か行い、答えを比べます。一致した箇所は、ほかでの確認を後回しにできます。食い違った箇所は、外で調べる価値があります。",
+        "try": "次に数字や日付が必要なとき、新しいチャットを三つ開いて同じ質問をし、答えが合うかを見ます。",
+        "prompt": "（三つの別々の新しいチャットで質問）答え：……。答えと根拠を一行だけ述べてください。確信がないときはそう伝えてください。",
+        "skip": "質問に一つの答えがない場合や、直接調べられる場合は、省いて構いません。",
+        "near": "「検証」「確信度」の鏡の隣：答えの違いが、確かめる場所を教えてくれます。",
+        "when": "High-stakes decisions or ambiguous questions where one run might steer you wrong.",
+        "prereq": "Ability to run 2 fresh chats or compare 2 different models on the same prompt.",
+        "effort": "3–5 minutes to compare agreements and disagreements.",
+        "check": "Whether disagreements pinpoint the exact assumptions you need to verify yourself."
+      },
+      "es": {
+        "title": "Hacer la misma pregunta tres veces",
+        "what": "Haz una pregunta de hechos en varios chats nuevos y compara las respuestas. Donde coinciden, la comprobación en otra parte puede esperar. Donde difieren, vale la pena mirar fuera.",
+        "try": "La próxima vez que necesites una cifra o una fecha, pregunta en tres chats nuevos y mira si coinciden.",
+        "prompt": "(Pregunta en tres chats nuevos distintos) Responde: ... Da solo la respuesta y una línea de fundamento. Di si no estás seguro.",
+        "skip": "Si la pregunta no tiene una única respuesta, o puedes consultarla directamente, omítelo.",
+        "near": "Junto a las lentes «verificación» y «seguridad»: las diferencias entre respuestas muestran dónde comprobar.",
+        "when": "High-stakes decisions or ambiguous questions where one run might steer you wrong.",
+        "prereq": "Ability to run 2 fresh chats or compare 2 different models on the same prompt.",
+        "effort": "3–5 minutes to compare agreements and disagreements.",
+        "check": "Whether disagreements pinpoint the exact assumptions you need to verify yourself."
+      },
+      "fr": {
+        "title": "Poser trois fois la même question",
+        "what": "Posez une question factuelle dans plusieurs nouvelles conversations et comparez les réponses. Là où elles concordent, la vérification ailleurs peut attendre. Là où elles diffèrent, cela vaut la peine d'aller voir dehors.",
+        "try": "La prochaine fois que vous avez besoin d'un chiffre ou d'une date, posez la question dans trois nouvelles conversations et voyez si les réponses concordent.",
+        "prompt": "(À poser dans trois nouvelles conversations séparées) Réponds : ... Donne seulement la réponse et une ligne de justification. Dis-le si tu n'es pas sûr.",
+        "skip": "Si la question n'a pas de réponse unique, ou si vous pouvez la consulter directement, passez.",
+        "near": "À côté des miroirs « vérification » et « assurance » : les différences entre les réponses montrent où vérifier.",
+        "when": "High-stakes decisions or ambiguous questions where one run might steer you wrong.",
+        "prereq": "Ability to run 2 fresh chats or compare 2 different models on the same prompt.",
+        "effort": "3–5 minutes to compare agreements and disagreements.",
+        "check": "Whether disagreements pinpoint the exact assumptions you need to verify yourself."
+      },
+      "de": {
+        "title": "Dieselbe Frage dreimal stellen",
+        "what": "Stell eine Tatsachenfrage in mehreren neuen Chats und vergleiche die Antworten. Wo sie übereinstimmen, kann das Prüfen anderswo warten. Wo sie abweichen, lohnt der Blick nach außen.",
+        "try": "Wenn du das nächste Mal eine Zahl oder ein Datum brauchst, frag in drei neuen Chats und sieh nach, ob die Antworten übereinstimmen.",
+        "prompt": "(In drei getrennten neuen Chats stellen) Antworte: ... Gib nur die Antwort und eine Zeile Begründung. Sag es, wenn du dir nicht sicher bist.",
+        "skip": "Hat die Frage keine eindeutige Antwort oder kannst du direkt nachschlagen, lass es aus.",
+        "near": "Neben den Linsen „Überprüfung“ und „Gewissheit“: Unterschiede in den Antworten zeigen, wo zu prüfen ist.",
+        "when": "High-stakes decisions or ambiguous questions where one run might steer you wrong.",
+        "prereq": "Ability to run 2 fresh chats or compare 2 different models on the same prompt.",
+        "effort": "3–5 minutes to compare agreements and disagreements.",
+        "check": "Whether disagreements pinpoint the exact assumptions you need to verify yourself."
+      },
+      "ru": {
+        "title": "Задать один вопрос три раза",
+        "what": "Задайте фактический вопрос в нескольких новых чатах и сравните ответы. Где они совпадают, проверку в другом месте можно отложить. Где различаются, стоит заглянуть вовне.",
+        "try": "В следующий раз, когда понадобится цифра или дата, спросите в трёх новых чатах и посмотрите, совпадают ли ответы.",
+        "prompt": "(Задать в трёх отдельных новых чатах) Ответь: ... Дай только ответ и одну строку обоснования. Скажи, если не уверен.",
+        "skip": "Если у вопроса нет единственного ответа или вы можете найти его напрямую, пропустите.",
+        "near": "Рядом с гранями «проверка» и «уверенность»: различия в ответах показывают, где проверять.",
+        "when": "High-stakes decisions or ambiguous questions where one run might steer you wrong.",
+        "prereq": "Ability to run 2 fresh chats or compare 2 different models on the same prompt.",
+        "effort": "3–5 minutes to compare agreements and disagreements.",
+        "check": "Whether disagreements pinpoint the exact assumptions you need to verify yourself."
+      },
+      "pt": {
+        "title": "Faça a mesma pergunta três vezes",
+        "what": "Faça uma pergunta de fato em vários chats novos e compare as respostas. Onde coincidem, a conferência em outro lugar pode esperar. Onde diferem, vale a pena olhar fora.",
+        "try": "Na próxima vez que precisar de um número ou de uma data, pergunte em três chats novos e veja se as respostas batem.",
+        "prompt": "(Pergunte em três chats novos separados) Responda: ... Dê só a resposta e uma linha de fundamento. Diga se não tiver certeza.",
+        "skip": "Se a pergunta não tem uma única resposta, ou você pode consultá-la diretamente, pule.",
+        "near": "Ao lado das lentes “verificação” e “convicção”: as diferenças entre as respostas mostram onde conferir.",
+        "when": "High-stakes decisions or ambiguous questions where one run might steer you wrong.",
+        "prereq": "Ability to run 2 fresh chats or compare 2 different models on the same prompt.",
+        "effort": "3–5 minutes to compare agreements and disagreements.",
+        "check": "Whether disagreements pinpoint the exact assumptions you need to verify yourself."
+      },
+      "ko": {
+        "title": "같은 질문을 세 번 따로 물어보기",
+        "what": "같은 사실 질문을 몇 차례 따로 물어보고 답을 비교합니다. 여러 번 답이 일치하면 추가 확인 우선순위를 낮출 수 있고, 말이 갈리는 지점은 바깥에서 직접 찾아볼 가치가 큽니다.",
+        "when": "중요한 아키텍처 선택이나 위험 부담이 큰 판단, 애매한 결론 앞에서 한 번의 답변에 치우칠까 걱정될 때.",
+        "prereq": "독립된 대화 창 2개를 열거나 서로 다른 두 모델에 같은 질문을 던질 수 있으면 됩니다.",
+        "try": "다음에 꼭 써야 할 수치나 날짜가 나오면 새 대화 세 개를 열어 각각 물어보고 답이 같은지 비교해 보세요.",
+        "effort": "약 3~5분, 한두 번 더 묻고 갈리는 지점 대조.",
+        "check": "일치하는 부분은 더 든든해지고, 엇갈리는 지점이 내가 직접 확인해야 할 핵심을 정확히 짚어 주는지 봅니다.",
+        "prompt": "(새 대화 세 곳에서 각각 질문) 다음에 답해 주세요: …… 답과 한 줄 근거만 적고, 확실하지 않으면 솔직히 말해 주세요.",
+        "skip": "정답이 없는 질문이거나 다른 곳에서 바로 조회할 수 있는 정보라면 굳이 반복할 필요 없습니다.",
+        "near": "‘확인’과 ‘확신도’ 영역과 맞닿아 있습니다. 답변의 차이로 어디를 검증해야 할지 찾아냅니다."
+      }
+    }
+  },
+  {
+    "id": "agents-md-project-rules",
+    "kind": "workflow",
+    "dims": [
+      "H1.3",
+      "A1.2",
+      "A3.3"
+    ],
+    "source": {
+      "name": "agentsmd/agents.md · AGENTS.md",
+      "url": "https://github.com/agentsmd/agents.md",
+      "version": "open spec · checked 2026-12",
+      "license": "MIT",
+      "compatibility": "Codex / Cursor / GitHub Copilot / Gemini CLI / coding agents"
+    },
+    "text": {
+      "zh": {
+        "title": "在仓库根目录放一份精简的 AGENTS.md",
+        "what": "用一份厂商中立的 AGENTS.md 写清精确的构建/测试命令、项目边界和容易踩坑的约定，让不同代码 Agent 一进仓库就守同一套规矩。",
+        "when": "你在多个代码 Agent（如 Codex、Cursor、Copilot、Gemini CLI）之间切换，或反复在每次新会话里提醒同一条项目规矩时。",
+        "prereq": "一个代码仓库，能在根目录放纯 Markdown 文件，无需装插件。",
+        "try": "在项目根目录建一份不超过 60 行的 AGENTS.md，只写测试命令、目录边界和你最常纠正 AI 的两三条规矩。",
+        "effort": "首次约 5–10 分钟；以后每次纠正 AI 时顺手补一行（1 分钟）。",
+        "check": "新开一次会话，看 Agent 能否不经提醒直接跑对测试命令、遵守目录与隐私边界。",
+        "prompt": "请为当前仓库起草一份精简的 AGENTS.md（不超过 50 行），只写三件事：1）精确的构建与测试命令；2）目录与隐私边界；3）最不能打破的项目约定。写完先给我看，确认后再保存。",
+        "skip": "一次性的临时脚本或不在代码仓库里的日常闲聊，不需要建 AGENTS.md。",
+        "near": "和「交代」「分寸」两面相邻：把反复要说的话沉淀成仓库里的长期约定。"
+      },
+      "en": {
+        "title": "Keep a concise AGENTS.md at the repo root",
+        "what": "Maintain one vendor-neutral AGENTS.md file with exact build/test commands, project boundaries, and non-obvious conventions so every coding agent follows the same rules.",
+        "when": "You work across multiple coding agents (Codex, Cursor, Copilot, Gemini CLI) or repeatedly correct the same repo conventions.",
+        "prereq": "A git repository where you can place a plain Markdown file at the root.",
+        "try": "Create a short AGENTS.md (under 60 lines) listing exact test commands, folder boundaries, and two rules you keep repeating.",
+        "effort": "5–10 minutes once; update in 1 minute whenever you correct an agent.",
+        "check": "Open a new session in any supported coding agent and verify it runs the right test command and respects your boundaries without reminders.",
+        "prompt": "Please draft a concise AGENTS.md (under 50 lines) for this repository covering only: 1) exact build and test commands, 2) folder/privacy boundaries, and 3) conventions you should never break. Wait for my review before saving.",
+        "skip": "One-off throwaway scripts or chats outside a persistent repository do not need an AGENTS.md.",
+        "near": "Next to the \"briefing\" and \"boundaries\" lenses: write durable project rules once instead of re-explaining every session."
+      },
+      "ja": {
+        "title": "Keep a concise AGENTS.md at the repo root",
+        "what": "Maintain one vendor-neutral AGENTS.md file with exact build/test commands, project boundaries, and non-obvious conventions so every coding agent follows the same rules.",
+        "when": "You work across multiple coding agents (Codex, Cursor, Copilot, Gemini CLI) or repeatedly correct the same repo conventions.",
+        "prereq": "A git repository where you can place a plain Markdown file at the root.",
+        "try": "Create a short AGENTS.md (under 60 lines) listing exact test commands, folder boundaries, and two rules you keep repeating.",
+        "effort": "5–10 minutes once; update in 1 minute whenever you correct an agent.",
+        "check": "Open a new session in any supported coding agent and verify it runs the right test command and respects your boundaries without reminders.",
+        "prompt": "Please draft a concise AGENTS.md (under 50 lines) for this repository covering only: 1) exact build and test commands, 2) folder/privacy boundaries, and 3) conventions you should never break. Wait for my review before saving.",
+        "skip": "One-off throwaway scripts or chats outside a persistent repository do not need an AGENTS.md.",
+        "near": "Next to the \"briefing\" and \"boundaries\" lenses: write durable project rules once instead of re-explaining every session."
+      },
+      "es": {
+        "title": "Keep a concise AGENTS.md at the repo root",
+        "what": "Maintain one vendor-neutral AGENTS.md file with exact build/test commands, project boundaries, and non-obvious conventions so every coding agent follows the same rules.",
+        "when": "You work across multiple coding agents (Codex, Cursor, Copilot, Gemini CLI) or repeatedly correct the same repo conventions.",
+        "prereq": "A git repository where you can place a plain Markdown file at the root.",
+        "try": "Create a short AGENTS.md (under 60 lines) listing exact test commands, folder boundaries, and two rules you keep repeating.",
+        "effort": "5–10 minutes once; update in 1 minute whenever you correct an agent.",
+        "check": "Open a new session in any supported coding agent and verify it runs the right test command and respects your boundaries without reminders.",
+        "prompt": "Please draft a concise AGENTS.md (under 50 lines) for this repository covering only: 1) exact build and test commands, 2) folder/privacy boundaries, and 3) conventions you should never break. Wait for my review before saving.",
+        "skip": "One-off throwaway scripts or chats outside a persistent repository do not need an AGENTS.md.",
+        "near": "Next to the \"briefing\" and \"boundaries\" lenses: write durable project rules once instead of re-explaining every session."
+      },
+      "fr": {
+        "title": "Keep a concise AGENTS.md at the repo root",
+        "what": "Maintain one vendor-neutral AGENTS.md file with exact build/test commands, project boundaries, and non-obvious conventions so every coding agent follows the same rules.",
+        "when": "You work across multiple coding agents (Codex, Cursor, Copilot, Gemini CLI) or repeatedly correct the same repo conventions.",
+        "prereq": "A git repository where you can place a plain Markdown file at the root.",
+        "try": "Create a short AGENTS.md (under 60 lines) listing exact test commands, folder boundaries, and two rules you keep repeating.",
+        "effort": "5–10 minutes once; update in 1 minute whenever you correct an agent.",
+        "check": "Open a new session in any supported coding agent and verify it runs the right test command and respects your boundaries without reminders.",
+        "prompt": "Please draft a concise AGENTS.md (under 50 lines) for this repository covering only: 1) exact build and test commands, 2) folder/privacy boundaries, and 3) conventions you should never break. Wait for my review before saving.",
+        "skip": "One-off throwaway scripts or chats outside a persistent repository do not need an AGENTS.md.",
+        "near": "Next to the \"briefing\" and \"boundaries\" lenses: write durable project rules once instead of re-explaining every session."
+      },
+      "de": {
+        "title": "Keep a concise AGENTS.md at the repo root",
+        "what": "Maintain one vendor-neutral AGENTS.md file with exact build/test commands, project boundaries, and non-obvious conventions so every coding agent follows the same rules.",
+        "when": "You work across multiple coding agents (Codex, Cursor, Copilot, Gemini CLI) or repeatedly correct the same repo conventions.",
+        "prereq": "A git repository where you can place a plain Markdown file at the root.",
+        "try": "Create a short AGENTS.md (under 60 lines) listing exact test commands, folder boundaries, and two rules you keep repeating.",
+        "effort": "5–10 minutes once; update in 1 minute whenever you correct an agent.",
+        "check": "Open a new session in any supported coding agent and verify it runs the right test command and respects your boundaries without reminders.",
+        "prompt": "Please draft a concise AGENTS.md (under 50 lines) for this repository covering only: 1) exact build and test commands, 2) folder/privacy boundaries, and 3) conventions you should never break. Wait for my review before saving.",
+        "skip": "One-off throwaway scripts or chats outside a persistent repository do not need an AGENTS.md.",
+        "near": "Next to the \"briefing\" and \"boundaries\" lenses: write durable project rules once instead of re-explaining every session."
+      },
+      "ru": {
+        "title": "Keep a concise AGENTS.md at the repo root",
+        "what": "Maintain one vendor-neutral AGENTS.md file with exact build/test commands, project boundaries, and non-obvious conventions so every coding agent follows the same rules.",
+        "when": "You work across multiple coding agents (Codex, Cursor, Copilot, Gemini CLI) or repeatedly correct the same repo conventions.",
+        "prereq": "A git repository where you can place a plain Markdown file at the root.",
+        "try": "Create a short AGENTS.md (under 60 lines) listing exact test commands, folder boundaries, and two rules you keep repeating.",
+        "effort": "5–10 minutes once; update in 1 minute whenever you correct an agent.",
+        "check": "Open a new session in any supported coding agent and verify it runs the right test command and respects your boundaries without reminders.",
+        "prompt": "Please draft a concise AGENTS.md (under 50 lines) for this repository covering only: 1) exact build and test commands, 2) folder/privacy boundaries, and 3) conventions you should never break. Wait for my review before saving.",
+        "skip": "One-off throwaway scripts or chats outside a persistent repository do not need an AGENTS.md.",
+        "near": "Next to the \"briefing\" and \"boundaries\" lenses: write durable project rules once instead of re-explaining every session."
+      },
+      "pt": {
+        "title": "Keep a concise AGENTS.md at the repo root",
+        "what": "Maintain one vendor-neutral AGENTS.md file with exact build/test commands, project boundaries, and non-obvious conventions so every coding agent follows the same rules.",
+        "when": "You work across multiple coding agents (Codex, Cursor, Copilot, Gemini CLI) or repeatedly correct the same repo conventions.",
+        "prereq": "A git repository where you can place a plain Markdown file at the root.",
+        "try": "Create a short AGENTS.md (under 60 lines) listing exact test commands, folder boundaries, and two rules you keep repeating.",
+        "effort": "5–10 minutes once; update in 1 minute whenever you correct an agent.",
+        "check": "Open a new session in any supported coding agent and verify it runs the right test command and respects your boundaries without reminders.",
+        "prompt": "Please draft a concise AGENTS.md (under 50 lines) for this repository covering only: 1) exact build and test commands, 2) folder/privacy boundaries, and 3) conventions you should never break. Wait for my review before saving.",
+        "skip": "One-off throwaway scripts or chats outside a persistent repository do not need an AGENTS.md.",
+        "near": "Next to the \"briefing\" and \"boundaries\" lenses: write durable project rules once instead of re-explaining every session."
+      },
+      "ko": {
+        "title": "저장소 루트에 간결한 AGENTS.md 두기",
+        "what": "특정 도구에 묶이지 않는 AGENTS.md 파일에 정확한 빌드·테스트 명령, 프로젝트 경계, 자주 실수하는 약속을 적어 두면 여러 코드 Agent가 저장소에 들어오자마자 같은 규칙을 따릅니다.",
+        "when": "Codex·Cursor·Copilot·Gemini CLI 등 여러 코드 Agent를 오가거나, 새 세션을 열 때마다 같은 프로젝트 규칙을 반복해 알려 주고 있을 때.",
+        "prereq": "루트에 일반 Markdown 파일을 둘 수 있는 코드 저장소. 별도 플러그인은 필요 없습니다.",
+        "try": "프로젝트 루트에 60줄 이내의 AGENTS.md를 만들고, 테스트 명령·폴더 경계·AI에게 가장 자주 바로잡는 규칙 두세 가지만 적어 두세요.",
+        "effort": "처음 작성 약 5~10분, 이후 AI를 바로잡을 때마다 한 줄씩 보태기(1분).",
+        "check": "새 세션을 열었을 때 별도 알림 없이도 Agent가 올바른 테스트 명령을 돌리고 폴더·개인정보 경계를 지키는지 확인합니다.",
+        "prompt": "현재 저장소에 맞는 간결한 AGENTS.md(50줄 이내)를 초안으로 작성해 주세요. 1) 정확한 빌드·테스트 명령, 2) 폴더 및 개인정보 경계, 3) 절대 어기면 안 되는 프로젝트 약속 세 가지만 담아 주세요. 먼저 보여 주고 확인받은 뒤 저장해 주세요.",
+        "skip": "일회성 임시 스크립트나 코드 저장소 밖의 일상 대화에는 AGENTS.md가 필요하지 않습니다.",
+        "near": "‘전달’과 ‘선 지키기’ 영역과 맞닿아 있습니다. 반복해서 하던 말을 저장소의 장기 약속으로 남깁니다."
+      }
+    }
+  }
+]

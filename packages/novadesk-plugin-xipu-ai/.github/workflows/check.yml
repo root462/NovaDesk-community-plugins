@@ -1,0 +1,43 @@
+name: Build and test
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Cross-build the other Mac architecture
+        shell: bash
+        run: |
+          if [[ "$(go env GOARCH)" == amd64 ]]; then
+            arch=arm64
+            swift_arch=arm64
+          else
+            arch=amd64
+            swift_arch=x86_64
+          fi
+          CGO_ENABLED=0 GOARCH="$arch" go build -o "$RUNNER_TEMP/companion-$arch" ./companion
+          /usr/bin/xcrun --sdk macosx swiftc -target "${swift_arch}-apple-macosx14.0" WebSession.swift -o "$RUNNER_TEMP/Catalog-$arch"
+      - run: go vet ./...
+      - run: npx --no-install playwright-core install chromium
+      - name: Select Chromium for offline browser tests
+        shell: bash
+        run: |
+          node --input-type=module -e "import {chromium} from 'playwright-core'; import {appendFileSync} from 'node:fs'; appendFileSync(process.env.GITHUB_ENV, 'XIPU_CHROMIUM_EXECUTABLE_PATH=' + chromium.executablePath() + '\n')"
+      - name: Run tests with a desktop browser
+        env:
+          XIPU_CHROMIUM_TEST_HEADED: '1'
+        run: npm test

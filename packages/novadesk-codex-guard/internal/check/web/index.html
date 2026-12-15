@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>NovaDesk Codex Guard</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="app-header">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">◈</span><div><strong>Codex Guard</strong><span>NovaDesk 账号质量与隔离</span></div></div>
+    <div class="header-meta"><span id="liveStatus" class="status-badge">读取中…</span><button id="refresh" class="subtle">刷新</button></div>
+  </header>
+  <main>
+    <section class="overview" aria-label="账号状态摘要">
+      <div><span>监测账号</span><strong id="statAccounts">—</strong></div>
+      <div><span>正常账号</span><strong id="statHealthy">—</strong></div>
+      <div><span>隔离中</span><strong id="statIsolated">—</strong></div>
+      <div><span>疑似异常</span><strong id="statPending">—</strong></div>
+    </section>
+    <nav class="tabs" aria-label="控制台导航">
+      <button data-tab="accounts" class="active">账号监测</button>
+      <button data-tab="rules">检测题库</button>
+      <button data-tab="history">检测记录</button>
+      <button data-tab="settings">设置与路由</button>
+    </nav>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section id="accounts" class="page">
+      <div class="section-head"><div><h1>Codex 账号监测</h1><p>自动发现、检测、隔离和恢复 Codex 账号；其他 Provider 的正常路由不受影响。</p></div></div>
+      <div class="toolbar">
+        <label>检测账号<select id="accountSelect"><option value="">选择账号或 API 上游</option></select></label>
+        <label>检测模型<select id="modelSelect"><option value="">选择模型</option></select></label>
+        <button id="addAccount" class="primary">添加监测</button>
+        <button id="addAll" class="subtle">添加全部账号</button>
+      </div>
+      <div class="actions-inline">
+        <button id="syncAccountRoster" class="subtle">同步 NovaDesk 账号</button>
+      </div>
+      <p class="hint">新增 Codex 账号自动继承已启用的检测模型，首次通过前保持待检测；删除账号后停止检测并在下次同步时从生产路由移除。</p>
+      <div class="actions-inline">
+        <button id="resetAllAccountStates" class="danger" type="button">重置全部账号隔离／检测状态</button>
+        <span class="hint">立即取消旧检测并丢弃未完成结果，只清空当前检测和隔离状态；保留历史、配置和生产 Key 当前权限。后续按新的有效检测结果同步路由。</span>
+      </div>
+      <p id="modelHelp" class="hint model-help" role="status">正在读取 Codex 与已登记 API 上游的模型…</p>
+      <div class="card table-scroll"><table><thead><tr><th>账号</th><th>模型</th><th>状态</th><th>下次检测</th><th>操作</th></tr></thead><tbody id="accountRows"><tr><td colspan="5" class="empty">正在读取账号信息…</td></tr></tbody></table></div>
+      <p class="hint">手动测试不会改变自动隔离次数。所有指纹采样均使用指定账号，禁止路由回退。</p>
+    </section>
+    <section id="rules" class="page" hidden>
+      <div class="section-head"><div><h1>检测题库</h1><p>全新安装默认通过模型指纹检测结果判断降智；旧安装保留已有题库。指纹题一轮 3 次采样，完整且可靠不一致立即隔离；429／超时等连续 3 轮不可用才隔离；上游账号 401／404 立即隔离（Gateway 配置或鉴权故障不算账号异常）。</p></div></div>
+      <div class="card form-card">
+        <h2>自动检测题</h2><div id="promptOptions" class="check-list"></div>
+        <label class="check"><input type="checkbox" id="rotatePrompts"> 按轮次顺序轮换所选检测题</label>
+        <p class="hint">全新安装默认选中模型指纹题来判断降智；模型指纹与牛奶题及自定义题并列选择，没有额外指纹复核。指纹题一轮 3 次采样，完整且可靠不一致立即隔离；普通客观题同题连续 3 次错误隔离。429、超时、样本不完整等连续 3 轮不可用才隔离，中间获得有效一致／不一致立即按当轮结果处理。HTTP 上游账号 401／404 立即隔离（Gateway 配置或鉴权故障不算账号异常）；原题连续 2 次有效通过解除隔离。</p>
+        <button id="saveAutoPrompts" class="primary">保存自动题库</button>
+      </div>
+      <div class="card form-card">
+        <h2>手动检测</h2>
+        <p class="hint">选择已添加的监测账号、模型和检测题目。模型指纹每轮进行 3 次独立采样，手动检测结果只记录在检测历史中，不触发隔离。</p>
+        <div class="fields manual-fields">
+          <label>监测账号与模型<select id="manualTarget"><option value="">选择监测目标</option></select></label>
+          <label>题目类型 / 检测题目<select id="manualPrompt"><option value="">选择客观题或指纹检测</option></select></label>
+        </div>
+        <details id="fingerprintExpectation" class="fingerprint-policy" hidden>
+          <summary>高级：手动覆盖指纹参考模型（默认自动匹配检测模型）</summary>
+          <label>预期指纹参考模型<select id="fingerprintExpected"><option value="">自动匹配检测模型</option></select></label>
+          <div class="actions-inline"><button id="saveFingerprintExpected" class="subtle">保存该监测目标的高级映射</button></div>
+          <p id="fingerprintModelHelp" class="hint">自动映射失败时，可手动选择参考模型；不支持的模型不会被判为错误。</p>
+        </details>
+        <button id="runManualTest" class="primary">执行手动检测</button>
+      </div>
+      <div class="card form-card">
+        <h2>新增自定义客观题</h2>
+        <div class="fields"><label>题目名称<input id="customName" maxlength="120" placeholder="例如：数学逻辑检验"></label>
+        <label>题目正文<textarea id="customText" rows="4" placeholder="完整发送给模型的提示词"></textarea></label>
+        <label class="check"><input id="customAutomatic" type="checkbox" checked> 参与自动判分</label>
+        <label>标准答案，每行一个<textarea id="customAnswers" rows="2" placeholder="只允许精确匹配的答案"></textarea></label>
+        <label>评价说明（不会发送给模型）<textarea id="customGuidance" rows="2"></textarea></label></div>
+        <button id="saveCustom" class="primary">创建题目</button>
+        <div id="customList" class="sub-list"></div>
+      </div>
+    </section>
+    <section id="history" class="page" hidden>
+      <div class="section-head"><div><h1>检测历史</h1><p>保留客观题回答、指纹采样、统一隔离与恢复记录。概率只代表候选库内的相对排名。</p></div></div>
+      <div class="toolbar"><label>账号<select id="historyAccount"><option value="">全部账号</option></select></label></div>
+      <div id="historyRows" class="history-list"></div>
+    </section>
+    <section id="settings" class="page" hidden>
+      <div class="section-head"><div><h1>设置与隔离路由</h1><p>生产路由修改必须明确启用。请使用独立检测 Gateway Key。</p></div></div>
+      <div class="two-columns">
+        <div class="card form-card">
+          <h2>检测连接</h2>
+          <label>NovaDesk Gateway URL<input id="gatewayURL" placeholder="http://127.0.0.1:3425"></label>
+          <p class="hint">所有检测统一使用右侧选择的专用检测 Key，无需再次输入密钥。</p>
+          <label>每天最大上游请求次数<input id="dailyLimit" type="number" min="1" max="10000" value="600"></label>
+          <button id="saveConfig" class="primary">保存检测连接</button>
+        </div>
+        <div class="card form-card">
+          <h2>生产路由隔离</h2>
+          <label>专用检测 Key<select id="probeKey"><option value="">选择 Key</option></select></label>
+          <label class="check"><input id="enableSchedule" type="checkbox"> 开启账号定时检测</label>
+          <label class="check"><input id="enableRouting" type="checkbox"> 开启自动隔离及生产路由同步</label>
+          <button id="saveRoute" class="primary">保存路由策略</button>
+          <div class="actions-inline"><button id="previewRoute" class="subtle">预览路由</button><button id="syncRoute" class="subtle">按当前检测状态同步路由</button></div>
+          <pre id="routePreview" class="route-preview" hidden></pre>
+          <p class="hint">手动修改 Codex 账号勾选不会暂停插件，下次同步会按检测状态重新勾选。只管理启用且允许 Codex 模型的生产 Key，不改变其他 Provider 配置。</p>
+          <p class="hint">全部 Codex 账号不可用时，保留符合路由条件的其他上游；检测 Key 始终独立。无法安全保留其他上游时沿用保守拒绝策略，不会用空白名单放行隔离账号。</p>
+        </div>
+      </div>
+      <div class="card form-card" id="timingPolicyCard">
+        <h2>自动检测时间策略</h2>
+        <p class="hint">全局默认时间也可由单个监测目标覆盖。修改时间不会改变已有隔离状态、失败次数或恢复确认次数；默认不重算当前已安排的检测时间。</p>
+        <label>配置范围<select id="timingScope"><option value="">全局默认（全部监测目标继承）</option></select></label>
+        <label class="check"><input id="timingInherit" type="checkbox" checked disabled> 单个目标继承全局时间设置</label>
+        <div class="fields timing-fields">
+          <label>正常检测间隔<div class="timing-value"><input id="timingNormal" type="number" min="1"><select id="timingNormalUnit"><option value="60">分钟</option><option value="3600">小时</option><option value="86400">天</option><option value="1">秒</option></select></div></label>
+          <label>错误复测间隔<div class="timing-value"><input id="timingSuspect" type="number" min="1"><select id="timingSuspectUnit"><option value="60">分钟</option><option value="3600">小时</option><option value="1">秒</option></select></div></label>
+          <label>隔离首次复测<div class="timing-value"><input id="timingFirst" type="number" min="1"><select id="timingFirstUnit"><option value="3600">小时</option><option value="86400">天</option><option value="60">分钟</option><option value="1">秒</option></select></div></label>
+          <label>隔离后续复测<div class="timing-value"><input id="timingRepeat" type="number" min="1"><select id="timingRepeatUnit"><option value="3600">小时</option><option value="86400">天</option><option value="60">分钟</option><option value="1">秒</option></select></div></label>
+          <label>恢复二次确认<div class="timing-value"><input id="timingRecovery" type="number" min="1"><select id="timingRecoveryUnit"><option value="60">分钟</option><option value="3600">小时</option><option value="1">秒</option></select></div></label>
+          <label>检测不可用隔离复测<div class="timing-value"><input id="timingUnavailable" type="number" min="1"><select id="timingUnavailableUnit"><option value="60">分钟</option><option value="3600">小时</option><option value="1">秒</option></select></div></label>
+          <label>单次上游请求超时<div class="timing-value"><input id="timingTimeout" type="number" min="1"><select id="timingTimeoutUnit"><option value="1">秒</option><option value="60">分钟</option></select></div></label>
+          <label>后台扫描间隔（全局）<div class="timing-value"><input id="timingScan" type="number" min="1"><select id="timingScanUnit"><option value="1">秒</option><option value="60">分钟</option></select></div></label>
+        </div>
+        <label class="check"><input id="timingReschedule" type="checkbox"> 保存后重新计算尚未执行的检测时间（默认关闭）</label>
+        <div class="actions-inline"><button id="saveTiming" class="primary">保存检测时间</button><button id="resetTiming" class="subtle">填入默认时间</button></div>
+        <p class="hint" id="timingHelp">隔离复测计时持久化保存在数据库中，服务重启不会重置。时间设置必须通过服务端安全范围校验；每日上游请求预算仍然生效。</p>
+      </div>
+      <div class="card small-card"><h2>统一检测策略</h2><p>普通客观题连续 3 次有效错误隔离；指纹题一次完整、可靠的不一致立即隔离（3 次采样为 1 轮）。HTTP 上游账号 401／404 立即隔离（Gateway 配置或鉴权故障不算账号异常）；429、超时等不可用按自定义间隔重试，连续 3 轮不可用才隔离。有效结果清空不可用计数，隔离后原题连续 2 次通过才能恢复；所有检测时间保持可自定义。</p></div>
+    </section>
+  </main>
+  <footer>Codex Guard · 独立插件开发版 · 仅管理通过所配置 Gateway Key 的业务流量</footer>
+</div>
+</body>
+</html>

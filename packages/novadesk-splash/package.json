@@ -1,0 +1,22 @@
+{
+  "name": "novadesk-splash",
+  "version": "0.2.0",
+  "description": "Use locally installed Splash models in NovaDesk, started on demand and released when idle.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "discovery.mjs", "models.mjs", "lifecycle.mjs", "supervisor.mjs", "panel/", "README.md"],
+  "keywords": ["opencode", "opencode-plugin", "provider", "splash"],
+  "novadesk": {
+    "icon": "https://avatars.githubusercontent.com/u/282140180",
+    "name": "Splash",
+    "summary": {
+      "en": "Run locally installed Splash models on Apple Silicon, started on demand and released when idle.",
+      "zh": "在 Apple Silicon 上使用本地安装的 Splash 模型，按需启动，空闲自动释放。"
+    },
+    "panels": [
+      { "slot": "provider", "file": "panel/index.html", "title": "Splash settings", "titles": { "zh": "Splash 设置" } },
+      { "slot": "settings", "file": "panel/index.html", "title": "Splash", "titles": { "zh": "Splash" } }
+    ]
+  },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "novadesk-today-ai-web-auth",
+  "version": "1.0.2",
+  "description": "Standalone unofficial Today AI (today.ai) web provider plugin for NovaDesk",
+  "type": "module",
+  "main": "src/plugin.mjs",
+  "exports": {
+    ".": "./src/plugin.mjs",
+    "./server": "./src/plugin.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oVu-Lab/novadesk-today-ai-web-auth.git"
+  },
+  "files": [
+    "src/plugin.mjs",
+    "src/browser-cookie.mjs",
+    "README.md",
+    "package.json"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

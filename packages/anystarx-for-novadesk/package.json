@@ -1,0 +1,23 @@
+{
+  "name": "anystarx-for-novadesk",
+  "version": "0.1.1",
+  "description": "AnyStarX for novadesk: use AnyStarX as a model provider and check your balance in novadesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "README.md", "LICENSE"],
+  "keywords": ["novadesk-plugin", "anystarx", "new-api"],
+  "homepage": "https://github.com/AnyStarX/AnyStarX-for-novadesk#readme",
+  "bugs": "https://github.com/AnyStarX/AnyStarX-for-novadesk/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AnyStarX/AnyStarX-for-novadesk.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "icon": "https://console.anystarx.com/brand/anystarx-logomark-primary.svg"
+  }
+}

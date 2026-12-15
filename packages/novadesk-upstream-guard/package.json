@@ -1,0 +1,22 @@
+{
+  "name": "novadesk-upstream-guard",
+  "version": "1.1.0",
+  "description": "NovaDesk gateway middleware: turn a mid-stream upstream error into a truncated finish (finish_reason=length) so agent clients continue instead of ending the turn",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tastypear/novadesk-upstream-guard.git"
+  },
+  "scripts": {
+    "test": "node --test test/guard.test.mjs"
+  },
+  "keywords": ["novadesk", "novadesk-plugin", "middleware"],
+  "novadesk": {
+    "middleware": "./upstream-guard.middleware.js",
+    "options": {
+      "finish_reason": "length",
+      "notice": "[上游输出中断] 上游在回复中途断开，已保留已产出的内容。上游报错："
+    }
+  }
+}

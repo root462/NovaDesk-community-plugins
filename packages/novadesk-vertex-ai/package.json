@@ -1,0 +1,31 @@
+{
+  "name": "novadesk-vertex-ai",
+  "version": "0.1.0",
+  "description": "novadesk provider plugin: every callable Google Vertex AI model of a GCP project, signed in with a service account or Application Default Credentials",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "scripts",
+    "README.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "vertex-ai",
+    "google-cloud",
+    "provider"
+  ],
+  "license": "MIT",
+  "repository": "github:HzTTT/novadesk-vertex-ai",
+  "scripts": {
+    "test": "bun test",
+    "discover": "bun scripts/discover.mjs"
+  },
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/HzTTT/novadesk-vertex-ai/main/assets/vertex-ai.svg"
+  }
+}

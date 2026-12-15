@@ -1,0 +1,16 @@
+{
+  "name": "novadesk-aicodemirror-auth",
+  "version": "1.0.1",
+  "description": "AICodeMirror models and account balance plugin for NovaDesk",
+  "repository": { "type": "git", "url": "git+https://github.com/ipcjs/novadesk-aicodemirror-auth.git" },
+  "homepage": "https://github.com/ipcjs/novadesk-aicodemirror-auth#readme",
+  "bugs": { "url": "https://github.com/ipcjs/novadesk-aicodemirror-auth/issues" },
+  "novadesk": { "icon": "https://www.aicodemirror.ai/favicon.ico" },
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": { ".": "./index.mjs" },
+  "files": ["index.mjs", "lib/", "README.md"],
+  "scripts": { "test": "node --test", "check": "node --check index.mjs && node --check lib/wallet.mjs && node --check lib/account.mjs && node --check lib/api.mjs && node --check lib/login.mjs && node --check lib/reasoning.mjs && node --check lib/site.mjs" },
+  "engines": { "node": ">=20" },
+  "keywords": ["opencode-plugin", "novadesk", "aicodemirror"]
+}

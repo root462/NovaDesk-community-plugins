@@ -1,0 +1,37 @@
+{
+  "name": "@oh-my-aihub/novadesk-plugin",
+  "version": "0.15.1",
+  "description": "NovaDesk plugin: signed model catalogue, private EasyTier overlay sharing and on-chain USDC credit, driven entirely through MCP tools",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "build:page": "bun scripts/build-page.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^5.9.0"
+  },
+  "novadesk": {
+    "name": "Oh My AIHub",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxZjI5MzciLz48cGF0aCBkPSJNMTQgNDBsMTAtMTYgOCAxMiA2LTggMTIgMTIiIHN0cm9rZT0iIzdkZDNmYyIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSI0IiBmaWxsPSIjZmJiZjI0Ii8+PC9zdmc+Cg==",
+    "page": {
+      "title": "Oh My AIHub",
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": []
+  },
+  "files": [
+    "scripts/omai-easytier-daemon.sh",
+    "src/",
+    "page/doc.md",
+    "page/index.html",
+    "page/style.css",
+    "page/icon.svg"
+  ],
+  "dependencies": {
+    "ethers": "6.17.0"
+  }
+}

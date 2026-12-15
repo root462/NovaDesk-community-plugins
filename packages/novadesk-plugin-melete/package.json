@@ -1,0 +1,49 @@
+{
+  "name": "novadesk-plugin-melete",
+  "version": "0.3.4",
+  "description": "Melete for NovaDesk by yancanny — AI collaboration debriefs in the sidebar（NovaDesk 侧栏 AI 协作复盘）",
+  "type": "module",
+  "main": "index.mjs",
+  "license": "Apache-2.0",
+  "author": "Yan Canny",
+  "files": ["index.mjs", "lib", "agent", "ui", "dist", "assets", "lens", "changelog", "README.md", "LICENSE", "NOTICE", "page/index.html", "page/boot.js", "page/boot.css", "page/icon.svg", "README.zh-CN.md", "README.es.md", "README.ja.md", "README.ko.md", "README.fr.md", "README.de.md", "README.ru.md", "README.pt.md", "docs/demo", "CHANGELOG.md"],
+  "keywords": ["novadesk", "novadesk-plugin", "novadesk-page", "opencode-plugin", "melete", "melete-ai-review", "debrief", "ai-collaboration", "ai-retrospective", "AI复盘", "AI协作"],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node lib/standalone.mjs"
+  },
+  "novadesk": {
+    "name": "Melete",
+    "summary": {
+      "zh": "回顾与 DSH 或 Codex 的协作（支持单选或多选联合）：各自在源环境只读提炼，按四域与出处卡片留存。",
+      "en": "Reflect with DSH or Codex (single or joint): each source agent reads only its own history and builds four-domain, evidence-linked cards.",
+      "ko": "DSH 또는 Codex와의 협업을 돌아봅니다. 각 에이전트의 기록을 따로 살펴보고, 출처를 확인할 수 있는 네 영역의 카드로 정리합니다."
+    },
+    "page": {
+      "title": "Melete",
+      "titles": {
+        "zh": "Melete 复盘",
+        "en": "Melete Debrief",
+        "ko": "복기"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3497,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3497
+    },
+    "permissions": []
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yancanny/novadesk-plugin-melete.git"
+  },
+  "homepage": "https://github.com/yancanny/novadesk-plugin-melete#readme"
+}

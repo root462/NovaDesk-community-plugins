@@ -1,0 +1,45 @@
+{
+  "name": "opencode-zg-embed-auth",
+  "version": "1.1.1",
+  "description": "NovaDesk/OpenCode provider plugin: routes every embedding name zvec-grep (zg) hardcodes to one configured upstream model (Bailian/DashScope flash by default), with protocol auto-adaptation.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "embedding",
+    "dashscope",
+    "bailian",
+    "zvec-grep",
+    "zg"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Andykpa/zg-embed.git"
+  },
+  "novadesk": {
+    "name": "百炼 zg Embedding",
+    "summary": {
+      "en": "Routes all of zg's hardcoded embedding names to one configured upstream model (Bailian flash by default).",
+      "zh": "把 zg 写死的全部 embedding 名统一路由到你配置的一个上游模型（默认百炼 flash）。"
+    },
+    "options": {
+      "endpoint": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen3.7-text-embedding-flash"
+    },
+    "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23615fff'/%3E%3Cpath d='M14 42 L26 22 L34 36 L42 26 L50 42' stroke='white' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+    "maxConcurrency": 4
+  }
+}

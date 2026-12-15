@@ -1,0 +1,48 @@
+{
+  "name": "novadesk-plugin-openminds",
+  "version": "0.1.0",
+  "description": "NovaDesk provider plugin for OpenMinds (openminds.one): browser & web-token sign-in, automatic group API keys, single-flight token refresh, balance & Astra credit windows, and verified daily credit claiming",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "openminds",
+    "openai",
+    "checkin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loveliveao/novadesk-plugin-openminds.git"
+  },
+  "homepage": "https://github.com/loveliveao/novadesk-plugin-openminds#readme",
+  "bugs": {
+    "url": "https://github.com/loveliveao/novadesk-plugin-openminds/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "novadesk": {
+    "name": "OpenMinds",
+    "summary": {
+      "zh": "OpenMinds（openminds.one）原生插件：浏览器与令牌登录、自动分组 API Key、单飞自动续期、余额与 Astra 专属额度面板、每日补额领取复核",
+      "en": "OpenMinds (openminds.one) NovaDesk plugin: browser & web-token sign-in, automatic group API keys, single-flight token refresh, balance & Astra credit windows, and verified daily credit claiming."
+    },
+    "maxConcurrency": 2,
+    "options": {
+      "autoCreateKeys": true
+    },
+    "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2338bdf8' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2338bdf8'/%3E%3C/svg%3E"
+  }
+}

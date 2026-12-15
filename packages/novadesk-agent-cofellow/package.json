@@ -1,0 +1,37 @@
+{
+  "name": "novadesk-agent-cofellow",
+  "version": "0.1.0",
+  "description": "NovaDesk agent plugin: run CoFellow on any novadesk model",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "cofellow",
+    "agent"
+  ],
+  "files": [
+    "agent.js",
+    "README.md",
+    "LICENSE",
+    "icon.png"
+  ],
+  "novadesk": {
+    "agent": "./agent.js",
+    "name": "CoFellow",
+    "summary": {
+      "en": "Run CoFellow on any novadesk model. novadesk writes ~/.cofellow/config.json and CoFellow hot-reloads it.",
+      "zh": "让 CoFellow 使用 NovaDesk 的任意模型。NovaDesk 写入 ~/.cofellow/config.json，CoFellow 自动热加载。"
+    },
+    "icon": "https://raw.githubusercontent.com/xmengnet/novadesk-agent-cofellow/main/icon.png"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xmengnet/novadesk-agent-cofellow.git"
+  },
+  "homepage": "https://github.com/xmengnet/novadesk-agent-cofellow#readme",
+  "bugs": {
+    "url": "https://github.com/xmengnet/novadesk-agent-cofellow/issues"
+  },
+  "author": "xmengnet"
+}

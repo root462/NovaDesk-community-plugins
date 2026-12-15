@@ -1,0 +1,716 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- `docs/` manual, split out of the README; the README is now the landing page.
+- `AGENTS.md` with the repository's commands, boundaries, masking contract,
+  and file map.
+- Connection-string password masking (`scheme://user:password@host`) and
+  `PASSWORD=`/`PASSWD=` assignment masking.
+- Both directions re-read `plugin-auth.json` (and, for `--to-plugin`,
+  `providers.json`) immediately before the novadesk commands run, and refuse
+  with one line and exit 1 when the plan's premise moved since the snapshot:
+  an account signed in or out, a re-login that killed the planned token, an
+  unreadable or non-object store, a preset key edited since (the login would
+  send the old one), an account re-probed as international (a `--to-preset`
+  write of an INTL token would not work), or entries novadesk cannot read as
+  sign-ins. The planned `plugin logout` signs out every account of the
+  provider, and the read-back cannot see a race that removed one, so the
+  check happens before anything runs.
+- A 401 whose key is spelled like a URL or a path says so first (`填的像是
+  地址或路径，不是令牌`), ahead of the expired/invalid wording.
+
+### Changed
+
+- The terminal masks a base64 body with `+` or `=` past the shape readers'
+  bound whole, instead of masking only its first part.
+- A long lowercase run with no word's vowel share is treated as a key.
+- A page of one-character middot pieces, slash cells or key-shaped cells
+  (`a·b·…`, `a/1/…`, `AbCd1234/…`) is read in linear time: the word walk
+  reads at most 4 096 pieces, a run of key characters is probed once instead
+  of once per position, and words of one or two characters pass the word pass
+  by. A 4 MB page of these shapes dropped from 26–38 s of cpu to 5–11 s.
+- A page of glued queries (`abcdefg&amp;` repeated) is read in linear time:
+  the grid walk's query-tail test scanned to the line end from every cell and
+  re-sliced the rest of the line each time, and 94 KB took 5.4 s of cpu. The
+  tail test reads a bounded prefix now, and the answer is the same — its
+  pattern is anchored at the `&`, not at a line end.
+- A child that closes its stdin early (EPIPE) no longer reads as "跑不动"
+  on the CLI: the exit status it still answered is the answer, and the
+  read-back after the run says whether the write landed.
+- README install, accounts, check-in, privacy, scope, and troubleshooting
+  details now live in `docs/`.
+- The card's run walk keeps its per-piece verdicts as pieces are read
+  (`wordyRun`): the question re-scanned every piece of the growing run at
+  every step, and once the walk's cap moved to a key's length an 8 KB page
+  of id-like lines (`abcdef12` a line) cost 3.4 s of cpu, 2.1 s of it in
+  those scans. The page reads in about a second now (it is the failure-page
+  shape the join readings cannot mask and must read through), and the same
+  verdicts are answered identically — a run of capitalised-word pieces is
+  still the text's own.
+
+- The manual now matches the code where it did not: the check-in guide's
+  `done` row and flow chart (a day whose touch finds a grant it did not have
+  answers `claimed` with the growth, and an already-claimed day with an
+  unknown nickname touches once to read the name), the scope page's request
+  count for that day, the card's claim-time hint (it lasts until the target
+  minute, not until the grant lands), the risk page's site and call counts
+  (the first probe of an account with no recorded site goes to modelscope.cn,
+  and an unsettled day is touched again on the host's retries), the credits
+  exception's wording ("nothing to claim"), the nickname's first write (the
+  first ask after the window opens), the XDG folder note (only an absolute
+  `$XDG_CONFIG_HOME` counts, and the snippet ignores a relative one), and the
+  window-config pointer (the check-in guide, not the install guide).
+
+- A test now pins the card's one-width colon-grid rule: a timestamp-and-hash
+  pair with unequal groups is not a display cut and stays as written
+  (`1701234567890:abcdef123456` was masked whole with the rule removed).
+  The equal-width digest through the same reading keeps its mask.
+
+- A one-bound window (`"09:00"`, `["09:00"]`) claims at that minute: both
+  bounds read as the same instant and `plan()` targets it. It used to be an
+  unusable value and fell back to the default 08:30–10:00 with nothing said.
+- A window the 23:00 cap truncates onto its own start (`["23:00", "23:30"]`)
+  claims at 23:00, the same answer a single `"23:00"` gets. It used to fall
+  back to the morning default, claiming at a time the user never named.
+- `--status` exits 1 when the plan would run (or is refused) and 0 when
+  there is nothing to do, so a script can ask without parsing the text; a
+  bare run without a direction only reports — exit 0 when the plan is
+  runnable or there is nothing to do, and 1 when the plan is refused.
+- `engines.node` is now `>=18.19` (was `>=18.13`): 18.13/18.14's TAP reader
+  throws on a test name with Chinese in it, and 18.15–18.18's runner does not
+  exit past a referenced `setInterval` — both reproduced on the 18.x line,
+  see `CONTRIBUTING.md`.
+
+### Fixed
+
+- A ledger page the day walk drops for a contradicted total no longer counts
+  as read: the streak walk continues from the last page whose rows were
+  counted, and the dropped page — which may hold yesterday's grant — is asked
+  for again. Before, the run stopped at that page boundary and a definite,
+  short `N-day streak` was printed (measured: 1 where the ledger held 3).
+- The streak walk no longer adopts the refuted total a dropped page still
+  carries: the reader asks that page again on purpose, and its total — below
+  the rows already counted, the very number the day walk refused — ended the
+  streak on a count the walk had thrown away (measured: a 4-day streak
+  printed as 3).
+- `--to-preset` re-reads `providers.json` immediately before it writes, the
+  same last read `--to-plugin` already had: the row `provider key` replaces
+  is a premise, and a plan made before an edit (the row deleted, its key
+  changed, a second row now answering to the id, a keyless row filled) is
+  refused with one line and exit 1. A keyless preset — the row `--to-preset`
+  fills — is still a candidate, not `那一项不见了`.
+- The `--to-preset` read-back no longer answers ✓ when the host added the
+  new key as a second row beside the old one: it reports the count and says
+  to delete the extra row. That was exactly the state the tool's own
+  `--status` refuses as several candidates, with chat still on the old key.
+- A `--dir` that names a file says it is not a folder, instead of
+  `里没有 novadesk 的配置文件`.
+- The interrupt note (SIGTERM/SIGINT) now says `--status` shows whether the
+  two sides already match, so a run interrupted after its step wrote is not
+  read as "nothing happened".
+- The streak walk follows a full page whose total it accounts for instead of
+  trusting the number: the server's total has been seen to lag a full page,
+  and ending on it printed the run short (measured: 1 where the ledger held
+  2). It reads one more page — an empty one confirms the number, a grant
+  after it carries the run on — and a total below the rows in hand is
+  treated as refuted rather than as an end. The extra request happens only
+  when the ledger is exactly a full page.
+- A page that answered with the page before it is asked again for the
+  streak: it counted nothing, yet the reader started after it and the real
+  page behind it — holding yesterday's grant — was never read (measured: 1
+  where the ledger held 2). A server that keeps repeating the page still
+  ends the run unsaid instead of counting the same rows twice.
+- The streak's count includes rows a later page merged into one already in
+  hand (same id, new numbers): the server counted them in `total`, and the
+  deduped rows fell one short, so a finished ledger read as one the walk
+  could not follow and the streak was dropped.
+- A malformed time after a valid date (`2026-12-13Tgarbage`) no longer
+  counts as that day in the streak: `onDay` has refused it since round 13,
+  while the streak's day readers took the first ten characters. Both share
+  one judgment now (`stampDay`), which also refuses an impossible calendar
+  day.
+- `--to-preset`'s read-back judges the same candidate set `--status` does
+  (honouring `--from`): a replaced row beside a second preset row used to
+  print ✓ over exactly the file `--status` refuses as two candidates.
+- The `--to-preset` premise check refuses a keyless fill whose slot has
+  turned into a value that is not a string — the plan was "fill an empty
+  slot", not "overwrite something this tool cannot read".
+- A `--dir` that names a file with a trailing slash says it is not a folder,
+  and a `providers.json` that turned into `{}` between the plan and the run
+  is reported as changed, not as unreadable.
+- The ledger walk reads a row's day only from a string stamp: `String()` on
+  an array (`["2025-01-01"]`) spelled a day the row never carried, the walk
+  read it as an old row and stopped, and the check-in settled `inactive`
+  over a grant on the page it never read.
+- The evening check-in reads the clock once: the hour and the day came from
+  two `Date.now()` reads, and an answer straddling Beijing midnight kept the
+  hour side's afternoon branch with the new day's name — the `until` promise
+  was stored under the new day, half an hour past midnight, and the new
+  day's first noon answer found it spent and settled the day with no
+  `until` at all.
+- The check-in's extra page answers its question or the day stays a floor:
+  a page that repeated the page before it, or one whose rows were all
+  already counted, called the day whole while the grant question was still
+  open, and the check-in settled `inactive` on it. Both now leave the day
+  open and answer `failed`, which novadesk retries.
+- A short page whose rows account for a total that grew is the ledger's
+  end: the day was read to its end and still answered `failed`, because a
+  total that grew kept the walk "open" past the page that proved it.
+- `cnTime` refuses a stamp that is not a plain string (an array wrapping the
+  stamp read as an expiry time) and a year below 1000 (`Date.UTC` reads 0-99
+  as 19xx).
+- `--dry-run --novadesk <folder>` is documented as refused like every other
+  mode; the install manual said the folder check does not run there.
+
+- The hook-side readers of `msmoli.json` / `providers.json` open first and
+  read through the descriptor they asked about (`O_NONBLOCK`), as the CLI's
+  do: a stat in front of the read left a window where a regular file
+  swapped for a named pipe waited on a writer that never comes — inside the
+  host's hook, where the 25-second budget cannot fire. A non-regular file
+  answers EISDIR and one past the CLI reader's 4 MiB ceiling EFBIG; both
+  read as "window off".
+- A `msmoli.json` that is there and cannot be read — no permission, a
+  folder, a self-pointing link, a socket, past the ceiling — keeps the
+  window off instead of applying the default: a user who wrote
+  `checkinWindow: false` got the default 08:30–10:00 back, silently, on
+  every ask. Only a missing file and a half-written one read as "no
+  overrides"; the test is a whitelist of those two, so an errno this
+  reader has not met yet also keeps the window off (a denylist let a
+  socket's platform-specific errno through as the default window,
+  measured 2026-12-10).
+- `--version` resolves the entry through `realpath` before looking for
+  `package.json`: a `.bin` link run with `--preserve-symlinks-main` made the
+  relative lookup resolve against the link, and a packaged install answered
+  `unknown` for its own version.
+- Two keys printed side by side are two masks again on both doors: the seam
+  merge took any short bridge for one value cut twice, and a blank between
+  two masked keys merged them into one mask over both ends
+  (`ms-a…5555 ms-z…5555` printed `ms-a…5555`). A blank-only bridge merges
+  only when it carries a line break — a wrapped value's own spelling — and
+  a mark between blanks without one (` | `) is a separator between values.
+- Every seam is asked, not just the first: the seam merge matched a whole
+  mask pair at once, and a pair it kept carried its right mask away with
+  the match, so that mask's own bridge to a third was never read —
+  `AbCd…1111 Wxyz…2222\nQqqq…3333` folded eight characters of the wrapped
+  value in the clear on both doors.
+- The blank-carried cells of a cut key are masked with its path on both
+  doors: the cut reading takes the joined value itself, where the earlier
+  yield handed the span to the space readers and they refused it once
+  folders rode in front (`/var/folders/…/bPx RfiCYEXAMPLEKEY` printed its
+  tail, and the scrub printed the lead cell `wJalrXUt nFEMI/…`).
+- A key whose front an earlier reading already masked
+  (`/keys/wJal…GbPx RfiCYEXAMPLEKEY`) folds the blank-carried tail cell
+  into the mask on the CLI instead of printing it whole.
+- A wrapped value on the card that starts behind an earlier mask's line is
+  read from the first line that mask left as written: the cluster skipped
+  any line an earlier mask touched, and a framed key's last short line
+  (`token: eyJ… !\nJV_adQssw5c`) printed whole at every wrap width.
+- A wrapped key whose last line is base64 of a payload word
+  (`…LWNyZWRlbnRpYWw` is base64 of `-credential`) masks with its head on
+  both doors: the pure-letters piece read as a word and ended the join one
+  line short (the mask's kept tail and the printed line folded ten
+  contiguous characters). The three dot-separated segments of a JWT are the
+  token's own spelling.
+- A line's own mark standing as a word (` ,` before the break, and `!` the
+  same way) is read past by the card's wrapped cluster, and the cluster no
+  longer re-masks a line an earlier mask already covers — it printed one
+  mask's first four characters beside another's last four (`LWNypeHR`
+  folded eight) when the free-standing comma let the run walk start a mask
+  at the mark itself.
+- A lower-case fragment with no syllable shape (`qrstuv`, four consonants
+  in a row) continues a wrapped or space-cut key instead of ending the run
+  as prose — ten contiguous characters folded at the seam.
+- An AWS secret's first half (`…/K7MDENG/bPx RfiCYEXAMPLEKEY`) no longer
+  reads as a display path cut: a blank-carried word whose join still reads
+  as one key is masked with the path (it printed as a half mask beside
+  fifteen characters).
+- A Windows app's package folder
+  (`…\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\…`) is
+  a path again on both doors: the family name's thirteen-character
+  publisher hash is folder material, not a key's cut.
+- A key whose path-cut window rides a vendor front the span reading cannot
+  see (`gsk_`, `aliyun`, `ssh-rsa`, a PEM marker) stays in the window and is
+  masked with it: the window was yielded to the span reading on the front's
+  own name, the span could not read that front, and the key printed whole by
+  every reading (a mask with eighteen contiguous characters behind it). A PEM
+  marker makes its window a key's span outright.
+- A key the display cut into path segments is masked when its only evidence
+  is the case flips the cut's own separators wrote
+  (`/keys/qHinlVuE/xd0AUVSy/JWn`): the flip count was taken inside each
+  segment, and a `yJ` at the seam is a flip the key wrote. The key was masked
+  before 16ac80c and printed whole on it.
+- A Windows profile folder (`C:\Users\<name>\AppData\Local\Temp\…`) is a
+  path on both doors again: the path readers' folder gate counts a plain
+  lower-case name and a drive letter as folder material, so a real profile
+  name no longer reads as a key's cut. The regression test uses real names —
+  the CI runner's `RUNNER~1` only escaped through its one-character piece.
+- A key wrapped past two lines is one mask at every wrap width on both
+  doors. Three holes: the CLI's dotted-JWT reading masked the first line as a
+  whole value before the framed join could see the pair (a 130-column wrap
+  printed the tail's thirteen characters whole); the card's run walk stopped
+  at 96 characters (a 33-column wrap printed eight characters beside the mask
+  and the fifth line whole); and the card's chain join ignored a last piece
+  under eight characters (a 40-column wrap printed six). The card's bounds
+  are the CLI's own (a key's length, 4 096), and a width sweep of six key
+  shapes is clean on all four doors.
+- A wrapped key is one mask whatever the broken line carries at its end, and
+  the sentence's own word behind the key stays as written. The line's
+  trailing comma or spacing (`eyJ…hLW,` and indents before the break) hid
+  the continuation from every reading that joins a cut — eight characters of
+  the signature at the seam on both doors; a plain word on the continuation
+  line (`unauthorized`, `value of the field`) was joined into the mask's own
+  last four by the dotted deferral; and a chained key followed by a short
+  word (`AbCd1234+/EfGh5678 IjKl9012== the`) printed its first thirteen
+  characters because the chain was handed back whole instead of being read
+  up to the word. The line joins accept the line's punctuation and indent on
+  both doors, a multi-line cluster is masked as one, and both deferrals ask
+  the continuation for a digit or a capital, as every key fragment has one.
+  A digit-bearing continuation (`…\n2026`) still joins, as it does for a key
+  written bare.
+- A query string glued to a cut key's cell (`… · e4d3c2b1a0&page=2`) is the
+  page's, not the key's: the grid, chain and split readers on both doors now
+  take the material in front of the `&` and print the tail behind the mask.
+  Every door printed the last cell whole (10 contiguous characters) and the
+  terminal printed a two-cell digest whole.
+- A display-cut value in a compact JSON frame (`{"key":"AKIAIOSF...MPLE"}`)
+  is masked on both doors; the label readers knew `key=value` and
+  `key: value` but not the compact spelling.
+- A value cut by a wide blank behind an entity-written quote
+  (`token=&quot;wJalr…    bPxR…&quot;`) is masked whole on the card; the
+  wide-cut reader knew the quote mark but not its entity or percent spelling.
+- A sentence that opens with a digit-bearing name (`qwen2026 is …`,
+  `ModelScope20261031 is a provider id`, `ECONNREFUSED 127.0.0.1:8080`) is
+  kept as written: the sentence guards' head test knew only pure letters, and
+  the run readers masked the whole sentence as one key's cut.
+- An already masked `PASSWORD=` value is not masked again, and its field name
+  is not taken for a key on a second pass.
+- All-caps constants with underscores (`CHECKIN_BUDGET_MS`, `DEFAULT_TIMEOUT`,
+  `REQUEST_TIMEOUT`) are no longer mistaken for keys and masked.
+- Constant names made of several capitalised words (`DEFAULT_TIMEOUT_SECONDS`)
+  are kept as written; so are two-word names that spell words
+  (`DEFAULT_THRESHOLD`, `REQUEST_THRESHOLD`) and a name with one lowercase word
+  inside it (`CN_ORIGINandINTL_ORIGIN`, `CN_ORIGIN and INTL_ORIGIN`). The
+  two-group all-caps key shape (`ABCDEFGH_IJKLMNOP`) keeps its mask.
+- A key cut by a bare middot or bullet inside one word
+  (`ark-AbCd1234·EfGh5678…`, `AbCd1234+/Ef·Gh5678…`, `hf_AbCd…·…`) is masked
+  whole on the terminal instead of printing its first cell or leaving eight
+  characters at the seam.
+- A key the display cut into path segments
+  (`/keys/sk-ant-a/pi03-AbC/…`, `C:\keys\SG.AbCd1\…`,
+  `/keys/AbCd1234/+/EfGh56/…`) is masked whole on both doors, and the folders
+  before and after it stay as written.
+- A masked path value (`/keys/AbCd…12==`, `/keys/sk-a…7890`) is not read as a
+  display cut again on a second pass; the terminal's output is idempotent.
+- A middot-cut key inside a page-sized token (`a·b·…` up to 4 MB, past the
+  4 096-character token skip) is masked whole on the terminal instead of
+  printing its front beside the mask.
+- A vendor key glued to the tail of a long blob (`aaaa…xoxb-…` is one word to
+  the readers) is masked whole on the terminal; the whole-word key test is
+  never skipped for a long word.
+- A masked page is not read as a key again on a second pass
+  (`a1a1…1a1a/1/a/…` stayed as it was; the folded copy's dots had rebuilt a
+  "key" from the mask and the text after it and collapsed the page to nine
+  characters).
+- A key cut into path segments beside masks the page readers wrote, and one
+  whose base64 padding is glued to the page's next cell
+  (`IjKl9012==a/1/…`), is masked whole on the terminal: a span is cut at the
+  masks and each stretch between them is read on its own, and "=" padding is
+  recognized inside its segment.
+- A base64 key glued to a word or a page (`AbCd1234+/EfGh5678+/IjKl9012==aaaa`,
+  or beside a long page on either side) is masked on the card too: the reading
+  runs after the join passes, anchors on the "=" padding, and keeps phrases
+  with a plus, arithmetic, "name=value" and regex character classes as
+  written. Its walks are bounded by the body's own 256 characters: a page
+  whose plus marks sit at its head walked 800 million characters and took
+  45 s of cpu on the card before the bound (measured), and now reads in
+  fractions of a second.
+- The card's b64 reading also reads the full-width spelling of the key
+  (`ＡｂＣｄ１２３４＋／…＝＝aaaa`): the run folds to its ASCII form one
+  character per index and is masked as that form would be. It printed whole
+  on every card door before (measured, also before the b64 reading existed).
+- A base64 key whose padding is a single "=" (`…9012=aaaa`, 23 data
+  characters and one "=") is masked whole on both doors, glued to a word or
+  inside a page of path segments. A character class's "/=" pairs
+  (`[A-Za-z0-9+/=_.-]`) and "name=value" chains stay as written.
+- A macOS temporary walk (`/var/folders/<xx>/<random>_…/T/…`) is not read as
+  a display-cut key on either door: a cut inserts its separator at a fixed
+  width, so its interior pieces are that width and only its last one can be
+  short — the one-character `T` folder is a path's own. Measured on a
+  prepublish run whose mkdtemp name carried two case flips: the folder the
+  message named printed masked (`/var/folders/hq/q19j…bSuN`).
+- A full-width base64 key glued behind a word is masked on the terminal too:
+  the run folds to its ASCII form one code point per index and is read as
+  that form, the same reading the card got in the previous entry. It printed
+  whole before (measured), the "==" spelling included.
+- A base64 key cut into slash segments with a single "=" of padding
+  (`AbCd1234/EfGh5678/IjKl9012=aaaa`) is masked on the card; the terminal's
+  path-cut reading reads it too. Both printed it whole before (measured; the
+  released 0.3.0 card leaks the same text).
+- A key the display cut into path segments inside a page of numbered path
+  segments (`1/1/…/AbCd1234/+/EfGh56/…`, `123/…`, key at either end or in
+  the middle) is masked whole on the terminal, and so is one whose base64
+  padding is followed by another path segment (`/keys/…9012==/info`). A "="
+  that is not its segment's padding (a quoted regex class) is still text.
+- A long base64 body in its full-width spelling (a page of
+  `ＡｂＣｄ１２３４＋／…` glued behind a word) is masked whole on both doors:
+  past the readers' 256-character window the body printed its tail from the
+  first clear character after the window (measured). The long-body reading
+  (97–4 096 characters with a "+" or "=" inside) now runs on the folded run
+  before the window search.
+- A key glued to a page longer than the terminal's 32 KiB reading chunk is
+  masked whole across the cut: the page's one-letter run was taken for the
+  page, and the key's middle — runs under the shape floors, sitting between
+  its "+" and "/" — printed between the page's mask and the key's own ends
+  (measured, 32 754-character page). A word carrying "/" that is at least 97
+  characters of the key alphabet and ends in padding (or holds "==", or a
+  "+" beside a case mix) is now read as one key. Shorter words stay with the
+  run and path readings: taking them here masked a regex character class
+  (`[A-Za-z0-9+/=_-]`) and the quoted samples in this file's own comments.
+- A key pasted with an invisible character in front of it, or with a Hangul
+  filler (U+115F, U+1160, U+3164, U+FFA0 — blank, but Unicode letters, so no
+  invisible class named them) inside its body or beside its padding, is
+  masked whole on both doors: the invisible step asked for a key character on
+  both sides of the run, so a mark in front of the token stopped every
+  reading and the key printed whole behind it (measured 2026-12-05), and a
+  filler cut the spans in two. A mark in front is now stepped over when eight
+  or more key-alphabet characters follow — a key's body clears that, while a
+  regular expression's character class keeps its invisible members — and the
+  fillers joined the invisible class. The terminal's scrub pipeline steps the
+  mark before its own shape passes, which had half-masked a key and left the
+  rest for arg(). A braille blank (U+2800) is a visible-width cell and is
+  left alone; an invisible character with nothing key-shaped after it keeps
+  its text.
+- A key cut by a line break or a blank is masked whole on the card: every
+  word reading judges one word, and a body cut in two is two words under
+  every floor — the first half printed beside a mask over the second
+  ("AbCd1234+/Ef\nGh56…aaaa" on every door, measured 2026-12-05; the "=="
+  family survived because maskSpaced's run reading joins across blanks, the
+  single "=" families had no such joiner). The chain of b64 pieces is joined
+  and handed to the two readers that own the uncut form — the b64 run
+  reading and the path-cut reading — and only a body either of them masks is
+  masked; a frame in front ("token=") keeps its name and the mask stands for
+  the value alone, and a chain past 4 096 characters is a page, not a key. An
+  AWS secret cut by a space ("wJalr…/K7MDENG/bPxRfi CYEXAMPLEKEY") is one
+  mask now instead of three.
+- A key cut by inline markup (`<b>AbCd1234+/Ef</b><span>Gh5678+/
+  IjKl9012==</span>`, `<em>AbCd1234+/EfGh</em> 5678+/IjKl9012==`) is masked
+  piece by piece on both doors: the word readings judge one word, and the
+  tags' own letters broke every shape question, so the halves' windows
+  printed beside a mask (measured 2026-12-06). The tags are markup around one
+  key: the chain of pieces (a blank or a tag run between them) joined is
+  asked the door's own questions and, when it reads as a key, each piece is
+  masked where it stands — tags, their order, and a frame's name ("token=")
+  stay as written. A plain grid of cells (`<td>9f8e7d6c</td>…`) is the cell
+  readings' own and keeps its single mask, and prose markup keeps its words.
+- A query string glued to a key with "&" (`access_token=<b64 key>&x=1`,
+  `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY&page=2`, the URL and the bare
+  forms alike) is masked whole on the terminal and the parameter prints as
+  typed behind the mask: the framed walk's last word held the key's tail and
+  the next parameter together, failed the key alphabet, and the run stopped
+  before it — the front's mask and the tail's own mask printed with the key's
+  slash between them in the clear (measured 2026-12-06, "wJal…DENG/bPxR…EKEY"
+  and "AbCd…678+/IjKl9012==" with "&x=1" behind them). The walk now reads the
+  word's key-material front when "&" follows it — the query separator, or the
+  head of a quoted entity — and stops there, so the parameter stays readable.
+  The terminal also no longer reads its own masked URL value as a display cut
+  on the second pass ("child: https://h/…ge=2" for the whole segment); a
+  display-cut value with a digit and a case mix is still read across its mark.
+- A token with no vendor front wrapped onto three or more lines is one mask:
+  the framed walk stopped at its 96-character bound, so a 60-column wrap of a
+  JWT was masked as two — the pieces up to the bound joined, the rest was read
+  again, and the seam kept four characters of either mask in the clear
+  ("dXJl" + "LW5v", measured 2026-12-06, at every wrap width past two lines).
+  The walk now reads on to the same 4 096-character bound the other readings
+  use; a wrapped sentence keeps its words, and no line of this repository's
+  own text reads differently.
+- A vendor key inside a path is masked from the whole front on both doors:
+  the folder reading judged the front by its first piece ("sk" of "sk_live_",
+  two letters) and kept the rest as a folder, printing ten contiguous
+  characters of the key beside the mask ("sk_live_AbCd", folds to
+  "skliveabcd", measured 2026-12-06; "sk-ant-" and "sk-proj-" the same). The
+  front is now the whole vendor front, and a four-letter front keeps its
+  folder as the README promises ("/tmp/ghp_16C7…"). A SendGrid key inside a
+  path is one mask: its own dots cut it into two that met with "Kl90.AbCd" in
+  the clear. The path's own output is not read again as a display cut (the
+  folders stayed as written), while a bare "ghp_AbCd…QrSt" is still a display
+  cut and is still masked.
+- A known secret echoed behind a frame is masked whatever the piece: the
+  shared-tail rule read the frame's "=" or ":" as another token's padding and
+  left "token=<twelve characters of the secret>" whole on the terminal
+  (measured 2026-12-07; a frame's mark is not key material). A piece glued to
+  real key material still stays with the other token.
+- A capitalised word after a key is not read into its mask: the framed walk
+  broke at a word with no capital, and a sentence's first word has one —
+  "error: <key>\nPlease retry" joined "Please" into the key, whose mask then
+  showed "ease" of it and the next line lost its first letters (measured
+  2026-12-07). Words shaped like written words ("Please", "Thanks") are the
+  text's; key material that alternates case or carries a digit or a longer
+  run is still joined into one mask.
+- On Windows, a config folder under a long temp path
+  (`…\AppData\Local\Temp\msmoli-…`) was read as a key cut across its folder
+  seams and printed as one mask ("AppD…k5ga") on every line that named it —
+  the config-dir line, both sides of the `--dir`/`--novadesk` refusal, the
+  report header (measured on windows-latest CI). The path reader now counts
+  a key's case flips inside each segment and asks a window for material a
+  folder name does not write, so the folders read as written; a key inside a
+  folder name is still masked with its vendor front.
+- The card's countdown rides the host contract's `runsOutAt` (when the
+  soonest credits left are lost), not `resetsAt` (when the window resets):
+  novadesk read the daily grants' expiry as a reset that had already passed and
+  stamped the real card "reset Dec 7 10:03, not read since · expired window;
+  current allowance unknown" from that minute (measured 2026-12-07 on
+  novadesk 0.1.5861). There is no window reset to name — credits arrive daily
+  and expire 24 h after they land — so no `resetsAt` is sent any more.
+- The terminal's cut reading now runs on the source text first, before the
+  word readers can mask one half of a value a blank, a line break or a wide
+  blank cut: the half already masked was no piece to join, and the other half
+  printed beside it ("KEY= wJalrXUt", "…/bPx RfiCYEXAMPLEKEY" on the arg
+  door, measured 2026-12-08). The reading takes only spans that consume a
+  blank-carried cell; the ordinary path cut stays with the word readers.
+- The echo door's first cut pass keeps its old yield: a span whose
+  blank-carried word joins it into one key is left to the whole-run readers
+  below (masking it there printed the value's other piece beside the mask —
+  found by an old-vs-new differential fuzz, measured 2026-12-08). A span no
+  blank word follows is still masked there, and a span nothing else reads is
+  still masked by the per-line pass at the end.
+- A key cut more than once by blanks joins cell by cell
+  ("…/bP xRfi CYEXAMPLEKEY" — joining only the first cell printed the rest
+  whole once the mask stood between them), and the continuation fold reads a
+  cell on the next line ("…GbPx\nRfiCYEXAMPLEKEY", the terminal's own wrap).
+- A written year after the mask stays the sentence's: the cell join asked
+  its question of a four-digit word too easily, and "… 2026 arrived" lost
+  its year into the mask's tail.
+- An assignment frame ("TOKEN=") stays outside the mask: joining it printed
+  the field's name into the mask's head ("TOKE…K8lM").
+- The overlap scan in the seam fold reads every mask, overlapping ones
+  included: a pair of masks one or two characters apart could seam with the
+  second pair's mate and rebuild key material ("RIc4…VEeJ…qwZX" beside
+  another mask), on both the card and the terminal.
+- A covered continuation on the card extends the mask in front of it instead
+  of starting its own: the second pass re-read a 4+4 split value with the
+  first half already masked, and the tail printed whole behind a second mask.
+- The card's vendor-span search does not re-read a mask's own kept head as a
+  vendor token: on Windows a temp-folder path with the token already masked
+  printed a second mask over the folders.
+- A display path in front of a masked front does not strand the key's tail
+  ("/keys/wJal…GbPx" + "RfiCYEXAMPLEKEY" on the next line prints one mask).
+- A long line carrying a mask and a slash is read in linear time: the span
+  scan's backtracking was quadratic on a digitless key-alphabet run with one
+  "…" behind a "/", and a 100 KB line took 28 s.
+- The terminal's cut reading bounds the two chunks a start inside one
+  unbroken run has to give back (the lead word and the span's first
+  segment): a 50 KB digit-carrying line took 10 s of cpu and is linear now
+  (0.25 s at 50 KB, 0.12 s at 100 KB). A masked window is under 256
+  characters, so a first segment past the bound never reached a mask anyway.
+- The card's path scan bounds its first segment the same way (a 50 KB word
+  took 2.4 s of cpu; about 0.1 s now), and its word-tail scan walks from the
+  end instead of matching an unanchored `/[A-Za-z0-9]+$/`, which re-read a
+  long word from every position (1.3-2.3 s of cpu on a 32 KB word inside the
+  32 KiB guard; about 55 ms now).
+- A never-reachable branch in the terminal's cut reading (it read
+  "…"-carrying spans in pieces, but the span pattern's alphabet has no "…")
+  is removed; a panic probe over the suite and 4000 fuzz cases never entered
+  it.
+- The card path span's twin guard (same alphabet argument) is removed too: a
+  throw probe ran the whole plugin suite (674/674) and 6000 fuzzed cards
+  without a hit, and 20000 differential cases over the three doors are
+  byte-identical to 8dba004.
+- A 403 whose body nests deeper than `JSON.stringify` can flatten threw out
+  of the site walk (`JSON.parse` takes the same body fine — its parser is
+  iterative): the other site was never asked, and the card carried
+  "账单格式不认识：嵌套过深" for what was a path's 403. A body this reading
+  cannot flatten is no evidence of risk control; the other site's answer
+  stands.
+- The check-in's getAuth-throw exit marks the sign-in expired but skipped the
+  "请重新登录" ask the hook's end promises to every expired exit — and it
+  returns before that fixup's `answer` exists. checkinOf drops `signIn`, so
+  the message is the only place the card can learn the token is dead; it is
+  there now (without inventing an HTTP status the host's word never carried).
+- The terminal's last-line catch printed `e.message` raw — the one printing
+  site that skipped scrub/arg. It goes through the same masking now. The
+  unknown-argument echo is already `arg`-gated wherever it is written and is
+  carried through untouched (pinned as written: "Microsoft ms-access 2019
+  document"; a second scrub pass joined it into one mask).
+- stderr got the stdout side's closed-pipe rules: an EPIPE error event is
+  handled instead of surfacing as an uncaught exception, and the
+  interruption note is written synchronously so the `process.exit(143)` that
+  follows cannot drop it before the pipe drains.
+- A config file past 4 MiB no longer shares "可能正在被写或已损坏" with a torn
+  file — the size is its own diagnosis. Config reads (and the launcher-script
+  probe) now open first and fstat through the descriptor they read, with
+  `O_NONBLOCK`, closing the stat-then-open window where a file swapped for a
+  named pipe could wait on a writer that never comes; the `--novadesk` directory
+  guard survives the binary vanishing between its two looks instead of
+  surfacing a raw ENOENT.
+
+- An alias set while the hook ran is not written over: the name decision was
+  taken from a read at the start of the hook, and the sign-in re-read before
+  the write was not consulted — a `novadesk accounts alias` landing between
+  the two reads was replaced by the server's nickname. The name is
+  re-decided from the copy the write is based on, and the write path
+  re-reads the sign-in once more right before writing, so a key pasted in
+  between is not replaced with the old one either.
+- A row whose amount will not read does not un-claim a day that was already
+  claimed: the daily rows are summed before the already-claimed branch
+  answers, and one unreadable sibling (`total_amount` not a number) threw
+  out of the sum into the hook's catch, so a day whose `daily_active` row
+  sat in the same page answered `failed` — the outcome the host retries
+  every half hour — and the card read "check-in failed" for the rest of the
+  day. With the claim on the page and its amount readable, a sibling rule's
+  unreadable row is left unsaid; an unclaimed day, or an unreadable
+  `daily_active` row, still refuses the sum.
+- A refused ledger page does not un-claim a day that was claimed: a later
+  page answering 401 while the day's numbers were unproven threw the dead
+  token through the walk and read as `failed` for a day that had landed.
+  The refusal is counted the way a courtesy page's already was (`refused`,
+  the walk ends, the numbers in hand are a floor), and the walk reads a 200
+  carrying `{"Code":401}` on a later page the way the first page's gate
+  does, so the expiry is reported instead of the host retrying a dead
+  token as a broken ledger.
+- A write-back that waits past its cap releases the name cooldown: the wait
+  answered `undefined` on timeout, which the read path reads as "no
+  answer" and the write path could not tell from a successful write, so
+  the cooldown stayed set and later asks skipped the write-back. The write
+  path passes a TIMEUP sentinel and the failed path frees the cooldown.
+- A config that is a link to itself (ELOOP) keeps the window off instead of
+  falling back to the default window: the error joined the catch-all `{}`,
+  which is "no overrides", and moved the claim to a time the user never
+  named. It is the same shape as EISDIR — there and unreadable, never JSON
+  — and takes the same answer (no wait: the next ask claims).
+- An `inactive` answer carries `signIn: "expired"` when the token was seen
+  refused (all three inactive exits), completing the field the other exits
+  report; `checkinOf` drops it, so the re-login ask rides the message and an
+  inactive day on a refused token reads as one to re-login rather than a
+  day that simply granted nothing.
+- A cancel that never settles no longer holds the hook: both refuse paths
+  awaited the body's `cancel()`, and a promise that never settles held
+  usage and check-in past their budgets. The cancel is asked for and its
+  rejection observed; the wait is not taken. A claim that lands on a token
+  the site then refuses says so on the card (`checkinOf` drops `signIn`,
+  so the refusal rides the message), and a body whose records are not rows
+  is a body this plugin does not understand, not junk to walk.
+- The streak is read from the page whose total matches as the walk grows:
+  `streakOf` stopped at the first page's row total, so a ledger that grew
+  while the walk ran was stopped a page early and a 4-day streak printed
+  as 3. A page's own total updates the count.
+- The card asks who refused on a 200 whose envelope carries code 401, the
+  question the HTTP 401 path already asked: a proxy's
+  `{"code":401,"message":"proxy authentication required","proxy":
+  "upstream"}` no longer reads as the token being refused, and a 403 that
+  names a proxy challenge (`WWW-Authenticate: Basic realm=corp`) is the
+  path's again, not ModelScope's risk control.
+- A control character can no longer reach the terminal through `mask()`: a
+  value in `plugin-auth.json` holding a mask shape followed by an ESC
+  sequence went out whole, and a terminal that reads `ESC [ 2 J` clears
+  the screen over the output the user was reading. It goes through the
+  control-character pass the other shapes already used.
+- A long output is read in chunks: `arg()` handed a whole value to
+  readings that each skip a body past 32 KiB, so a child process's verbose
+  error could mask a key at 30 075 characters and print the same key at
+  32 841 — the AWS secret, a split AWS id, a caps run and a UUID all went
+  out whole. The value is cut into chunks first (at a line break, else
+  whitespace, else the size), each read through `arg()`.
+- A key beside one of this tool's own masks is read on each side of the
+  mask: the guard recursed into the tail only, so "ghp_…!abcd…efg" printed
+  whole, and the word pass's own-mask guard judged what was left by a
+  narrower set of shapes than the pass uses, so a mixed-case or base64 key
+  beside a mask was skipped. Each side is judged and read on its own; the
+  guard asks `isKeyWord`. A failed caps join moves on by one word instead
+  of skipping the rest whole: the key after a run of capitals with no
+  digit in it ("ABCD ABCD … 12ABCD") was never the start of a read.
+- The publish gate also refuses a mode whose summary names cancelled
+  tests, not only failed ones; and it reads Node 18/22's `# pass N` TAP
+  summary — the engine floor is 18 — instead of watching a count it never
+  had.
+- `--to-preset`'s refusal for a site record that is neither site now gives
+  advice that fits it: it points at the `site` record in `plugin-auth.json`
+  (it can be deleted; the plugin's next probe re-judges the site — a
+  domestic account records none) instead of the international site's
+  provider recipe, which sent a hand-edited domestic spelling after the
+  wrong fix. The .ai branch keeps that recipe, and both branches' advice
+  lines are pinned against the other's remedy.
+- The prepublish gate skips the optional bun mode loudly on Windows again
+  when bun is not installed: the mode spawns through a shell there (a
+  PATH-resolved `.cmd` wrapper is EINVAL otherwise), and a shell answers a
+  missing command with its own exit code (9009 from `cmd.exe`, 127 from
+  `sh`) rather than ENOENT — the skip branch read only ENOENT, so a machine
+  without bun failed the gate instead of skipping that mode. A bun that
+  exists and fails still fails the gate.
+- The test suite's clock stays inside the Beijing day it starts in: a run
+  whose shifted clock crossed a Beijing midnight stamped its fixtures with
+  one day while the plugin read the next (measured with an offset 200 ms
+  before midnight: 1–4 of the 27 date-sensitive tests failed on every try,
+  the count depending on how long the run took to get there). The offset
+  the gate ships (08:00) is bit-identical, and a plain run that begins
+  inside the last moment of a Beijing day is covered the same way.
+- The ticking clock shim is anchored the same way: every read is bounded to
+  the Beijing day the run started in — the tick wraps inside it, and the
+  plugin's real-time reads clamp at its last millisecond — so a run that
+  crosses real midnight no longer has the test files ticking in the next
+  day while `index.mjs` filters rows by it, against fixtures stamped with
+  the day they loaded in (a controlled-clock probe: the crossing answered
+  the next day, and `plan()` called a 23:59 target not due).
+- A sign-in whose getter throws no longer makes the nickname/site
+  write-back vanish: its field reads are guarded, and a throw goes through
+  the same one-warn-line report as a failed write (nothing is written over
+  a store whose fields cannot be read; the next ask decides again).
+- An unreadable `msmoli.json` is described by what it does: the claim goes
+  out on the next ask (the window reads as off, never as the morning
+  default), and the code comment now says so instead of promising the
+  opposite.
+- The check-in guide's window table now says an end at or before the start
+  is unusable — a hand-written equal pair like `["09:00", "09:00"]` falls
+  back to the default window (write a single bound to name that minute) — and
+  the one-bound row no longer reads as "the next minute": the claim lands
+  on the host's first ask at or after that minute.
+- The accounts guide's probe section names the one ranking rule between
+  two answering sites: a ModelScope-shaped 403 (risk control) outranks
+  every other failure however the sites were ordered.
+- A cancelled usage poll and a sign-in that outlived the hook's budget now
+  carry `signIn: ""` like the hook's other error exits (their shapes had no
+  key at all).
+- `--novadesk` that names a folder is refused in every mode — `--status` and a
+  bare run included; before, the report modes fed the folder into
+  config-directory inference while the write path refused it.
+- The argument parser's refusals now all end with the `--help` pointer (a
+  missing value or a repeated flag named no next step), a whitespace-only
+  argument shows as （空参数） instead of a blank, a child's failure lines
+  are indented like its success output, and the token read-back's wrapper
+  advice appears once instead of twice.
+- A ledger page whose printed total contradicts its own rows is a floor, not
+  a proven day: the walk dropped the page and answered as if the numbers were
+  whole, so a grant sitting on it went uncounted and unmentioned. And a
+  printed total the rows in hand already exceed no longer counts as
+  "accounted for" when a later page fails — the page cap cutting that same
+  walk has always said 数字偏低, and the two endings now read alike.
+- A check-in whose first ledger page is full and whose printed total merely
+  equals that page's rows reads one page more before it answers `inactive`:
+  the total has been measured lagging the ledger, and a grant on the page
+  behind it is still the day's claim (it settled a claimed day as unclaimed,
+  with a re-check time, while the usage card beside it showed the amount).
+  The extra page is asked once, and only when the day's grant is not already
+  in hand — a claimed day costs what it cost before; if the page cannot be
+  read, the day is `failed` (which the host retries), not settled.
+- A novadesk folder found by auto-discovery is named as that (自动找到的
+  novadesk 路径是目录), not blamed on a `--novadesk` nobody typed; and the CLI's
+  recovery note is indented with the child's failure lines it follows.
+
+## [0.3.0] - 2026-11-12
+
+The package release documented by this repository: two-site ModelScope
+check-in, the usage card, the sync CLI, and masked output.
+
+## [0.2.0] - 2026-11-04
+
+International-site support (`modelscope.ai`) alongside `modelscope.cn`.
+
+## [0.1.0] - 2026-11-04
+
+Initial release for `modelscope.cn`.

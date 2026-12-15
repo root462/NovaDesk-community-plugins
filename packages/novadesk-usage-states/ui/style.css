@@ -1,0 +1,175 @@
+/* The page's stylesheet, in three parts.
+   1. novadesk's own — its colours, its text, its marks and the rules that
+      draw its Usage table — copied as it stands from yetone/novadesk's
+      app.css (version 0.1.6167; MIT, as the Licence says), so that this
+      table reads as the one in novadesk's Usage page. None of it is this
+      page's own writing: when novadesk's changes, it is taken again.
+   2. A row's ground by the account's state, on that table's markup.
+   3. The page around the table.
+   The page has no bridge once the service serves it: the window says its
+   theme in the address and, with it, the colours it computed. The page's
+   script sets those on :root, over the values here — which are novadesk's
+   own, for a page opened by itself. */
+
+/* ---- 1. novadesk: its colours, light and dark ---- */
+:root {
+  --ring-w: 2px;
+  --ring-off: 1px;
+  --px3: 3px; --px4: 4px;
+  --bg: #f4f4f6;
+  --card: #ffffff;
+  --card-2: #f9f9fb;
+  --pill: #f1f1f4;
+  --pill-hover: #e9e9ee;
+  --line: #e3e3e8;
+  --line-2: #ececf0;
+  --fg: #1c1c21;
+  --fg-2: #4b4b53;
+  --muted: #85858d;
+  --faint: #b9b9c2;
+  --ctl-fg: #63636b;
+  --accent: #4f46e5;
+  --accent-soft: #eeedfd;
+  --accent-fg: #ffffff;
+  --green: #189a58;
+  --green-soft: #e4f6ec;
+  --red: #d64545;
+  --red-soft: #fbe9e9;
+  --amber: #b45309;
+  --amber-soft: #fbf0df;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  --bg: #1a1a1e; --card: #232327; --card-2: #1f1f23; --pill: #2d2d33; --pill-hover: #36363d;
+  --line: #333339; --line-2: #2c2c32; --fg: #ededf1; --fg-2: #b9b9c1; --muted: #9c9ca6; --faint: #90909a; --ctl-fg: #a1a1aa;
+  --accent: #a5b4fc; --accent-soft: #2b2c47; --accent-fg: #14142a;
+  --green: #6fd99b; --green-soft: #1e3a2b; --red: #f28b82; --red-soft: #45272a; --amber: #f2b544; --amber-soft: #3f3220;
+}
+:root { color-scheme: light dark; }
+:root[data-theme="light"] body { color-scheme: light only; }
+:root[data-theme="dark"] body { color-scheme: dark; }
+
+/* ---- 1. novadesk: its text ---- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font: var(--ui-style, normal) var(--ui-weight, 400) 13px/1.4 var(--ui-font, var(--font)); font-stretch: var(--ui-stretch, 100%);
+  color: var(--fg);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+/* what the window shows can be selected and copied; its controls can't */
+:where(td, .note, #count, .legend) { user-select: text; -webkit-user-select: text; }
+:where(h1, th) { font-weight: calc(700 + var(--ui-shift, 0)); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: default; appearance: none; -webkit-appearance: none; text-align: center; }
+.text { font-size: 12px; color: var(--ctl-fg); padding: 3px 7px; border-radius: 6px; transition: background .12s, color .12s; white-space: nowrap; }
+.text:hover { color: var(--fg); background: var(--pill); }
+button:focus-visible { outline: var(--ring-w) solid var(--accent); outline-offset: var(--ring-off); }
+[hidden] { display: none !important; }
+
+/* ---- 1. novadesk: brand icons; colour ones are images, mono ones take the text colour ---- */
+.ic { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ic .mask { width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+/* logos solid to their edges, a tile or a disc, drawn at the size of their own */
+.ic:is([data-icon="aihubmix-color"], [data-icon="atomcode"], [data-icon="avibe"], [data-icon="catpaw"], [data-icon="cherryin-color"], [data-icon="codebuddy-color"], [data-icon="codex-color"], [data-icon="crush"], [data-icon="geminicli-color"], [data-icon="hanako"], [data-icon="hunyuan-color"], [data-icon="kilo"], [data-icon="kimi-code-desktop"], [data-icon="kiro-color"], [data-icon="lody"], [data-icon="mistermorph-color"], [data-icon="mlx-serve"], [data-icon="monica-color"], [data-icon="nanobot-color"], [data-icon="openbot"], [data-icon="penguin-color"], [data-icon="phala-color"], [data-icon="pipellm-color"], [data-icon="proval-color"], [data-icon="qoder"], [data-icon="snow"], [data-icon="targon-color"], [data-icon="typesafe"], [data-icon="workbuddy-color"], [data-icon="yuanbao-color"], [data-icon="zcode"], [data-icon="zoo-code"]) > * { width: 82%; height: 82%; }
+.ic.generic { color: var(--muted); }
+.ic.generic svg { width: 100%; height: 100%; }
+
+/* ---- 1. novadesk: its Usage table, and a window's bar and a badge in it ---- */
+.subscription-card, .pq-card, .quota-all, .qt-wrap { --muted: var(--ctl-fg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.subscription-card, .pq-card, .qt-wrap) { --muted: inherit; } }
+:root[data-theme="dark"] :is(.subscription-card, .pq-card, .qt-wrap) { --muted: inherit; }
+.qt-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.qt { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.qt th, .qt td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.qt tbody tr:last-child td { border-bottom: 0; }
+.qt th { padding-block: 4px; font-size: 10.5px; font-weight: calc(500 + var(--ui-shift, 0)); color: var(--muted); white-space: nowrap; }
+.qt .qt-sub { position: sticky; left: 0; z-index: 1; min-width: 118px; background: var(--card); }
+.qt .qt-w { min-width: 84px; width: 15%; }
+.qt-id { display: flex; align-items: center; gap: 6px; }
+.qt-id .ic { width: 15px; height: 15px; flex: none; }
+.qt-id b { font-weight: calc(600 + var(--ui-shift, 0)); white-space: nowrap; }
+.qt .plan { display: block; margin: 2px 0 0 21px; font-size: 10.5px; color: var(--muted); text-transform: capitalize; white-space: nowrap; }
+.qt .qt-acct { min-width: 120px; max-width: 220px; color: var(--fg-2); }
+.qt .subscription-account { margin: 0; font-size: 12px; }
+.qt-win { display: grid; gap: 4px; }
+.qt-win + .qt-win { margin-top: 8px; }
+.qt-fig { font-weight: calc(600 + var(--ui-shift, 0)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qt-name { font-weight: calc(400 + var(--ui-shift, 0)); color: var(--muted); }
+.qt-reset { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qt .qt-msg { color: var(--muted); }
+/* a provider's accounts under its row, folded until it is clicked */
+.qt-group { cursor: pointer; }
+.qt-fold { padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.qt-fold .chev { display: inline-flex; width: 10px; color: var(--muted); }
+.qt-fold[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.qt .qt-count { color: var(--muted); white-space: nowrap; text-transform: none; }
+/* beside a provider's chevron, every row's icon and plan line up */
+.qt.grouped tr:not(.qt-group) .qt-id::before { content: ""; width: 10px; flex: none; }
+.qt.grouped .plan { margin-left: 37px; }
+.qt .qt-kid .qt-sub > .plan:first-child { margin-top: 0; }
+.quota-track { height: var(--px4); border-radius: 2px; background: var(--pill); overflow: hidden; }
+.quota-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.badge { font-size: 9.5px; font-weight: calc(600 + var(--ui-shift, 0)); letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; background: var(--amber-soft); color: var(--amber); vertical-align: 1px; }
+.badge.off { background: var(--pill); color: var(--muted); }
+
+/* ---- 2. a row's ground says the account's state at a glance: an account
+   at work is green, one whose five hours or week are used up is red, one
+   switched off is the plain card with its name greyed. The alarm comes
+   first — a used-up allowance is why nothing can be sent there, whether
+   the switch is on or off. The reading says it too: the figure at 0%
+   left is red, and a dot by the name repeats the row's colour for a
+   reader who scans the first column alone (colour never the only sign:
+   off carries its word). An account at work has its dot breathing, a
+   light seen on; one used up keeps still — it is the news, and is read
+   at a glance where nothing else moves. ---- */
+.qt tbody tr > td, .qt tbody tr > td.qt-sub { background: var(--qt-bg, var(--card)); }
+.qt tbody tr.qt-on { --qt-bg: color-mix(in srgb, var(--green-soft) 45%, var(--card)); }
+.qt tbody tr.qt-out { --qt-bg: color-mix(in srgb, var(--red-soft) 88%, var(--card)); }
+.qt-wrap { --qt-fg-out: color-mix(in srgb, var(--red) 78%, var(--fg)); }
+.qt tbody tr.qt-on .qt-id::after, .qt tbody tr.qt-out .qt-id::after {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; margin-left: 4px; flex: none;
+}
+.qt tbody tr.qt-on .qt-id::after { background: var(--green); animation: usage-states-on 1.8s ease-in-out infinite; }
+.qt tbody tr.qt-out .qt-id::after { background: var(--red); }
+@keyframes usage-states-on { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+/* a reader whose system asks for less movement gets a still one */
+@media (prefers-reduced-motion: reduce) { .qt tbody tr.qt-on .qt-id::after { animation: none; } }
+.qt tbody tr.qt-off .qt-id b, .qt tbody tr.qt-err .qt-id b { color: var(--muted); }
+.qt tbody tr.qt-off .badge.off, .qt tbody tr.qt-err .badge.off { margin-left: 6px; }
+.qt-win.qt-spent .qt-n { color: var(--qt-fg-out); font-weight: 700; }
+/* a team plan's badge, in the accent as novadesk's own badges are */
+.badge.team { background: var(--accent-soft); color: var(--accent); letter-spacing: .02em; text-transform: none; }
+/* a team's credits under a window's bar: the count of what's left and used, on one line */
+.qt-win > .qt-count { font-size: 10.5px; }
+/* what went wrong with a reading, under the plan */
+.qt .plan.note { color: var(--amber); white-space: normal; }
+
+/* ---- 3. the page around the table ---- */
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.bar { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+#count { margin: 2px 0 0; }
+.muted { color: var(--muted); font-size: 11.5px; }
+.tools { display: flex; align-items: center; gap: 8px; }
+button.text:disabled { opacity: .5; }
+.notice { flex: none; margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--amber-soft); color: var(--amber); font-size: 12px; }
+#table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* the table scrolls in its wrap: the head stays at the top of it, as the first column stays at its side */
+#table > .qt-wrap { flex: 1; min-height: 0; overflow: auto; }
+.qt thead th { position: sticky; top: 0; z-index: 2; background: var(--card); }
+.qt thead th.qt-sub { z-index: 3; }
+#table > p { padding: 12px; }
+.legend { flex: none; display: flex; flex-wrap: wrap; gap: 14px; margin: 0; font-size: 11px; color: var(--muted); }
+.key::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid var(--line); border-radius: 3px; vertical-align: -1px; }
+.key.on::before { background: color-mix(in srgb, var(--green-soft) 45%, var(--card)); border-color: var(--green); }
+.key.out::before { background: color-mix(in srgb, var(--red-soft) 88%, var(--card)); border-color: var(--red); }
+.key.err::before { background: repeating-linear-gradient(45deg, var(--card) 0 2px, var(--line) 2px 4px); }

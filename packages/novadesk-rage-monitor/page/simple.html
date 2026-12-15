@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="zh-CN" data-novadesk-report data-theme="light" data-mode="simple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 破防报告 · 本地情绪档案</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%92%A2%3C/text%3E%3C/svg%3E">
+  <!-- Tailwind Play CDN, vendored for offline mockup preview -->
+  <script src="./report-assets/vendor/tailwindcss.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['attribute', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"PingFang SC"', '"Noto Sans SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+            serif: ['"Songti SC"', '"Noto Serif SC"', '"STSong"', 'Georgia', 'serif'],
+            mono: ['"SF Mono"', '"JetBrains Mono"', 'Menlo', 'Consolas', 'monospace'],
+            num: ['"DIN Alternate"', '"Avenir Next Condensed"', '"Inter"', '"Helvetica Neue"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* =========================================================
+       Design Tokens: Editorial Paper Light & Obsidian Telemetry Dark
+       ========================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-canvas: #F6F5F1;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9F8F5;
+      --bg-muted: #EFECE6;
+      --border-hairline: rgba(17, 24, 39, 0.08);
+      --border-strong: rgba(17, 24, 39, 0.16);
+      --ink-primary: #111827;
+      --ink-secondary: #525866;
+      --ink-tertiary: #7B818F;
+      --accent-red: #DC2626;
+      --accent-rose: #E11D48;
+      --accent-red-soft: #FEF2F2;
+      --accent-red-tint: #FFE4E6;
+      --accent-red-border: rgba(220, 38, 38, 0.22);
+      --accent-teal: #0D9488;
+      --accent-teal-soft: #F0FDFA;
+      --flag-border: rgba(13, 148, 136, 0.42);
+      --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px -12px rgba(17, 24, 39, 0.06);
+      --shadow-float: 0 12px 32px -8px rgba(17, 24, 39, 0.16), 0 2px 6px rgba(17, 24, 39, 0.08);
+      --tooltip-bg: rgba(17, 24, 39, 0.94);
+      --tooltip-ink: #F9FAFB;
+      --mark-bg: linear-gradient(transparent 58%, rgba(225, 29, 72, 0.2) 58%);
+      /* Heatmap 6-step palette (Light) */
+      --heat-0: #F4F1EC;
+      --heat-1: #FDE8E8;
+      --heat-2: #FBD0D0;
+      --heat-3: #F59E9E;
+      --heat-4: #E55B5B;
+      --heat-5: #C81E1E;
+      --heat-6: #991B1B;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    ::selection {
+      background: var(--accent-red-tint);
+      color: var(--ink-primary);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-red);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    /* Custom Surfaces */
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    /* Typography helpers */
+    .t-primary { color: var(--ink-primary); }
+    .t-secondary { color: var(--ink-secondary); }
+    .t-tertiary { color: var(--ink-tertiary); }
+    .t-red { color: var(--accent-red); }
+    .t-teal { color: var(--accent-teal); }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Navigation Pills */
+    .nav-pill {
+      color: var(--ink-secondary);
+      transition: all 0.18s ease;
+    }
+    .nav-pill:hover {
+      color: var(--ink-primary);
+      background-color: var(--bg-muted);
+    }
+    .nav-pill.active {
+      color: var(--ink-primary);
+      background-color: var(--bg-card);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--border-hairline);
+      font-weight: 600;
+    }
+    .nav-pill.active .nav-dot {
+      background-color: var(--accent-red);
+      transform: scale(1);
+      opacity: 1;
+    }
+    .nav-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: var(--ink-tertiary);
+      opacity: 0.35;
+      transform: scale(0.75);
+      transition: all 0.2s ease;
+    }
+
+    /* Pulsing severity dot */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .pulse-dot {
+      position: relative;
+      display: inline-flex;
+      width: 8px;
+      height: 8px;
+    }
+    .pulse-dot::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: var(--accent-red);
+      animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .pulse-dot::after {
+      content: "";
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--accent-red);
+    }
+
+    /* Linear Thermometer Gauge */
+    .meter-fill {
+      width: var(--v, 0%);
+      transition: width 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .meter-needle {
+      left: var(--v, 0%);
+      transition: left 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Redaction Blur Mode */
+    .redact-target {
+      transition: filter 0.22s ease, opacity 0.22s ease;
+    }
+    body.redacted .redact-target {
+      filter: blur(6px);
+      user-select: none;
+      opacity: 0.72;
+    }
+    .quote-mark {
+      background: var(--mark-bg);
+      padding: 0 3px;
+      border-radius: 2px;
+      color: inherit;
+    }
+    body.redacted .quote-mark {
+      background: transparent;
+    }
+
+    /* Floating Glass Tooltip */
+    .glass-tooltip {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-ink);
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.55;
+      box-shadow: var(--shadow-float);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translate(-50%, -100%) translateY(-10px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      white-space: nowrap;
+    }
+    .glass-tooltip.visible {
+      opacity: 1;
+      transform: translate(-50%, -100%) translateY(-14px);
+    }
+
+    /* Hide scrollbar for mobile horizontal nav */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Modal animation */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.open .modal-panel {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Read-only review flag (venting) */
+    .simple-flag-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 12px;
+    }
+    .s-flag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border: 1px dashed var(--flag-border);
+      border-radius: 7px;
+      background: var(--accent-teal-soft);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--accent-teal);
+      cursor: help;
+      user-select: none;
+      white-space: nowrap;
+      transition: border-style 0.12s ease, background-color 0.12s ease;
+    }
+    .s-flag:hover,
+    .s-flag:focus-visible {
+      border-style: solid;
+      outline: none;
+    }
+    .s-flag-i {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      font-size: 8px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .s-flag-sub {
+      padding-left: 6px;
+      border-left: 1px solid var(--border-hairline);
+      font-size: 10px;
+      color: var(--ink-tertiary);
+    }
+    .rage-tip {
+      position: fixed;
+      z-index: 1000;
+      max-width: 286px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--tooltip-bg, rgba(17, 24, 39, 0.96));
+      color: var(--tooltip-ink, #F9FAFB);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 32px -8px rgba(17, 24, 39, 0.35);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.6;
+      opacity: 0;
+      transform: translateY(4px);
+      pointer-events: none;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    .rage-tip.show { opacity: 1; transform: translateY(0); }
+
+  </style>
+  <script src="./report-assets/report-common.js"></script>
+  <style>
+    html[data-mode=simple] { --bar-h: 62px; scroll-padding-top: calc(var(--bar-h) + 16px); }
+    .rm-top .report-sections {
+      display: flex;
+      flex: 1 1 auto;
+      min-width: 0;
+      align-items: center;
+      justify-content: safe center;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      padding: 3px 2px;
+      gap: 3px;
+    }
+    .report-sections .nav-pill {
+      flex: none;
+      text-decoration: none;
+      position: relative;
+      gap: 0;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 10px;
+      line-height: 18px;
+      transition: color .15s ease, background-color .15s ease;
+    }
+    .report-sections .nav-pill.active {font-weight:650}
+    .report-sections .nav-dot {display:none}
+    .report-sections .nav-pill.active .nav-dot {display:block; width:6px; height:6px; margin-right:6px}
+    .report-sections .nav-pill:focus-visible {outline:2px solid var(--accent-red);outline-offset:-2px}
+    @media(min-width:1150px) and (max-width:1279px){
+      .rm-top .rm-bar {padding:0 16px;gap:11px}
+      .report-sections .nav-pill {font-size:12px;padding:8px 7px}
+    }
+    @media(max-width:1149px){
+      html[data-mode=simple]{--bar-h:112px}
+      .rm-top .rm-bar {flex-wrap:wrap;column-gap:12px;row-gap:0}
+      .rm-top .report-sections {order:5;flex:0 0 100%;justify-content:flex-start;gap:6px;padding-bottom:12px}
+    }
+    @media(max-width:740px) {
+      html[data-mode=simple]{--bar-h:106px}
+      .rm-top .rm-bar {height:auto;gap:0 6px}
+      .rm-top .rm-bar>.rm-tools{height:58px;}
+      .rm-top .report-sections {padding-top:0;padding-bottom:10px}
+      .report-sections .nav-pill {font-size:12.5px;padding:8px 10px}
+    }
+    @media(max-width:360px){.rm-top .rm-bar{column-gap:3px}}
+
+    /* Only the simple report masthead and two overview columns. */
+    main > header.surface-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 0 20px;
+      padding: 28px 32px 24px;
+    }
+    main > header .report-badges {
+      grid-area: 1 / 2;
+      justify-self: end;
+      margin: 6px 0 0;
+    }
+    main > header .report-headline { grid-area: 1 / 1; }
+    main > header .report-headline h1 { font-size: clamp(38px, 4.2vw, 52px); }
+    main > header .report-headline p { margin-top: 10px; font-size: 14px; }
+    main > header :is([aria-live], dl) { grid-column: 1 / -1; }
+    main > header.surface-card dl { margin-top: 22px; padding-top: 18px; }
+    main > header.surface-card dd { line-height: 1.55; overflow-wrap: anywhere; }
+    main > header.surface-card dt { font-size: 12px; }
+    @media (min-width: 700px) {
+      main > header.surface-card dl {
+        grid-template-columns: 0.80fr 0.96fr 1.18fr 1.56fr;
+        gap: 12px;
+      }
+      main > header.surface-card dl > div + div { padding-left: 14px; border-left: 1px solid var(--border-hairline); }
+      main > header.surface-card dd { font-size: clamp(11.5px, 1.24vw, 14px); }
+      main #overview {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 16px;
+        margin-top: 20px;
+      }
+      #overview > div.surface-card { padding: 22px 24px; }
+      #overview > aside.surface-card { padding: 20px 22px; }
+      #overview > aside .divide-y { margin-top: 12px; }
+      #overview > aside .divide-y > div { padding-block: 12px; }
+      #overview > aside .divide-y > div:first-child { padding-top: 0; }
+      #overview > aside .divide-y > div:last-child { padding-bottom: 0; }
+      #overview > aside .divide-y > div > div { min-width: 0; overflow-wrap: anywhere; }
+      #overview > aside .divide-y small { margin-top: 4px; }
+      #overview > aside > div:last-child { margin-top: 16px; padding: 10px 12px; }
+      #overview > div.surface-card > div { display: flex; flex-direction: column; flex: 1; }
+      #overview .meter { margin-block: auto; padding-top: 18px; }
+      #overview > div.surface-card > p { padding-top: 16px; margin-top: 20px; }
+      main > section[aria-label="关键数字"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (min-width: 940px) {
+      main > header.surface-card dl { gap: 14px; }
+      main > header.surface-card dl > div + div { padding-left: 18px; }
+      main #overview { gap: 20px; }
+      #overview > div.surface-card { padding: 26px 30px; }
+      #overview > aside.surface-card { padding: 24px 26px; }
+    }
+    @media (max-width: 939px) {
+      main > header.surface-card { padding: 22px 24px 20px; }
+      #heroScore { font-size: clamp(64px, 8.5vw, 96px); }
+    }
+    @media (max-width: 699px) {
+      main > header.surface-card { grid-template-columns: minmax(0,1fr); padding: 20px; }
+      main > header .report-badges { grid-area: auto; justify-self: start; margin: 0 0 16px; }
+      main > header .report-headline { grid-area: auto; }
+      main > header .report-headline h1 { font-size: 34px; }
+      main > header .report-headline p { font-size: 13px; }
+    }
+    @media (max-width: 639px) {
+      main > header.surface-card dl > div { display: grid; grid-template-columns: 62px minmax(0,1fr); gap: 8px; align-items: baseline; }
+      main > header.surface-card dd { font-size: 13px; }
+    }
+  </style>
+<script src="./_novadesk/bridge.js"></script>
+<script src="./data.js"></script>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- Shared Floating Tooltip -->
+  <div id="globalTooltip" class="glass-tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <header class="rm-top">
+    <div class="rm-bar">
+      <div class="flex items-center gap-3">
+        <!-- Modernized SVG Gauge Logo -->
+        <div class="w-10 h-10 rounded-xl surface-card flex items-center justify-center shrink-0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.5 16.5a8.5 8.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.28"/>
+            <path d="M15.8 9.2a8.5 8.5 0 0 1 3.7 7.3" stroke="var(--accent-red)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 16.5l4.6-6.2" stroke="var(--accent-red)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="16.5" r="2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="text-sm font-semibold tracking-tight t-primary leading-tight">AI Rage Monitor</div>
+          <div class="text-[11px] t-tertiary tracking-wide mt-0.5">本地情绪档案</div>
+        </div>
+      </div>
+      <nav class="report-sections no-scrollbar" aria-label="报告目录">
+        <a href="#overview" class="nav-pill active inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] whitespace-nowrap">
+          <span class="nav-dot"></span><span>总览</span>
+        </a>
+        <a href="#trend" class="nav-pill inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] whitespace-nowrap">
+          <span class="nav-dot"></span><span>破防趋势</span>
+        </a>
+        <a href="#leaderboard" class="nav-pill inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] whitespace-nowrap">
+          <span class="nav-dot"></span><span>谁最气人</span>
+        </a>
+        <a href="#composition" class="nav-pill inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] whitespace-nowrap">
+          <span class="nav-dot"></span><span>气从哪儿来</span>
+        </a>
+        <a href="#cases" class="nav-pill inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] whitespace-nowrap">
+          <span class="nav-dot"></span><span>案发现场</span>
+        </a>
+        <a href="#heatmap" class="nav-pill inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] whitespace-nowrap">
+          <span class="nav-dot"></span><span>破防时刻</span>
+        </a>
+        <a href="#method" class="nav-pill inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] whitespace-nowrap">
+          <span class="nav-dot"></span><span>计分规则</span>
+        </a>
+      </nav>
+      <div class="rm-act">
+        <button type="button" class="theme-icon" aria-label="切换至深色"><svg class="ray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 1.5v2.3m0 16.4v2.3M1.5 12h2.3m16.4 0h2.3M4.6 4.6l1.6 1.6m11.6 11.6 1.6 1.6M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="crescent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.8 14.6A9.15 9.15 0 0 1 9.4 3.2 9 9 0 1 0 20.8 14.6Z"/></svg></button>
+        <!-- Share Redaction Toggle -->
+        <button id="redactToggle" type="button" aria-pressed="false" aria-label="分享打码" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-card)] t-primary hover:bg-[var(--bg-muted)] transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+          <span class="btn-label">分享打码</span>
+        </button>
+      </div>
+      <div class="rm-tools">
+        <div class="skins" role="group" aria-label="切换皮肤" title="切换皮肤">
+          <button type="button" data-skin="fun" aria-pressed="false" title="切换到整活版"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 2 4l7 2 4-5 2 6 7-1-3.5 6 4 5-7 .2L13 23l-5-5-6 1.5 3.2-5.4z"/><path d="M12 9v3.5m0 3h.05"/></svg>整活</button>
+          <button type="button" data-skin="simple" aria-pressed="true" title="切换到简洁版"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.5 8h9m-9 4h9m-9 4h5"/></svg>简洁</button>
+        </div>
+        <button id="settingsToggle" aria-haspopup="dialog" type="button"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m10 2-.55 2.36-2 .9-2.17-1.22-2.82 4.8 1.95 1.61v2.97L2.5 15l2.78 4.86 2.28-1.14 1.94.85L10 22h4l.6-2.48 2-.85 2.08 1.16 2.82-4.8-1.9-1.63v-2.92l1.9-1.57-2.81-4.85-2.18 1.17-1.94-.85L14 2z"/><circle cx="12" cy="12" r="3.3"/></svg>设置</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Shell: Max-width 1380px -->
+  <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-7">
+    <div>
+      <main class="min-w-0 space-y-6">
+
+        <!-- 1. HEADER / MASTHEAD CARD -->
+        <header class="surface-card rounded-[20px] p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+          <!-- Subtle decorative top accent gradient -->
+          <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-[var(--accent-red)] to-transparent opacity-65"></div>
+
+          <!-- Top Control Bar -->
+          <div class="report-badges flex flex-wrap items-center justify-between gap-3 mb-7">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium surface-subtle t-secondary">
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-red)]"></span>
+                <span id="archiveBadge">本地情绪档案</span>
+              </span>
+              <span id="archiveSticker" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium border border-[var(--border-strong)] t-tertiary">
+                —
+              </span>
+            </div>
+
+          </div>
+
+          <!-- Title -->
+          <div class="report-headline flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h1 class="text-4xl sm:text-5xl lg:text-[58px] font-bold tracking-tight leading-[1.06] t-primary m-0">
+                AI 破防报告<span class="t-red">。</span>
+              </h1>
+              <p class="mt-4 text-sm sm:text-base leading-relaxed t-secondary max-w-2xl m-0">
+                一份关于你和机器如何互相消耗的本地记录。
+              </p>
+            </div>
+          </div>
+
+          <!-- Redaction Active Banner -->
+          <div id="redactStatus" hidden aria-live="polite" class="mt-5 flex items-start gap-2.5 px-4 py-3 rounded-xl border border-[var(--accent-red-border)] bg-[var(--accent-red-soft)] text-xs leading-relaxed t-primary">
+            <svg class="w-4 h-4 t-red shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>已开启分享打码</span>
+          </div>
+          <div id="errorBanner" hidden aria-live="polite" class="mt-5 flex items-start gap-2.5 px-4 py-3 rounded-xl border border-[var(--accent-red-border)] bg-[var(--accent-red-soft)] text-xs leading-relaxed t-primary">
+            <svg class="w-4 h-4 t-red shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="errorText"></span>
+          </div>
+
+          <!-- 4-Column Metadata Strip -->
+          <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[var(--border-hairline)]">
+            <div class="flex flex-col gap-1">
+              <dt class="text-[11px] font-medium tracking-wider uppercase t-tertiary">档案编号</dt>
+              <dd id="archiveNo" class="text-sm font-mono font-medium t-primary m-0">—</dd>
+            </div>
+            <div class="flex flex-col gap-1 sm:border-l sm:border-[var(--border-hairline)] sm:pl-4">
+              <dt class="text-[11px] font-medium tracking-wider uppercase t-tertiary">统计区间</dt>
+              <dd id="metaPeriod" class="text-sm font-mono font-medium t-primary m-0">—</dd>
+            </div>
+            <div class="flex flex-col gap-1 xl:border-l xl:border-[var(--border-hairline)] xl:pl-4">
+              <dt class="text-[11px] font-medium tracking-wider uppercase t-tertiary">样本</dt>
+              <dd id="metaSample" class="text-sm font-medium tabular t-primary m-0">—</dd>
+            </div>
+            <div class="flex flex-col gap-1 sm:border-l sm:border-[var(--border-hairline)] sm:pl-4">
+              <dt class="text-[11px] font-medium tracking-wider uppercase t-tertiary">数据来源</dt>
+              <dd id="metaSources" class="text-sm font-medium t-primary m-0">—</dd>
+            </div>
+          </dl>
+        </header>
+
+        <!-- 2. OVERVIEW BENTO GRID -->
+        <section id="overview" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.95fr)] gap-6">
+          <!-- Left Hero Card: 破防指数 -->
+          <div class="surface-card rounded-[20px] p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="text-sm font-semibold tracking-wide t-secondary">破防指数</span>
+                <span id="levelSticker" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border border-[var(--accent-red-border)] bg-[var(--accent-red-soft)] t-red">
+                  <span class="pulse-dot"></span>
+                  <span id="levelText">读取中…</span>
+                </span>
+              </div>
+
+              <!-- Big Metric Display -->
+              <div class="mt-5 flex items-baseline gap-2.5">
+                <span id="heroScore" class="font-num text-[84px] sm:text-[108px] font-bold leading-none tracking-tight t-primary tabular">—</span>
+                <span class="font-num text-2xl sm:text-3xl font-medium t-tertiary">/ 100</span>
+              </div>
+
+              <p id="heroDeltaLine" class="mt-3 text-sm t-secondary m-0">正在读取本地数据…</p>
+
+              <!-- High-Precision Linear Thermometer Gauge -->
+              <div id="heroMeter" class="meter mt-8" style="--v: 0%" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="破防指数读取中，满分 100">
+                <div class="relative h-12">
+                  <!-- Base Track -->
+                  <div class="absolute top-4 inset-x-0 h-3 rounded-full bg-[var(--bg-muted)] overflow-hidden border border-[var(--border-hairline)]">
+                    <!-- High Load Danger Zone (70-100) -->
+                    <div class="absolute top-0 right-0 w-[30%] h-full bg-[var(--accent-red-tint)] border-l border-[var(--accent-red-border)]"></div>
+                    <!-- Animated Fill -->
+                    <div class="meter-fill absolute top-0 left-0 h-full rounded-full bg-gradient-to-r from-[#FB7185] via-[#E11D48] to-[#B91C1C]"></div>
+                  </div>
+                  <!-- Needle Indicator -->
+                  <div class="meter-needle absolute top-1.5 -translate-x-1/2 flex flex-col items-center">
+                    <div class="w-3 h-3 rounded-full bg-[var(--bg-card)] border-[2.5px] border-[var(--ink-primary)] shadow-sm"></div>
+                    <div class="w-[2px] h-5 bg-[var(--ink-primary)] -mt-0.5 rounded-full"></div>
+                  </div>
+                  <!-- Subtle Ticks -->
+                  <div class="absolute top-9 inset-x-0 flex justify-between px-0.5">
+                    <span class="w-px h-1.5 bg-[var(--border-strong)]"></span>
+                    <span class="w-px h-1.5 bg-[var(--border-strong)]"></span>
+                    <span class="w-px h-1.5 bg-[var(--border-strong)]"></span>
+                    <span class="w-px h-1.5 bg-[var(--border-strong)]"></span>
+                    <span class="w-px h-1.5 bg-[var(--border-strong)]"></span>
+                    <span class="w-px h-1.5 bg-[var(--border-strong)]"></span>
+                  </div>
+                </div>
+                <div class="flex justify-between mt-1 font-num text-[11px] t-tertiary tabular">
+                  <span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span>
+                </div>
+                <div class="flex justify-between mt-2 text-[11px]">
+                  <span class="t-tertiary">低负荷</span>
+                  <span class="t-red font-medium">高负荷区 70+</span>
+                </div>
+              </div>
+            </div>
+
+            <p id="heroFoot" class="mt-7 pt-5 border-t border-[var(--border-hairline)] text-xs leading-relaxed t-secondary m-0">正在读取本地数据…</p>
+          </div>
+
+          <!-- Right Card: 本期诊断 -->
+          <aside class="surface-card rounded-[20px] p-6 sm:p-7 flex flex-col justify-between" aria-label="本期诊断">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h2 class="text-base font-semibold t-primary m-0">本期诊断</h2>
+                <span id="findingCount" class="text-[11px] font-mono t-tertiary">—</span>
+              </div>
+
+              <div class="divide-y divide-[var(--border-hairline)]">
+                <!-- Finding 01 -->
+                <div class="py-4 first:pt-1 flex gap-3.5">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[var(--accent-red-soft)] t-red font-num text-xs font-bold shrink-0 mt-0.5">01</span>
+                  <div>
+                    <h3 id="finding1Title" class="text-sm font-semibold t-primary m-0">—</h3>
+                    <p id="finding1Text" class="text-xs leading-relaxed t-secondary mt-1 m-0">正在读取…</p>
+                    <small id="finding1Note" class="block mt-1.5 text-[11px] t-tertiary">—</small>
+                  </div>
+                </div>
+
+                <!-- Finding 02 -->
+                <div class="py-4 flex gap-3.5">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[var(--accent-red-soft)] t-red font-num text-xs font-bold shrink-0 mt-0.5">02</span>
+                  <div>
+                    <h3 id="finding2Title" class="text-sm font-semibold t-primary m-0">—</h3>
+                    <p id="finding2Text" class="text-xs leading-relaxed t-secondary mt-1 m-0">正在读取…</p>
+                    <small id="finding2Note" class="block mt-1.5 text-[11px] t-tertiary">—</small>
+                  </div>
+                </div>
+
+                <!-- Finding 03 -->
+                <div class="py-4 flex gap-3.5">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[var(--accent-red-soft)] t-red font-num text-xs font-bold shrink-0 mt-0.5">03</span>
+                  <div>
+                    <h3 id="finding3Title" class="text-sm font-semibold t-primary m-0">—</h3>
+                    <p id="finding3Text" class="text-xs leading-relaxed t-secondary mt-1 m-0">正在读取…</p>
+                    <small id="finding3Note" class="block mt-1.5 text-[11px] t-tertiary">—</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Prescription Callout -->
+            <div class="mt-4 p-3.5 rounded-xl bg-[var(--accent-red-soft)] border border-[var(--accent-red-border)] text-xs leading-relaxed t-primary">
+              <b class="t-red font-semibold">可试：</b>先让它复述需求，再让它动手。返工指令减少的那一周，破防率也最低。
+            </div>
+          </aside>
+        </section>
+
+        <!-- 3. KPI STRIP (4 Elevated Metric Cards with Mini Sparklines) -->
+        <section aria-label="关键数字" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- KPI 1 -->
+          <div class="surface-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium t-secondary">爆粗</span>
+              <svg class="w-12 h-5 t-red opacity-80" viewBox="0 0 48 20" fill="none" aria-hidden="true">
+                <path d="M2 16 L10 14 L18 15 L26 9 L34 11 L46 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="kpiProfanity" class="mt-3 font-num text-4xl font-bold tracking-tight t-primary tabular">—</div>
+            <div class="mt-3">
+              <span id="kpiProfanityDelta" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--accent-red-soft)] t-red">—</span>
+            </div>
+          </div>
+
+          <!-- KPI 2 -->
+          <div class="surface-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium t-secondary">无语</span>
+              <svg class="w-12 h-5 t-red opacity-80" viewBox="0 0 48 20" fill="none" aria-hidden="true">
+                <path d="M2 13 L10 12 L18 9 L26 11 L34 7 L46 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="kpiDespair" class="mt-3 font-num text-4xl font-bold tracking-tight t-primary tabular">—</div>
+            <div class="mt-3">
+              <span id="kpiDespairDelta" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--accent-red-soft)] t-red">—</span>
+            </div>
+          </div>
+
+          <!-- KPI 3 -->
+          <div class="surface-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium t-secondary">要求返工</span>
+              <svg class="w-12 h-5 t-teal opacity-85" viewBox="0 0 48 20" fill="none" aria-hidden="true">
+                <path d="M2 5 L10 7 L18 6 L26 11 L34 10 L46 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="kpiRework" class="mt-3 font-num text-4xl font-bold tracking-tight t-primary tabular">—</div>
+            <div class="mt-3">
+              <span id="kpiReworkDelta" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--accent-teal-soft)] t-teal">—</span>
+            </div>
+          </div>
+
+          <!-- KPI 4 -->
+          <div class="surface-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium t-secondary">AI 认错</span>
+              <svg class="w-12 h-5 t-red opacity-80" viewBox="0 0 48 20" fill="none" aria-hidden="true">
+                <path d="M2 15 L10 13 L18 14 L26 10 L34 8 L46 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="kpiApology" class="mt-3 font-num text-4xl font-bold tracking-tight t-primary tabular">—</div>
+            <div class="mt-3">
+              <span id="kpiApologyDelta" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--accent-red-soft)] t-red">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. 破防趋势 (#trend) - Custom Interactive SVG Chart -->
+        <section id="trend" class="surface-card rounded-[20px] p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight t-primary m-0">破防趋势<span id="drillChipWrap"></span></h2>
+              <p id="scopeTrend" class="text-xs sm:text-sm t-secondary mt-1.5 m-0">按区间自动切换粒度。</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl surface-subtle p-4 sm:p-5">
+            <!-- Custom SVG Trend Chart Container -->
+            <div id="trendChartContainer" class="relative w-full h-[280px] sm:h-[320px] select-none" role="img" aria-label="十二周破防率折线图"></div>
+
+            <!-- Chart Footer -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-[var(--border-hairline)]">
+              <div class="flex items-center gap-4 text-[11px] t-tertiary">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-0.5 rounded-full bg-[var(--accent-red)]"></span>
+                  红线：每 100 条用户消息的破防事件
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 border-t border-dashed border-[var(--ink-secondary)]"></span>
+                  <span id="trendBaselineLabel">灰虚线：个人基线 —</span>
+                </span>
+              </div>
+              <button id="trendTableToggle" type="button" aria-expanded="false" aria-controls="trendTableWrap" class="text-xs font-medium t-secondary hover:t-red underline underline-offset-4 cursor-pointer transition-colors">
+                看数据表
+              </button>
+            </div>
+
+            <!-- Collapsible Data Table -->
+            <div id="trendTableWrap" hidden class="mt-4 overflow-x-auto">
+              <table class="w-full text-xs border-collapse tabular">
+                <thead>
+                  <tr class="border-b border-[var(--border-strong)] t-tertiary text-left">
+                    <th class="py-2 pr-4 font-medium">周</th>
+                    <th class="py-2 pr-4 font-medium">消息</th>
+                    <th class="py-2 pr-4 font-medium">破防事件</th>
+                    <th class="py-2 text-right font-medium">破防率</th>
+                  </tr>
+                </thead>
+                <tbody id="trendTableBody" class="divide-y divide-[var(--border-hairline)] t-primary"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. 谁最气人 (#leaderboard) - Model Leaderboard & 95% Wilson CI Forest Plot -->
+        <section id="leaderboard" class="surface-card rounded-[20px] p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight t-primary m-0">谁最气人</h2>
+              <p id="leaderboardNote" class="text-xs sm:text-sm t-secondary mt-1.5 m-0">每 100 条用户消息的破防事件。n ≥ 50 · 95% Wilson 区间</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <div class="min-w-[540px]" role="table" aria-label="模型气人榜">
+              <!-- Table Header -->
+              <div class="grid grid-cols-[40px_minmax(160px,1.5fr)_76px_68px_minmax(150px,1.2fr)_72px] gap-4 pb-3 border-b border-[var(--border-strong)] text-[11px] font-medium t-tertiary tracking-wide" role="row">
+                <span role="columnheader">#</span>
+                <span role="columnheader">模型</span>
+                <span role="columnheader" class="text-right">消息</span>
+                <span role="columnheader" class="text-right">每百条</span>
+                <span role="columnheader" class="pl-2">95% 区间</span>
+                <span role="columnheader" class="text-right">高频触发</span>
+              </div>
+
+              <div id="leaderboardBody"></div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- 6. 气从哪儿来 (#composition) -->
+        <section id="composition" class="surface-card rounded-[20px] p-6 sm:p-8">
+          <div class="mb-6">
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight t-primary m-0">气从哪儿来</h2>
+            <p class="text-xs sm:text-sm t-secondary mt-1.5 m-0">按信号命中次数统计。</p>
+          </div>
+
+          <!-- Multi-segment Overview Proportion Bar -->
+          <div id="compositionBar" class="h-3 w-full rounded-full overflow-hidden flex gap-0.5 mb-7 bg-[var(--bg-muted)]"></div>
+
+          <!-- 6 Horizontal Bars -->
+          <div id="compositionList" class="space-y-3.5"></div>
+
+        </section>
+
+        <!-- 7. 案发现场 (#cases) -->
+        <section id="cases" class="space-y-4">
+          <div class="px-1">
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight t-primary m-0">案发现场</h2>
+            <p id="casesSub" class="text-xs sm:text-sm t-secondary mt-1.5 m-0">按分数排序的真实原话摘录，连同上一轮 AI 干了什么。</p>
+          </div>
+
+          <div id="casesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- 8. 破防时刻 (#heatmap) -->
+        <section id="heatmap" class="surface-card rounded-[20px] p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight t-primary m-0">破防时刻</h2>
+              <p id="heatmapSub" class="text-xs sm:text-sm t-secondary mt-1.5 m-0">周几 × 小时的破防事件数。颜色越深越多，汇总表在下面。</p>
+            </div>
+            <div id="peakBanner" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--accent-red-soft)] border border-[var(--accent-red-border)] text-xs t-primary self-start sm:self-end">
+              <span>峰值：</span>
+              <b id="peakText" class="t-red font-num text-sm">—</b>
+              <span id="peakHint" class="t-secondary"></span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl surface-subtle p-4 sm:p-5">
+            <!-- Interactive 7x24 Heatmap Matrix -->
+            <div class="overflow-x-auto">
+              <div id="heatmapMatrix" class="min-w-[600px]" role="img" aria-label="按周几和小时统计的破防事件热力图"></div>
+            </div>
+
+            <!-- 6-Step Legend -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-[var(--border-hairline)]">
+              <div class="flex items-center gap-2 text-[11px] t-tertiary">
+                <span>少</span>
+                <div class="flex items-center gap-1">
+                  <span class="w-4 h-2.5 rounded-sm" style="background:var(--heat-1)"></span>
+                  <span class="w-4 h-2.5 rounded-sm" style="background:var(--heat-2)"></span>
+                  <span class="w-4 h-2.5 rounded-sm" style="background:var(--heat-3)"></span>
+                  <span class="w-4 h-2.5 rounded-sm" style="background:var(--heat-4)"></span>
+                  <span class="w-4 h-2.5 rounded-sm" style="background:var(--heat-5)"></span>
+                  <span class="w-4 h-2.5 rounded-sm" style="background:var(--heat-6)"></span>
+                </div>
+                <span>多</span>
+              </div>
+
+              <details id="heatDetails" class="w-full sm:w-auto">
+                <summary class="text-xs font-medium t-secondary hover:t-red cursor-pointer select-none underline underline-offset-4 text-right">
+                  看时段汇总表
+                </summary>
+                <div class="mt-4 overflow-x-auto">
+                  <table class="w-full text-xs border-collapse tabular">
+                    <thead>
+                      <tr class="border-b border-[var(--border-strong)] t-tertiary">
+                        <th class="py-2 pr-3 text-left font-medium">时段</th>
+                        <th class="py-2 px-2 text-right font-medium">周一</th>
+                        <th class="py-2 px-2 text-right font-medium">周二</th>
+                        <th class="py-2 px-2 text-right font-medium">周三</th>
+                        <th class="py-2 px-2 text-right font-medium">周四</th>
+                        <th class="py-2 px-2 text-right font-medium">周五</th>
+                        <th class="py-2 px-2 text-right font-medium">周六</th>
+                        <th class="py-2 pl-2 text-right font-medium">周日</th>
+                      </tr>
+                    </thead>
+                    <tbody id="heatTableBody" class="divide-y divide-[var(--border-hairline)] t-primary"></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. 计分规则 (#method) -->
+        <section id="method" class="surface-card rounded-[20px] p-6 sm:p-8">
+          <h2 class="text-xl font-bold tracking-tight t-primary m-0 mb-6">计分规则</h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+            <!-- Col 1 -->
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-primary m-0 mb-2">信号与权重</h3>
+              <p class="text-xs leading-relaxed t-secondary m-0">
+                单条分数 = 1 − e<sup>(−Σw/2.5)</sup>。
+              </p>
+              <table class="w-full mt-3.5 text-xs border-collapse tabular">
+                <tbody class="divide-y divide-[var(--border-hairline)]">
+                  <tr><td class="py-1.5 t-secondary">脏话 / 辱骂</td><td class="py-1.5 text-right font-num font-semibold t-primary">4</td></tr>
+                  <tr><td class="py-1.5 t-secondary">返工指令</td><td class="py-1.5 text-right font-num font-semibold t-primary">3</td></tr>
+                  <tr><td class="py-1.5 t-secondary">无语 / 失望</td><td class="py-1.5 text-right font-num font-semibold t-primary">2</td></tr>
+                  <tr><td class="py-1.5 t-secondary">质疑 / 反问</td><td class="py-1.5 text-right font-num font-semibold t-primary">2</td></tr>
+                  <tr><td class="py-1.5 t-secondary">重复 / 复读</td><td class="py-1.5 text-right font-num font-semibold t-primary">2</td></tr>
+                  <tr><td class="py-1.5 t-secondary">标点 / 音量</td><td class="py-1.5 text-right font-num font-semibold t-primary">1</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Col 2 -->
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-primary m-0 mb-2">指数怎么来</h3>
+              <p class="text-xs leading-relaxed t-secondary m-0">
+                破防率 = 当周事件数 ÷ 当周消息数。破防指数表示本周破防率超过了多少比例的历史周。
+              </p>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE CONTEXT MODAL (for 案发现场)
+       ========================================================= -->
+  <div id="caseModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-panel surface-card rounded-[20px] w-full max-w-lg overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-6 py-4 border-b border-[var(--border-hairline)]">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="modalTitle" class="text-sm font-semibold t-primary m-0">证据上下文</h3>
+            <span id="modalBadge" class="px-2 py-0.5 rounded-full text-[10px] font-medium surface-subtle t-tertiary">真实上下文 · 默认脱敏</span>
+            <span id="modalFlag" class="s-flag" role="note" data-tip="吐槽对象：第三方（系统、账号、同步等）" hidden>
+              <span class="s-flag-i">i</span><span>第三方吐槽</span><span class="s-flag-sub">复查</span>
+            </span>
+          </div>
+          <div id="modalSubtitle" class="text-[11px] font-mono t-tertiary mt-0.5"></div>
+        </div>
+        <button id="closeModalBtn" type="button" aria-label="关闭弹窗" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center t-secondary hover:t-primary cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-6 space-y-4 max-h-[65vh] overflow-y-auto redact-target"></div>
+    </div>
+  </div>
+
+  <script src="./report-assets/report-simple.js"></script>
+</body>
+</html>

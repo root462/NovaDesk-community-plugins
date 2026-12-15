@@ -1,0 +1,63 @@
+{
+  "name": "novadesk-openviking",
+  "version": "0.2.2",
+  "description": "OpenViking recall, stable context replay, opt-in conversation capture and explicit remember for NovaDesk async gateway hooks.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Xiangxi Meng <https://github.com/MengXiangxi> (maintainer)",
+  "contributors": [
+    {
+      "name": "开放维京特工@飞书 (Feishu agent)"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MengXiangxi/novadesk-openviking.git"
+  },
+  "homepage": "https://github.com/MengXiangxi/novadesk-openviking#readme",
+  "bugs": {
+    "url": "https://github.com/MengXiangxi/novadesk-openviking/issues"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "openviking",
+    "memory",
+    "gateway"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "index.js",
+    "hooks.mjs",
+    "lib/",
+    "cli.mjs",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "examples/",
+    "docs/"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:bun": "bun test --timeout 30000 test/",
+    "check": "node scripts/check.mjs"
+  },
+  "bin": {
+    "novadesk-openviking": "./cli.mjs"
+  },
+  "novadesk": {
+    "hooks": "./hooks.mjs",
+    "options": {
+      "enabled": true,
+      "capture": false,
+      "remember": "off",
+      "url": "http://127.0.0.1:1933",
+      "apiKeyEnv": "OPENVIKING_API_KEY",
+      "maxTokens": 1200,
+      "gatewayTimeoutMs": 3000
+    }
+  }
+}

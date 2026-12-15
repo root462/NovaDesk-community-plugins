@@ -1,0 +1,72 @@
+{
+  "name": "novadesk-token-heatmap",
+  "version": "1.2.0",
+  "description": "NovaDesk plugin that renders 53-week dark/light AI token usage heatmap SVGs and syncs them to a dedicated GitHub branch using local Git auth.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "bin": {
+    "novadesk-token-heatmap": "./src/cli.mjs"
+  },
+  "files": [
+    "src",
+    "page",
+    "panel",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "sync": "node ./src/cli.mjs sync",
+    "render": "node ./src/cli.mjs render",
+    "status": "node ./src/cli.mjs status"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk-page",
+    "novadesk",
+    "heatmap",
+    "svg",
+    "github-profile",
+    "tokens",
+    "ai-usage"
+  ],
+  "author": "baihao2006",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/baihao2006/novadesk-token-heatmap.git"
+  },
+  "homepage": "https://github.com/baihao2006/novadesk-token-heatmap#readme",
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "novadesk": {
+    "page": {
+      "title": "Token Heatmap",
+      "titles": {
+        "zh": "Token 热力图",
+        "zh-TW": "Token 熱力圖",
+        "ja": "Token ヒートマップ"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "keepAlive": true,
+      "service": {
+        "port": 37419,
+        "option": "port"
+      }
+    },
+    "panels": [
+      {
+        "slot": "usage",
+        "file": "panel/index.html",
+        "title": "GitHub Heatmap Sync",
+        "titles": {
+          "zh": "GitHub 热力图同步",
+          "zh-TW": "GitHub 熱力圖同步",
+          "ja": "GitHub ヒートマップ同期"
+        }
+      }
+    ]
+  }
+}

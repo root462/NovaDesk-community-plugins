@@ -1,0 +1,123 @@
+/* The stand-ins page, served by the plugin's local service (not by
+   novadesk's bridge), so it carries its own base look: plain fields and
+   buttons in a light scheme, following the system into dark. */
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 20px 24px;
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background: #fff;
+  color: #16161a;
+}
+
+input,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  background: transparent;
+  border: 1px solid #9a9aa2;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+
+button {
+  background: transparent;
+  border: 1px solid #9a9aa2;
+  border-radius: 4px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+button:hover:not([disabled]) {
+  border-color: currentColor;
+}
+
+button[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #1c1c20;
+    color: #e8e8ea;
+  }
+  input,
+  button {
+    border-color: #5a5a62;
+  }
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) auto auto;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.rows .head {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.rows input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.rows input[disabled] {
+  opacity: 0.75;
+}
+
+.badge {
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.badge.warn {
+  opacity: 1;
+  color: #c0392b;
+}
+
+@media (prefers-color-scheme: dark) {
+  .badge.warn {
+    color: #e57373;
+  }
+}
+
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+
+.note {
+  font-size: 12px;
+  opacity: 0.75;
+  margin: 4px 0;
+}
+
+.error {
+  color: #c0392b;
+  white-space: pre-wrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  .error {
+    color: #e57373;
+  }
+}
+
+.rowbtn {
+  white-space: nowrap;
+}

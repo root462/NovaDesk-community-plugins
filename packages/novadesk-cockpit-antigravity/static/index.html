@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iOTIiIGhlaWdodD0iOTIiIHJ4PSIyMCIgZmlsbD0iIzFlMjQzMCIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTIiIHI9IjI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMyZjNhNGQiIHN0cm9rZS13aWR0aD0iOSIvPgogIDxwYXRoIGQ9Ik0gMjcgNjggQSAyOCAyOCAwIDEgMSA3MyA2OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGM5ZmZlIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0gNTAgMjQgQSAyOCAyOCAwIDAgMSA3NyA1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2ZiOTUwIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwb2x5Z29uIHBvaW50cz0iNTAsMzUgNTUsNTQgNTAsNTAgNDUsNTQiIGZpbGw9IiNmNWE2MjMiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjU0IiByPSI1IiBmaWxsPSIjZDdkZGU2Ii8+Cjwvc3ZnPgo=">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGY 额度</title>
+<script>
+(function () {
+  var t = new URLSearchParams(location.search).get("theme");
+  if (t !== "dark" && t !== "light") {
+    t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+:root{
+  --bg:#0e1116;
+  --card:#161b22;
+  --card2:#1c2330;
+  --card-hover:#1a2130;
+  --line:#2a3140;
+  --line-soft:#202736;
+  --txt:#d7dde6;
+  --dim:#8b93a1;
+  --acc:#4da3ff;
+  --ok:#3fb950;
+  --warn:#d29922;
+  --bad:#f85149;
+  --purple:#a371f7;
+  --barbg:#232a36;
+  --badge-active-bg:rgba(63,185,80,.16);
+  --badge-active-bd:rgba(63,185,80,.42);
+  --badge-active-tx:#56d364;
+  --badge-stale-bg:rgba(210,153,34,.16);
+  --badge-stale-bd:rgba(210,153,34,.42);
+  --badge-stale-tx:#e3b341;
+  --badge-bad-bg:rgba(248,81,73,.16);
+  --badge-bad-bd:rgba(248,81,73,.42);
+  --badge-bad-tx:#ff7b72;
+  --tipbg:#1c2330;
+  --shadow:0 10px 26px -16px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#f5f7fa;
+  --card:#ffffff;
+  --card2:#eef1f5;
+  --card-hover:#f7f9fc;
+  --line:#d5dae2;
+  --line-soft:#e6eaf0;
+  --txt:#24292f;
+  --dim:#57606a;
+  --acc:#0969da;
+  --ok:#1a7f37;
+  --warn:#bf8700;
+  --bad:#cf222e;
+  --purple:#8250df;
+  --barbg:#e3e8ee;
+  --badge-active-bg:rgba(26,127,55,.11);
+  --badge-active-bd:rgba(26,127,55,.35);
+  --badge-active-tx:#1a7f37;
+  --badge-stale-bg:rgba(191,135,0,.12);
+  --badge-stale-bd:rgba(191,135,0,.35);
+  --badge-stale-tx:#9a6700;
+  --badge-bad-bg:rgba(207,34,46,.11);
+  --badge-bad-bd:rgba(207,34,46,.35);
+  --badge-bad-tx:#cf222e;
+  --tipbg:#ffffff;
+  --shadow:0 10px 24px -18px rgba(15,23,42,.22);
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  padding:16px 18px 28px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1320px;margin:0 auto}
+
+/* Top bar */
+.topbar{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;margin-bottom:14px;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-ico{width:30px;height:30px;border-radius:8px;flex:none}
+.brand h1{font-size:17px;font-weight:650;line-height:1.25;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand .sub{color:var(--dim);font-size:11.5px;margin-top:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);vertical-align:middle}
+.dot.warn{background:var(--warn)}
+.dot.bad{background:var(--bad)}
+
+.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.btn{
+  background:var(--card);border:1px solid var(--line);color:var(--txt);
+  border-radius:8px;padding:5px 11px;font-size:12px;line-height:1.25;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  transition:border-color .15s,background .15s,color .15s;
+  font-family:inherit;white-space:nowrap;
+}
+.btn:hover{border-color:var(--acc);background:var(--card2)}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+:root:not([data-theme="light"]) .btn.on{color:#06131f}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn .spin{display:inline-block}
+.btn.loading .spin{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* KPI strip */
+.kpis{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:10px;
+  margin-bottom:14px;
+}
+.kpi{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:11px 14px;box-shadow:var(--shadow);min-width:0;
+}
+.kpi .l{font-size:11px;color:var(--dim);letter-spacing:.02em}
+.kpi .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.25}
+.kpi .s{font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Notice banner */
+.banner{
+  background:var(--badge-stale-bg);border:1px solid var(--badge-stale-bd);color:var(--badge-stale-tx);
+  border-radius:10px;padding:8px 12px;font-size:12px;margin-bottom:12px;
+  display:none;align-items:center;justify-content:space-between;gap:10px;
+}
+.banner.show{display:flex}
+.banner.err{background:var(--badge-bad-bg);border-color:var(--badge-bad-bd);color:var(--badge-bad-tx)}
+
+/* Account Cards Grid */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(370px,1fr));
+  gap:12px;
+  align-items:start;
+}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;min-width:0;box-shadow:var(--shadow);
+  transition:border-color .15s,background .15s;
+}
+.card.active{border-color:var(--badge-active-bd)}
+.card.corrupt{border-color:var(--badge-bad-bd)}
+.card-hd{
+  display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;
+}
+.avatar{
+  width:34px;height:34px;border-radius:50%;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:14px;
+  background:hsl(var(--h,210),42%,22%);
+  color:hsl(var(--h,210),80%,74%);
+  border:1px solid hsl(var(--h,210),40%,34%);
+}
+:root[data-theme="light"] .avatar{
+  background:hsl(var(--h,210),75%,93%);
+  color:hsl(var(--h,210),68%,34%);
+  border-color:hsl(var(--h,210),55%,80%);
+}
+.ident{min-width:0;flex:1}
+.ident .name{
+  font-weight:650;font-size:13.5px;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ident .email{
+  font-size:11.5px;color:var(--dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.pill{
+  font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;
+  border:1px solid transparent;white-space:nowrap;line-height:1.35;
+}
+.pill.active{background:var(--badge-active-bg);border-color:var(--badge-active-bd);color:var(--badge-active-tx)}
+.pill.stale{background:var(--badge-stale-bg);border-color:var(--badge-stale-bd);color:var(--badge-stale-tx)}
+.pill.bad{background:var(--badge-bad-bg);border-color:var(--badge-bad-bd);color:var(--badge-bad-tx)}
+.pill.muted{background:var(--card2);border-color:var(--line);color:var(--dim);font-weight:500}
+
+/* 4-bucket grid */
+.buckets{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px 12px;
+  margin-top:12px;
+  padding-top:11px;
+  border-top:1px solid var(--line-soft);
+}
+.bcell{min-width:0}
+.bcell .brow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:12px}
+.bcell .blbl{color:var(--dim);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcell .bpct{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bcell .bpct.ok{color:var(--ok)}
+.bcell .bpct.warn{color:var(--warn)}
+.bcell .bpct.bad{color:var(--bad)}
+.bcell .bpct.na{color:var(--dim);font-weight:500}
+.bar{height:6px;border-radius:999px;background:var(--barbg);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;transition:width .4s ease}
+.bar i.ok{background:var(--ok)}
+.bar i.warn{background:var(--warn)}
+.bar i.bad{background:var(--bad)}
+.bar i.na{background:transparent;width:0!important}
+.bcell .bsub{
+  font-size:11px;color:var(--dim);margin-top:3px;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.corrupt-box{
+  margin-top:11px;padding:9px 10px;border-radius:9px;
+  background:var(--badge-bad-bg);border:1px solid var(--badge-bad-bd);
+  color:var(--badge-bad-tx);font-size:11.5px;word-break:break-word;
+}
+
+/* Card footer */
+.card-ft{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:11px;padding-top:9px;border-top:1px solid var(--line-soft);
+  font-size:11px;color:var(--dim);
+}
+.expand-btn{
+  background:transparent;border:none;color:var(--acc);cursor:pointer;
+  font:inherit;font-weight:500;padding:2px 4px;border-radius:5px;
+}
+.expand-btn:hover{background:var(--card2)}
+
+/* Expandable Drawer */
+.drawer{
+  display:none;
+  margin-top:11px;
+  padding-top:11px;
+  border-top:1px dashed var(--line);
+}
+.card.open .drawer{display:block}
+.dsec{margin-bottom:12px}
+.dsec:last-child{margin-bottom:0}
+.dsec-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11.5px;font-weight:600;color:var(--dim);margin-bottom:7px;flex-wrap:wrap;
+}
+
+/* SVG History Chart */
+.chart-wrap{
+  position:relative;
+  background:var(--card2);
+  border:1px solid var(--line-soft);
+  border-radius:10px;
+  padding:8px 8px 4px;
+}
+.chart-svg{width:100%;height:142px;display:block;overflow:visible}
+.chart-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--dim)}
+.chart-legend span{display:inline-flex;align-items:center;gap:4px}
+.chart-legend i{display:inline-block;width:9px;height:2.5px;border-radius:2px}
+.chart-tip{
+  position:absolute;pointer-events:none;z-index:5;display:none;
+  background:var(--tipbg);border:1px solid var(--line);border-radius:8px;
+  padding:6px 8px;font-size:11px;box-shadow:var(--shadow);min-width:140px;
+}
+.chart-tip .tt{font-weight:600;margin-bottom:3px;font-variant-numeric:tabular-nums}
+.chart-tip .tr{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.chart-msg{font-size:11.5px;color:var(--dim);padding:12px 6px;text-align:center}
+
+/* Models Table */
+.mtbl{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.mtbl th{
+  text-align:left;color:var(--dim);font-weight:500;
+  padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.mtbl td{
+  padding:5px 6px;border-bottom:1px solid var(--line-soft);
+  vertical-align:middle;
+}
+.mtbl tr:last-child td{border-bottom:none}
+.mtbl .mname{font-weight:500;color:var(--txt)}
+.mtbl .mname.dis{color:var(--dim)}
+.mtbl .mtag{
+  font-size:10px;padding:1px 5px;border-radius:999px;
+  background:var(--card2);border:1px solid var(--line);color:var(--dim);
+  margin-left:5px;white-space:nowrap;
+}
+.mtbl .mbar{width:64px;height:5px;border-radius:999px;background:var(--barbg);display:inline-block;vertical-align:middle;overflow:hidden;margin-right:6px}
+.mtbl .mbar i{display:block;height:100%;border-radius:999px}
+.mtbl .mbar i.ok{background:var(--ok)}
+.mtbl .mbar i.warn{background:var(--warn)}
+.mtbl .mbar i.bad{background:var(--bad)}
+.mtbl .num{text-align:right;white-space:nowrap}
+
+/* Empty state */
+.empty{
+  background:var(--card);border:1px dashed var(--line);border-radius:14px;
+  padding:36px 20px;text-align:center;color:var(--dim);margin-top:8px;
+}
+.empty h2{font-size:15px;color:var(--txt);margin-bottom:6px}
+.empty code{
+  display:inline-block;margin-top:10px;padding:5px 10px;border-radius:7px;
+  background:var(--card2);border:1px solid var(--line);color:var(--txt);
+  font-size:11.5px;word-break:break-all;
+}
+
+@media (max-width:520px){
+  body{padding:12px}
+  .grid{grid-template-columns:1fr}
+  .buckets{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <img class="brand-ico" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iOTIiIGhlaWdodD0iOTIiIHJ4PSIyMCIgZmlsbD0iIzFlMjQzMCIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTIiIHI9IjI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMyZjNhNGQiIHN0cm9rZS13aWR0aD0iOSIvPgogIDxwYXRoIGQ9Ik0gMjcgNjggQSAyOCAyOCAwIDEgMSA3MyA2OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGM5ZmZlIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0gNTAgMjQgQSAyOCAyOCAwIDAgMSA3NyA1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2ZiOTUwIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwb2x5Z29uIHBvaW50cz0iNTAsMzUgNTUsNTQgNTAsNTAgNDUsNTQiIGZpbGw9IiNmNWE2MjMiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjU0IiByPSI1IiBmaWxsPSIjZDdkZGU2Ii8+Cjwvc3ZnPgo=">
+      <div>
+        <h1 id="pageTitle">AGY 额度</h1>
+        <div class="sub" id="subLine"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn on" id="btnPoll" type="button"></button>
+      <button class="btn" id="btnRefresh" type="button"></button>
+      <button class="btn" id="btnMask" type="button"></button>
+      <button class="btn" id="btnTheme" type="button"></button>
+    </div>
+  </div>
+
+  <div class="banner" id="banner"></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+(() => {
+  const QS = new URLSearchParams(location.search);
+  const LANG = (QS.get("lang") || navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+
+  const I18N = {
+    zh: {
+      title: "AGY 额度",
+      subPrefix: "只读本机 Cockpit Tools 缓存",
+      subSqlite: "SQLite 排序/历史就绪",
+      subNoSqlite: "仅 JSON 缓存模式",
+      pollOn: (s) => `自动轮询 ${s}s`,
+      pollOff: "自动轮询已关",
+      refresh: "刷新",
+      maskOn: "已打码",
+      maskOff: "邮箱打码",
+      themeDark: "浅色",
+      themeLight: "深色",
+      kpiAccounts: "账号总数",
+      kpiAccountsSub: (v, c) => c ? `${v} 正常 · ${c} 损坏` : `${v} 个已加载账号`,
+      kpiMin: "最低剩余额度",
+      kpiAvg: "平均剩余额度",
+      kpiSync: "最近缓存刷新",
+      activeBadge: "当前",
+      staleBadge: "缓存较旧",
+      corruptBadge: "文件损坏",
+      naBucket: "未包含此额度桶",
+      fullNoReset: "满额 · 无需重置",
+      resetDone: "已到重置时间",
+      resetIn: (d) => `${d} 后重置`,
+      updatedLabel: (rel, tm) => `缓存于 ${rel} (${tm})`,
+      updatedUnknown: "缓存时间未知",
+      expand: "展开详情 ▾",
+      collapse: "收起详情 ▴",
+      trendTitle: "近 7 天剩余额度趋势",
+      trendLoading: "正在加载历史趋势…",
+      trendEmpty: "暂无近 7 天历史观测数据",
+      modelsTitle: "模型配额明细",
+      modelCol: "模型",
+      quotaCol: "剩余",
+      resetCol: "重置倒计时",
+      modelDisabled: "未开通",
+      emptyTitle: "未找到 Cockpit Tools 配额缓存",
+      emptyDesc: "请先启动 Cockpit Tools 并刷新 Antigravity 账号，本看板将在 30 秒内自动同步。",
+      fetchErr: (m) => `读取本机配额接口失败：${m}`,
+      justNow: "刚刚",
+      minsAgo: (m) => `${m} 分钟前`,
+      hoursAgo: (h, m) => m ? `${h} 小时 ${m} 分前` : `${h} 小时前`,
+      daysAgo: (d, h) => h ? `${d} 天 ${h} 小时前` : `${d} 天前`,
+      corruptPrefix: "解析失败：",
+    },
+    en: {
+      title: "AGY Quota",
+      subPrefix: "Read-only local Cockpit Tools cache",
+      subSqlite: "SQLite sort & history ready",
+      subNoSqlite: "JSON cache only",
+      pollOn: (s) => `Auto ${s}s`,
+      pollOff: "Auto off",
+      refresh: "Refresh",
+      maskOn: "Masked",
+      maskOff: "Mask emails",
+      themeDark: "Light",
+      themeLight: "Dark",
+      kpiAccounts: "Accounts",
+      kpiAccountsSub: (v, c) => c ? `${v} valid · ${c} corrupt` : `${v} loaded accounts`,
+      kpiMin: "Lowest Remaining",
+      kpiAvg: "Average Remaining",
+      kpiSync: "Latest Cache Sync",
+      activeBadge: "Active",
+      staleBadge: "Stale",
+      corruptBadge: "Corrupt",
+      naBucket: "Not included",
+      fullNoReset: "Full · no reset needed",
+      resetDone: "Reset window reached",
+      resetIn: (d) => `Resets in ${d}`,
+      updatedLabel: (rel, tm) => `Synced ${rel} (${tm})`,
+      updatedUnknown: "Sync time unknown",
+      expand: "Details ▾",
+      collapse: "Hide ▴",
+      trendTitle: "7-Day Remaining Quota Trend",
+      trendLoading: "Loading history…",
+      trendEmpty: "No 7-day history observations",
+      modelsTitle: "Per-Model Quota",
+      modelCol: "Model",
+      quotaCol: "Remaining",
+      resetCol: "Reset",
+      modelDisabled: "Unavailable",
+      emptyTitle: "No Cockpit Tools quota cache found",
+      emptyDesc: "Open Cockpit Tools and refresh your Antigravity accounts; this dashboard syncs automatically.",
+      fetchErr: (m) => `Failed to query local quota API: ${m}`,
+      justNow: "just now",
+      minsAgo: (m) => `${m}m ago`,
+      hoursAgo: (h, m) => m ? `${h}h ${m}m ago` : `${h}h ago`,
+      daysAgo: (d, h) => h ? `${d}d ${h}h ago` : `${d}d ago`,
+      corruptPrefix: "Parse error: ",
+    },
+  };
+  const T = I18N[LANG];
+
+  const BUCKET_META = [
+    { key: "gemini-5h", label: "Gemini · 5h", color: "#4da3ff" },
+    { key: "gemini-weekly", label: "Gemini · Weekly", color: "#3fb950" },
+    { key: "3p-5h", label: "Claude · 5h", color: "#a371f7" },
+    { key: "3p-weekly", label: "Claude · Weekly", color: "#f5a623" },
+  ];
+
+  const KEY = window.__KEY__ || "";
+  const CFG = window.__CONFIG__ || { pollSeconds: 30 };
+  const POLL_SEC = Math.max(5, Number(CFG.pollSeconds) || 30);
+
+  const storageGet = (k, dft) => {
+    try { const v = localStorage.getItem(k); return v === null ? dft : v; } catch { return dft; }
+  };
+  const storageSet = (k, v) => {
+    try { localStorage.setItem(k, v); } catch {}
+  };
+
+  let state = {
+    data: window.__INIT__ || null,
+    autoPoll: storageGet("agy_poll", "1") !== "0",
+    maskEmail: storageGet("agy_mask", "0") === "1",
+    expanded: new Set(),
+    historyCache: new Map(), // accountId -> { loading, data, error }
+    countdownSec: POLL_SEC,
+    fetching: false,
+    error: "",
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function hashHue(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) % 360;
+  }
+
+  function maskEmailAddr(email) {
+    if (!state.maskEmail || !email) return email || "";
+    const idx = email.indexOf("@");
+    if (idx <= 0) return email.slice(0, 2) + "***";
+    const local = email.slice(0, idx);
+    const domain = email.slice(idx);
+    if (local.length <= 2) return local[0] + "***" + domain;
+    return local.slice(0, 2) + "***" + local.slice(-1) + domain;
+  }
+
+  function levelClass(pct) {
+    if (pct === null || pct === undefined || Number.isNaN(pct)) return "na";
+    if (pct >= 50) return "ok";
+    if (pct >= 20) return "warn";
+    return "bad";
+  }
+
+  function fmtPct(pct) {
+    if (pct === null || pct === undefined || Number.isNaN(pct)) return "—";
+    const r = Math.round(pct * 10) / 10;
+    return (Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1)) + "%";
+  }
+
+  function fmtDuration(ms) {
+    const totalMin = Math.max(0, Math.floor(ms / 60000));
+    const d = Math.floor(totalMin / 1440);
+    const h = Math.floor((totalMin % 1440) / 60);
+    const m = totalMin % 60;
+    if (d > 0) return h > 0 ? `${d}d ${h}h` : `${d}d`;
+    if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    if (m > 0) return `${m}m`;
+    return "<1m";
+  }
+
+  function fmtAge(tsMs) {
+    if (!tsMs) return T.updatedUnknown;
+    const diff = Math.max(0, Date.now() - tsMs);
+    const mins = Math.floor(diff / 60000);
+    let rel;
+    if (mins < 1) rel = T.justNow;
+    else if (mins < 60) rel = T.minsAgo(mins);
+    else if (mins < 1440) rel = T.hoursAgo(Math.floor(mins / 60), mins % 60);
+    else rel = T.daysAgo(Math.floor(mins / 1440), Math.floor((mins % 1440) / 60));
+    const tm = new Date(tsMs).toLocaleTimeString(LANG === "zh" ? "zh-CN" : "en-US", { hour12: false });
+    return T.updatedLabel(rel, tm);
+  }
+
+  function fmtResetSub(bucket) {
+    if (!bucket) return T.naBucket;
+    if (!bucket.resetTime) {
+      return bucket.remainingPct === 100 ? T.fullNoReset : "—";
+    }
+    const target = Date.parse(bucket.resetTime);
+    if (!Number.isFinite(target)) return "—";
+    const diff = target - Date.now();
+    if (diff <= 0) return T.resetDone;
+    return T.resetIn(fmtDuration(diff));
+  }
+
+  function fmtShortReset(resetTime) {
+    if (!resetTime) return "—";
+    const target = Date.parse(resetTime);
+    if (!Number.isFinite(target)) return "—";
+    const diff = target - Date.now();
+    if (diff <= 0) return T.resetDone;
+    return fmtDuration(diff);
+  }
+
+  let reloading = false;
+  function reloadForKey(force = false) {
+    if (reloading) return true;
+    try {
+      const u = new URL(location.href);
+      const prevTs = Number(u.searchParams.get("reauth") || "0");
+      // 仅在 5 秒内刚刚自动重载过仍 401 时熔断防循环；手动点击刷新始终允许重新同步口令
+      if (!force && prevTs > 0 && Date.now() - prevTs < 5000) return false;
+      u.searchParams.set("reauth", String(Date.now()));
+      reloading = true;
+      location.replace(u.href);
+      return true;
+    } catch {
+      reloading = true;
+      location.reload();
+      return true;
+    }
+  }
+
+  function resolveApiUrl(rel) {
+    let p = location.pathname || "/";
+    if (p.endsWith("/static/index.html")) p = p.slice(0, -"/static/index.html".length) + "/";
+    else if (p.endsWith("/index.html")) p = p.slice(0, -"index.html".length);
+    else if (!p.endsWith("/")) p += "/";
+    return p + String(rel || "").replace(/^\/+/, "");
+  }
+
+  async function apiGet(pathUrl, forceReauth = false) {
+    const fullPath = resolveApiUrl(pathUrl);
+    const sep = fullPath.includes("?") ? "&" : "?";
+    const bust = `${fullPath}${sep}_t=${Date.now()}`;
+    const headers = KEY ? { "X-Key": KEY } : {};
+    const r = await fetch(bust, { headers, cache: "no-store" });
+    if (r.status === 401 && reloadForKey(forceReauth)) {
+      return new Promise(() => {});
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status} (${fullPath})`);
+    return await r.json();
+  }
+
+  async function refreshQuotas(manual = false) {
+    if (state.fetching) return;
+    state.fetching = true;
+    renderControls();
+    try {
+      const snap = await apiGet("api/quotas", manual);
+      state.data = snap;
+      state.error = "";
+      state.countdownSec = POLL_SEC;
+      // 同步刷新当前已展开卡片的历史折线
+      for (const key of state.expanded) {
+        const acc = (snap.accounts || []).find((a) => cardKey(a) === key);
+        if (acc && acc.accountId && snap.sqliteHistoryOk) {
+          loadHistory(acc.accountId, true);
+        }
+      }
+    } catch (e) {
+      if (String(e?.message) !== "401") {
+        state.error = T.fetchErr(e?.message || e);
+      }
+    } finally {
+      state.fetching = false;
+      renderAll();
+    }
+  }
+
+  async function loadHistory(accountId, silent = false) {
+    if (!accountId) return;
+    const prev = state.historyCache.get(accountId);
+    if (!silent) {
+      state.historyCache.set(accountId, { loading: true, data: prev?.data || null, error: "" });
+      renderCards();
+    }
+    try {
+      const h = await apiGet(`api/history?accountId=${encodeURIComponent(accountId)}&days=7`);
+      state.historyCache.set(accountId, { loading: false, data: h, error: "" });
+    } catch (e) {
+      state.historyCache.set(accountId, { loading: false, data: prev?.data || null, error: String(e?.message || e) });
+    }
+    renderCards();
+  }
+
+  function cardKey(acc) {
+    return acc.accountId || acc.email || acc.file;
+  }
+
+  function renderControls() {
+    document.title = T.title;
+    $("pageTitle").textContent = T.title;
+
+    const btnPoll = $("btnPoll");
+    btnPoll.classList.toggle("on", state.autoPoll);
+    btnPoll.textContent = state.autoPoll ? T.pollOn(state.countdownSec) : T.pollOff;
+
+    const btnRefresh = $("btnRefresh");
+    btnRefresh.disabled = state.fetching;
+    btnRefresh.classList.toggle("loading", state.fetching);
+    btnRefresh.innerHTML = `<span class="spin">↻</span><span>${esc(T.refresh)}</span>`;
+
+    const btnMask = $("btnMask");
+    btnMask.classList.toggle("on", state.maskEmail);
+    btnMask.textContent = state.maskEmail ? T.maskOn : T.maskOff;
+
+    const isLight = document.documentElement.dataset.theme === "light";
+    $("btnTheme").textContent = isLight ? T.themeLight : T.themeDark;
+  }
+
+  function renderHeaderSub() {
+    const d = state.data;
+    if (!d) {
+      $("subLine").textContent = T.subPrefix;
+      return;
+    }
+    const dotCls = (!d.dirExists && !d.sqliteHistoryOk) || d.summary.totalAccounts === 0
+      ? "bad"
+      : (d.summary.corruptAccounts > 0 ? "warn" : "");
+    const sqliteText = d.sqliteAccountsOk || d.sqliteHistoryOk ? T.subSqlite : T.subNoSqlite;
+    $("subLine").innerHTML =
+      `<span class="dot ${dotCls}"></span>` +
+      `<span>${esc(T.subPrefix)}</span>` +
+      `<span>·</span>` +
+      `<span>${esc(sqliteText)}</span>`;
+  }
+
+  function renderBanner() {
+    const b = $("banner");
+    if (state.error) {
+      b.className = "banner show err";
+      b.textContent = state.error;
+    } else {
+      b.className = "banner";
+      b.textContent = "";
+    }
+  }
+
+  function renderKpis() {
+    const d = state.data;
+    const s = d?.summary;
+    if (!d || !s) {
+      $("kpis").innerHTML = "";
+      return;
+    }
+
+    const minPct = s.minRemainingPct;
+    const minCls = levelClass(minPct);
+    const minSub = s.minBucket
+      ? `${maskEmailAddr(s.minBucket.email)} · ${bucketLabel(s.minBucket.bucket)}`
+      : "—";
+
+    const avgPct = s.avgRemainingPct;
+    const avgCls = levelClass(avgPct);
+    const gwAvg = s.bucketAvgs?.["gemini-weekly"];
+    const cwAvg = s.bucketAvgs?.["3p-weekly"];
+    const avgSub = `Gemini W ${fmtPct(gwAvg)} · Claude W ${fmtPct(cwAvg)}`;
+
+    const syncVal = s.latestUpdatedAt
+      ? new Date(s.latestUpdatedAt).toLocaleTimeString(LANG === "zh" ? "zh-CN" : "en-US", { hour12: false })
+      : "—";
+    const syncSub = s.latestUpdatedAt ? fmtAge(s.latestUpdatedAt) : T.updatedUnknown;
+
+    $("kpis").innerHTML = `
+      <div class="kpi">
+        <div class="l">${esc(T.kpiAccounts)}</div>
+        <div class="v">${s.totalAccounts}</div>
+        <div class="s">${esc(T.kpiAccountsSub(s.validAccounts, s.corruptAccounts))}</div>
+      </div>
+      <div class="kpi">
+        <div class="l">${esc(T.kpiMin)}</div>
+        <div class="v" style="color:${colorOfClass(minCls)}">${esc(fmtPct(minPct))}</div>
+        <div class="s" title="${esc(minSub)}">${esc(minSub)}</div>
+      </div>
+      <div class="kpi">
+        <div class="l">${esc(T.kpiAvg)}</div>
+        <div class="v" style="color:${colorOfClass(avgCls)}">${esc(fmtPct(avgPct))}</div>
+        <div class="s">${esc(avgSub)}</div>
+      </div>
+      <div class="kpi">
+        <div class="l">${esc(T.kpiSync)}</div>
+        <div class="v">${esc(syncVal)}</div>
+        <div class="s">${esc(syncSub)}</div>
+      </div>
+    `;
+  }
+
+  function colorOfClass(cls) {
+    if (cls === "ok") return "var(--ok)";
+    if (cls === "warn") return "var(--warn)";
+    if (cls === "bad") return "var(--bad)";
+    return "var(--dim)";
+  }
+
+  function bucketLabel(id) {
+    const found = BUCKET_META.find((b) => b.key === id);
+    return found ? found.label : id;
+  }
+
+  function buildHistorySvg(hist, cardId) {
+    const series = hist?.series || {};
+    const activeMeta = BUCKET_META.filter((m) => Array.isArray(series[m.key]) && series[m.key].length > 0);
+    if (!activeMeta.length) {
+      return `<div class="chart-msg">${esc(T.trendEmpty)}</div>`;
+    }
+
+    const W = 520, H = 142;
+    const padL = 32, padR = 10, padT = 10, padB = 22;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    let minT = Infinity, maxT = -Infinity;
+    for (const m of activeMeta) {
+      for (const pt of series[m.key]) {
+        if (pt[0] < minT) minT = pt[0];
+        if (pt[0] > maxT) maxT = pt[0];
+      }
+    }
+    if (!Number.isFinite(minT) || !Number.isFinite(maxT)) {
+      return `<div class="chart-msg">${esc(T.trendEmpty)}</div>`;
+    }
+    if (maxT === minT) {
+      minT -= 3600000;
+      maxT += 3600000;
+    }
+
+    const xOf = (t) => padL + ((t - minT) / (maxT - minT)) * plotW;
+    const yOf = (v) => padT + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
+
+    // Gridlines at 0, 50, 100
+    let grid = "";
+    for (const v of [0, 50, 100]) {
+      const y = yOf(v).toFixed(1);
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--line)" stroke-dasharray="${v === 50 ? "3,3" : ""}" stroke-width="1"/>`;
+      grid += `<text x="${padL - 5}" y="${Number(y) + 3.5}" text-anchor="end" fill="var(--dim)" font-size="9.5">${v}%</text>`;
+    }
+
+    // X-axis date ticks (4 evenly spaced)
+    let xTicks = "";
+    for (let i = 0; i <= 3; i++) {
+      const ts = minT + ((maxT - minT) * i) / 3;
+      const x = xOf(ts).toFixed(1);
+      const dt = new Date(ts);
+      const lbl = `${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")} ${String(dt.getHours()).padStart(2, "0")}:00`;
+      const anchor = i === 0 ? "start" : (i === 3 ? "end" : "middle");
+      xTicks += `<text x="${x}" y="${H - 5}" text-anchor="${anchor}" fill="var(--dim)" font-size="9.5">${lbl}</text>`;
+    }
+
+    // Polylines + end dots
+    let paths = "";
+    for (const m of activeMeta) {
+      const pts = series[m.key];
+      const d = pts.map((p) => `${xOf(p[0]).toFixed(1)},${yOf(p[1]).toFixed(1)}`).join(" ");
+      paths += `<polyline fill="none" stroke="${m.color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${d}"/>`;
+      const last = pts[pts.length - 1];
+      paths += `<circle cx="${xOf(last[0]).toFixed(1)}" cy="${yOf(last[1]).toFixed(1)}" r="2.8" fill="${m.color}"/>`;
+    }
+
+    const legend = activeMeta
+      .map((m) => `<span><i style="background:${m.color}"></i>${esc(m.label)}</span>`)
+      .join("");
+
+    return `
+      <div class="dsec">
+        <div class="dsec-hd">
+          <span>${esc(T.trendTitle)}</span>
+          <div class="chart-legend">${legend}</div>
+        </div>
+        <div class="chart-wrap" data-chart-id="${esc(cardId)}" data-min-t="${minT}" data-max-t="${maxT}">
+          <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+            ${grid}
+            ${xTicks}
+            ${paths}
+            <line class="xhair" x1="-10" y1="${padT}" x2="-10" y2="${H - padB}" stroke="var(--dim)" stroke-dasharray="2,2" stroke-width="1" opacity="0"/>
+          </svg>
+          <div class="chart-tip"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDrawerHtml(acc, key) {
+    let historyHtml = "";
+    if (acc.accountId && state.data?.sqliteHistoryOk) {
+      const hc = state.historyCache.get(acc.accountId);
+      if (!hc || hc.loading) {
+        historyHtml = `<div class="dsec"><div class="dsec-hd"><span>${esc(T.trendTitle)}</span></div><div class="chart-wrap"><div class="chart-msg">${esc(T.trendLoading)}</div></div></div>`;
+      } else if (hc.data && hc.data.available) {
+        historyHtml = buildHistorySvg(hc.data, acc.accountId);
+      }
+      // 不可用时按计划静默隐藏趋势折线，不影响主卡片和模型明细
+    }
+
+    const models = Array.isArray(acc.models) ? acc.models : [];
+    let modelsHtml = "";
+    if (models.length) {
+      const rows = models.map((m) => {
+        const tag = m.tagTitle ? `<span class="mtag">${esc(m.tagTitle)}</span>` : "";
+        if (m.disabled) {
+          return `
+            <tr>
+              <td class="mname dis">${esc(m.displayName)}${tag}</td>
+              <td class="num"><span class="pill muted">${esc(T.modelDisabled)}</span></td>
+              <td class="num" style="color:var(--dim)">—</td>
+            </tr>
+          `;
+        }
+        const cls = levelClass(m.remainingPct);
+        const w = m.remainingPct === null ? 0 : Math.max(0, Math.min(100, m.remainingPct));
+        return `
+          <tr>
+            <td class="mname">${esc(m.displayName)}${tag}</td>
+            <td class="num">
+              <span class="mbar"><i class="${cls}" style="width:${w}%"></i></span>
+              <span style="color:${colorOfClass(cls)};font-weight:600">${esc(fmtPct(m.remainingPct))}</span>
+            </td>
+            <td class="num" style="color:var(--dim)">${esc(fmtShortReset(m.resetTime))}</td>
+          </tr>
+        `;
+      }).join("");
+
+      modelsHtml = `
+        <div class="dsec">
+          <div class="dsec-hd">
+            <span>${esc(T.modelsTitle)} (${models.length})</span>
+          </div>
+          <table class="mtbl">
+            <thead>
+              <tr>
+                <th>${esc(T.modelCol)}</th>
+                <th class="num">${esc(T.quotaCol)}</th>
+                <th class="num">${esc(T.resetCol)}</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    return `<div class="drawer">${historyHtml}${modelsHtml}</div>`;
+  }
+
+  function renderCards() {
+    const d = state.data;
+    const container = $("content");
+    if (!d || !Array.isArray(d.accounts) || d.accounts.length === 0) {
+      const dirText = d?.authorizedDir || "%USERPROFILE%\\.cockpit_tools\\cache\\quota_api_v1_desktop\\authorized";
+      container.innerHTML = `
+        <div class="empty">
+          <h2>${esc(T.emptyTitle)}</h2>
+          <p>${esc(T.emptyDesc)}</p>
+          <code>${esc(dirText)}</code>
+        </div>
+      `;
+      return;
+    }
+
+    const html = d.accounts.map((acc) => {
+      const key = cardKey(acc);
+      const isOpen = state.expanded.has(key);
+      const displayEmail = maskEmailAddr(acc.email);
+      const displayName = acc.name || displayEmail;
+      const initial = (acc.name || acc.email || "?").trim().charAt(0).toUpperCase();
+      const hue = hashHue(acc.email || acc.file || "");
+
+      // 实时重算 stale（支持页面久置后自动标黄）
+      const staleNow = acc.corrupt ? false : (acc.updatedAt ? (Date.now() - acc.updatedAt > 30 * 60 * 1000) : true);
+
+      const badges = [];
+      if (acc.isActive) badges.push(`<span class="pill active">${esc(T.activeBadge)}</span>`);
+      if (acc.corrupt) badges.push(`<span class="pill bad">${esc(T.corruptBadge)}</span>`);
+      else if (staleNow) badges.push(`<span class="pill stale">${esc(T.staleBadge)}</span>`);
+
+      let bodyHtml = "";
+      if (acc.corrupt) {
+        bodyHtml = `<div class="corrupt-box">${esc(T.corruptPrefix + (acc.error || acc.file))}</div>`;
+      } else {
+        const cells = BUCKET_META.map((bm) => {
+          const b = acc.buckets ? acc.buckets[bm.key] : null;
+          const pct = b ? b.remainingPct : null;
+          const cls = levelClass(pct);
+          const w = pct === null ? 0 : Math.max(0, Math.min(100, pct));
+          return `
+            <div class="bcell">
+              <div class="brow">
+                <span class="blbl">${esc(bm.label)}</span>
+                <span class="bpct ${cls}">${esc(fmtPct(pct))}</span>
+              </div>
+              <div class="bar"><i class="${cls}" style="width:${w}%"></i></div>
+              <div class="bsub">${esc(fmtResetSub(b))}</div>
+            </div>
+          `;
+        }).join("");
+        bodyHtml = `<div class="buckets">${cells}</div>`;
+      }
+
+      const cardClasses = [
+        "card",
+        acc.isActive ? "active" : "",
+        acc.corrupt ? "corrupt" : "",
+        isOpen ? "open" : "",
+      ].filter(Boolean).join(" ");
+
+      return `
+        <article class="${cardClasses}" data-card-key="${esc(key)}" data-account-id="${esc(acc.accountId || "")}">
+          <div class="card-hd" data-toggle="${esc(key)}">
+            <div class="avatar" style="--h:${hue}">${esc(initial)}</div>
+            <div class="ident">
+              <div class="name" title="${esc(displayName)}">${esc(displayName)}</div>
+              <div class="email" title="${esc(displayEmail)}">${esc(displayEmail)}</div>
+            </div>
+            <div class="badges">${badges.join("")}</div>
+          </div>
+          ${bodyHtml}
+          <div class="card-ft">
+            <span>${esc(fmtAge(acc.updatedAt))}</span>
+            ${acc.corrupt ? "" : `<button class="expand-btn" type="button" data-toggle="${esc(key)}">${esc(isOpen ? T.collapse : T.expand)}</button>`}
+          </div>
+          ${isOpen && !acc.corrupt ? renderDrawerHtml(acc, key) : ""}
+        </article>
+      `;
+    }).join("");
+
+    container.innerHTML = `<div class="grid">${html}</div>`;
+    bindChartHover();
+  }
+
+  function bindChartHover() {
+    document.querySelectorAll(".chart-wrap[data-chart-id]").forEach((wrap) => {
+      const accountId = wrap.dataset.chartId;
+      const minT = Number(wrap.dataset.minT);
+      const maxT = Number(wrap.dataset.maxT);
+      const hc = state.historyCache.get(accountId);
+      const series = hc?.data?.series;
+      if (!series) return;
+
+      const svg = wrap.querySelector("svg");
+      const xhair = wrap.querySelector(".xhair");
+      const tip = wrap.querySelector(".chart-tip");
+      const padL = 32, padR = 10, W = 520, plotW = W - padL - padR;
+
+      const findNearest = (pts, targetT) => {
+        if (!pts || !pts.length) return null;
+        let lo = 0, hi = pts.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (pts[mid][0] < targetT) lo = mid + 1;
+          else hi = mid;
+        }
+        if (lo > 0 && Math.abs(pts[lo - 1][0] - targetT) < Math.abs(pts[lo][0] - targetT)) {
+          return pts[lo - 1];
+        }
+        return pts[lo];
+      };
+
+      wrap.addEventListener("mousemove", (ev) => {
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const svgX = ((ev.clientX - rect.left) / rect.width) * W;
+        const clampedX = Math.max(padL, Math.min(W - padR, svgX));
+        const ratio = (clampedX - padL) / plotW;
+        const targetT = minT + ratio * (maxT - minT);
+
+        xhair.setAttribute("x1", clampedX.toFixed(1));
+        xhair.setAttribute("x2", clampedX.toFixed(1));
+        xhair.setAttribute("opacity", "0.85");
+
+        const rows = [];
+        let snapT = targetT;
+        for (const m of BUCKET_META) {
+          const pt = findNearest(series[m.key], targetT);
+          if (pt) {
+            snapT = pt[0];
+            rows.push(`<div class="tr"><span style="color:${m.color}">${esc(m.label)}</span><b>${pt[1]}%</b></div>`);
+          }
+        }
+        if (!rows.length) return;
+        const dt = new Date(snapT);
+        const dtStr = `${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+        tip.innerHTML = `<div class="tt">${dtStr}</div>${rows.join("")}`;
+        tip.style.display = "block";
+
+        const wrapRect = wrap.getBoundingClientRect();
+        let left = ev.clientX - wrapRect.left + 12;
+        if (left + 155 > wrapRect.width) left = Math.max(6, ev.clientX - wrapRect.left - 160);
+        tip.style.left = left + "px";
+        tip.style.top = "8px";
+      });
+
+      wrap.addEventListener("mouseleave", () => {
+        xhair.setAttribute("opacity", "0");
+        tip.style.display = "none";
+      });
+    });
+  }
+
+  function renderAll() {
+    renderControls();
+    renderHeaderSub();
+    renderBanner();
+    renderKpis();
+    renderCards();
+  }
+
+  // Event delegation for card expand/collapse
+  $("content").addEventListener("click", (ev) => {
+    const trigger = ev.target.closest("[data-toggle]");
+    if (!trigger) return;
+    const key = trigger.dataset.toggle;
+    const cardEl = trigger.closest("article[data-card-key]");
+    if (!cardEl || cardEl.classList.contains("corrupt")) return;
+    if (state.expanded.has(key)) {
+      state.expanded.delete(key);
+      renderCards();
+    } else {
+      state.expanded.add(key);
+      const accountId = cardEl.dataset.accountId;
+      renderCards();
+      if (accountId && state.data?.sqliteHistoryOk && !state.historyCache.has(accountId)) {
+        loadHistory(accountId, false);
+      }
+    }
+  });
+
+  $("btnPoll").addEventListener("click", () => {
+    state.autoPoll = !state.autoPoll;
+    storageSet("agy_poll", state.autoPoll ? "1" : "0");
+    if (state.autoPoll) state.countdownSec = POLL_SEC;
+    renderControls();
+  });
+
+  $("btnRefresh").addEventListener("click", () => {
+    refreshQuotas(true);
+  });
+
+  $("btnMask").addEventListener("click", () => {
+    state.maskEmail = !state.maskEmail;
+    storageSet("agy_mask", state.maskEmail ? "1" : "0");
+    renderAll();
+  });
+
+  $("btnTheme").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    renderControls();
+  });
+
+  // 1-second timer for poll countdown; every 15s re-renders countdowns/ages in-place
+  let tickCount = 0;
+  setInterval(() => {
+    tickCount++;
+    if (state.autoPoll && !state.fetching) {
+      state.countdownSec--;
+      if (state.countdownSec <= 0) {
+        state.countdownSec = POLL_SEC;
+        refreshQuotas();
+        return;
+      }
+      renderControls();
+    }
+    if (tickCount % 15 === 0 && !state.fetching) {
+      renderKpis();
+      renderCards();
+    }
+  }, 1000);
+
+  // Initial render (uses server-inlined window.__INIT__ immediately; fetches if missing)
+  renderAll();
+  if (!state.data) refreshQuotas();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1110 @@
+:root {
+  --bg: #07090d;
+  --panel: #0e131b;
+  --panel-2: #141b26;
+  --line: rgba(148, 163, 184, 0.16);
+  --fg: #e2e8f0;
+  --muted: #8b9bb4;
+  --accent: #38f2a6;
+  --accent-soft: rgba(56, 242, 166, 0.14);
+  --amber: #f5a623;
+  --danger: #f87171;
+  --toast-bg: rgba(14, 19, 27, 0.92);
+  /* Opaque enough that a plate scrolled underneath never shows through the
+     pinned header's text, translucent enough that the blur still reads. */
+  --header-bg: rgba(7, 9, 13, 0.82);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+html[data-theme="light"] {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --panel-2: #eef2f6;
+  --line: rgba(15, 23, 42, 0.12);
+  --fg: #0f172a;
+  --muted: #526075;
+  --accent: #0f9d68;
+  --accent-soft: rgba(15, 157, 104, 0.12);
+  --amber: #b45309;
+  --danger: #dc2626;
+  --toast-bg: rgba(255, 255, 255, 0.94);
+  --header-bg: rgba(244, 246, 248, 0.82);
+}
+* { box-sizing: border-box; }
+/* Reserve the vertical scrollbar track permanently, so a tab that grows
+   tall enough to scroll never steals width from the layout (no reflow,
+   no horizontal jiggle). The track is themed below so it stays discreet. */
+html {
+  overflow-y: scroll;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-color: rgba(148, 163, 184, 0.34) transparent;
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.34);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(148, 163, 184, 0.55); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  /* No top inset, deliberately. Any gap above a sticky bar inside the same
+     scroll box is travel: the bar has to slide that distance before it docks,
+     and on a fractional device-pixel ratio (Windows at 150%) it can only do
+     so in uneven steps — which reads as a shudder. Flush from the first
+     pixel, it never moves relative to the viewport at all. The breathing
+     room now lives inside the bar as padding. */
+  padding: 0 20px 40px;
+  /* A full-height column gives the archive a stable floor to fill: on first
+     entry its loading plate takes the whole remaining viewport, so the page
+     is already viewport-tall before any card arrives and the swap cannot
+     grow it out from under the reader. */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+/* The header is the only way between the three views, and the journal runs
+   long enough to lose it — so it stays pinned to the top of the panel and
+   the cards scroll underneath. The blurred band is what makes that work: a
+   transparent bar would leave plate edges cutting through the tabs. */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* Cancel the wrap's side padding so the band reaches both edges, while
+     the brand and tabs inside keep their original alignment. */
+  margin: 0 -20px 16px;
+  padding: 12px 20px;
+  /* The hairline is painted, not bordered. A 1px border at a 1.5 device-pixel
+     ratio is laid out as 0.667px, which leaves the bar's height fractional and
+     puts its bottom edge on half a device pixel — the line then wavers. A
+     shadow keeps the bar on whole pixels and still draws the same line. */
+  border-bottom: none;
+  box-shadow: 0 1px 0 var(--line);
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  /* A pinned bar must land on whole device pixels. Its own layer stops the
+     compositor re-snapping the raster (and the blur behind it) as the band
+     docks, which is what made it shudder for the first few pixels of a
+     scroll. Paired with the integral line heights below. */
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+/* Whatever the platform cannot blur still gets a solid band underneath, so
+   the text never sits on top of an image. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:not([data-theme="light"]) header { background: #07090d; }
+  html[data-theme="light"] header { background: #f4f6f8; }
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The ELECTRIC SHEEP origami unicorn (same mark as the site favicon),
+   faceted in accent green with the faint bloom the old dot had. Decoration
+   only, never a button. */
+.brand-mark {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  color: var(--accent);
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+.brand h1 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.brand small {
+  display: block;
+  font-size: 11px;
+  /* Whole pixels, not 11 x 1.5 = 16.5: a fractional line box makes the pinned
+     bar's height fractional, and its hairline then wavers as the page scrolls. */
+  line-height: 16px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+/* A pinned bar may only be as tall as it is worth: in the sidebar the brand
+   block would otherwise wrap to four lines and hold a third of the panel
+   hostage for as long as the page is scrolled. */
+.brand > div { min-width: 0; }
+@media (max-width: 520px) {
+  header { padding: 9px 20px; gap: 8px; }
+  .brand small { display: none; }
+  .brand h1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Three tabs have to share one row here; at the default padding they
+     overflow by a few pixels and wrap, doubling the pinned bar. */
+  .tabs .btn { padding: 5px 9px; font-size: 12px; }
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nav-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+}
+/* Outbound links (ELECTRIC SHEEP homepage): a way out of the sidebar, never
+   a view. Kept un-pilled and monospace so they never read as a 4th tab. */
+.link-out {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  transition: color .15s, background .15s;
+}
+.link-out::after {
+  content: "↗";
+  margin-left: 4px;
+  opacity: 0.8;
+}
+.link-out:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+a.btn,
+.brand-link {
+  text-decoration: none;
+  color: inherit;
+}
+.brand-link:hover h1 {
+  color: var(--accent);
+}
+/* Narrow sidebar: the tabs take their own row, so the divider would dangle
+   at the end of the brand row. Drop it. The separate exit link goes too —
+   the title above it is already an anchor to the same page, and at this
+   width that duplicate would cost the pinned header a whole extra row. */
+@media (max-width: 430px) {
+  .nav-sep { display: none; }
+  .nav .link-out { display: none; }
+}
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* An integer line box keeps every button on whole pixels. Inheriting 1.5
+     gave a 19.5px box, so the tab row (and the pinned bar holding it) was
+     half a pixel out. */
+  line-height: 18px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+/* The button reports a save itself; keep it from greying out with :disabled. */
+.btn.saved,
+.btn.saved:disabled {
+  opacity: 1;
+  cursor: default;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-danger {
+  color: var(--danger);
+}
+.btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* Journal console: the same two controls and the same state are rendered in
+   two weights. The full telemetry + toolbar is the desktop layout; the
+   narrow strip collapses both into one row so the plates, not the gauges,
+   own the sidebar. Both copies live in the DOM at all times. */
+.console-strip { display: none; }
+
+.telemetry {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.stat-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.stat-val {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.toolbar-left, .toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pager-bottom {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.page-label {
+  min-width: 58px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+/* The glyph owns a fixed square box; the animation only touches transform,
+   so the button's horizontal footprint never changes while it spins. */
+.reload-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  /* A square box: rotating it keeps the same silhouette width at every
+     angle, so neither layout nor the eye sees the button grow sideways. */
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.btn.is-loading .reload-icon {
+  animation: spin 0.9s linear infinite;
+}
+/* Receipts float above the page and take no row of it: showing one moves
+   nothing. A click or the timeout takes it away again. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--toast-bg);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 6px);
+  transition: opacity 140ms cubic-bezier(.2, .8, .2, 1),
+    transform 140ms cubic-bezier(.2, .8, .2, 1), visibility 0s 140ms;
+}
+.toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
+}
+.toast.error {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: var(--danger);
+}
+.toast.ok {
+  border-color: rgba(56, 242, 166, 0.5);
+  color: var(--accent);
+}
+/* A failed save stays where it happened: a hairline, no fill, no overlay. */
+.field-error {
+  margin-top: 10px;
+  padding-left: 8px;
+  border-left: 2px solid var(--danger);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--danger);
+}
+/* Views are flex children of the full-height wrap. The archive stretches so
+   its first-load placeholder can own every pixel below the toolbar, leaving
+   no short-lived gap that would jump when the real grid replaces it. */
+#view-archive {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+  transition: opacity 150ms cubic-bezier(.2, .8, .2, 1);
+}
+.grid.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.img-wrap {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #04060a;
+  overflow: hidden;
+}
+.img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Clicking the plate opens the public specimen page in a new tab. */
+.img-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.img-link:hover img,
+.img-link:focus-visible img {
+  filter: brightness(1.07);
+}
+.badge-row {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+/* A badge that only exists on demand: the specimen code is a handle for the
+   curious, not a stamp on every plate, so it stays out of the way until the
+   plate is hovered or focused. Touch screens have no hover, so there it is
+   simply always visible rather than unreachable. */
+.badge-row.is-hover-only {
+  opacity: 0;
+  transition: opacity .15s ease-out;
+}
+.img-wrap:hover .badge-row.is-hover-only,
+.img-wrap:focus-within .badge-row.is-hover-only {
+  opacity: 1;
+}
+@media (hover: none) {
+  .badge-row.is-hover-only { opacity: 1; }
+}
+.badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(7, 9, 13, 0.78);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(4px);
+}
+.badge.approved, .badge.featured { border-color: var(--accent); color: var(--accent); }
+.badge.pending { border-color: var(--amber); color: var(--amber); }
+.badge.failed { border-color: var(--danger); color: var(--danger); }
+.card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.monologue {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.trigger {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Journal cards carry only the date under the text. */
+.card-date {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.card-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Empathy is an icon + counter, not a labelled button. */
+.btn-empathy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 40px;
+  justify-content: center;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.btn-empathy .heart {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.9;
+}
+/* Filled heart = you already gave this specimen empathy. */
+.btn-empathy.is-voted {
+  border-color: rgba(248, 113, 113, 0.45);
+  cursor: default;
+}
+.btn-empathy.is-voted .heart {
+  color: var(--danger);
+  opacity: 1;
+}
+.btn-empathy .empathy-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  opacity: 0.85;
+}
+.card-actions .btn {
+  padding: 4px 9px;
+  font-size: 11px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 16px;
+}
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.frag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+.frag-item {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--panel-2);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.frag-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+/* Grid items refuse to shrink below their content by default, and a native
+   <select> is as wide as its longest option — which is how one long label
+   used to shove the neighbouring fields out of alignment. */
+.form-grid > * {
+  min-width: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+}
+.field label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.field input[type="text"],
+.field input[type="number"],
+.field input[type="password"],
+.field select {
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.toggle-row input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+}
+/* ------------------------------------------------------------------
+   Journal density: the same plates, grouped once there are enough of them.
+
+   The tier is decided by the view (flat / grouped / paged), never by a
+   setting: a handful of dreams keeps the plain grid pixel for pixel, a deep
+   archive earns month sections, search and an incremental window. In the
+   flat case none of this markup is visible.
+   ------------------------------------------------------------------ */
+.journal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.journal-search {
+  flex: 1 1 200px;
+  min-width: 140px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 18px;
+}
+.journal-search::placeholder { color: var(--muted); }
+.journal-search:focus-visible { outline: none; border-color: var(--accent); }
+/* The webkit clear button is a bright OS glyph that ignores both themes. */
+.journal-search::-webkit-search-cancel-button { -webkit-appearance: none; }
+.journal-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 5px 10px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+.chip.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.journal-count { margin-left: auto; font-size: 10px; }
+
+/* Says what is hidden, next to the thing that hid it. Never covers the grid. */
+.journal-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.journal-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.month-group { display: flex; flex-direction: column; gap: 10px; }
+/* Pinned under the app header, whose height the view measures into
+   --journal-sticky-top (the bar wraps onto two rows on narrow panels). Solid
+   background on purpose: plates scroll behind this band, not through it. */
+.month-head {
+  position: sticky;
+  top: var(--journal-sticky-top, 0px);
+  z-index: 5;
+  /* Bleed to the wrap's padding edge so no plate corner peeks out beside it. */
+  margin: 0 -20px;
+  padding: 0 20px;
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--line);
+}
+.month-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.month-toggle:hover .month-name { color: var(--accent); }
+.month-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.month-name { color: var(--fg); font-weight: 600; letter-spacing: .02em; }
+.month-caret {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 16px;
+  transition: transform .14s ease;
+}
+.month-group[data-collapsed="1"] .month-caret { transform: rotate(-90deg); }
+.month-group[data-collapsed="1"] .month-grid { display: none; }
+.month-count { margin-left: auto; font-size: 10px; }
+.journal-more { width: 100%; justify-content: center; margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .month-caret { transition: none; }
+}
+
+.empty {
+  padding: 36px 18px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+/* On the very first archive visit the grid is empty, so the loading plate is
+   the only content. Fill the stretched view with it instead of leaving a
+   small strip that the incoming cards would suddenly expand into. Once real
+   cards (or the empty state) are present, .empty keeps its natural size. */
+#galleryLoading:not([hidden]) {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------
+   REM synthesis feedback.
+   A dream takes 10–30s through the gateway, and the POST only answers at
+   the very end. So the page has to say "working" in three places at once:
+   the trigger button, the REM STATUS chip (and the header pill, so the
+   other tabs see it too), and a placeholder plate holding the slot the
+   new dream will occupy. Everything here is decorative; the real state
+   is the server's synthesizing flag.
+   ------------------------------------------------------------------ */
+@keyframes rem-breathe {
+  0%, 100% { opacity: .22; transform: scale(.9); }
+  50%      { opacity: .6;  transform: scale(1.05); }
+}
+@keyframes rem-scan {
+  0%   { transform: translateY(-110%); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translateY(320%); opacity: 0; }
+}
+@keyframes rem-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); opacity: 1; }
+  50%      { box-shadow: 0 0 0 4px var(--accent-soft); opacity: .5; }
+}
+@keyframes rem-sweep {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+@keyframes rem-shimmer {
+  from { background-position: 140% 0; }
+  to   { background-position: -140% 0; }
+}
+@keyframes rem-fade-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes card-born {
+  from { opacity: 0; transform: translateY(-6px) scale(.99); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* The trigger reports its own state; it must not read as "greyed out and
+   broken" for half a minute, so it keeps the accent while it spins. */
+.btn.is-dreaming,
+.btn.is-dreaming:disabled {
+  opacity: 1;
+  cursor: progress;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rem-spin {
+  display: none;
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  opacity: .95;
+}
+.btn.is-dreaming .rem-spin {
+  display: inline-block;
+  animation: spin .8s linear infinite;
+}
+/* Header pill: the only dream-state signal the archive/settings tabs get. */
+.rem-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: rem-fade-in .2s ease-out;
+}
+.rem-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: rem-pulse 1.15s ease-in-out infinite;
+}
+
+/* The status chip stops being a static word and starts breathing. */
+.stat.is-dreaming {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transition: background .2s, border-color .2s;
+}
+.stat.is-dreaming .stat-val {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.stat.is-dreaming .stat-val::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: rem-pulse 1.15s ease-in-out infinite;
+}
+
+/* Placeholder plate: same geometry as a real card, so nothing jumps when
+   the image lands in its place. */
+.card.is-pending {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft), 0 12px 32px rgba(0, 0, 0, .35);
+}
+.card.is-pending .img-wrap {
+  isolation: isolate;
+}
+/* Faint CRT lattice — the same green grid the dreams are built on. */
+.pending-field {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, var(--accent-soft) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(90deg, var(--accent-soft) 0 1px, transparent 1px 20px);
+  opacity: .5;
+}
+.pending-glow {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(circle at 50% 50%, var(--accent-soft), transparent 62%);
+  animation: rem-breathe 3.4s ease-in-out infinite;
+}
+/* The scan line: one pass = one "reading the latent space" beat. */
+.pending-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 26%;
+  background: linear-gradient(180deg, transparent 0%, var(--accent-soft) 65%, var(--accent) 100%);
+  opacity: .55;
+  animation: rem-scan 2.8s cubic-bezier(.4, .05, .5, .95) infinite;
+}
+.pending-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 0 12px var(--accent-soft);
+}
+.pending-elapsed {
+  font-size: 9.5px;
+  letter-spacing: .1em;
+  color: var(--muted);
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+  opacity: .9;
+}
+/* Indeterminate progress: must never imply a percentage it can't know. */
+.pending-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+.pending-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: rem-sweep 1.5s ease-in-out infinite;
+}
+/* Skeleton text rows where the monologue and the trigger will be. */
+.pending-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 2px 0 6px;
+}
+.pending-lines span {
+  height: 8px;
+  border-radius: 4px;
+  background-image: linear-gradient(
+    90deg,
+    var(--panel-2) 0%,
+    var(--accent-soft) 45%,
+    var(--panel-2) 90%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: rem-shimmer 1.7s linear infinite;
+}
+.pending-lines span:nth-child(2) { width: 82%; }
+.pending-lines span:nth-child(3) { width: 56%; }
+.pending-copy {
+  color: var(--accent);
+  font-weight: 500;
+}
+.pending-hint {
+  margin-top: auto;
+}
+/* The plate that just landed announces itself once. */
+.card.born {
+  animation: card-born .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+/* Respect the OS setting: keep the shape, drop the motion. */
+@media (prefers-reduced-motion: reduce) {
+  .pending-glow,
+  .pending-bar::after,
+  .pending-lines span,
+  .rem-pill::before,
+  .stat.is-dreaming .stat-val::before,
+  .btn.is-dreaming .rem-spin,
+  .btn.is-loading .reload-icon,
+  .card.born {
+    animation: none !important;
+  }
+  .pending-scan {
+    animation: none !important;
+    transform: translateY(160%);
+  }
+  /* Park the progress sliver in the middle instead of off-canvas. */
+  .pending-bar::after {
+    left: 34%;
+  }
+}
+
+/* --- Narrow journal console -------------------------------------------
+   Below 760px the four telemetry plates stop being worth their vertical
+   space: the sidebar is there to browse dreams, not to stare at gauges.
+   One strip carries the two live signals and the two actions; the rest of
+   the state remains in the settings screen where it belongs.
+   Two breakpoints: 2x2 telemetry for medium widths, strip for narrow ones. */
+@media (max-width: 760px) {
+  .telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .telemetry,
+  #view-journal > .console > .toolbar { display: none; }
+
+  .console-strip {
+    display: block;
+    padding: 9px 10px;
+    margin-bottom: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  .strip-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 18px;
+  }
+  .strip-dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .strip-key {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .strip-status strong {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .strip-sep {
+    width: 1px;
+    height: 12px;
+    background: var(--line);
+    margin: 0 2px;
+  }
+  .strip-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .strip-actions .btn { flex: 1; justify-content: center; }
+  .btn-compact { padding: 6px 10px; font-size: 12px; }
+  .strip-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 10.5px;
+    line-height: 1.4;
+  }
+  /* The strip is the progress surface on narrow screens, so the big
+     placeholder plate would be a second, expensive clock. */
+  #dreamPending { display: none; }
+}
+/* While a dream is synthesizing, the strip's dot breathes just like the
+   full telemetry chip does. */
+.console-strip.is-dreaming .strip-dot {
+  animation: rem-pulse 1.15s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .console-strip.is-dreaming .strip-dot { animation: none; }
+}
+
+[hidden] { display: none !important; }

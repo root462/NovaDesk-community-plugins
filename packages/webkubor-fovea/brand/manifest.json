@@ -1,0 +1,49 @@
+{
+  "projects": [
+    {
+      "id": "fovea",
+      "name": "Fovea",
+      "sources": [
+        {
+          "url": "https://github.com/novadesk-community/plugins/pull/467",
+          "label": "插件 PR"
+        },
+        {
+          "url": "https://github.com/yetone/novadesk/blob/main/site/public/img/icon-256.png",
+          "label": "novadesk 既有图标"
+        }
+      ],
+      "tokens": {
+        "primary": "#00F0FF",
+        "accent": "#7C5CFF",
+        "magenta": "#FF2BD6",
+        "onLight": "#006674",
+        "onDark": "#00F0FF",
+        "background": "#05060B"
+      },
+      "tokenSources": {
+        "primary": "用户定稿 A2.svg；浅底用加深的可读变体",
+        "accent": "用户定稿 A2.svg；浅底用加深的可读变体",
+        "magenta": "用户定稿 A2.svg；浅底用加深的可读变体",
+        "onLight": "用户定稿 A2.svg；浅底用加深的可读变体",
+        "onDark": "用户定稿 A2.svg；浅底用加深的可读变体",
+        "background": "用户定稿 A2.svg；浅底用加深的可读变体"
+      },
+      "rationale": [
+        "F 的上横保留首尾片段，中横保持完整，表达旧上下文缩短、最近上下文完整。",
+        "独立图标保留自带深底板和洋红重影；透明标志及横版字标提供深浅背景两套。"
+      ],
+      "recommendations": [
+        "page/icon.svg 用于不支持主题切换的普通 img；mark/logo 使用对应背景变体。"
+      ],
+      "asset": "assets/mark.svg",
+      "darkAsset": "assets/mark-dark.svg",
+      "oldAsset": null,
+      "userDecisions": [
+        "用户已确认 A2.svg 的 F；只为 SVG 引用增加唯一前缀，不改变页面图标外形。"
+      ],
+      "logo": "assets/logo.svg",
+      "darkLogo": "assets/logo-dark.svg"
+    }
+  ]
+}

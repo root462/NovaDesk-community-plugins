@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="quota-token" content="QUOTA_PAGE_TOKEN">
+  <title>Antigravity 用量</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1 id="title">Antigravity 用量</h1>
+        <p id="subtitle">查看本机 Antigravity CLI 当前账号的订阅额度。</p>
+      </div>
+      <button id="refresh" type="button">刷新用量</button>
+    </header>
+
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="groups" class="groups" aria-labelledby="title" hidden></section>
+
+    <p id="help-guide">在终端运行 <code>agy</code> 登录 Google。切换账号时，在 CLI 输入 <code>/logout</code> 和 <code>/login</code>，然后刷新用量。</p>
+  </main>
+</body>
+</html>

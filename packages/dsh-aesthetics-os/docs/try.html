@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>试一次 · Aesthetics-OS</title>
+<meta name="description" content="贴一张图，浏览器里当场算出真实形式指纹。不需要安装任何东西。">
+<meta property="og:title" content="试一次 · Aesthetics-OS">
+<meta property="og:description" content="贴一张图，浏览器里当场算出真实形式指纹。不需要安装任何东西。">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://greatbeing.github.io/Aesthetics-OS/try.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1b1a'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' font-weight='700' fill='%23ece8e1' text-anchor='middle'%3EA%3C/text%3E%3Ccircle cx='48' cy='18' r='5' fill='%23C41E3A'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#F8F8F5; --surface:#ffffff; --ink:#1c1b1a; --muted:#6b6862;
+    --line:#e4e1db; --accent:#C41E3A; --accent-ink:#ffffff;
+    --code-bg:#1c1b1a; --code-ink:#ece8e1; --code-muted:#9a958c;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,sans-serif;
+    --mono:"SF Mono","Cascadia Code","Consolas","Menlo",monospace;
+    --maxw:1160px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#161514; --surface:#1f1e1c; --ink:#ece8e1; --muted:#9a958c;
+      --line:#2c2a27; --accent:#d4506a; --accent-ink:#161514;
+      --code-bg:#0f0e0d; --code-ink:#e8e4dc; --code-muted:#8a857c;
+    }
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.75;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%;height:auto}
+  ::selection{background:var(--accent);color:var(--accent-ink)}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav-in{max-width:var(--maxw);margin:0 auto;padding:0 clamp(20px,5vw,48px);height:64px;display:flex;align-items:center;justify-content:space-between}
+  .brand{font-family:var(--mono);font-weight:600;font-size:15px;letter-spacing:.02em}
+  .brand b{color:var(--accent)}
+  .nav-links{display:flex;gap:clamp(14px,2.5vw,30px);font-size:14px;color:var(--muted)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.gh{color:var(--ink);font-weight:600}
+  .nav-links a.lang{border:1px solid var(--line);padding:3px 10px;border-radius:2px;font-size:12.5px}
+  .nav-links a.lang:hover{border-color:var(--accent);color:var(--accent)}
+  @media(max-width:680px){.nav-links a:not(.gh):not(.lang){display:none}}
+
+  /* hero */
+  .hero{padding:clamp(48px,8vw,96px) 0 clamp(40px,6vw,72px);scroll-margin-top:80px}
+  .hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.2;letter-spacing:.01em}
+  .hero h1 .red{color:var(--accent)}
+  .hero .sub{margin-top:18px;font-size:clamp(1rem,1.6vw,1.18rem);color:var(--muted);max-width:42ch}
+  .hero .tagline{margin-top:14px;font-family:var(--serif);font-size:clamp(1.1rem,2vw,1.5rem);color:var(--ink);letter-spacing:.02em}
+
+  /* upload zone */
+  .upload-zone{margin-top:40px;border:2px dashed var(--line);border-radius:8px;padding:clamp(40px,8vw,80px) 24px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+  .upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 4%,transparent)}
+  .upload-zone p{color:var(--muted);font-size:15px;margin-top:12px}
+  .upload-zone .icon{font-size:48px;color:var(--accent);opacity:.6}
+  .upload-zone input{display:none}
+
+  /* results */
+  .results{margin-top:48px;display:none}
+  .results.show{display:block}
+  .results-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,48px);align-items:start}
+  @media(max-width:820px){.results-grid{grid-template-columns:1fr}}
+  .results-img{border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .results-img img{width:100%;height:auto}
+  .metrics{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:24px}
+  .metrics h3{font-family:var(--serif);font-size:1.2rem;margin-bottom:16px}
+  .metric-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .metric-row:last-child{border-bottom:none}
+  .metric-row .label{color:var(--muted)}
+  .metric-row .value{font-family:var(--mono);font-weight:600}
+  .caveat{margin-top:20px;padding:16px;background:color-mix(in srgb,var(--accent) 6%,transparent);border-left:3px solid var(--accent);border-radius:0 4px 4px 0;font-size:13px;line-height:1.6}
+  .caveat strong{color:var(--accent)}
+
+  /* examples */
+  .examples{margin-top:64px}
+  .examples h2{font-family:var(--serif);font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:24px}
+  .example-card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:24px;margin-bottom:20px}
+  .example-card h3{font-family:var(--serif);font-size:1.1rem;margin-bottom:12px}
+  .example-card .quote{font-style:italic;color:var(--muted);margin-bottom:16px;padding-left:16px;border-left:2px solid var(--accent)}
+  .example-card .point{margin-bottom:12px;font-size:14px;line-height:1.7}
+  .example-card .point strong{color:var(--accent)}
+  .example-card .measured{font-family:var(--mono);font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,transparent);padding:2px 6px;border-radius:2px}
+
+  /* cta */
+  .cta{margin-top:64px;text-align:center;padding:clamp(40px,6vw,64px) 0}
+  .cta p{color:var(--muted);margin-bottom:24px;max-width:50ch;margin-left:auto;margin-right:auto}
+  .btn{display:inline-flex;align-items:center;padding:13px 26px;border-radius:2px;font-size:15px;font-weight:600;transition:transform .18s cubic-bezier(.16,1,.3,1),background .18s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-ghost{border:1px solid var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--ink)}
+
+  /* interpretation */
+  .interpretation{margin-top:48px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:24px}
+  .interpretation h3{font-family:var(--serif);font-size:1.3rem;margin-bottom:20px}
+  .interpretation-item{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .interpretation-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+  .interpretation-item .verdict{display:inline-block;padding:4px 12px;border-radius:2px;font-size:13px;font-weight:600;margin-bottom:8px}
+  .interpretation-item .verdict.good{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+  .interpretation-item .verdict.watch{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted)}
+  .interpretation-item .explain{font-size:14px;line-height:1.7;color:var(--ink)}
+  .interpretation-item .metric-ref{font-family:var(--mono);font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,transparent);padding:2px 6px;border-radius:2px;margin-left:4px}
+
+  /* learning */
+  .learning{margin-top:48px}
+  .learning h3{font-family:var(--serif);font-size:1.3rem;margin-bottom:24px}
+  .learning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+  .learning-card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:20px}
+  .learning-card h4{font-family:var(--serif);font-size:1.1rem;margin-bottom:12px;color:var(--accent)}
+  .learning-card p{font-size:14px;line-height:1.7;margin-bottom:12px}
+  .learning-card .example{font-size:13px;color:var(--muted);font-style:italic;padding-left:12px;border-left:2px solid var(--line)}
+
+  /* footer */
+  footer{margin-top:80px;padding:40px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .foot-in{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+  .foot-in a{color:var(--ink)}
+  .foot-in a:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-in">
+    <a class="brand" href="./">Aesthetics<b>-OS</b></a>
+    <div class="nav-links">
+      <a href="./#redlines">红线</a>
+      <a href="./#loop">闭环</a>
+      <a href="./#lenses">透镜</a>
+      <a href="./#appreciate">解读</a>
+      <a href="./#install">安装</a>
+      <a class="gh" href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a>
+      <a class="lang" href="./en/">EN</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap" id="top">
+  <h1>你生成的图，<span class="red">过一次审美门</span>。</h1>
+  <p class="tagline">不需要安装任何东西。</p>
+  <p class="sub">贴一张你生成的图，当场算出形式指纹，看它能不能过「一次就对」的门槛。浏览器里跑的是和 <code>measure.py</code> 同一套算法：留白、边缘密度、对比度、熵、重心、四象限能量。数值是量出来的，不是估的。</p>
+</header>
+
+<main class="wrap">
+  <div class="upload-zone" id="uploadZone">
+    <div class="icon">⬆</div>
+    <p><strong>点击或拖拽图片到这里</strong></p>
+    <p>支持 JPG / PNG / WebP，最大 10MB</p>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-grid">
+      <div>
+        <div class="results-img">
+          <img id="previewImg" alt="上传的图片预览">
+        </div>
+      </div>
+      <div>
+        <div class="metrics">
+          <h3>真实形式指纹</h3>
+          <div id="metricsList"></div>
+          <div class="caveat">
+            <strong>指标语义警示</strong><br>
+            <code>edge_density</code> 只统计梯度 > 0.08 的「强边缘」像素占比。<strong>低不等于没有笔触</strong>——细密低对比的纹理（水墨皴擦、细排线）单像素梯度不到阈值，会被算成「无边缘」。判断「细节多不多」请看 <code>edge_mean</code>。<br><br>
+            <code>flat_area</code> 高不等于「留白」：一张空洞米色图和精妙极简构图 <code>flat_area</code> 都≈0.99。「留白」是你看见的构图事实，不是这个数字。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="interpretation" id="interpretation">
+      <h3>这张图怎么样？</h3>
+      <div id="interpretationList"></div>
+    </div>
+
+    <div class="learning" id="learning">
+      <h3>学会看画：三个关键问题</h3>
+      <div class="learning-grid">
+        <div class="learning-card">
+          <h4>1. 重量在哪？</h4>
+          <p>看 <code>centroid_x</code> 和 <code>centroid_y</code>。重心偏离中心说明画面有张力——重量被推到某处，视线会先落在那里。重心太居中，画面容易平；太偏，容易失衡。</p>
+          <p class="example">维米尔的重心 x=0.57 偏右，珍珠就压在这个重量上。</p>
+        </div>
+        <div class="learning-card">
+          <h4>2. 呼吸够吗？</h4>
+          <p>看 <code>flat_area</code> 和 <code>contrast_range</code>。留白够不够、明暗跨度大不大，决定画面是「闷」还是「透气」。</p>
+          <p class="example">范宽的瀑布是少数几处接近纯白的细线，成了整座山的呼吸口。</p>
+        </div>
+        <div class="learning-card">
+          <h4>3. 细节密还是疏？</h4>
+          <p>看 <code>edge_density</code> 和 <code>edge_mean</code>。前者是「强边缘」占比，后者是平均梯度。两者都要看——只看前者会误判细密纹理。</p>
+          <p class="example">范宽的皴法笔触细密但低对比，<code>edge_density</code> 只有 0.0047，但 <code>edge_mean</code> 和维米尔差不多。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="examples">
+    <h2>看两个真实例子</h2>
+    
+    <div class="example-card">
+      <h3>维米尔《戴珍珠耳环的少女》</h3>
+      <div class="quote">最值得说的不是画得细，是只用三处高光就撑起了全部体积。</div>
+      <div class="point">
+        <strong>克制</strong>：近三分之二画面是近乎无细节的深褐色，背景里找不到任何笔触、器物或纹理。机制是暗部占比 <span class="measured">dark_share=0.6361</span>，把一切可读的细节从背景里撤掉，背景不提供信息只提供深度。
+      </div>
+      <div class="point">
+        <strong>材质真实</strong>：额头到脸颊有一片连续的亮面，边缘不是硬线而是逐渐化进暗部。机制是单一光源从左上方打下来，亮部到暗部之间留了一段过渡带而不是直接转折。<span class="measured">指纹测不到，此点凭视觉判断</span>
+      </div>
+      <div class="point">
+        <strong>目的信号</strong>：珍珠只有两笔——一小块白和它下方一缕灰影，形状几乎不成形。机制是重心 x 坐标 <span class="measured">centroid_x=0.5713</span> 落在偏右，珍珠就压在这个重量上，却只用两个色块交代。
+      </div>
+    </div>
+
+    <div class="example-card">
+      <h3>范宽《溪山行旅图》</h3>
+      <div class="quote">好在一座山压下来，却压不垮人——它靠的是比例，不是笔触。</div>
+      <div class="point">
+        <strong>重量</strong>：山体占满画面上半，峰顶几乎顶到画心，两侧只留极窄的空隙。机制是画幅纵横比 <span class="measured">aspect=0.4987</span> 是竖长卷，山体被允许长到两倍于宽的高度，重量全压在上半。
+      </div>
+      <div class="point">
+        <strong>目的信号</strong>：一队极小的驮驴沿山道行走，人物不足画面高度的百分之一。机制是重心纵向 <span class="measured">centroid_y=0.5441</span> 落在中线偏下，行旅被压在山脚，和巨峰同处一条纵向视觉线上。
+      </div>
+      <div class="point">
+        <strong>呼吸</strong>：瀑布只是一道细白线，从山顶垂下，两侧是深色山石。机制是明度跨度只有 <span class="measured">contrast_range=0.2496</span>，整幅画压在中低明度区间，瀑布是少数几处接近纯白的细线。
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <p>这只是形式指纹。完整的 <code>appreciate</code> 还会让视觉模型说出「为什么好」，并且防编造：每个实测点必须命中真实指纹且落在容差内。</p>
+    <a class="btn btn-primary" href="./#install">安装完整 Skill</a>
+    <a class="btn btn-ghost" href="https://github.com/Greatbeing/Aesthetics-OS">阅读文档</a>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>Aesthetics-OS · 让审美成为判断，不是装饰。</div>
+    <div><a href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a> · <a href="./en/">English</a> · MIT © 2026 Greatbeing</div>
+  </div>
+</footer>
+
+<script>
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const results = document.getElementById('results');
+const previewImg = document.getElementById('previewImg');
+const metricsList = document.getElementById('metricsList');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', () => {
+  uploadZone.classList.remove('dragover');
+});
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.match('image.*')) {
+    processImage(file);
+  }
+});
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) processImage(file);
+});
+
+function processImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      previewImg.src = e.target.result;
+      analyzeImage(img);
+      results.classList.add('show');
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function analyzeImage(img) {
+  // Downscale for performance (max 800px on longest edge)
+  const maxEdge = 800;
+  let w = img.width, h = img.height;
+  if (Math.max(w, h) > maxEdge) {
+    const scale = maxEdge / Math.max(w, h);
+    w = Math.round(w * scale);
+    h = Math.round(h * scale);
+  }
+  
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const data = imageData.data;
+  
+  // Convert to grayscale
+  const gray = new Float32Array(w * h);
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    gray[i/4] = 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+  
+  // Basic metrics
+  const aspect = w / h;
+  let sumLum = 0, darkCount = 0, lightCount = 0;
+  const lums = [];
+  for (let i = 0; i < gray.length; i++) {
+    const lum = gray[i] / 255;
+    sumLum += lum;
+    lums.push(lum);
+    if (lum < 0.3) darkCount++;
+    if (lum > 0.7) lightCount++;
+  }
+  const meanLum = sumLum / gray.length;
+  const darkShare = darkCount / gray.length;
+  const lightShare = lightCount / gray.length;
+  
+  // Contrast range (p95 - p5)
+  lums.sort((a, b) => a - b);
+  const p5 = lums[Math.floor(lums.length * 0.05)];
+  const p95 = lums[Math.floor(lums.length * 0.95)];
+  const contrastRange = p95 - p5;
+  
+  // Entropy (histogram)
+  const hist = new Array(256).fill(0);
+  for (let i = 0; i < gray.length; i++) {
+    hist[Math.floor(gray[i])]++;
+  }
+  let entropy = 0;
+  for (let i = 0; i < 256; i++) {
+    if (hist[i] > 0) {
+      const p = hist[i] / gray.length;
+      entropy -= p * Math.log2(p);
+    }
+  }
+  
+  // Edge detection (Sobel)
+  const edgeMag = new Float32Array(w * h);
+  let edgeSum = 0, edgeCount = 0;
+  let centroidX = 0, centroidY = 0;
+  const quad = [0, 0, 0, 0]; // TL, TR, BL, BR
+  
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      // Sobel kernels
+      const gx = 
+        -gray[(y-1)*w + (x-1)] + gray[(y-1)*w + (x+1)] +
+        -2*gray[y*w + (x-1)] + 2*gray[y*w + (x+1)] +
+        -gray[(y+1)*w + (x-1)] + gray[(y+1)*w + (x+1)];
+      const gy = 
+        -gray[(y-1)*w + (x-1)] - 2*gray[(y-1)*w + x] - gray[(y-1)*w + (x+1)] +
+        gray[(y+1)*w + (x-1)] + 2*gray[(y+1)*w + x] + gray[(y+1)*w + (x+1)];
+      const mag = Math.sqrt(gx*gx + gy*gy) / 255;
+      edgeMag[idx] = mag;
+      edgeSum += mag;
+      if (mag > 0.08) edgeCount++;
+      
+      // Centroid and quadrants
+      centroidX += x * mag;
+      centroidY += y * mag;
+      const quadIdx = (y < h/2 ? 0 : 2) + (x < w/2 ? 0 : 1);
+      quad[quadIdx] += mag;
+    }
+  }
+  
+  const edgeDensity = edgeCount / (w * h);
+  const edgeMean = edgeSum / (w * h);
+  const totalEdge = edgeSum || 1;
+  const cx = (centroidX / totalEdge) / w;
+  const cy = (centroidY / totalEdge) / h;
+  const quadTotal = quad.reduce((a, b) => a + b, 0) || 1;
+  const quadNorm = quad.map(v => v / quadTotal);
+  
+  // Flat area (local variance < threshold)
+  let flatCount = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      if (edgeMag[idx] < 0.02) flatCount++;
+    }
+  }
+  const flatArea = flatCount / (w * h);
+  
+  // Display metrics
+  const metrics = [
+    { label: 'aspect', value: aspect.toFixed(4) },
+    { label: 'flat_area', value: flatArea.toFixed(4) },
+    { label: 'edge_density', value: edgeDensity.toFixed(4) },
+    { label: 'edge_mean', value: edgeMean.toFixed(4) },
+    { label: 'mean_lum', value: meanLum.toFixed(4) },
+    { label: 'contrast_range', value: contrastRange.toFixed(4) },
+    { label: 'entropy', value: entropy.toFixed(4) },
+    { label: 'dark_share', value: darkShare.toFixed(4) },
+    { label: 'light_share', value: lightShare.toFixed(4) },
+    { label: 'centroid_x', value: cx.toFixed(4) },
+    { label: 'centroid_y', value: cy.toFixed(4) },
+    { label: 'quadrant_tl', value: quadNorm[0].toFixed(4) },
+    { label: 'quadrant_tr', value: quadNorm[1].toFixed(4) },
+    { label: 'quadrant_bl', value: quadNorm[2].toFixed(4) },
+    { label: 'quadrant_br', value: quadNorm[3].toFixed(4) },
+  ];
+  
+  metricsList.innerHTML = metrics.map(m => 
+    `<div class="metric-row"><span class="label">${m.label}</span><span class="value">${m.value}</span></div>`
+  ).join('');
+
+  // Generate interpretation
+  const interpretationList = document.getElementById('interpretationList');
+  const interpretations = interpretMetrics({
+    aspect, flatArea, edgeDensity, edgeMean, meanLum, contrastRange,
+    entropy, darkShare, lightShare, cx, cy, quadNorm
+  });
+  
+  interpretationList.innerHTML = interpretations.map(item => `
+    <div class="interpretation-item">
+      <span class="verdict ${item.type}">${item.type === 'good' ? '✓ 好在哪' : '⚠ 要注意'}</span>
+      <div class="explain">${item.explain}<span class="metric-ref">${item.metricRef}</span></div>
+    </div>
+  `).join('');
+}
+
+function interpretMetrics(m) {
+  const results = [];
+  
+  // 1. Weight analysis (centroid)
+  const cxOffset = Math.abs(m.cx - 0.5);
+  const cyOffset = Math.abs(m.cy - 0.5);
+  if (cxOffset > 0.08 || cyOffset > 0.08) {
+    results.push({
+      type: 'good',
+      explain: `重心偏离中心（x=${m.cx.toFixed(3)}, y=${m.cy.toFixed(3)}），说明画面有张力——重量被推到某处，视线会先落在那里。这比居中构图更有动感。`,
+      metricRef: `centroid_x=${m.cx.toFixed(4)}, centroid_y=${m.cy.toFixed(4)}`
+    });
+  } else {
+    results.push({
+      type: 'watch',
+      explain: `重心接近中心（x=${m.cx.toFixed(3)}, y=${m.cy.toFixed(3)}），画面容易显得平衡但缺乏张力。如果这是有意的极简构图，很好；如果是无意的，考虑把主体推离中心。`,
+      metricRef: `centroid_x=${m.cx.toFixed(4)}, centroid_y=${m.cy.toFixed(4)}`
+    });
+  }
+  
+  // 2. Breathing room (flat_area + contrast)
+  if (m.flatArea > 0.7 && m.contrastRange < 0.4) {
+    results.push({
+      type: 'good',
+      explain: `留白充足（flat_area=${m.flatArea.toFixed(3)}）且明暗跨度适中（contrast_range=${m.contrastRange.toFixed(3)}），画面透气。但注意：flat_area 高不等于「留白」，还要看构图是否有意。`,
+      metricRef: `flat_area=${m.flatArea.toFixed(4)}, contrast_range=${m.contrastRange.toFixed(4)}`
+    });
+  } else if (m.flatArea < 0.3) {
+    results.push({
+      type: 'watch',
+      explain: `画面较满（flat_area=${m.flatArea.toFixed(3)}），可能缺乏呼吸空间。检查是否有不必要的元素挤占画面。`,
+      metricRef: `flat_area=${m.flatArea.toFixed(4)}`
+    });
+  }
+  
+  // 3. Detail density (edge_density + edge_mean)
+  if (m.edgeDensity < 0.01 && m.edgeMean > 0.015) {
+    results.push({
+      type: 'good',
+      explain: `细密纹理（edge_density=${m.edgeDensity.toFixed(4)} 低，但 edge_mean=${m.edgeMean.toFixed(4)} 不低）——这是水墨皴擦、细排线的典型特征。单像素梯度不到阈值，但整体细节密度高。`,
+      metricRef: `edge_density=${m.edgeDensity.toFixed(4)}, edge_mean=${m.edgeMean.toFixed(4)}`
+    });
+  } else if (m.edgeDensity > 0.05) {
+    results.push({
+      type: 'watch',
+      explain: `强边缘较多（edge_density=${m.edgeDensity.toFixed(4)}），画面可能显得繁忙。检查是否有过多锐利边缘 competing for attention。`,
+      metricRef: `edge_density=${m.edgeDensity.toFixed(4)}`
+    });
+  }
+  
+  // 4. Contrast and mood
+  if (m.contrastRange > 0.6) {
+    results.push({
+      type: 'good',
+      explain: `明暗跨度大（contrast_range=${m.contrastRange.toFixed(3)}），画面有戏剧性张力。适合表现冲突、专注或神秘感。`,
+      metricRef: `contrast_range=${m.contrastRange.toFixed(4)}`
+    });
+  } else if (m.contrastRange < 0.2) {
+    results.push({
+      type: 'watch',
+      explain: `明暗跨度小（contrast_range=${m.contrastRange.toFixed(3)}），画面可能显得平淡。考虑增加一处高光或深暗部来制造对比。`,
+      metricRef: `contrast_range=${m.contrastRange.toFixed(4)}`
+    });
+  }
+  
+  // 5. Dark/Light balance
+  if (m.darkShare > 0.5 && m.lightShare < 0.1) {
+    results.push({
+      type: 'good',
+      explain: `暗部主导（dark_share=${m.darkShare.toFixed(3)}），背景被撤空，主体从黑暗中浮现。这是维米尔式的手法——背景不提供信息，只提供深度。`,
+      metricRef: `dark_share=${m.darkShare.toFixed(4)}, light_share=${m.lightShare.toFixed(4)}`
+    });
+  } else if (m.lightShare > 0.6) {
+    results.push({
+      type: 'watch',
+      explain: `亮部主导（light_share=${m.lightShare.toFixed(3)}），画面可能显得轻飘。检查是否有足够的暗部来稳定重心。`,
+      metricRef: `light_share=${m.lightShare.toFixed(4)}`
+    });
+  }
+  
+  // 6. Quadrant balance
+  const quadMax = Math.max(...m.quadNorm);
+  const quadMin = Math.min(...m.quadNorm);
+  if (quadMax / quadMin > 2) {
+    const dominantQuad = ['左上', '右上', '左下', '右下'][m.quadNorm.indexOf(quadMax)];
+    results.push({
+      type: 'watch',
+      explain: `重量集中在${dominantQuad}象限（占 ${m.quadNorm[m.quadNorm.indexOf(quadMax)].toFixed(3)}），其他象限较轻。如果是有意为之，很好；如果是无意的，考虑重新平衡。`,
+      metricRef: `quadrant distribution`
+    });
+  }
+  
+  return results;
+}
+</script>
+
+</body>
+</html>

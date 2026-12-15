@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Context Inspector</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="favicon.svg" width="24" height="24" alt=""><strong>Context Inspector</strong><span class="muted">上下文分析</span></div>
+    <details class="settings">
+      <summary>记录设置</summary>
+      <div class="settings-panel">
+        <label><input id="conversation-text" type="checkbox" disabled> 保存后续对话文字</label>
+        <p>保留完整用户和助手正文，以及工具调用参数和结果；不保存完整请求/响应 JSON。系统指令和工具定义仍使用摘要。文字可能含凭据，请保护本地数据库和备份。</p>
+        <label><input id="raw" type="checkbox" disabled> 保存完整请求/响应包</label>
+        <p>保存 NovaDesk 收到和返回的完整 JSON 正文（每段最多 2 MiB，不含 HTTP 头）。可能包含访问令牌、Cookie 等凭据。两种模式互斥；关闭完整包会删除已保存的包原文，再按当前模式保留文字或摘要。</p>
+        <button id="clear" class="quiet danger">清空所有记录…</button>
+      </div>
+    </details>
+  </header>
+  <main>
+    <aside class="sidebar" aria-label="会话列表">
+      <div class="side-head"><strong>会话</strong><span id="session-count">0</span></div>
+      <input id="session-search" type="search" placeholder="搜索会话" aria-label="搜索会话">
+      <div id="sessions" class="session-list"></div>
+      <details class="evidence-help">
+        <summary>如何理解这些数据</summary>
+        <p>展示 NovaDesk 收到的请求，后续转发可能改变内容。组成 Token 为本地估算；实际输入与缓存取自响应 usage，缺失时显示未知。</p>
+        <p>明确：请求直接提供。推断：由结构识别。未知：证据不足。默认正文为截断摘要。</p>
+      </details>
+    </aside>
+    <section class="workspace">
+      <div class="session-header"><h1 id="session-title">选择一个会话</h1><span id="session-meta"></span><button id="open-export" class="quiet" type="button" disabled>导出对话</button></div>
+      <div class="toolbar">
+        <div class="trajectory-actions" role="group" aria-label="轨迹显示">
+          <button id="fold-turns" aria-pressed="false" title="折叠或展开所有轮次">轮次</button>
+          <button id="fold-calls" aria-pressed="false" title="折叠或展开所有调用">调用</button>
+          <button id="group-requests" aria-pressed="true">请求</button>
+          <button id="show-duration" aria-pressed="false">时长</button>
+          <button id="follow-tail" aria-pressed="true" title="跳到最新并跟随">跟随</button>
+        </div>
+        <input id="search" type="search" placeholder="搜索轨迹" aria-label="搜索轨迹">
+      </div>
+      <div class="toolbar overview-toolbar">
+        <div id="timeline-modes" class="trajectory-actions" role="group" aria-label="时间轴模式">
+          <button data-mode="sequence" aria-pressed="true">顺序</button>
+          <button data-mode="duration" aria-pressed="false">压缩空闲</button>
+          <button data-mode="time" aria-pressed="false">时钟</button>
+          <button data-mode="actual" aria-pressed="false">实际时长</button>
+        </div>
+        <button id="clear-focus" class="quiet hidden">清除范围</button>
+      </div>
+      <div id="overview" class="overview" aria-label="轨迹总览" title="拖动选择范围，滚轮缩放，右键拖动平移，右键点击清除范围">
+        <div class="overview-labels"><span>输入</span><span>模型</span><span>工具</span></div>
+        <div id="overview-track" class="overview-track"></div>
+      </div>
+      <div id="ledger" class="ledger" tabindex="0" aria-label="轨迹记录">
+        <p id="initial-loading" class="list-empty hidden" role="status">正在读取最新轨迹…</p>
+        <button id="load-older" class="quiet hidden">加载更早的请求</button>
+        <div id="empty" class="empty hidden"><h2>等待第一条上下文</h2><p>通过 NovaDesk 发送 Chat Completions 或 Responses 请求后，轨迹会出现在这里。</p></div>
+        <div id="trajectory" class="trajectory" aria-label="会话轨迹"></div>
+      </div>
+    </section>
+    <aside id="detail" class="detail hidden" aria-label="事件详情">
+      <div class="detail-head"><strong id="detail-title">事件详情</strong><button id="close-detail" aria-label="关闭详情">×</button></div>
+      <div id="detail-body" class="detail-body"></div>
+    </aside>
+  </main>
+  <dialog id="conversation-export" aria-labelledby="export-title">
+    <header>
+      <h2 id="export-title">导出对话</h2>
+      <form method="dialog"><button class="quiet" aria-label="关闭导出">关闭</button></form>
+    </header>
+    <p id="export-session"></p>
+    <p id="export-recording-note" class="muted">导出只使用已保存的对话内容；已截断的历史记录无法恢复。</p>
+    <form id="export-form">
+      <fieldset id="export-filters">
+        <legend>筛选消息</legend>
+        <label for="export-keyword">关键词</label>
+        <input id="export-keyword" type="search" placeholder="留空导出全部匹配角色的消息">
+        <div class="export-roles">
+          <label><input name="role" type="checkbox" value="user" checked> 用户</label>
+          <label><input name="role" type="checkbox" value="assistant" checked> 助手</label>
+        </div>
+      </fieldset>
+      <p id="export-status" role="status"></p>
+      <button id="download-conversation" class="quiet">下载 Markdown</button>
+    </form>
+  </dialog>
+  <dialog id="lightbox"><form method="dialog"><button class="quiet" aria-label="关闭图片">×</button></form><img alt="记录中的图片"></dialog>
+  <div id="overview-tooltip" class="overview-tooltip hidden" role="tooltip"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+</body>
+</html>

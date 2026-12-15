@@ -1,0 +1,55 @@
+{
+  "name": "novadesk-otari-provider",
+  "version": "0.3.0",
+  "description": "Otari provider plugin for NovaDesk with models, pricing, routing-policy tiers, request tags, usage, budget balance and chat.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "scripts/smoke.mjs",
+    "scripts/setup-two-layer.mjs",
+    "docs/two-layer-routing.md",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "otari",
+    "llm",
+    "provider"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kabaBZ/novadesk-otari-provider.git"
+  },
+  "homepage": "https://github.com/kabaBZ/novadesk-otari-provider#readme",
+  "bugs": {
+    "url": "https://github.com/kabaBZ/novadesk-otari-provider/issues"
+  },
+  "license": "MIT",
+  "scripts": {
+    "check": "node --check index.mjs && node --check scripts/smoke.mjs && node --check scripts/setup-two-layer.mjs",
+    "test": "node --test",
+    "smoke": "node scripts/smoke.mjs",
+    "setup:routing": "node scripts/setup-two-layer.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "novadesk": {
+    "name": "Otari",
+    "icon": "https://otari.ai/apple-touch-icon-v2.png",
+    "summary": {
+      "en": "Otari gateway provider with models, pricing, usage, budget balance and chat.",
+      "zh": "Otari 网关供应商，支持模型、价格、用量、预算余额与对话调用。"
+    },
+    "maxConcurrency": 8
+  }
+}

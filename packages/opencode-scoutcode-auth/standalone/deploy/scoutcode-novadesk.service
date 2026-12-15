@@ -1,0 +1,19 @@
+[Unit]
+Description=ScoutCode NovaDesk — OpenAI-compatible proxy for ScoutCode
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=novadesk
+WorkingDirectory=/opt/scoutcode-novadesk
+EnvironmentFile=/opt/scoutcode-novadesk/.env
+ExecStart=/usr/bin/node /opt/scoutcode-novadesk/src/server.js
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

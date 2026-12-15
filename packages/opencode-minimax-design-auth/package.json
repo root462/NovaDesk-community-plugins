@@ -1,0 +1,37 @@
+{
+  "name": "opencode-minimax-design-auth",
+  "version": "0.1.0",
+  "description": "MiniMax Design (Hilo) as a novadesk provider: its own desktop sign-in, its own model directory and credit wallet",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "hilo.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "minimax",
+    "hilo",
+    "minimax-design"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cuddlesgiggles/minimax-design-auth.git"
+  },
+  "homepage": "https://github.com/cuddlesgiggles/minimax-design-auth#readme",
+  "bugs": "https://github.com/cuddlesgiggles/minimax-design-auth/issues",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/cuddlesgiggles/minimax-design-auth/main/icon.png",
+    "maxConcurrency": 4
+  },
+  "scripts": {
+    "test": "node --test",
+    "mutate": "node scripts/mutate.mjs"
+  }
+}

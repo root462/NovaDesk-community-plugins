@@ -1,0 +1,61 @@
+{
+  "name": "novadesk-univibe-auth",
+  "version": "0.1.4",
+  "description": "Use Univibe models and monitor daily credits in NovaDesk and OpenCode.",
+  "keywords": [
+    "auth",
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "univibe"
+  ],
+  "homepage": "https://github.com/chansyawn/novadesk-univibe-auth#readme",
+  "bugs": {
+    "url": "https://github.com/chansyawn/novadesk-univibe-auth/issues"
+  },
+  "license": "MIT",
+  "author": "chansyawn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chansyawn/novadesk-univibe-auth.git"
+  },
+  "files": [
+    "index.ts",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "main": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "check": "vp check",
+    "fmt": "vp fmt",
+    "test": "vp test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.18.0",
+      "onFail": "download"
+    }
+  },
+  "novadesk": {
+    "name": "Univibe",
+    "icon": "https://www.univibe.cc/favicon.ico",
+    "summary": {
+      "en": "Use a Univibe subscription in NovaDesk with credits and daily reset.",
+      "zh": "在 NovaDesk 中使用 Univibe 订阅，并显示积分与每日自动重置。"
+    },
+    "maxConcurrency": 4
+  }
+}

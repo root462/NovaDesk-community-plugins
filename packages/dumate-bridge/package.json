@@ -1,0 +1,22 @@
+{
+  "name": "dumate-bridge",
+  "version": "0.1.8",
+  "description": "DuMate Agent API provider plugin for NovaDesk",
+  "repository": { "type": "git", "url": "https://github.com/DaBinBinah/DuMate-bridge.git" },
+  "homepage": "https://github.com/DaBinBinah/DuMate-bridge#readme",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "lib", "scripts", "icon.jpg", "README.md", "LICENSE", "NOTICE.md"],
+  "scripts": { "test": "node --test" },
+  "keywords": ["novadesk-plugin", "opencode-plugin", "dumate"],
+  "license": "MIT",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/DaBinBinah/DuMate-bridge/bc51aef30d72fa1baab1dc418f8409aeb99254ba/icon.jpg",
+    "name": "DuMate-bridge",
+    "summary": {
+      "zh": "把百度搭子 DuMate API 模型接入 NovaDesk，支持流式回复和工具调用。",
+      "en": "Connect DuMate API models to NovaDesk with streaming and tool calls."
+    },
+    "maxConcurrency": 4
+  }
+}

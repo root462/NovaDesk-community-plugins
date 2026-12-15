@@ -1,0 +1,42 @@
+{
+  "name": "novadesk-rage-monitor",
+  "version": "0.1.0",
+  "description": "AI Rage Monitor for NovaDesk: sidebar snapshot, rage_* tools and real-time gateway hooks for local AI frustration data",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "*.mjs",
+    "page",
+    "!page/data.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "rage",
+    "mcp",
+    "local-first"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iI0ZGRDQwMCIvPjxjaXJjbGUgY3g9IjE2IiBjeT0iMTciIHI9IjEwIiBmaWxsPSIjRkZENDNCIiBzdHJva2U9IiMxNDE0MTQiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0xMCAxM2w0IDJNMjIgMTNsLTQgMiIgc3Ryb2tlPSIjMTQxNDE0IiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMTIiIGN5PSIxOCIgcj0iMS40IiBmaWxsPSIjMTQxNDE0Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxOCIgcj0iMS40IiBmaWxsPSIjMTQxNDE0Ii8+PHBhdGggZD0iTTEyIDIzaDgiIHN0cm9rZT0iIzE0MTQxNCIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iNyIgcj0iNCIgZmlsbD0iI0U2MUMyNCIvPjwvc3ZnPg==",
+    "compactInstalledRow": true,
+    "hooks": "./hooks.mjs",
+    "page": {
+      "title": "破防档案",
+      "titles": {
+        "zh": "破防档案",
+        "en": "Rage File"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    }
+  }
+}

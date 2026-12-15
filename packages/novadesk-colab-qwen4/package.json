@@ -1,0 +1,65 @@
+{
+  "name": "novadesk-colab-qwen4",
+  "version": "0.1.0",
+  "description": "NovaDesk provider plugin for on-demand Google Colab G4 (RTX PRO 6000 Blackwell 96GB) Qwen4-35B-A3B inference via Infernix/SGLang with multi-account isolation, PKCE OOB OAuth, CU usage reporting, card actions, and stream-aware idle auto-shutdown.",
+  "type": "module",
+  "main": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./index.ts"
+  },
+  "files": [
+    "index.ts",
+    "types.ts",
+    "config.ts",
+    "accounts.ts",
+    "oauth.ts",
+    "colab.ts",
+    "runtime.ts",
+    "boot_qwen4.py",
+    "README.md",
+    "LICENSE",
+    "docs/DEVELOPMENT.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "colab",
+    "qwen4",
+    "infernix"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rikka06/novadesk-colab-qwen4.git"
+  },
+  "homepage": "https://github.com/Rikka06/novadesk-colab-qwen4#readme",
+  "novadesk": {
+    "name": "Colab G4 Qwen4",
+    "summary": {
+      "en": "On-demand Google Colab G4 (96GB Blackwell) Qwen4-35B-A3B provider via Infernix/SGLang with multi-account isolation and idle auto-shutdown.",
+      "zh": "按需拉起 Google Colab G4 (96GB Blackwell) 运行 Infernix/SGLang Qwen4-35B-A3B，支持多账号隔离、Drive 缓存、用量卡片与空闲自动释放。"
+    },
+    "icon": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231a1f2e%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2232%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23f9ab00%22%20stroke-width%3D%226%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2232%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23e37400%22%20stroke-width%3D%226%22%2F%3E%3C%2Fsvg%3E",
+    "maxConcurrency": 4,
+    "maxAccounts": 2,
+    "options": {
+      "idleTimeoutSec": 300,
+      "maxActiveG4": 2,
+      "basePort": 18081,
+      "bootTimeoutSec": 1200,
+      "driveCacheDir": "/content/drive/MyDrive/novadesk-qwen4-cache",
+      "modelRepo": "yanauto/Qwen4-35B-A3B-Heretic-NVFP4-Dense8-Infernix",
+      "infernixFile": "Qwen4-35B-A3B-Heretic-NVFP4-Dense8-Infernix.infernix",
+      "ngramFile": "Qwen4-35B-A3B-NVFP4-Infernix.ngram",
+      "fallbackRepo": "dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4",
+      "engine": "auto",
+      "maxInfernixConcurrency": 2,
+      "sshKeyPath": "~/.ssh/id_ed25519",
+      "colabBin": "colab",
+      "proxyUrl": ""
+    }
+  }
+}

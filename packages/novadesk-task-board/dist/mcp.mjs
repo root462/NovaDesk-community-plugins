@@ -1,0 +1,1728 @@
+#!/usr/bin/env node
+
+// src/mcp/bin.ts
+import { resolve as resolve3 } from "node:path";
+
+// src/core/service.ts
+import { stat as stat3 } from "node:fs/promises";
+
+// src/core/store.ts
+import { setTimeout as sleep } from "node:timers/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
+
+// src/core/types.ts
+var TASK_STATUSES = ["confirm", "todo", "in-progress"];
+var STATUS_LABELS = {
+  confirm: "Awaiting Confirmation",
+  todo: "To Do",
+  "in-progress": "In Progress"
+};
+var PRIORITIES = ["none", "low", "medium", "high"];
+
+class BoardError extends Error {
+  code;
+  constructor(code, message) {
+    super(message);
+    this.name = "BoardError";
+    this.code = code;
+  }
+}
+function isTaskStatus(value) {
+  return typeof value === "string" && TASK_STATUSES.includes(value);
+}
+function isTaskPriority(value) {
+  return typeof value === "string" && PRIORITIES.includes(value);
+}
+function emptyCounts() {
+  return { confirm: 0, todo: 0, "in-progress": 0, total: 0 };
+}
+function countTasks(tasks) {
+  const counts = emptyCounts();
+  for (const task of tasks) {
+    counts[task.status] += 1;
+    counts.total += 1;
+  }
+  return counts;
+}
+function groupColumns(tasks) {
+  return TASK_STATUSES.map((status) => ({
+    status,
+    label: STATUS_LABELS[status],
+    tasks: tasks.filter((task) => task.status === status)
+  }));
+}
+
+// src/core/ids.ts
+var HASH_OFFSET = 2166136261;
+var HASH_PRIME = 16777619;
+function hashId(seed) {
+  let hash = HASH_OFFSET;
+  for (let i = 0;i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, HASH_PRIME);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+function commentIdFor(taskId, index, createdAt, body) {
+  return `c_${hashId(`${taskId}
+${index}
+${createdAt}
+${body}`)}`;
+}
+function normalizeStatusHeading(heading) {
+  if (heading.replace(/\s+/g, "") === "待确认")
+    return "confirm";
+  const key = heading.trim().toLowerCase().replace(/[^a-z]/g, "");
+  if (key === "todo" || key === "todos" || key === "backlog")
+    return "todo";
+  if (key === "inprogress" || key === "doing" || key === "wip") {
+    return "in-progress";
+  }
+  if (key === "confirm" || key === "awaitingconfirmation" || key === "needsconfirmation" || key === "pendingconfirmation") {
+    return "confirm";
+  }
+  return null;
+}
+function isLegacyDoneHeading(heading) {
+  const key = heading.trim().toLowerCase().replace(/[^a-z]/g, "");
+  return key === "done" || key === "completed" || key === "complete";
+}
+function normalizePriority(value) {
+  const key = value.trim().toLowerCase();
+  if (key === "low" || key === "medium" || key === "high")
+    return key;
+  return "none";
+}
+function oneLine(value) {
+  return value.replace(/\s*\r?\n\s*/g, " ").trim();
+}
+function stripWrapping(value) {
+  let text = value.trim();
+  if (text.length >= 2 && text.startsWith("`") && text.endsWith("`")) {
+    text = text.slice(1, -1).trim();
+  }
+  if (text.length >= 4 && text.startsWith("**") && text.endsWith("**")) {
+    text = text.slice(2, -2).trim();
+  }
+  return text;
+}
+
+// src/core/markdown.ts
+var BOARD_FILE_NAME = "TaskBoard.md";
+var DEFAULT_TITLE = "Task Board";
+var META_LINE = /^[-*]\s+(?:\*\*)?([A-Za-z][A-Za-z0-9 _-]*?)(?:\*\*)?\s*:\s*(.*)$/;
+var COMMENT_BOLD = /^\*\*(\d{4}-\d{2}-\d{2}T[^*]*)\*\*\s*(?:—|–|--|-)?\s*(.*)$/;
+var COMMENT_PLAIN = /^(\d{4}-\d{2}-\d{2}T[^\s—–]+)\s*(?:—|–|--|-)\s*(.*)$/;
+function createEmptyBoard(title = DEFAULT_TITLE) {
+  return {
+    title: oneLine(title) || DEFAULT_TITLE,
+    intro: "",
+    tasks: []
+  };
+}
+function parseBoardTitle(source) {
+  for (const line of source.split(/\r?\n/)) {
+    const match = /^#\s+(.+?)\s*$/.exec(line);
+    if (match?.[1])
+      return match[1].trim();
+  }
+  return null;
+}
+function hasLegacyDoneSection(source) {
+  for (const line of source.replace(/^\uFEFF/, "").replace(/\r\n?/g, `
+`).split(`
+`)) {
+    const match = /^##\s+(.+?)\s*$/.exec(line);
+    if (match?.[1] && isLegacyDoneHeading(match[1]))
+      return true;
+  }
+  return false;
+}
+function parseBoard(source, options = {}) {
+  const now = options.now ?? new Date().toISOString();
+  const lines = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, `
+`).split(`
+`);
+  let title = null;
+  const intro = [];
+  const rawTasks = [];
+  let column = null;
+  let current = null;
+  let sawColumn = false;
+  let skipping = false;
+  const finishTask = () => {
+    if (!current)
+      return;
+    rawTasks.push({ raw: current, status: column ?? "todo" });
+    current = null;
+  };
+  for (const line of lines) {
+    const h1 = /^#\s+(.+?)\s*$/.exec(line);
+    const h2 = /^##\s+(.+?)\s*$/.exec(line);
+    const h3 = /^###\s+(.+?)\s*$/.exec(line);
+    const h4 = /^####\s+(.+?)\s*$/.exec(line);
+    if (h1) {
+      if (!skipping && !sawColumn && !current && title === null) {
+        title = h1[1].trim();
+        continue;
+      }
+      if (current)
+        current.body.push(line);
+      else if (!skipping)
+        intro.push(line);
+      continue;
+    }
+    if (h2) {
+      const status = normalizeStatusHeading(h2[1]);
+      finishTask();
+      if (status) {
+        column = status;
+        sawColumn = true;
+        skipping = false;
+      } else if (skipping || sawColumn || isLegacyDoneHeading(h2[1])) {
+        column = null;
+        skipping = true;
+      } else {
+        intro.push(line);
+      }
+      continue;
+    }
+    if (h3 && sawColumn && !skipping) {
+      finishTask();
+      current = {
+        title: h3[1].trim(),
+        meta: new Map,
+        extra: new Map,
+        body: [],
+        comments: [],
+        phase: "header"
+      };
+      continue;
+    }
+    if (skipping)
+      continue;
+    if (!current) {
+      intro.push(line);
+      continue;
+    }
+    if (current.phase !== "comments" && h4 && /^comments?$/i.test(h4[1].trim())) {
+      current.phase = "comments";
+      continue;
+    }
+    if (current.phase === "header") {
+      if (line.trim() === "")
+        continue;
+      const meta = META_LINE.exec(line);
+      if (meta) {
+        const key = meta[1].trim().toLowerCase();
+        const value = stripWrapping(meta[2] ?? "");
+        if (key === "tags")
+          continue;
+        if (["id", "created", "updated", "priority", "status"].includes(key)) {
+          current.meta.set(key, value);
+        } else {
+          current.extra.set(meta[1].trim(), value);
+        }
+        continue;
+      }
+      current.phase = "body";
+      current.body.push(line);
+      continue;
+    }
+    if (current.phase === "body") {
+      current.body.push(line);
+      continue;
+    }
+    if (h4) {
+      current.comments.at(-1)?.lines.push(line);
+      continue;
+    }
+    const item = /^[-*]\s+(.*)$/.exec(line);
+    if (item) {
+      current.comments.push({ createdAt: null, lines: [item[1]] });
+      continue;
+    }
+    if (line.trim() === "") {
+      const last = current.comments.at(-1);
+      if (last && last.lines.at(-1) !== "")
+        last.lines.push("");
+      continue;
+    }
+    const last = current.comments.at(-1);
+    if (last) {
+      last.lines.push(line.replace(/^ {1,4}/, ""));
+    } else {
+      current.comments.push({ createdAt: null, lines: [line.trim()] });
+    }
+  }
+  finishTask();
+  return {
+    title: title ?? DEFAULT_TITLE,
+    intro: trimBlankLines(intro).join(`
+`),
+    tasks: materializeTasks(rawTasks, now)
+  };
+}
+var TASK_ID = /^TASK-(\d+)$/;
+function materializeTasks(rawTasks, now) {
+  const used = new Set;
+  const ids = new Array(rawTasks.length);
+  const pending = [];
+  rawTasks.forEach(({ raw }, index) => {
+    const match = TASK_ID.exec(raw.meta.get("id")?.trim() ?? "");
+    const number = match ? Number(match[1]) : NaN;
+    if (!match || !Number.isSafeInteger(number) || number < 1 || used.has(number)) {
+      pending.push(index);
+      return;
+    }
+    used.add(number);
+    ids[index] = `TASK-${number}`;
+  });
+  let next = 1;
+  for (const index of pending) {
+    while (used.has(next))
+      next += 1;
+    used.add(next);
+    ids[index] = `TASK-${next}`;
+  }
+  return rawTasks.map(({ raw, status }, index) => materializeTask(raw, status, now, ids[index]));
+}
+function materializeTask(raw, status, now, id) {
+  const createdAt = raw.meta.get("created") || now;
+  const updatedAt = raw.meta.get("updated") || createdAt;
+  const priority = normalizePriority(raw.meta.get("priority") ?? "none");
+  const usedCommentIds = new Set;
+  const comments = [];
+  raw.comments.forEach((item, index) => {
+    const itemLines = trimBlankLines(item.lines);
+    const first = itemLines[0] ?? "";
+    let createdAt = item.createdAt;
+    let body = itemLines.join(`
+`).trim();
+    if (!createdAt) {
+      const bold = COMMENT_BOLD.exec(first);
+      const plain = COMMENT_PLAIN.exec(first);
+      if (bold) {
+        createdAt = bold[1].trim();
+        body = [bold[2] ?? "", ...itemLines.slice(1)].join(`
+`).trim();
+      } else if (plain) {
+        createdAt = plain[1].trim();
+        body = [plain[2] ?? "", ...itemLines.slice(1)].join(`
+`).trim();
+      }
+    }
+    if (!body)
+      return;
+    createdAt ??= now;
+    let commentId = commentIdFor(id, index, createdAt, body);
+    if (usedCommentIds.has(commentId)) {
+      let suffix = 2;
+      while (usedCommentIds.has(`${commentId}-${suffix}`))
+        suffix += 1;
+      commentId = `${commentId}-${suffix}`;
+    }
+    usedCommentIds.add(commentId);
+    comments.push({ id: commentId, createdAt, body });
+  });
+  return {
+    id,
+    title: oneLine(raw.title) || "Untitled task",
+    description: trimBlankLines(raw.body).join(`
+`),
+    status,
+    priority,
+    createdAt,
+    updatedAt,
+    comments,
+    extra: Object.fromEntries(raw.extra)
+  };
+}
+function trimBlankLines(lines) {
+  let start = 0;
+  let end = lines.length;
+  while (start < end && lines[start].trim() === "")
+    start += 1;
+  while (end > start && lines[end - 1].trim() === "")
+    end -= 1;
+  return lines.slice(start, end);
+}
+function serializeBoard(board) {
+  const chunks = [`# ${oneLine(board.title) || DEFAULT_TITLE}`];
+  const intro = board.intro.trim();
+  if (intro)
+    chunks.push(intro);
+  for (const status of TASK_STATUSES) {
+    const tasks = board.tasks.filter((task) => task.status === status);
+    const heading = `## ${STATUS_LABELS[status]}`;
+    const body = tasks.map(serializeTask).join(`
+
+`);
+    chunks.push(body ? `${heading}
+
+${body}` : heading);
+  }
+  return `${chunks.join(`
+
+`)}
+`;
+}
+function serializeTask(task) {
+  const lines = [`### ${oneLine(task.title) || "Untitled task"}`];
+  lines.push(`- id: \`${task.id}\``);
+  if (task.priority !== "none")
+    lines.push(`- priority: ${task.priority}`);
+  lines.push(`- created: ${task.createdAt}`);
+  lines.push(`- updated: ${task.updatedAt}`);
+  for (const [key, value] of Object.entries(task.extra)) {
+    if (key.trim() && value.trim())
+      lines.push(`- ${oneLine(key)}: ${oneLine(value)}`);
+  }
+  if (task.description.trim()) {
+    lines.push("", ...task.description.replace(/\r\n?/g, `
+`).split(`
+`));
+  }
+  if (task.comments.length > 0) {
+    lines.push("", "#### Comments", "");
+    for (const comment of task.comments) {
+      const bodyLines = comment.body.replace(/\r\n?/g, `
+`).split(`
+`);
+      const first = bodyLines[0] ?? "";
+      lines.push(first ? `- **${comment.createdAt}** — ${first}` : `- **${comment.createdAt}** —`);
+      for (const extra of bodyLines.slice(1)) {
+        lines.push(extra ? `  ${extra}` : "  ");
+      }
+    }
+  }
+  return lines.join(`
+`);
+}
+
+// src/core/store.ts
+var LOCK_NAME = ".taskboard.lock";
+var LOCK_STALE_MS = 30000;
+var LOCK_TIMEOUT_MS = 5000;
+var DEFAULT_TITLE2 = "Task Board";
+
+class BoardStore {
+  directory;
+  filePath;
+  #now;
+  #lockTimeoutMs;
+  constructor(directory, options = {}) {
+    this.directory = resolve(directory);
+    this.filePath = join(this.directory, BOARD_FILE_NAME);
+    this.#now = options.now ?? (() => new Date().toISOString());
+    this.#lockTimeoutMs = options.lockTimeoutMs ?? LOCK_TIMEOUT_MS;
+  }
+  async exists() {
+    try {
+      const info = await stat(this.filePath);
+      return info.isFile();
+    } catch (error) {
+      if (isMissing(error))
+        return false;
+      throw error;
+    }
+  }
+  async read() {
+    const text = await this.#readRaw();
+    if (text === null) {
+      throw new BoardError("not_found", `No ${BOARD_FILE_NAME} in ${this.directory}. Create a board first.`);
+    }
+    return parseBoard(text, { now: this.#now() });
+  }
+  async readState() {
+    const text = await this.#readRaw();
+    return text === null ? { board: createEmptyBoard(this.#defaultTitle()), exists: false } : { board: parseBoard(text, { now: this.#now() }), exists: true };
+  }
+  async init(title = this.#defaultTitle()) {
+    await mkdir(this.directory, { recursive: true });
+    return this.#withLock(async () => {
+      const text = await this.#readRaw();
+      if (text !== null)
+        return parseBoard(text, { now: this.#now() });
+      const board = createEmptyBoard(title);
+      await this.#writeAtomic(serializeBoard(board));
+      return board;
+    });
+  }
+  async migrateLegacyStatuses() {
+    const text = await this.#readRaw();
+    if (text === null || !hasLegacyDoneSection(text))
+      return false;
+    return this.#withLock(async () => {
+      const current = await this.#readRaw();
+      if (current === null || !hasLegacyDoneSection(current))
+        return false;
+      const board = parseBoard(current, { now: this.#now() });
+      await this.#writeAtomic(serializeBoard(board));
+      return true;
+    });
+  }
+  async createTask(input) {
+    const title = oneLine(input.title ?? "");
+    if (!title)
+      throw new BoardError("invalid", "Task title is required.");
+    if (input.status !== undefined && !isTaskStatus(input.status)) {
+      throw new BoardError("invalid", `Unknown status: ${String(input.status)}`);
+    }
+    if (input.priority !== undefined && !isTaskPriority(input.priority)) {
+      throw new BoardError("invalid", `Unknown priority: ${String(input.priority)}`);
+    }
+    return this.#transaction((board) => {
+      const now = this.#now();
+      const id = this.#uniqueTaskId(board);
+      const task = {
+        id,
+        title,
+        description: normalizeBody(input.description ?? ""),
+        status: input.status ?? "todo",
+        priority: input.priority ?? "none",
+        createdAt: now,
+        updatedAt: now,
+        comments: [],
+        extra: {}
+      };
+      board.tasks.push(task);
+      return task;
+    });
+  }
+  async updateTask(taskId, patch) {
+    const keys = Object.keys(patch).filter((key) => patch[key] !== undefined);
+    if (keys.length === 0) {
+      throw new BoardError("invalid", "No task fields to update.");
+    }
+    if (patch.title !== undefined && !oneLine(patch.title)) {
+      throw new BoardError("invalid", "Task title cannot be empty.");
+    }
+    if (patch.status !== undefined && !isTaskStatus(patch.status)) {
+      throw new BoardError("invalid", `Unknown status: ${String(patch.status)}`);
+    }
+    if (patch.priority !== undefined && !isTaskPriority(patch.priority)) {
+      throw new BoardError("invalid", `Unknown priority: ${String(patch.priority)}`);
+    }
+    return this.#transaction((board) => {
+      const task = findTask(board, taskId);
+      if (patch.title !== undefined)
+        task.title = oneLine(patch.title);
+      if (patch.description !== undefined) {
+        task.description = normalizeBody(patch.description);
+      }
+      if (patch.status !== undefined)
+        task.status = patch.status;
+      if (patch.priority !== undefined)
+        task.priority = patch.priority;
+      task.updatedAt = this.#now();
+      return task;
+    }, false);
+  }
+  async moveTask(taskId, status, position) {
+    if (!isTaskStatus(status)) {
+      throw new BoardError("invalid", `Unknown status: ${String(status)}`);
+    }
+    return this.#transaction((board) => {
+      const task = findTask(board, taskId);
+      board.tasks.splice(board.tasks.indexOf(task), 1);
+      task.status = status;
+      const targetGroup = board.tasks.filter((item) => item.status === status);
+      const clamped = position === undefined || !Number.isFinite(position) ? targetGroup.length : Math.max(0, Math.min(Math.trunc(position), targetGroup.length));
+      if (clamped >= targetGroup.length) {
+        const last = targetGroup.at(-1);
+        const index = last ? board.tasks.indexOf(last) + 1 : board.tasks.length;
+        board.tasks.splice(index, 0, task);
+      } else {
+        const index = board.tasks.indexOf(targetGroup[clamped]);
+        board.tasks.splice(index, 0, task);
+      }
+      task.updatedAt = this.#now();
+      return task;
+    }, false);
+  }
+  async deleteTask(taskId) {
+    return this.#transaction((board) => {
+      const task = findTask(board, taskId);
+      board.tasks.splice(board.tasks.indexOf(task), 1);
+      return task;
+    }, false);
+  }
+  async readTask(taskId) {
+    return findTask(await this.read(), taskId);
+  }
+  async addComment(taskId, body) {
+    const text = normalizeBody(body);
+    if (!text)
+      throw new BoardError("invalid", "Comment body is required.");
+    return this.#transaction((board) => {
+      const task = findTask(board, taskId);
+      const now = this.#now();
+      const usedIds = new Set(task.comments.map((item) => item.id));
+      let id = commentIdFor(task.id, task.comments.length, now, text);
+      if (usedIds.has(id)) {
+        let suffix = 2;
+        while (usedIds.has(`${id}-${suffix}`))
+          suffix += 1;
+        id = `${id}-${suffix}`;
+      }
+      const comment = { id, createdAt: now, body: text };
+      task.comments.push(comment);
+      task.updatedAt = now;
+      return comment;
+    }, false);
+  }
+  async deleteComment(taskId, commentId) {
+    return this.#transaction((board) => {
+      const task = findTask(board, taskId);
+      const index = task.comments.findIndex((item) => item.id === commentId);
+      const comment = task.comments[index];
+      if (!comment) {
+        throw new BoardError("not_found", `Comment ${commentId} not found on ${taskId}.`);
+      }
+      task.comments.splice(index, 1);
+      task.updatedAt = this.#now();
+      return comment;
+    }, false);
+  }
+  async#transaction(mutate, createIfMissing = true) {
+    await mkdir(this.directory, { recursive: true });
+    return this.#withLock(async () => {
+      const text = await this.#readRaw();
+      if (text === null && !createIfMissing) {
+        throw new BoardError("not_found", `No ${BOARD_FILE_NAME} in ${this.directory}.`);
+      }
+      const board = text === null ? createEmptyBoard(this.#defaultTitle()) : parseBoard(text, { now: this.#now() });
+      const result = await mutate(board);
+      const next = serializeBoard(board);
+      if (next !== text)
+        await this.#writeAtomic(next);
+      return result;
+    });
+  }
+  async#withLock(run) {
+    const lockPath = join(this.directory, LOCK_NAME);
+    const deadline = Date.now() + this.#lockTimeoutMs;
+    let acquired = false;
+    while (!acquired) {
+      try {
+        await mkdir(lockPath);
+        acquired = true;
+      } catch (error) {
+        if (!isExists(error))
+          throw error;
+        let age = 0;
+        try {
+          age = Date.now() - (await stat(lockPath)).mtimeMs;
+        } catch {
+          age = 0;
+        }
+        if (age > LOCK_STALE_MS) {
+          await rm(lockPath, { recursive: true, force: true });
+          continue;
+        }
+        if (Date.now() > deadline) {
+          throw new BoardError("locked", `Timed out waiting for the board lock (${lockPath}). Another writer may be stuck.`);
+        }
+        await sleep(10 + Math.random() * 15);
+      }
+    }
+    try {
+      return await run();
+    } finally {
+      await rm(lockPath, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+  async#readRaw() {
+    try {
+      return await readFile(this.filePath, "utf8");
+    } catch (error) {
+      if (isMissing(error))
+        return null;
+      throw new BoardError("io", `Cannot read ${this.filePath}: ${error.message}`);
+    }
+  }
+  async#writeAtomic(content) {
+    const temp = `${this.filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+    await writeFile(temp, content, "utf8");
+    for (let attempt = 0;attempt < 8; attempt += 1) {
+      try {
+        await rename(temp, this.filePath);
+        return;
+      } catch (error) {
+        if (attempt === 7) {
+          await rm(temp, { force: true }).catch(() => {});
+          throw new BoardError("io", `Cannot replace ${this.filePath}: ${error.message}`);
+        }
+        await sleep(15 * (attempt + 1));
+      }
+    }
+  }
+  #defaultTitle() {
+    return basename(this.directory) || DEFAULT_TITLE2;
+  }
+  #uniqueTaskId(board) {
+    let max = 0;
+    for (const task of board.tasks) {
+      const match = /^TASK-(\d+)$/.exec(task.id);
+      if (match)
+        max = Math.max(max, Number(match[1]));
+    }
+    return `TASK-${max + 1}`;
+  }
+}
+function findTask(board, taskId) {
+  const task = board.tasks.find((item) => item.id === taskId);
+  if (!task)
+    throw new BoardError("not_found", `Task ${taskId} not found.`);
+  return task;
+}
+function normalizeBody(value) {
+  return value.replace(/\r\n?/g, `
+`).trim();
+}
+function isMissing(error) {
+  return error?.code === "ENOENT";
+}
+function isExists(error) {
+  return error?.code === "EEXIST";
+}
+
+// src/core/projects.ts
+import { mkdir as mkdir2, readdir, readFile as readFile2, rename as rename2, rm as rm2, stat as stat2, writeFile as writeFile2 } from "node:fs/promises";
+import { basename as basename2, dirname, isAbsolute, join as join2, resolve as resolve2 } from "node:path";
+var MAX_PARSE_BYTES = 4 * 1024 * 1024;
+function projectSlug(directory) {
+  const id = basename2(directory).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return id || "project";
+}
+
+class ProjectRegistry {
+  file;
+  #entries;
+  #loaded = false;
+  #loading = null;
+  constructor(options = {}) {
+    this.file = options.file ? resolve2(options.file) : null;
+    this.#entries = [];
+    for (const seed of options.projects ?? []) {
+      const directory = resolve2(seed.directory);
+      this.#entries.push({
+        id: uniqueId(projectSlug(directory), this.#entries),
+        directory
+      });
+    }
+  }
+  async list() {
+    await this.#ensureLoaded();
+    const projects = [];
+    for (const entry of this.#entries) {
+      projects.push(await describeProject(entry));
+    }
+    return projects;
+  }
+  async add(directory, name) {
+    await this.#ensureLoaded();
+    const value = directory.trim();
+    if (!value)
+      throw new BoardError("invalid", "Project folder is required.");
+    if (!isAbsolute(value)) {
+      throw new BoardError("invalid", "Project folder must be an absolute path.");
+    }
+    const target = resolve2(value);
+    const existing = this.#byDirectory(target);
+    const store = new BoardStore(existing?.directory ?? target);
+    if (await store.exists()) {
+      await store.migrateLegacyStatuses();
+    } else {
+      await store.init(name?.trim() || basename2(store.directory));
+    }
+    if (existing)
+      return describeProject(existing);
+    const entry = {
+      id: uniqueId(projectSlug(target), this.#entries),
+      directory: target
+    };
+    this.#entries.push(entry);
+    await this.#save();
+    return describeProject(entry);
+  }
+  async remove(reference) {
+    await this.#ensureLoaded();
+    const entry = await this.resolve(reference);
+    this.#entries = this.#entries.filter((item) => item !== entry);
+    await this.#save();
+  }
+  async resolve(reference) {
+    await this.#ensureLoaded();
+    const value = reference.trim();
+    if (!value)
+      throw new BoardError("invalid", "Project is required.");
+    const byId = this.#entries.find((entry) => entry.id === value) ?? this.#entries.find((entry) => entry.id.toLowerCase() === value.toLowerCase());
+    if (byId)
+      return byId;
+    if (isAbsolute(value) || basename2(value) === BOARD_FILE_NAME) {
+      const target = basename2(value) === BOARD_FILE_NAME ? dirname(value) : resolve2(value);
+      const byPath = this.#byDirectory(target);
+      if (byPath)
+        return byPath;
+      throw new BoardError("not_found", `Unknown project folder: ${value}`);
+    }
+    for (const entry of this.#entries) {
+      if ((await projectTitle(entry)).toLowerCase() === value.toLowerCase()) {
+        return entry;
+      }
+    }
+    throw new BoardError("not_found", `Unknown project: ${value}`);
+  }
+  async defaultEntry() {
+    await this.#ensureLoaded();
+    if (this.#entries.length === 1)
+      return this.#entries[0];
+    if (this.#entries.length === 0) {
+      throw new BoardError("invalid", "No project is registered. Add a project folder first.");
+    }
+    throw new BoardError("invalid", "Project is required. Pass a project id or register a default project.");
+  }
+  #byDirectory(directory) {
+    const key = pathKey(directory);
+    return this.#entries.find((entry) => pathKey(entry.directory) === key);
+  }
+  async#ensureLoaded() {
+    if (this.#loaded)
+      return;
+    if (!this.#loading) {
+      this.#loading = this.#load().then(() => {
+        this.#loaded = true;
+      }, (error) => {
+        this.#loading = null;
+        throw error;
+      });
+    }
+    await this.#loading;
+  }
+  async#load() {
+    if (!this.file)
+      return;
+    let raw;
+    try {
+      raw = await readFile2(this.file, "utf8");
+    } catch (error) {
+      if (error?.code === "ENOENT")
+        return;
+      throw new BoardError("io", `Cannot read ${this.file}: ${error.message}`);
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new BoardError("invalid", `${this.file} is not valid JSON.`);
+    }
+    const list = parsed && typeof parsed === "object" && !Array.isArray(parsed) && "projects" in parsed ? parsed.projects : undefined;
+    if (!Array.isArray(list)) {
+      throw new BoardError("invalid", `${this.file} has no projects array.`);
+    }
+    this.#entries = [];
+    for (const item of list) {
+      if (!item || typeof item !== "object")
+        continue;
+      const record = item;
+      const directory = typeof record.directory === "string" ? record.directory.trim() : "";
+      if (!directory)
+        continue;
+      const resolved = isAbsolute(directory) ? resolve2(directory) : resolve2(dirname(this.file), directory);
+      const id = typeof record.id === "string" && record.id.trim() ? record.id.trim() : projectSlug(resolved);
+      this.#entries.push({
+        id: uniqueId(id, this.#entries),
+        directory: resolved
+      });
+    }
+  }
+  async#save() {
+    if (!this.file)
+      return;
+    await mkdir2(dirname(this.file), { recursive: true });
+    const body = `${JSON.stringify({
+      projects: this.#entries.map(({ id, directory }) => ({ id, directory }))
+    }, null, 2)}
+`;
+    await writeFileAtomic(this.file, body);
+  }
+}
+function projectInfoFromBoard(id, directory, boardPath, board, exists, updatedAt = null) {
+  return {
+    id,
+    name: board?.title || basename2(directory) || "Task Board",
+    directory,
+    boardPath,
+    updatedAt: exists ? updatedAt : null,
+    counts: board ? countTasks(board.tasks) : emptyCounts()
+  };
+}
+async function describeProject(entry) {
+  const store = new BoardStore(entry.directory);
+  let title = null;
+  let board = null;
+  let updatedAt = null;
+  try {
+    const info = await stat2(store.filePath);
+    updatedAt = info.mtime.toISOString();
+    if (info.size <= MAX_PARSE_BYTES) {
+      const source = await readFile2(store.filePath, "utf8");
+      board = parseBoard(source);
+      title = parseBoardTitle(source);
+    }
+  } catch {}
+  return {
+    id: entry.id,
+    name: (title ?? board?.title ?? basename2(entry.directory)) || "Task Board",
+    directory: entry.directory,
+    boardPath: store.filePath,
+    updatedAt,
+    counts: board ? countTasks(board.tasks) : emptyCounts()
+  };
+}
+async function projectTitle(entry) {
+  try {
+    const info = await stat2(join2(entry.directory, BOARD_FILE_NAME));
+    if (info.size <= MAX_PARSE_BYTES) {
+      const title = parseBoardTitle(await readFile2(join2(entry.directory, BOARD_FILE_NAME), "utf8"));
+      if (title)
+        return title;
+    }
+  } catch {}
+  return basename2(entry.directory) || "Task Board";
+}
+function uniqueId(base, entries) {
+  const taken = new Set(entries.map((entry) => entry.id));
+  if (!taken.has(base))
+    return base;
+  for (let suffix = 2;; suffix += 1) {
+    const candidate = `${base}-${suffix}`;
+    if (!taken.has(candidate))
+      return candidate;
+  }
+}
+function pathKey(path) {
+  const normalized = resolve2(path);
+  return process.platform === "win32" ? normalized.toLowerCase() : normalized;
+}
+async function writeFileAtomic(file, body) {
+  const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  await writeFile2(temp, body, "utf8");
+  try {
+    await rename2(temp, file);
+  } catch (error) {
+    await rm2(temp, { force: true }).catch(() => {});
+    throw new BoardError("io", `Cannot write ${file}: ${error.message}`);
+  }
+}
+
+// src/core/workflow.ts
+var NOT_STARTED = "Cannot complete a task that has not been started: call start_task first, then complete_task when the work is delivered.";
+var AWAITING_USER = "Cannot complete a task waiting in confirm: the user has not confirmed yet. Wait for their answer, then start_task with userConfirmed: true and finish the work.";
+var CONFIRM_NEEDS_USER = "Task is waiting in confirm for the user's decision. Get their answer first, then call start_task with userConfirmed: true; never move a task out of confirm on your own. get_board, add_comment and update_task still work while it waits.";
+var CONFIRM_NEEDS_QUESTION = "request_confirmation needs `question`: the concrete question or options the user must answer. Confirm is a gate for a human decision and never a done state; delivered work is completed with complete_task.";
+function planTransition(current, action, context = {}) {
+  switch (action) {
+    case "start": {
+      if (current === "in-progress")
+        return {};
+      if (current === "todo")
+        return { status: "in-progress" };
+      if (!context.userConfirmed) {
+        throw new BoardError("invalid", CONFIRM_NEEDS_USER);
+      }
+      return { status: "in-progress" };
+    }
+    case "request_confirmation": {
+      const question = context.question?.trim();
+      if (!question) {
+        throw new BoardError("invalid", CONFIRM_NEEDS_QUESTION);
+      }
+      return current === "confirm" ? { comment: question } : { status: "confirm", comment: question };
+    }
+    case "complete": {
+      if (current === "in-progress")
+        return { delete: true };
+      throw new BoardError("invalid", current === "todo" ? NOT_STARTED : AWAITING_USER);
+    }
+  }
+}
+
+// src/core/service.ts
+class TaskBoardService {
+  projects;
+  #defaultProject;
+  #now;
+  constructor(options = {}) {
+    this.projects = new ProjectRegistry({
+      file: options.projectsFile,
+      projects: options.projects
+    });
+    this.#defaultProject = options.defaultProject;
+    this.#now = options.now;
+  }
+  listProjects() {
+    return this.projects.list();
+  }
+  addProject(directory, name) {
+    return this.projects.add(directory, name);
+  }
+  async migrateLegacyBoards() {
+    let migrated = 0;
+    for (const project of await this.projects.list()) {
+      const store = new BoardStore(project.directory, this.#now ? { now: this.#now } : {});
+      if (await store.migrateLegacyStatuses())
+        migrated += 1;
+    }
+    return migrated;
+  }
+  async removeProject(reference) {
+    await this.projects.remove(reference);
+  }
+  async resolve(project) {
+    const reference = project?.trim();
+    const entry = reference ? await this.projects.resolve(reference) : await this.#defaultEntry();
+    const store = new BoardStore(entry.directory, this.#now ? { now: this.#now } : {});
+    return {
+      id: entry.id,
+      directory: entry.directory,
+      store,
+      exists: await store.exists()
+    };
+  }
+  async getBoard(project) {
+    const resolved = await this.resolve(project);
+    const { board, exists } = await resolved.store.readState();
+    return {
+      project: await this.#projectInfo(resolved, board),
+      title: board.title,
+      boardPath: resolved.store.filePath,
+      exists,
+      columns: groupColumns(board.tasks)
+    };
+  }
+  async getAllTasksBoard() {
+    const projects = await this.listProjects();
+    const columns = TASK_STATUSES.map((status) => ({
+      status,
+      tasks: []
+    }));
+    let exists = false;
+    for (const project of projects) {
+      const view = await this.getBoard(project.id);
+      if (!view.exists)
+        continue;
+      exists = true;
+      for (const column of view.columns) {
+        const target = columns.find((item) => item.status === column.status);
+        if (!target)
+          continue;
+        for (const task of column.tasks) {
+          target.tasks.push({
+            ...task,
+            projectId: project.id,
+            projectName: project.name
+          });
+        }
+      }
+    }
+    return { title: "所有任务", exists, columns };
+  }
+  async createTask(project, input) {
+    const resolved = await this.resolve(project);
+    return resolved.store.createTask(input);
+  }
+  async updateTask(project, taskId, patch) {
+    return (await this.#existingStore(project)).updateTask(taskId, patch);
+  }
+  async moveTask(project, taskId, status, position) {
+    return (await this.#existingStore(project)).moveTask(taskId, status, position);
+  }
+  async deleteTask(project, taskId) {
+    return (await this.#existingStore(project)).deleteTask(taskId);
+  }
+  async startTask(project, taskId, options = {}) {
+    return this.#applyWorkflow(project, taskId, "start", {
+      userConfirmed: options.userConfirmed
+    });
+  }
+  async requestConfirmation(project, taskId, question) {
+    return this.#applyWorkflow(project, taskId, "request_confirmation", {
+      question
+    });
+  }
+  async completeTask(project, taskId) {
+    return this.#applyWorkflow(project, taskId, "complete");
+  }
+  async addComment(project, taskId, body) {
+    return (await this.#existingStore(project)).addComment(taskId, body);
+  }
+  async deleteComment(project, taskId, commentId) {
+    return (await this.#existingStore(project)).deleteComment(taskId, commentId);
+  }
+  async#applyWorkflow(project, taskId, action, context = {}) {
+    const store = await this.#existingStore(project);
+    const task = await store.readTask(taskId);
+    const plan = planTransition(task.status, action, context);
+    if (plan.delete)
+      return store.deleteTask(taskId);
+    const comment = plan.comment === undefined ? null : await store.addComment(taskId, plan.comment);
+    if (plan.status !== undefined && plan.status !== task.status) {
+      return store.moveTask(taskId, plan.status);
+    }
+    if (comment)
+      return { ...task, comments: [...task.comments, comment] };
+    return task;
+  }
+  async#defaultEntry() {
+    const configured = this.#defaultProject?.trim();
+    if (configured)
+      return this.projects.resolve(configured);
+    return this.projects.defaultEntry();
+  }
+  async#projectInfo(resolved, board) {
+    let updatedAt = null;
+    try {
+      updatedAt = (await stat3(resolved.store.filePath)).mtime.toISOString();
+    } catch {
+      updatedAt = null;
+    }
+    return projectInfoFromBoard(resolved.id, resolved.directory, resolved.store.filePath, board, resolved.exists, updatedAt);
+  }
+  async#existingStore(project) {
+    const resolved = await this.resolve(project);
+    if (!resolved.exists) {
+      throw new BoardError("not_found", `No TaskBoard.md for project "${resolved.id}".`);
+    }
+    return resolved.store;
+  }
+}
+
+// src/core/json.ts
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// src/core/inputs.ts
+function optionalString(value, field, allowEmpty = false) {
+  if (value === undefined || value === null)
+    return;
+  if (typeof value !== "string") {
+    throw new BoardError("invalid", `${field} must be a string.`);
+  }
+  if (!allowEmpty && !value.trim()) {
+    throw new BoardError("invalid", `${field} must not be empty.`);
+  }
+  return value;
+}
+function readNewTaskInput(args) {
+  const title = optionalString(args.title, "title");
+  if (title === undefined) {
+    throw new BoardError("invalid", "title is required.");
+  }
+  const description = optionalString(args.description, "description", true);
+  const status = args.status;
+  if (status !== undefined && !isTaskStatus(status)) {
+    throw new BoardError("invalid", `Unknown status: ${String(status)}`);
+  }
+  const priority = args.priority;
+  if (priority !== undefined && !isTaskPriority(priority)) {
+    throw new BoardError("invalid", `Unknown priority: ${String(priority)}`);
+  }
+  return {
+    title,
+    description,
+    status,
+    priority
+  };
+}
+function readTaskPatch(args) {
+  const patch = {};
+  const title = optionalString(args.title, "title");
+  if (title !== undefined)
+    patch.title = title;
+  const description = optionalString(args.description, "description", true);
+  if (description !== undefined)
+    patch.description = description;
+  if (args.status !== undefined) {
+    if (!isTaskStatus(args.status)) {
+      throw new BoardError("invalid", `Unknown status: ${String(args.status)}`);
+    }
+    patch.status = args.status;
+  }
+  if (args.priority !== undefined) {
+    if (!isTaskPriority(args.priority)) {
+      throw new BoardError("invalid", `Unknown priority: ${String(args.priority)}`);
+    }
+    patch.priority = args.priority;
+  }
+  if (Object.keys(patch).length === 0) {
+    throw new BoardError("invalid", "No task fields to update.");
+  }
+  return patch;
+}
+function readProjectReference(value) {
+  if (value === undefined || value === null)
+    return;
+  if (typeof value !== "string") {
+    throw new BoardError("invalid", "project must be a string.");
+  }
+  return value.trim() || undefined;
+}
+
+// src/mcp/tools.ts
+var PROJECT_SCHEMA = {
+  type: "string",
+  description: "Project id from list_projects, its name, or its registered folder path. Defaults to the server's project."
+};
+var TASK_ID_SCHEMA = { type: "string", description: "Task id, e.g. TASK-1." };
+var CONFIRM_GATE_NOTE = "`confirm` is a gate for a human decision, never a done state: while a task waits there you can still read it with get_board, add comments with add_comment and edit its fields with update_task; it leaves confirm only after the user confirmed, through start_task with userConfirmed: true.";
+function textArg(args, key, label = key) {
+  const value = args[key];
+  if (typeof value !== "string" || !value.trim()) {
+    throw new BoardError("invalid", `${label} must be a non-empty string.`);
+  }
+  return value;
+}
+function optionalBoolean(value, label) {
+  if (value === undefined || value === null)
+    return;
+  if (typeof value !== "boolean") {
+    throw new BoardError("invalid", `${label} must be a boolean.`);
+  }
+  return value;
+}
+function optionalText(args, key) {
+  const value = args[key];
+  if (value === undefined || value === null)
+    return;
+  if (typeof value !== "string") {
+    throw new BoardError("invalid", `${key} must be a string.`);
+  }
+  return value.trim() || undefined;
+}
+function rejectStatusArgument(tool, args, hint) {
+  if (args.status === undefined)
+    return;
+  throw new BoardError("invalid", `${tool} does not take \`status\`: ${hint}`);
+}
+function createTools(service) {
+  return [
+    {
+      name: "list_projects",
+      title: "List projects",
+      description: "List the registered task board projects (each has a TaskBoard.md).",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      handler: async () => ({
+        projects: await service.listProjects()
+      })
+    },
+    {
+      name: "get_board",
+      title: "Read a board",
+      description: "Read one project's board with tasks grouped into Awaiting Confirmation (blocked on a human decision), To Do, and In Progress, including comments. Reading is always allowed, including for tasks in confirm.",
+      inputSchema: {
+        type: "object",
+        properties: { project: PROJECT_SCHEMA },
+        additionalProperties: false
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      handler: async (args) => service.getBoard(readProjectReference(args.project))
+    },
+    {
+      name: "create_project",
+      title: "Register a project",
+      description: "Register a folder as a project. Creates the folder and its TaskBoard.md when missing; registering an existing project is a no-op.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          directory: {
+            type: "string",
+            description: "Absolute folder path that holds the project's TaskBoard.md."
+          },
+          name: {
+            type: "string",
+            description: "Board title, used when TaskBoard.md has to be created (defaults to the folder name)."
+          }
+        },
+        required: ["directory"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: false, openWorldHint: false },
+      handler: async (args) => service.addProject(textArg(args, "directory"), typeof args.name === "string" && args.name.trim() ? args.name : undefined)
+    },
+    {
+      name: "create_task",
+      title: "Create a task",
+      description: "Add a task to a board. New tasks always land in To Do (`todo`); statuses are changed by start_task, request_confirmation and complete_task, never set directly.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          project: PROJECT_SCHEMA,
+          title: { type: "string", description: "Short task title." },
+          description: {
+            type: "string",
+            description: "Optional Markdown description."
+          },
+          priority: { type: "string", enum: [...PRIORITIES] }
+        },
+        required: ["title"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: false, openWorldHint: false },
+      handler: async (args) => {
+        rejectStatusArgument("create_task", args, "new tasks start in todo; use start_task or request_confirmation after creating it.");
+        return service.createTask(readProjectReference(args.project), readNewTaskInput(args));
+      }
+    },
+    {
+      name: "update_task",
+      title: "Update a task",
+      description: "Edit a task's title, description or priority. Omitted fields stay unchanged. Status is not editable here: use start_task, request_confirmation or complete_task. Field edits are allowed while a task waits in confirm.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          project: PROJECT_SCHEMA,
+          taskId: TASK_ID_SCHEMA,
+          title: { type: "string" },
+          description: { type: "string" },
+          priority: { type: "string", enum: [...PRIORITIES] }
+        },
+        required: ["taskId"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: false, openWorldHint: false },
+      handler: async (args) => {
+        rejectStatusArgument("update_task", args, "statuses change only through start_task, request_confirmation and complete_task.");
+        return service.updateTask(readProjectReference(args.project), textArg(args, "taskId"), readTaskPatch(args));
+      }
+    },
+    {
+      name: "delete_task",
+      title: "Delete a task",
+      description: "Permanently remove a task and its comments from the board. Use it when the user asks to remove a task; delivered work is completed with complete_task instead (the board keeps no Done column).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          project: PROJECT_SCHEMA,
+          taskId: TASK_ID_SCHEMA
+        },
+        required: ["taskId"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: true, openWorldHint: false },
+      handler: async (args) => {
+        const task = await service.deleteTask(readProjectReference(args.project), textArg(args, "taskId"));
+        return { deleted: true, task };
+      }
+    },
+    {
+      name: "add_comment",
+      title: "Add a comment",
+      description: "Append a comment to a task. Allowed while a task waits in confirm (e.g. to record the user's answer or analysis).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          project: PROJECT_SCHEMA,
+          taskId: TASK_ID_SCHEMA,
+          body: { type: "string", description: "Comment text (Markdown)." }
+        },
+        required: ["taskId", "body"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: false, openWorldHint: false },
+      handler: async (args) => service.addComment(readProjectReference(args.project), textArg(args, "taskId"), textArg(args, "body"))
+    },
+    {
+      name: "start_task",
+      title: "Start a task",
+      description: "Enter work on a task: todo -> in-progress; calling it on an in-progress task returns it unchanged. From confirm it moves to in-progress ONLY with `userConfirmed: true`, set only after the user actually answered the pending question in the conversation or board — never move a task out of confirm on your own. " + CONFIRM_GATE_NOTE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          project: PROJECT_SCHEMA,
+          taskId: TASK_ID_SCHEMA,
+          userConfirmed: {
+            type: "boolean",
+            description: "True only when the user confirmed the pending question. Required to leave confirm; ignored for todo and in-progress tasks."
+          }
+        },
+        required: ["taskId"],
+        additionalProperties: false
+      },
+      annotations: {
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
+      handler: async (args) => service.startTask(readProjectReference(args.project), textArg(args, "taskId"), { userConfirmed: optionalBoolean(args.userConfirmed, "userConfirmed") })
+    },
+    {
+      name: "request_confirmation",
+      title: "Request a user decision",
+      description: "Ask the user to decide: todo/in-progress -> confirm (a task already in confirm stays there and gets the new question as a comment). `question` is required and is recorded as a comment on the task: state the concrete question or options the user must answer. Use it only when blocked on that decision, never for finished work. " + CONFIRM_GATE_NOTE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          project: PROJECT_SCHEMA,
+          taskId: TASK_ID_SCHEMA,
+          question: {
+            type: "string",
+            description: "The concrete question or decision the user must answer; recorded as a task comment."
+          }
+        },
+        required: ["taskId", "question"],
+        additionalProperties: false
+      },
+      annotations: {
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
+      handler: async (args) => service.requestConfirmation(readProjectReference(args.project), textArg(args, "taskId"), textArg(args, "question"))
+    },
+    {
+      name: "complete_task",
+      title: "Complete a task",
+      description: "Deliver a task: an in-progress task is DELETED from the board, because there is no Done column and completed work is not kept. Only works from in-progress: a todo task must be started first with start_task, and a task in confirm is still waiting for the user's decision (wait for it, then start_task with userConfirmed: true). The optional `summary` is echoed in the result only and is not stored.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          project: PROJECT_SCHEMA,
+          taskId: TASK_ID_SCHEMA,
+          summary: {
+            type: "string",
+            description: "Optional completion summary, echoed back in the result only; never stored on the board."
+          }
+        },
+        required: ["taskId"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: true, openWorldHint: false },
+      handler: async (args) => {
+        const task = await service.completeTask(readProjectReference(args.project), textArg(args, "taskId"));
+        const summary = optionalText(args, "summary");
+        return summary === undefined ? { deleted: true, task } : { deleted: true, task, summary };
+      }
+    }
+  ];
+}
+// package.json
+var package_default = {
+  name: "novadesk-task-board",
+  version: "0.1.5",
+  description: "Project-local TaskBoard.md task board with a NovaDesk sidebar page, Awaiting Confirmation / To Do / In Progress columns, comments, and an MCP server registered by the Library plugin",
+  type: "module",
+  main: "./index.mjs",
+  license: "MIT",
+  author: "DarlingCY",
+  homepage: "https://github.com/DarlingCY/novadesk-task-board",
+  repository: {
+    type: "git",
+    url: "git+https://github.com/DarlingCY/novadesk-task-board.git"
+  },
+  keywords: [
+    "task-board",
+    "kanban",
+    "markdown",
+    "mcp",
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "claude-plugin"
+  ],
+  bin: {
+    taskboard: "./dist/taskboard.mjs",
+    "taskboard-mcp": "./dist/mcp.mjs"
+  },
+  files: [
+    "dist",
+    "src",
+    ".claude-plugin",
+    ".mcp.json",
+    "index.mjs",
+    "page",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  novadesk: {
+    name: "Task Board",
+    summary: {
+      en: "Project TaskBoard.md boards in novadesk's sidebar: To Do, In Progress, Done, with comments.",
+      zh: "在 novadesk 侧栏打开项目的 TaskBoard.md 看板：待办、进行中、完成，支持评论。"
+    },
+    page: {
+      title: "Task Board",
+      titles: {
+        zh: "任务看板"
+      },
+      file: "page/index.html",
+      icon: "page/icon.svg"
+    },
+    options: {
+      port: 3478
+    }
+  },
+  scripts: {
+    build: "bun scripts/build.mjs",
+    serve: "node dist/taskboard.mjs serve",
+    mcp: "node dist/mcp.mjs",
+    init: "node dist/taskboard.mjs init",
+    "install:novadesk": "node scripts/install-novadesk.mjs",
+    test: "bun test",
+    typecheck: "tsc --noEmit",
+    prepack: "bun run build"
+  },
+  engines: {
+    node: ">=20"
+  },
+  devDependencies: {
+    "@types/bun": "^1.4.5",
+    typescript: "^7.0.2"
+  }
+};
+
+// src/mcp/protocol.ts
+var SERVER_NAME = "novadesk-task-board";
+var SERVER_VERSION = package_default.version;
+var LATEST_PROTOCOL_VERSION = "2025-06-18";
+var SUPPORTED_PROTOCOL_VERSIONS = [
+  LATEST_PROTOCOL_VERSION,
+  "2025-03-26",
+  "2024-11-05"
+];
+
+class RpcErrorException extends Error {
+  code;
+  data;
+  constructor(code, message, data) {
+    super(message);
+    this.code = code;
+    this.data = data;
+  }
+}
+function errorResponse(id, error) {
+  return { jsonrpc: "2.0", id, error };
+}
+function toolResult(result) {
+  const text = typeof result === "string" ? result : JSON.stringify(result, null, 2);
+  return {
+    content: [{ type: "text", text }]
+  };
+}
+
+class McpProtocol {
+  #tools;
+  constructor(tools) {
+    this.#tools = new Map(tools.map((tool) => [tool.name, tool]));
+  }
+  async handle(message) {
+    if (!isRecord(message) || message.jsonrpc !== "2.0") {
+      return errorResponse(null, {
+        code: -32600,
+        message: "Invalid JSON-RPC request."
+      });
+    }
+    const id = typeof message.id === "string" || typeof message.id === "number" ? message.id : null;
+    const isNotification = !("id" in message);
+    const method = message.method;
+    if (typeof method !== "string") {
+      return isNotification ? null : errorResponse(id, { code: -32600, message: "Missing method." });
+    }
+    if (method.startsWith("notifications/") || isNotification)
+      return null;
+    try {
+      const result = await this.#dispatch(method, isRecord(message.params) ? message.params : {});
+      return { jsonrpc: "2.0", id, result };
+    } catch (error) {
+      if (error instanceof RpcErrorException) {
+        return errorResponse(id, {
+          code: error.code,
+          message: error.message,
+          data: error.data
+        });
+      }
+      return errorResponse(id, {
+        code: -32603,
+        message: error instanceof Error ? error.message : "Internal error."
+      });
+    }
+  }
+  async#dispatch(method, params) {
+    switch (method) {
+      case "initialize": {
+        const requested = typeof params.protocolVersion === "string" ? params.protocolVersion : "";
+        return {
+          protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(requested) ? requested : LATEST_PROTOCOL_VERSION,
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: {
+            name: SERVER_NAME,
+            title: "NovaDesk Task Board",
+            version: SERVER_VERSION
+          },
+          instructions: "Task boards live in TaskBoard.md files. Statuses: `todo` (待办, queued), `in-progress` (进行中, work in flight), `confirm` (待确认, a gate for a human decision — never a done state). You never set a status directly: express intent and the server performs the transition. start_task: todo -> in-progress, an in-progress task is returned unchanged, confirm -> in-progress only with `userConfirmed: true` after the user actually confirmed. request_confirmation: todo/in-progress -> confirm; `question` is required and is recorded as a comment — put the concrete question or options the user must answer, and use it only when blocked on that decision. complete_task: in-progress -> the task is deleted (there is no Done column and completed work is not kept); it rejects a todo task (start it first) and a task in confirm (the user has not answered yet). A task in confirm is NOT locked: read it with get_board, comment on it with add_comment, and edit its fields with update_task; it leaves confirm only after the user's confirmation. Call list_projects, then create_task, update_task, add_comment, delete_task, start_task, request_confirmation or complete_task. Comments are append-only for you: the user removes them on the board. Pass `project` to work on a project other than the server default."
+        };
+      }
+      case "ping":
+        return {};
+      case "tools/list":
+        return {
+          tools: [...this.#tools.values()].map(({ handler: _handler, ...definition }) => definition)
+        };
+      case "tools/call":
+        return this.#callTool(params);
+      default:
+        throw new RpcErrorException(-32601, `Method not found: ${method}`);
+    }
+  }
+  async#callTool(params) {
+    const name = params.name;
+    if (typeof name !== "string") {
+      throw new RpcErrorException(-32602, "tools/call requires a tool name.");
+    }
+    const tool = this.#tools.get(name);
+    if (!tool) {
+      throw new RpcErrorException(-32602, `Unknown tool: ${name}`);
+    }
+    const args = isRecord(params.arguments) ? params.arguments : {};
+    try {
+      return toolResult(await tool.handler(args));
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: error instanceof Error ? error.message : "Tool call failed."
+          }
+        ],
+        isError: true
+      };
+    }
+  }
+}
+
+// src/mcp/server.ts
+function createMcpHandler(options) {
+  const protocol = new McpProtocol(createTools(options.service));
+  return (message) => protocol.handle(message);
+}
+async function runMcpServer(options, io = { input: process.stdin, output: process.stdout }) {
+  await options.service.migrateLegacyBoards();
+  const handle = createMcpHandler(options);
+  const finished = Promise.withResolvers();
+  const send = (message) => {
+    io.output.write(`${JSON.stringify(message)}
+`);
+  };
+  let buffer = "";
+  let queue = Promise.resolve();
+  const processLine = (line) => {
+    queue = queue.then(async () => {
+      let parsed;
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        send({
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32700,
+            message: "Parse error: expected one JSON object per line."
+          }
+        });
+        return;
+      }
+      let response;
+      try {
+        response = await handle(parsed);
+      } catch (error) {
+        const id = isRecord(parsed) && (typeof parsed.id === "string" || typeof parsed.id === "number") ? parsed.id : null;
+        response = {
+          jsonrpc: "2.0",
+          id,
+          error: {
+            code: -32603,
+            message: error instanceof Error ? error.message : "Internal error."
+          }
+        };
+      }
+      if (response)
+        send(response);
+    });
+  };
+  io.input.setEncoding("utf8");
+  io.input.on("data", (chunk) => {
+    buffer += chunk;
+    let newline = buffer.indexOf(`
+`);
+    while (newline !== -1) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (line)
+        processLine(line);
+      newline = buffer.indexOf(`
+`);
+    }
+  });
+  io.input.on("end", () => finished.resolve());
+  io.input.on("error", (error) => finished.reject(error));
+  io.input.resume();
+  await finished.promise;
+  const trailing = buffer.trim();
+  if (trailing)
+    processLine(trailing);
+  await queue;
+}
+
+// src/mcp/bin.ts
+var HELP = `taskboard-mcp
+
+Runs the NovaDesk Task Board MCP server on stdio.
+
+Usage:
+  taskboard-mcp [project-dir] [--project <id>] [--projects-file <file>]
+
+Defaults:
+  project-dir      the current directory, served as one project
+  --projects-file  TASKBOARD_PROJECTS_FILE; when set, use the project registry instead
+  --project        TASKBOARD_PROJECT or the only registered project
+`;
+var argv = process.argv.slice(2);
+var directory = null;
+var projectsFile = process.env.TASKBOARD_PROJECTS_FILE;
+var defaultProject = process.env.TASKBOARD_PROJECT;
+for (let index = 0;index < argv.length; index += 1) {
+  const arg = argv[index];
+  if (arg === "--help" || arg === "-h") {
+    console.log(HELP);
+    process.exit(0);
+  }
+  if (!arg.startsWith("--")) {
+    if (directory === null)
+      directory = arg;
+    continue;
+  }
+  const equals = arg.indexOf("=");
+  const flag = equals === -1 ? arg.slice(2) : arg.slice(2, equals);
+  const inline = equals === -1 ? undefined : arg.slice(equals + 1);
+  const next = inline ?? argv[index + 1];
+  if (flag === "projects-file" && next) {
+    projectsFile = next;
+    if (inline === undefined)
+      index += 1;
+  } else if (flag === "project" && next) {
+    defaultProject = next;
+    if (inline === undefined)
+      index += 1;
+  }
+}
+var service = projectsFile ? new TaskBoardService({ projectsFile: resolve3(projectsFile), defaultProject }) : new TaskBoardService({
+  projects: [{ directory: resolve3(directory ?? process.cwd()) }],
+  defaultProject
+});
+await runMcpServer({ service });

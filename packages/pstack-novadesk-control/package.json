@@ -1,0 +1,54 @@
+{
+  "name": "pstack-novadesk-control",
+  "version": "0.2.0",
+  "description": "Control pstack role models and novadesk's per-agent model from a novadesk page. 在 novadesk 窗口里集中调整本机各个 agent 的 pstack 角色模型与 novadesk 主模型",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "novadesk-plugin",
+    "pstack",
+    "claude-code",
+    "models"
+  ],
+  "license": "MIT",
+  "engines": {
+    "novadesk": ">=0.1.1340"
+  },
+  "novadesk": {
+    "page": {
+      "title": "pstack control",
+      "titles": {
+        "zh": "pstack 模型控制",
+        "zh-TW": "pstack 模型控制",
+        "ja": "pstack モデル管理"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3773
+      },
+      "keepAlive": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lei1024/pstack-novadesk-control.git"
+  },
+  "homepage": "https://github.com/lei1024/pstack-novadesk-control#readme",
+  "bugs": {
+    "url": "https://github.com/lei1024/pstack-novadesk-control/issues"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
+  }
+}

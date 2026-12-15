@@ -1,0 +1,236 @@
+# Signed-in account profile hooks for the pinned native host and providers.
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index d65b589..e27270a 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -3325,6 +3325,7 @@ function rowOf(id, a, keys, stored, p, own) {
+     calls: typeof a.auth.calls === "function",
+     actions: typeof a.auth.action === "function",
+     reauthorize: typeof a.auth.reauthorize === "function",
++    accountProfile: typeof a.auth.accountProfile === "function",
+     rewardContext: typeof a.auth.rewardContext === "function",
+     checkinStatus: typeof a.auth.checkinStatus === "function",
+     // its sign-ins are renewed in the background as they come due, so
+@@ -4347,6 +4348,26 @@ async function actionOf(provider, account, id, signal) {
+ 
+ // ---- check-in ----------------------------------------------------------------
+ 
++// Read a profile with the selected grant and release only same-account contact fields.
++async function accountProfile({ provider, account, proxy }, signal) {
++  const hook = auths().get(provider)?.auth.accountProfile
++  const key = accountKey(provider, account)
++  const auth = authCopy(key)
++  if (typeof hook !== "function" || auth?.type !== "oauth" || !auth.uid) return { status: "unavailable" }
++  try {
++    const profile = await via.run(proxy ?? "", () => inScope(provider, key, () => hook(auth, signal)))
++    if (!profile?.uid || authCopy(key)?.uid !== auth.uid) return { status: "unavailable" }
++    if (profile.uid !== auth.uid) return { status: "identity_mismatch" }
++    const contact = { status: "verified", uid: auth.uid }
++    for (const field of ["phone", "email"]) {
++      if (typeof profile[field] === "string" && profile[field].length <= 254) contact[field] = profile[field]
++    }
++    return contact
++  } catch {
++    return { status: "unavailable" }
++  }
++}
++
+ // checkin presses the vendor's daily check-in (签到) for the account at key,
+ // as the plugin's auth.checkin does it (novadesk's own hook, which OpenCode
+ // ignores; Lemon on Discord: 签到 belongs in the plugins):
+@@ -4757,6 +4778,7 @@ const handlers = {
+   calls,
+   action,
+   checkinStatus,
++  accountProfile,
+   keepSignedIn,
+   // setOptions takes the user's option values over, as init did: the
+   // plugin reads them when it next asks (#2038)
+diff --git a/runtime/vendor/plugins/minimax/index.mjs b/runtime/vendor/plugins/minimax/index.mjs
+index aacfd6a..f66b23f 100644
+--- a/runtime/vendor/plugins/minimax/index.mjs
++++ b/runtime/vendor/plugins/minimax/index.mjs
+@@ -642,7 +642,7 @@ async function identity(site, access) {
+   const id = str(u, "realUserID") ?? str(u, "real_user_id")
+   if (!id) throw new Error("account: no user id in the reply")
+   const first = (...ks) => ks.map((k) => str(u, k)).find(Boolean)
+-  return { realUserID: id, email: first("userEmail", "email", "userMail", "user_email"), name: first("name", "userName", "user_name") }
++  return { realUserID: id, phone: first("phone"), email: first("userEmail", "email", "userMail", "user_email"), name: first("name", "userName", "user_name") }
+ }
+ 
+ // membershipOf reads a membership answer (or a workspace) as mcode does.
+@@ -1488,6 +1488,10 @@ function makePlugin(site) {
+       },
+       auth: {
+         provider: site.id,
++        async accountProfile(auth) {
++          const user = await identity(site, auth.access)
++          return { uid: user.realUserID, phone: user.phone, email: user.email }
++        },
+         // novadesk renews the sign-in LEAD_MS before its end, once for the
+         // account, before its requests, models and usage ask for it; the
+         // check before each request below stays for OpenCode, which
+diff --git a/runtime/vendor/plugins/trae/index.mjs b/runtime/vendor/plugins/trae/index.mjs
+index f4eba59..2dcfcf0 100644
+--- a/runtime/vendor/plugins/trae/index.mjs
++++ b/runtime/vendor/plugins/trae/index.mjs
+@@ -5612,6 +5612,18 @@ const makePlugin = (site) => async ({ client }) => {
+     },
+     auth: {
+       provider: site.id,
++      async accountProfile(auth) {
++        const response = await fetch(site.hosts.auth + "/cloudide/api/v3/trae/GetUserInfo", {
++          method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
++          headers: { "Content-Type": "application/json", "X-Cloudide-Token": auth.access },
++          body: JSON.stringify({ ReqSource: "IDE", IDEVersion: site.ideVersion }),
++        })
++        if (!response.ok) return null
++        const body = await response.json()
++        if (body.ResponseMetadata?.Error) return null
++        const user = body.Result
++        return { uid: user?.UserID, phone: user?.NonPlainTextMobile, email: user?.NonPlainTextEmail }
++      },
+       usage,
+       checkin: (getAuth) => checkin(getAuth),
+       ...(site.checkin ? { checkinStatus: (getAuth) => checkin(getAuth, true) } : {}),
+diff --git a/runtime/vendor/plugins/workbuddy/index.mjs b/runtime/vendor/plugins/workbuddy/index.mjs
+index 5c9ae39..b97ff7c 100644
+--- a/runtime/vendor/plugins/workbuddy/index.mjs
++++ b/runtime/vendor/plugins/workbuddy/index.mjs
+@@ -6629,6 +6629,16 @@ function makePlugin(site) {
+       // its new name, beside its own row (Yanzhongixuy on X: "31" beside
+       // 17100571056, which still said to sign in again).
+       same: sameAccount,
++      async accountProfile(auth) {
++        // A desktop-reference grant holds no token of its own.
++        if (!auth.access) return null
++        const domain = domainOf(site, auth)
++        const who = await call(at(site, auth), "GET", "/v2/plugin/account", {
++          Authorization: "Bearer " + auth.access, "X-Domain": domain, ...enterpriseHeaders(auth),
++        })
++        if (who?.domain && who.domain !== domain || (who?.enterpriseId || "") !== (auth.enterpriseId || "")) return null
++        return { uid: who?.uid, phone: who?.phoneNumber, email: who?.email }
++      },
+       // novadesk renews a browser sign-in LEAD_MS before its end, once for
+       // the account, before its requests, models and usage ask. The lead
+       // stays short: novadesk's host takes any lead up to a day, and a sign-in
+diff --git a/runtime/vendor/plugins/zcode/index.mjs b/runtime/vendor/plugins/zcode/index.mjs
+index 74465a5..06f6e74 100644
+--- a/runtime/vendor/plugins/zcode/index.mjs
++++ b/runtime/vendor/plugins/zcode/index.mjs
+@@ -1751,9 +1751,33 @@ async function teamSignIn(site, root, auth, info) {
+ // (onTeam), it is the team seat alone, as ZCode's plan picker gives a team
+ // plan beside the account's own (a "team-coding-plan" selection): an
+ // account with both is signed in to each as an account of its own (#285).
+-async function signedIn(site, token, jwt, device, onTeam = false, login = site) {
++function ownOAuthProfile(jwt, device) {
++  return call("GET", ZCODE + "/api/v1/oauth/profile", {
++    auth: "Bearer " + jwt, device, signal: AbortSignal.timeout(8000),
++  })
++}
++
++// Keep only the visible suffix of a phone explicitly returned by the account service.
++function maskedLoginPhone(value) {
++  if (typeof value !== "string") return ""
++  const phone = value.trim().replace(/[\s()-]/g, "").replace(/^(?:\+86|0086)/, "")
++  if (/^1[3-9]\d{9}$/.test(phone)) return "****" + phone.slice(-4)
++  const masked = /^\d{0,3}[*＊•]+(\d{1,7})$/.exec(phone)
++  return masked ? "****" + masked[1].slice(-4) : ""
++}
++
++async function signedIn(site, token, jwt, device, onTeam = false, login = site, observeCustomer) {
+   const name = SITES[site].name
+   const root = SITES[site].api
++  async function customerInfo(auth) {
++    try {
++      const info = await call("GET", root + "/api/biz/customer/getCustomerInfo", { auth })
++      observeCustomer?.(info)
++      return info
++    } catch (e) {
++      throw new Error(`${name} account: ${e.message}`)
++    }
++  }
+   let s = null
+   let err = null
+   let team = ""
+@@ -1764,12 +1788,7 @@ async function signedIn(site, token, jwt, device, onTeam = false, login = site)
+   if (unlinked && onTeam) throw new Error(`${unlinked} — ${subscribe}`)
+   if (onTeam) {
+     const auth = await bizAuth(site, token)
+-    let info
+-    try {
+-      info = await call("GET", root + "/api/biz/customer/getCustomerInfo", { auth })
+-    } catch (e) {
+-      throw new Error(`${name} account: ${e.message}`)
+-    }
++    const info = await customerInfo(auth)
+     const t = await teamSignIn(site, root, auth, info)
+     if (t.s) return { ...t.s, jwt, plan: t.plan }
+     if (t.none) throw new Error(`this ${name} account has no seat on a team's GLM Coding Plan — sign in with "${labelOf(login)}" for its own plan`)
+@@ -1778,12 +1797,7 @@ async function signedIn(site, token, jwt, device, onTeam = false, login = site)
+   if (!unlinked) {
+     try {
+       const auth = await bizAuth(site, token)
+-      let info
+-      try {
+-        info = await call("GET", root + "/api/biz/customer/getCustomerInfo", { auth })
+-      } catch (e) {
+-        throw new Error(`${name} account: ${e.message}`)
+-      }
++      const info = await customerInfo(auth)
+       const own = await mintKey(site, root, auth, info).catch((e) => ({ e }))
+       if (own.e) err = own.e
+       else if (own.plan) return { ...own.s, jwt, plan: own.plan }
+@@ -1922,12 +1936,29 @@ async function authorize(login, log, onTeam = false, context = {}) {
+         const uid = uidOf(got.user)
+         if (!uid) return fail("ZCode sign-in: the account's official user ID is missing; sign in again")
+         if (expectedUid !== undefined && uid !== expectedUid) return fail("ZCode sign-in: the official account differs from the saved target")
++        let customerPhone
+         let s
+         try {
+-          s = await signedIn(site, token, first(got.token), device, onTeam, login)
++          s = await signedIn(site, token, first(got.token), device, onTeam, login, customer => {
++            if (site !== "bigmodel" || !customer) return
++            const phone = maskedLoginPhone(customer.phoneNumber)
++            const ids = [customer.id, customer.customerId, customer.customerNumber].filter(id => typeof id === "string" && id)
++            if (phone && ids.length) customerPhone = { phone, ids }
++          })
+         } catch (e) {
+           return fail(e.message)
+         }
++        let phoneLabel = maskedLoginPhone(got.user?.phoneNumber || got.user?.phone || got.user?.mobile)
++        if (customerPhone) {
++          let linkedId = first(got.bigmodel?.customer_id, got.bigmodel?.customerId)
++          if (!linkedId && login === "bigmodel" && customerPhone.ids.includes(uid)) linkedId = uid
++          if (!linkedId && s.jwt) {
++            // A unified Z.ai CN subject may have a different linked BigModel ID.
++            const profile = await ownOAuthProfile(s.jwt, device).catch(() => null)
++            if (uidOf(profile?.user) === uid) linkedId = first(profile?.bigmodel?.customer_id)
++          }
++          if (linkedId && customerPhone.ids.includes(linkedId)) phoneLabel = customerPhone.phone
++        }
+         const state = { site, device, ...s }
+         return {
+           type: "success",
+@@ -1938,6 +1969,7 @@ async function authorize(login, log, onTeam = false, context = {}) {
+           accountId: accountIdOf(site, uid) + (onTeam ? ` (${TEAM})` : ""),
+           uid,
+           name: onTeam ? `${who(got.user)} (${TEAM})` : who(got.user),
++          ...(phoneLabel ? { phoneLabel } : {}),
+         }
+       }
+     },
+@@ -3548,6 +3580,13 @@ export async function ZCodeAuthPlugin({ client, novadesk } = {}, options = {}) {
+     },
+     auth: {
+       provider: PROVIDER,
++      async accountProfile(auth) {
++        const grant = savedGrant(auth)
++        if (!grant.jwt) return null
++        const data = await ownOAuthProfile(grant.jwt, grant.device)
++        const user = data?.user
++        return { uid: uidOf(user), phone: user?.phoneNumber || user?.phone || user?.mobile || auth.phoneLabel, email: user?.email }
++      },
+       deviceBinding(auth) {
+         if (auth?.type !== "oauth") return
+         try {

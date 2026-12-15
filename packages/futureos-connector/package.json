@@ -1,0 +1,47 @@
+{
+  "name": "futureos-connector",
+  "version": "0.1.0",
+  "description": "novadesk agent plugin: FutureOS as its own row in novadesk's Agents page, with its own name, icon and usage attribution",
+  "type": "module",
+  "main": "./agent.js",
+  "files": [
+    "agent.js",
+    "slot.js",
+    "icon-data.js",
+    "icon.png",
+    "tools/pin-slot.mjs",
+    "install.sh",
+    "install.ps1",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "futureos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YaoYinYing/futureos-connector.git"
+  },
+  "homepage": "https://github.com/YaoYinYing/futureos-connector#readme",
+  "bugs": {
+    "url": "https://github.com/YaoYinYing/futureos-connector/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "novadesk": {
+    "agent": "./agent.js",
+    "name": "FutureOS",
+    "summary": {
+      "en": "FutureOS as its own Agent row in novadesk: its own name, icon and usage attribution.",
+      "zh": "把 FutureOS 作为独立一行加进 novadesk 的 Agent 页：用自己的名称、图标和用量归因。"
+    }
+  },
+  "bin": {
+    "futureos-connector-install": "./install.sh"
+  }
+}

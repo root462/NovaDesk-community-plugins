@@ -1,0 +1,55 @@
+{
+  "name": "novadesk-connect-phone",
+  "version": "0.1.1-alpha.3",
+  "description": "Pair NovaDesk Mobile with your Mac and manage authorized devices.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AndyChen1024/novadesk-connect-phone.git"
+  },
+  "type": "module",
+  "main": "index.mjs",
+  "keywords": [
+    "novadesk-page"
+  ],
+  "files": [
+    "index.mjs",
+    "launch-agent.mjs",
+    "companion.mjs",
+    "host.mjs",
+    "protocol.mjs",
+    "relay.mjs",
+    "codex-host.mjs",
+    "codex-app-server.mjs",
+    "usage.mjs",
+    "page.html",
+    "page.js",
+    "service.html",
+    "service.css",
+    "service.js",
+    "icon.png"
+  ],
+  "novadesk": {
+    "name": "连接手机",
+    "summary": {
+      "en": "Pair NovaDesk Mobile with your Mac and manage authorized devices.",
+      "zh": "将 NovaDesk 手机版与 Mac 配对，并管理已授权设备。"
+    },
+    "icon": "https://raw.githubusercontent.com/AndyChen1024/novadesk-connect-phone/main/icon.png",
+    "page": {
+      "title": "连接手机",
+      "file": "page.html",
+      "icon": "icon.png",
+      "service": {
+        "port": 18647,
+        "option": "port"
+      }
+    }
+  },
+  "dependencies": {
+    "@getpaseo/protocol": "0.16.2",
+    "@getpaseo/relay": "0.16.2",
+    "qrcode-generator": "2.0.4",
+    "ws": "8.23.0"
+  }
+}

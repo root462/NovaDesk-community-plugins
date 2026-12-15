@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Claude Code 快捷启动</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="_novadesk/bridge.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">NOVADESK → TERMINAL</p>
+        <h1>Claude Code 快捷启动</h1>
+        <p class="muted">复制一行命令到终端运行。不改配置文件。</p>
+      </header>
+
+      <section aria-label="启动命令">
+        <article class="command">
+          <div class="command-heading">
+            <h2>启动 Claude Code</h2>
+            <div class="command-actions">
+              <button type="button" id="copy-command" class="primary" aria-label="复制 Claude Code 启动命令" disabled>复制</button>
+              <button type="button" id="copy-powershell" aria-label="复制 PowerShell 启动命令" disabled>复制 PowerShell</button>
+            </div>
+          </div>
+          <p class="command-shell muted">POSIX Shell（Bash / Zsh 等）</p>
+          <pre><code id="command">正在读取连接配置…</code></pre>
+          <p class="command-shell muted">PowerShell（Windows）</p>
+          <pre><code id="powershell-command">正在读取连接配置…</code></pre>
+        </article>
+      </section>
+
+      <p class="shell-note muted">POSIX Shell 点击「复制」；Windows PowerShell 点击「复制 PowerShell」。两种命令均不适用于 CMD。</p>
+      <p id="copy-status" role="status" aria-live="polite">正在读取配置…</p>
+      <div id="manual-copy" hidden>
+        <label for="manual-text">自动复制被拦截，请手动复制以下内容：</label>
+        <textarea id="manual-text" rows="4" readonly spellcheck="false"></textarea>
+      </div>
+
+      <details>
+        <summary>连接配置</summary>
+        <p class="muted">保存在此插件的 NovaDesk 选项中，保存后更新命令。不会测试网关连接。</p>
+        <fieldset id="settings" disabled>
+          <label for="base-url">网关地址（Base URL）</label>
+          <input id="base-url" type="url" placeholder="自动识别当前网页地址，或手动填写 HTTP(S) URL" autocomplete="off" spellcheck="false">
+          <p class="muted">默认取当前网页的协议、域名和端口。可覆盖为反向代理域名；识别失败时须手动填写。</p>
+          <label for="api-key">网关密钥（Gateway Key）</label>
+          <input id="api-key" type="password" placeholder="默认留空，请填写已启用的网关密钥" autocomplete="off" spellcheck="false">
+          <p class="muted">在 VPS 的「Gateway → Gateway keys」创建，或运行 novadesk gateway-key add "Claude Code"。不要填写网页登录密钥（NOVADESK_WEB_KEY）；Web 端口不接受占位值 novadesk，即使地址是 localhost。</p>
+          <p class="muted">密钥会出现在上方命令、剪贴板和终端历史中；仅填写网关密钥。</p>
+          <button type="button" id="save-options">保存配置</button>
+        </fieldset>
+        <p id="settings-status" role="status" aria-live="polite"></p>
+      </details>
+      <footer class="muted">请先在 VPS 启动 NovaDesk，并在运行命令的电脑安装 Claude Code。远程 API 须开启网络共享或设置 NOVADESK_ADDR 为网络监听地址；跨公网请使用 HTTPS / VPN。POSIX 前缀环境变量仅作用于本次 Claude Code 进程及其子进程，不改变当前终端环境；PowerShell 命令会修改当前会话环境变量，后续命令也会继承。</footer>
+    </main>
+  </body>
+</html>

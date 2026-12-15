@@ -1,0 +1,68 @@
+{
+  "name": "novadesk-save-xingchi-100",
+  "version": "0.1.0",
+  "description": "NovaDesk plugin to trigger Codex context compaction before Xingchi's 100-round limit, scoped to configured model IDs",
+  "author": "Moonofweisheng",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Moonofweisheng/novadesk-save-xingchi-100.git"
+  },
+  "homepage": "https://github.com/Moonofweisheng/novadesk-save-xingchi-100#readme",
+  "bugs": {
+    "url": "https://github.com/Moonofweisheng/novadesk-save-xingchi-100/issues"
+  },
+  "type": "module",
+  "files": [
+    "src/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "examples/",
+    "docs/PUBLISHING.zh-CN.md",
+    "docs/VERIFICATION.md",
+    "scripts/",
+    "test/"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "xingchi",
+    "codex",
+    "gateway-middleware",
+    "context-window",
+    "compaction"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/policy.js && node --check src/counter.hooks.js && node --check src/guard.middleware.js && node --check scripts/verify-novadesk.mjs && node --test test/*.test.js",
+    "verify:novadesk": "node scripts/verify-novadesk.mjs",
+    "pack:check": "npm pack --dry-run --ignore-scripts"
+  },
+  "novadesk": {
+    "name": "Save Xingchi 100",
+    "summary": {
+      "en": "Trigger native context compaction before a configured provider's request limit. Exact model matching; disabled until configured.",
+      "zh": "在指定模型的请求轮次上限前触发原生上下文压缩。精确匹配模型，配置启用前不生效。"
+    },
+    "middleware": "./src/guard.middleware.js",
+    "hooks": "./src/counter.hooks.js",
+    "options": {
+      "enabled": false,
+      "agents": ["codex"],
+      "protocols": ["responses"],
+      "models": [],
+      "roundLimit": 90,
+      "overflowAt": 95,
+      "overflowModel": "",
+      "contextWindowTokens": 0,
+      "compactionRatio": 0.95,
+      "summaryPreamble": "Another language model started to solve this problem and produced a summary of its thinking process.",
+      "compactionPrompt": "You are performing a CONTEXT CHECKPOINT COMPACTION."
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "novadesk-atomcode",
+  "version": "0.1.0",
+  "description": "ATOMCODE for NovaDesk: AtomCode (AtomGit CodingPlan) as a provider — browser OAuth sign-in, atomcode-signing-v1 signed requests, native daily check-in (plan claim), and the 5-hour quota window on every account row",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "internal.mjs",
+    "sign.mjs",
+    "oauth.mjs",
+    "codingplan.mjs",
+    "quota.mjs",
+    "models.mjs",
+    "i18n.mjs",
+    "version.mjs",
+    "assets/",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "NOTICE.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "opencode-auth",
+    "opencode-provider",
+    "atomcode",
+    "atomgit",
+    "codingplan",
+    "openai-compatible"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aqiu817/novadesk-atomcode.git"
+  },
+  "homepage": "https://github.com/aqiu817/novadesk-atomcode#readme",
+  "bugs": {
+    "url": "https://github.com/aqiu817/novadesk-atomcode/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:coverage": "node --experimental-test-coverage --test test/*.test.mjs",
+    "test:coverage:enforce": "node --experimental-test-coverage --test-coverage-lines=85 --test-coverage-branches=75 --test-coverage-functions=85 --test test/*.test.mjs",
+    "pack:check": "npm pack --dry-run --json"
+  },
+  "novadesk": {
+    "icon": "https://atomgit.com/favicon.ico",
+    "maxConcurrency": 4
+  }
+}

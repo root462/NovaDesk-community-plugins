@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="clean-login-token" content="__CLEAN_LOGIN_TOKEN__">
+  <title>Clean Login</title>
+  <!-- An inline icon keeps the console quiet: a sandboxed frame cannot fetch
+       /favicon.ico, and one more file request buys nothing. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' fill='%23faf8f1'/%3E%3Crect x='6' y='6' width='116' height='116' fill='%23faf8f1' stroke='%2317150f' stroke-width='4'/%3E%3Crect x='36' y='98' width='56' height='5' fill='%23b83a15'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css" nonce="__CSP_NONCE__">
+  <script src="app.js" type="module" nonce="__CSP_NONCE__"></script>
+</head>
+<body>
+  <svg class="defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <path id="brand-mark-cl" fill="currentColor" d="M61.9 74.6L62.5 75.1L61.9 77.5Q58.1 80 54.1 81.6Q50.1 83.3 45.3 83.3Q40.1 83.3 36.4 81.3Q32.7 79.4 30.9 75.9Q29.1 72.4 29.1 67.4Q29.1 61.1 31.5 55.4Q33.9 49.7 40.4 44.8Q46.9 40 54.9 40Q56.8 40 58.8 40.2Q60.9 40.5 62.9 41.1Q64.9 41.7 66.3 42.6L66.4 43Q64.6 48.5 64.2 52.6L64 52.8L62.4 52.8L62.1 52.6Q62.2 48 62.2 47.7Q62.2 46.9 61.9 46.5Q61.6 46 60.2 45.2Q58.8 44.4 56.7 43.9Q54.6 43.4 52.3 43.4Q49.5 43.4 47.1 44.2Q44.7 44.9 42.6 46.9Q40.6 49 39.4 52.2Q38.2 55.4 37.7 59Q37.3 62.5 37.3 65.8Q37.3 71.1 38.7 73.9Q40.2 76.7 42.8 78Q45.4 79.2 48.7 79.2Q50.4 79.2 52.2 78.9Q54 78.5 55.7 77.9Q57.3 77.3 61.9 74.6M68.7 82.2L68.5 82L68.7 80.4L69 80.2Q71.2 79.6 71.7 79.4Q71.9 79.2 72.1 79.1Q72.2 78.9 72.3 78.6Q72.8 77.5 73.5 73L77.2 51.2Q78.1 45.8 78.1 44.5Q78.1 43.7 77.7 43.4Q77.3 43.1 76.8 43Q76.3 42.9 72.7 42.7L72.6 42.5L72.8 40.9L73.1 40.6Q77.2 40.8 82.3 40.8Q83.7 40.8 91.8 40.6L91.9 40.9L91.7 42.5L91.5 42.7Q88.2 42.8 87.7 42.9Q87.2 43.1 86.8 43.4Q86.4 43.8 86.1 45.2Q85.7 46.6 84.7 52.1L81 73.1Q80.2 77.1 80.1 79.1L84.9 79.1Q88.6 79.1 91.4 79Q94.1 78.8 95.1 78.5Q96.1 78.2 96.6 77.6Q97 77 97.7 74.5Q97.9 73.8 98.5 72L98.7 71.7L100.4 71.7L100.7 72Q100.6 72.7 100.1 74.9Q99.7 76.6 99.4 78.6Q98.9 81 98.7 81.9L98.4 82.2Q93.4 82.1 91.2 82.1L79.4 82Q72.6 82 68.7 82.2"></path>
+      <rect id="brand-mark-rule" fill="currentColor" x="36" y="98" width="56" height="5"></rect>
+    </defs>
+  </svg>
+  <!-- Editorial chrome: the left spine, the reading-progress line under the
+       top edge, and the right section rail. All three are decorative: the rail
+       only mirrors the selected tab (it duplicates the real tablist), so its
+       items are non-interactive marks and app.js keeps their highlight in step
+       with the tab. No new control, no dead button. -->
+  <div class="spine" aria-hidden="true"></div>
+  <div class="progress-line" id="progress-line" aria-hidden="true"></div>
+  <nav class="rail" aria-hidden="true">
+    <div class="rail-item is-active" id="rail-providers" data-rail="providers">
+      <span class="rail-label" id="rail-providers-label">Providers</span>
+      <span class="dot"></span>
+    </div>
+    <div class="rail-item" id="rail-proxies" data-rail="proxies">
+      <span class="rail-label" id="rail-proxies-label">Proxy IPs</span>
+      <span class="dot"></span>
+    </div>
+    <div class="rail-item" id="rail-accounts" data-rail="accounts">
+      <span class="rail-label" id="rail-accounts-label">Accounts</span>
+      <span class="dot"></span>
+    </div>
+    <div class="rail-item" id="rail-assets" data-rail="assets">
+      <span class="rail-label" id="rail-assets-label">Assets</span>
+      <span class="dot"></span>
+    </div>
+    <div class="rail-item" id="rail-guide" data-rail="guide">
+      <span class="rail-label" id="rail-guide-label">Guide</span>
+      <span class="dot"></span>
+    </div>
+  </nav>
+  <div class="shell">
+    <header class="header">
+      <svg class="brand-icon" viewBox="0 0 128 128" role="img" aria-label="Clean Login"><use class="brand-mark-cl" href="#brand-mark-cl"></use><use class="brand-mark-rule" href="#brand-mark-rule"></use></svg>
+      <div class="brand-copy">
+        <h1 id="page-title">Clean Login</h1>
+        <p id="page-subtitle">Proxy IPs and provider sign-ins.</p>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Clean Login">
+      <button class="tab is-active" id="tab-providers" type="button" role="tab"
+        aria-selected="true" aria-controls="panel-providers">
+        <span id="tab-providers-label">Providers</span>
+        <span class="tab-count" id="provider-count">0</span>
+      </button>
+      <button class="tab" id="tab-proxies" type="button" role="tab"
+        aria-selected="false" aria-controls="panel-proxies">
+        <span id="tab-proxies-label">Proxy IPs</span>
+        <span class="tab-count" id="proxy-count">0</span>
+      </button>
+      <button class="tab" id="tab-accounts" type="button" role="tab"
+        aria-selected="false" aria-controls="panel-accounts">
+        <span id="tab-accounts-label">Accounts</span>
+        <span class="tab-count" id="account-count">0</span>
+      </button>
+      <button class="tab" id="tab-assets" type="button" role="tab"
+        aria-selected="false" aria-controls="panel-assets">
+        <span id="tab-assets-label">Assets</span>
+        <span class="tab-count" id="asset-count">0</span>
+      </button>
+      <button class="tab" id="tab-guide" type="button" role="tab"
+        aria-selected="false" aria-controls="panel-guide">
+        <span id="tab-guide-label">Guide</span>
+      </button>
+    </nav>
+
+    <main>
+      <div class="hosting-alert" id="hosting-alert" role="status" hidden>
+        <p class="hosting-alert-text" id="hosting-alert-text"></p>
+        <div class="hosting-alert-actions">
+          <button class="button" id="hosting-alert-open" type="button">Review</button>
+          <button class="button ghost" id="hosting-alert-dismiss" type="button">Dismiss</button>
+        </div>
+      </div>
+      <section class="panel" id="panel-providers" role="tabpanel" aria-labelledby="tab-providers">
+        <div class="section-head">
+          <div>
+            <h2 id="providers-title">Providers</h2>
+            <p id="providers-copy">Supported providers and their current sign-in readiness.</p>
+          </div>
+          <div class="section-actions">
+            <div class="search-field">
+              <label class="search-label" id="providers-search-label" for="providers-search">Search</label>
+              <input class="search-input" id="providers-search" type="search" autocomplete="off"
+                spellcheck="false" placeholder="Name, id or plugin" aria-describedby="providers-search-status" />
+              <span class="search-status" id="providers-search-status" role="status"></span>
+            </div>
+            <label class="providers-category-field" for="providers-category">
+              <span class="search-label" id="providers-category-label">Category</span>
+              <select class="test-target-select" id="providers-category">
+                <option value="all" id="providers-cat-all">All</option>
+                <option value="signable" id="providers-cat-signable">Signable</option>
+                <option value="hasAccounts" id="providers-cat-has-accounts">Has accounts</option>
+                <option value="catalog" id="providers-cat-catalog">Catalog</option>
+              </select>
+            </label>
+            <button class="button" id="providers-refresh" type="button">Refresh</button>
+          </div>
+        </div>
+        <div class="setup-card" id="environment-setup" hidden>
+          <div class="setup-head">
+            <h3 id="environment-title">Login browser setup</h3>
+            <span class="setup-badge" id="environment-badge">Not installed</span>
+          </div>
+          <p class="setup-copy" id="environment-copy">Clean Login needs a one-time isolated browser so sign-in pages never open in your everyday browser. Nothing is downloaded until you choose Prepare.</p>
+          <dl class="setup-facts">
+            <div>
+              <dt id="environment-size-label">Download</dt>
+              <dd id="environment-size-value"></dd>
+            </div>
+            <div>
+              <dt id="environment-disk-label">Free disk space</dt>
+              <dd id="environment-disk-value"></dd>
+            </div>
+            <div class="setup-fact-wide">
+              <dt id="environment-location-label">Install location</dt>
+              <dd id="environment-location-value"></dd>
+            </div>
+          </dl>
+          <p class="setup-note" id="environment-note"></p>
+          <div class="setup-progress" id="environment-progress" hidden>
+            <div class="progress-track"><div class="progress-bar" id="environment-progress-bar"></div></div>
+            <span class="progress-text" id="environment-progress-text"></span>
+          </div>
+          <p class="form-error" id="environment-error" role="alert" hidden></p>
+          <div class="setup-actions">
+            <button class="button primary" id="environment-prepare" type="button">Prepare browser</button>
+            <button class="button" id="environment-cancel" type="button" hidden>Cancel</button>
+            <button class="button primary" id="environment-retry" type="button" hidden>Retry</button>
+          </div>
+        </div>
+        <div class="empty" id="providers-empty">
+          <svg class="empty-mark" viewBox="0 0 128 128" aria-hidden="true"><use class="brand-mark-cl" href="#brand-mark-cl"></use><use class="brand-mark-rule" href="#brand-mark-rule"></use></svg>
+          <strong id="providers-empty-title">No providers yet</strong>
+          <p id="providers-empty-copy">Supported providers appear here when the local service is ready.</p>
+        </div>
+        <div class="provider-grid" id="providers-list" hidden></div>
+        <details class="providers-more" id="providers-more" hidden>
+          <summary class="providers-more-summary">
+            <span class="providers-more-title" id="providers-more-title">Other subscription providers</span>
+            <span class="providers-more-count" id="providers-more-count">0</span>
+          </summary>
+          <p class="providers-more-hint" id="providers-more-hint">Every other subscription service the local data knows about: novadesk's own providers, and the plugins written for novadesk and checked against its built-in sign-in.</p>
+          <div class="provider-grid" id="providers-more-list"></div>
+          <div class="provider-sources" id="provider-sources" hidden>
+            <span class="provider-sources-badge" id="provider-sources-badge"></span>
+            <span class="provider-sources-note" id="provider-sources-note"></span>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel" id="panel-proxies" role="tabpanel" aria-labelledby="tab-proxies" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="proxies-title">Proxy IPs</h2>
+            <p id="proxies-copy">Each account signs in and makes requests through the proxy you choose.</p>
+          </div>
+          <div class="section-actions">
+            <label class="test-target" id="proxy-test-target-field" for="proxy-test-target" hidden>
+              <span class="test-target-label" id="test-target-label">Test target</span>
+              <select class="test-target-select" id="proxy-test-target"></select>
+            </label>
+            <button class="button" id="proxies-test-all" type="button">Test all</button>
+            <button class="button quiet" id="proxies-test-cancel" type="button" hidden>Cancel tests</button>
+            <button class="button" id="proxies-bulk-open" type="button">Bulk import</button>
+            <button class="button primary" id="add-proxy" type="button">
+              <span aria-hidden="true">+</span>
+              <span id="add-proxy-label">Add Proxy</span>
+            </button>
+          </div>
+        </div>
+        <div class="empty" id="proxies-empty">
+          <svg class="empty-mark" viewBox="0 0 128 128" aria-hidden="true"><use class="brand-mark-cl" href="#brand-mark-cl"></use><use class="brand-mark-rule" href="#brand-mark-rule"></use></svg>
+          <strong id="proxies-empty-title">No proxy IPs yet</strong>
+          <p id="proxies-empty-copy">Add a proxy to give providers a clean exit.</p>
+          <button class="button primary" id="add-proxy-empty" type="button">Add Proxy</button>
+        </div>
+        <div class="proxy-filters" id="proxy-filters" hidden>
+          <div class="filter-group" role="group" aria-labelledby="filter-region-label">
+            <span class="filter-label" id="filter-region-label">Region</span>
+            <div class="filter-chips" id="filter-regions"></div>
+          </div>
+          <div class="filter-group" id="filter-keyword-group" role="group" aria-labelledby="filter-keyword-label">
+            <span class="filter-label" id="filter-keyword-label">Tags</span>
+            <div class="filter-chips" id="filter-keywords"></div>
+          </div>
+          <div class="filter-group filter-latency">
+            <span class="filter-label" id="filter-latency-label">Latency (ms)</span>
+            <div class="filter-range">
+              <input class="filter-input" id="filter-latency-min" type="number" min="0" step="1"
+                inputmode="numeric" placeholder="Min" aria-label="Minimum latency">
+              <span class="filter-range-sep" aria-hidden="true">–</span>
+              <input class="filter-input" id="filter-latency-max" type="number" min="0" step="1"
+                inputmode="numeric" placeholder="Max" aria-label="Maximum latency">
+            </div>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" id="filter-search-label" for="filter-search">Search</label>
+            <input class="filter-input filter-search-input" id="filter-search" type="search" autocomplete="off"
+              spellcheck="false" placeholder="Search proxies" aria-label="Search proxies">
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" id="filter-status-label" for="filter-status">Status</label>
+            <select class="filter-select" id="filter-status">
+              <option value="all" id="filter-status-all">All</option>
+              <option value="ok" id="filter-status-ok">Available</option>
+              <option value="error" id="filter-status-error">Failed</option>
+              <option value="untested" id="filter-status-untested">Untested</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" id="filter-usage-label" for="filter-usage">Usage</label>
+            <select class="filter-select" id="filter-usage">
+              <option value="all" id="filter-usage-all">All</option>
+              <option value="used" id="filter-usage-used">In use</option>
+              <option value="unused" id="filter-usage-unused">Unused</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" id="proxy-sort-label" for="proxy-sort">Sort</label>
+            <select class="filter-select" id="proxy-sort">
+              <option value="default" id="proxy-sort-default">Default</option>
+              <option value="latency" id="proxy-sort-latency">Latency</option>
+              <option value="score" id="proxy-sort-score">Trust score</option>
+              <option value="usage" id="proxy-sort-usage">In use</option>
+              <option value="name" id="proxy-sort-name">Name</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <span class="filter-count" id="filter-count"></span>
+            <button class="button quiet" id="filter-reset" type="button">Reset</button>
+          </div>
+        </div>
+        <div class="proxy-score-bar" id="proxy-score-bar" hidden>
+          <span class="proxy-score-state" id="proxy-score-state"></span>
+          <button class="button quiet" id="score-cancel" type="button" hidden>Close window</button>
+        </div>
+        <div class="proxy-table tbl tbl-proxy" id="proxy-table" hidden>
+          <div class="proxy-table-head" aria-hidden="true">
+            <span id="col-name">Name</span>
+            <span id="col-address">Address</span>
+            <span id="col-region">Region</span>
+            <span id="col-score">Score</span>
+            <span id="col-status">Status</span>
+            <span id="col-checked">Last checked</span>
+            <span></span>
+          </div>
+          <div class="tbl-body" id="proxies-list"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="accounts-title">Accounts</h2>
+            <p id="accounts-copy">Every account used with Clean Login, its pinned browser fingerprint, and who.1ms.dog's verdict on that identity.</p>
+          </div>
+          <div class="section-actions">
+            <button class="button" id="accounts-import" type="button">Import</button>
+            <button class="button" id="accounts-refresh" type="button">Refresh</button>
+          </div>
+        </div>
+        <p class="setup-note accounts-notice" id="accounts-notice" role="status" hidden></p>
+        <div class="setup-card" id="accounts-import-panel" hidden>
+          <div class="setup-head">
+            <h3 id="accounts-import-title">Import accounts from novadesk</h3>
+          </div>
+          <p class="setup-copy" id="accounts-import-copy">Reads the accounts novadesk already keeps on this machine. Nothing is saved until you confirm; accounts that already exist or cannot be signed in to again are left untouched.</p>
+          <div class="accounts-import-list" id="accounts-import-list"></div>
+          <p class="setup-note" id="accounts-import-status" role="status" hidden></p>
+          <div class="setup-actions">
+            <button class="button primary" id="accounts-import-confirm" type="button">Import selected</button>
+            <button class="button" id="accounts-import-cancel" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="account-toolbar" id="account-toolbar">
+          <div class="field account-toolbar-search">
+            <label for="account-search" id="account-search-label">Search accounts</label>
+            <input id="account-search" type="search" autocomplete="off" spellcheck="false"
+              placeholder="Search accounts" aria-label="Search accounts">
+          </div>
+          <div class="field account-toolbar-sort">
+            <label for="account-sort" id="account-sort-label">Sort</label>
+            <select id="account-sort">
+              <option value="lastLogin" id="account-sort-last-login">Recent login</option>
+              <option value="name" id="account-sort-name">Account name</option>
+              <option value="provider" id="account-sort-provider">Provider</option>
+              <option value="grade" id="account-sort-grade">Check grade</option>
+            </select>
+          </div>
+        </div>
+        <div class="proxy-filters account-filters" id="account-filters">
+          <div class="filter-group account-provider-group" id="account-provider-group" role="group"
+            aria-labelledby="account-provider-filter-label" hidden>
+            <div class="provider-filter-head">
+              <span class="filter-label" id="account-provider-filter-label">View by provider</span>
+              <span class="provider-filter-hint" id="account-provider-filter-hint"></span>
+            </div>
+            <div class="account-provider-row">
+              <div class="filter-chips account-provider-chips" id="account-provider-chips" role="group"
+                aria-labelledby="account-provider-filter-label"></div>
+              <div class="provider-more-wrap" id="account-provider-more-wrap">
+                <button class="provider-more-toggle" id="account-provider-more-toggle" type="button"
+                  aria-expanded="false" aria-controls="account-provider-panel" hidden>
+                  <span id="account-provider-more-label">More providers</span>
+                  <span class="filter-chip-count" id="account-provider-more-count">0</span>
+                </button>
+                <div class="provider-more-panel" id="account-provider-panel" hidden>
+                  <label class="provider-search-label" for="account-provider-search"
+                    id="account-provider-search-label">Search providers</label>
+                  <input id="account-provider-search" class="provider-search-input" type="search"
+                    autocomplete="off" spellcheck="false" placeholder="Search providers" aria-label="Search providers">
+                  <div class="provider-more-list" id="account-provider-options" role="group"
+                    aria-labelledby="account-provider-search-label"></div>
+                  <p class="provider-more-empty" id="account-provider-empty" hidden>No matching providers.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="filter-group" role="group" aria-labelledby="account-filter-label">
+            <span class="filter-label" id="account-filter-label">Status</span>
+            <div class="filter-chips" id="account-filter-chips">
+              <button class="filter-chip is-active" id="account-filter-all" type="button"
+                data-account-filter="all" aria-pressed="true"><span id="account-filter-all-label">All</span> <span class="filter-chip-count" id="account-filter-all-count">0</span></button>
+              <button class="filter-chip" id="account-filter-signed-in" type="button"
+                data-account-filter="signedIn" aria-pressed="false"><span id="account-filter-signed-in-label">Signed in</span> <span class="filter-chip-count" id="account-filter-signed-in-count">0</span></button>
+              <button class="filter-chip" id="account-filter-signed-out" type="button"
+                data-account-filter="signedOut" aria-pressed="false"><span id="account-filter-signed-out-label">Signed out</span> <span class="filter-chip-count" id="account-filter-signed-out-count">0</span></button>
+              <button class="filter-chip" id="account-filter-hosting-paused" type="button"
+                data-account-filter="hostingPaused" aria-pressed="false"><span id="account-filter-hosting-paused-label">Renewal paused</span> <span class="filter-chip-count" id="account-filter-hosting-paused-count">0</span></button>
+              <button class="filter-chip" id="account-filter-expiring-soon" type="button"
+                data-account-filter="expiringSoon" aria-pressed="false"><span id="account-filter-expiring-soon-label">Expiring soon</span> <span class="filter-chip-count" id="account-filter-expiring-soon-count">0</span></button>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <span class="active-filter-summary" id="account-active-filters"></span>
+            <button class="clear-filters" id="account-filter-reset" type="button" hidden></button>
+            <span class="filter-count" id="account-filter-count"></span>
+          </div>
+        </div>
+        <ul class="grade-legend" id="grade-legend">
+          <li class="grade-legend-label" id="grade-legend-label">Verdict</li>
+          <li><span class="proxy-score good">A</span><span id="grade-a">Clean · ready to use</span></li>
+          <li><span class="proxy-score good">B</span><span id="grade-b">Usable · some traces</span></li>
+          <li><span class="proxy-score warn">C</span><span id="grade-c">Change the exit</span></li>
+          <li><span class="proxy-score bad">D</span><span id="grade-d">Do not use this exit</span></li>
+        </ul>
+        <p class="grade-disclaimer" id="grade-disclaimer">This is a verdict from the third-party site who.1ms.dog. It is not a provider risk-control conclusion, and it is not a fingerprint score of our own.</p>
+        <div class="proxy-table account-table tbl tbl-acct" id="account-table" hidden>
+          <div class="proxy-table-head account-table-head" aria-hidden="true">
+            <span id="account-col-name">Account</span>
+            <span id="account-col-fingerprint">Fingerprint</span>
+            <span id="account-col-last-login">Last login</span>
+            <span id="account-col-check">Identity check</span>
+            <span id="account-col-status">Status</span>
+            <span id="account-col-actions">Actions</span>
+          </div>
+          <div class="tbl-body" id="accounts-list"></div>
+        </div>
+        <div class="empty" id="accounts-empty" hidden>
+          <svg class="empty-mark" viewBox="0 0 128 128" aria-hidden="true"><use class="brand-mark-cl" href="#brand-mark-cl"></use><use class="brand-mark-rule" href="#brand-mark-rule"></use></svg>
+          <strong id="accounts-empty-title">No accounts yet</strong>
+          <p id="accounts-empty-copy">Accounts appear here after a sign-in through Clean Login.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-assets" role="tabpanel" aria-labelledby="tab-assets" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="assets-title">Assets</h2>
+            <p id="assets-copy">Mailboxes, phone numbers and IDs registered on this machine.</p>
+            <p class="asset-total" id="asset-total"></p>
+          </div>
+          <div class="section-actions">
+            <button class="button primary" id="asset-add" type="button">
+              <span aria-hidden="true">+</span>
+              <span id="asset-add-label">Register asset</span>
+            </button>
+          </div>
+        </div>
+        <div class="account-toolbar" id="asset-toolbar">
+          <div class="field account-toolbar-search">
+            <label for="asset-search" id="asset-search-label">Search assets</label>
+            <input id="asset-search" type="search" autocomplete="off" spellcheck="false"
+              placeholder="Account or note" aria-label="Search assets">
+          </div>
+          <div class="field account-toolbar-sort">
+            <label for="asset-filter" id="asset-filter-label">Type</label>
+            <select id="asset-filter">
+              <option value="all" id="asset-filter-all">All types</option>
+              <option value="google-mail" id="asset-type-google-mail">Google Mail</option>
+              <option value="microsoft-mail" id="asset-type-microsoft-mail">Microsoft Mail</option>
+              <option value="cn-phone" id="asset-type-cn-phone">CN phone number</option>
+              <option value="apple-id" id="asset-type-apple-id">Apple ID</option>
+            </select>
+          </div>
+        </div>
+        <p class="setup-note accounts-notice" id="asset-notice" role="status" hidden></p>
+        <div class="proxy-table assets-table tbl" id="asset-table" hidden>
+          <div class="proxy-table-head" aria-hidden="true">
+            <span id="asset-col-type">Type</span>
+            <span id="asset-col-account">Account</span>
+            <span id="asset-col-note">Note</span>
+            <span id="asset-col-created">Registered</span>
+            <span id="asset-col-actions">Actions</span>
+          </div>
+          <div class="tbl-body" id="assets-list"></div>
+        </div>
+        <div class="empty" id="assets-empty" hidden>
+          <svg class="empty-mark" viewBox="0 0 128 128" aria-hidden="true"><use class="brand-mark-cl" href="#brand-mark-cl"></use><use class="brand-mark-rule" href="#brand-mark-rule"></use></svg>
+          <strong id="assets-empty-title">No assets yet</strong>
+          <p id="assets-empty-copy">Register a mailbox, phone number or ID to keep it here.</p>
+          <button class="button primary" id="asset-add-empty" type="button">Register asset</button>
+        </div>
+      </section>
+
+      <!-- The manual. Static prose for a first-time user, rendered from
+           guide-content.js with textContent only: no markup, no remote
+           resource, no control of its own. It reads the same four languages
+           as the rest of the page. -->
+      <section class="panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="guide-title">Guide</h2>
+            <p id="guide-copy">A first-time walkthrough of the five tabs.</p>
+          </div>
+        </div>
+        <div class="guide" id="guide-body"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="service-state" id="service-state" data-state="connecting">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="service-label">Connecting…</span>
+      </span>
+      <span class="footer-meta">
+        <span id="version"></span>
+        <button class="link" id="retry" type="button" hidden>Retry</button>
+      </span>
+    </footer>
+  </div>
+
+  <!-- Shown instead of the shell when the document is loaded anywhere but
+       inside novadesk's opaque sandbox frame (a plain tab or a foreign iframe):
+       the embedded service token must never back a UI outside that frame. -->
+  <p class="embed-denied" id="embed-denied" hidden></p>
+
+  <dialog id="proxy-dialog" class="dialog">
+    <form id="proxy-form" novalidate>
+      <div class="dialog-head">
+        <div>
+          <h3 id="proxy-dialog-title">Add Proxy IP</h3>
+          <p id="proxy-dialog-copy">HTTP, HTTPS and SOCKS5 are supported.</p>
+        </div>
+        <button class="dialog-close" id="proxy-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="proxy-name" id="label-name">Name</label>
+            <input id="proxy-name" name="name" type="text" autocomplete="off" maxlength="80"
+              placeholder="Singapore · 01" required>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="proxy-type" id="label-type">Type</label>
+              <select id="proxy-type" name="type">
+                <option value="http">HTTP</option>
+                <option value="https">HTTPS</option>
+                <option value="socks5">SOCKS5</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="proxy-port" id="label-port">Port</label>
+              <input id="proxy-port" name="port" type="text" inputmode="numeric"
+                autocomplete="off" maxlength="5" placeholder="1080" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="proxy-host" id="label-host">Host</label>
+            <input id="proxy-host" name="host" type="text" autocomplete="off" maxlength="255"
+              placeholder="127.0.0.1" required>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="proxy-username" id="label-username"><span id="username-label">Username</span> <span class="optional" id="username-optional">(optional)</span></label>
+              <input id="proxy-username" name="username" type="text" autocomplete="off" maxlength="255">
+            </div>
+            <div class="field">
+              <label for="proxy-password" id="label-password"><span id="password-label">Password</span> <span class="optional" id="password-optional">(optional)</span></label>
+              <input id="proxy-password" name="password" type="password"
+                autocomplete="new-password" spellcheck="false" maxlength="255">
+              <p class="field-hint" id="proxy-password-hint" hidden></p>
+              <label class="checkbox-field" id="proxy-clear-password-field" for="proxy-clear-password" hidden>
+                <input id="proxy-clear-password" type="checkbox">
+                <span id="proxy-clear-password-label">Clear saved password</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="field-hint" id="proxy-test-target-note" hidden></p>
+        <p class="form-error" id="proxy-form-error" role="alert" hidden></p>
+        <div class="proxy-test-result" id="proxy-test-result" role="status" hidden></div>
+      </div>
+      <div class="dialog-footer">
+        <button class="button quiet" id="test-proxy" type="button">Test connection</button>
+        <button class="button" id="proxy-cancel" type="button">Cancel</button>
+        <!-- Save MUST be type="button" with an explicit click handler. novadesk
+             mounts page plugins in <iframe sandbox="allow-scripts">, which has
+             no allow-forms token: the browser blocks form submission before the
+             submit event fires, so a submit-type (or implicit submission)
+             button is silently dead in novadesk. Never change this to a
+             submit-type button. -->
+        <button class="button primary" id="save-proxy" type="button">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="proxy-bulk-dialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="proxy-bulk-title">Bulk import proxies</h3>
+        <p id="proxy-bulk-copy">Paste one proxy per line. Existing connections are skipped automatically.</p>
+      </div>
+      <button class="dialog-close" id="proxy-bulk-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="form-row">
+        <div class="field">
+          <label for="proxy-bulk-type" id="proxy-bulk-type-label">Default type</label>
+          <select id="proxy-bulk-type">
+            <option value="http">HTTP</option>
+            <option value="https">HTTPS</option>
+            <option value="socks5">SOCKS5</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="proxy-bulk-prefix" id="proxy-bulk-prefix-label">Name prefix</label>
+          <input id="proxy-bulk-prefix" type="text" autocomplete="off" maxlength="40" placeholder="SG">
+        </div>
+      </div>
+      <div class="field">
+        <label for="proxy-bulk-input" id="proxy-bulk-input-label">Proxy list</label>
+        <textarea id="proxy-bulk-input" rows="8" autocomplete="off" spellcheck="false"
+          placeholder="127.0.0.1:7890"></textarea>
+        <p class="field-hint" id="proxy-bulk-summary" role="status"></p>
+      </div>
+      <p class="form-error" id="proxy-bulk-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-footer">
+      <button class="button" id="proxy-bulk-cancel" type="button">Cancel</button>
+      <button class="button primary" id="proxy-bulk-submit" type="button">Import</button>
+    </div>
+  </dialog>
+
+  <dialog id="signin-dialog" class="dialog signin-dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="signin-title">Add account</h3>
+        <p id="signin-copy">This opens an isolated browser window.</p>
+      </div>
+      <button class="dialog-close" id="signin-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="signin-provider" id="signin-provider"></p>
+      <p class="provider-notice signin-provider-notice" id="signin-provider-notice" hidden></p>
+      <div class="field" id="signin-method-field" hidden>
+        <label for="signin-method" id="signin-method-label">Sign-in method</label>
+        <select id="signin-method" name="method"></select>
+        <p class="field-hint" id="signin-method-hint" hidden></p>
+      </div>
+      <div class="field" id="signin-inputs-field" hidden>
+        <div id="signin-inputs"></div>
+        <p class="field-hint" id="signin-inputs-hint" hidden></p>
+      </div>
+      <div class="field" id="signin-code-field" hidden>
+        <label for="signin-code" id="signin-code-label">Verification code</label>
+        <input id="signin-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" />
+        <p class="field-hint" id="signin-code-hint" hidden></p>
+      </div>
+      <div class="field" id="signin-account-field" hidden>
+        <label for="signin-account" id="signin-account-label">Continue with an existing identity</label>
+        <select id="signin-account" name="account"></select>
+        <p class="field-hint" id="signin-account-hint" hidden></p>
+      </div>
+      <div class="field" id="signin-proxy-field">
+        <label for="signin-proxy" id="signin-proxy-label">Proxy IP</label>
+        <select id="signin-proxy" name="proxy"></select>
+      </div>
+      <p class="signin-notice" id="signin-notice" hidden></p>
+      <p class="form-error" id="signin-error" role="alert" hidden></p>
+      <div class="signin-status" id="signin-status" hidden>
+        <span class="signin-status-state" id="signin-status-state"></span>
+        <span class="signin-status-detail" id="signin-status-detail"></span>
+      </div>
+      <div class="signin-result" id="signin-result" hidden>
+        <span class="signin-result-label" id="signin-result-label"></span>
+        <code class="signin-result-key" id="signin-result-key"></code>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="button quiet" id="signin-cancel" type="button" hidden>Cancel sign-in</button>
+      <button class="button" id="signin-close-footer" type="button">Close</button>
+      <button class="button primary" id="signin-submit-code" type="button" hidden>Submit code</button>
+      <button class="button primary" id="signin-start" type="button">Start sign-in</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="dialog confirm-dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="confirm-title">Delete proxy IP?</h3>
+        <p id="confirm-copy"></p>
+      </div>
+      <button class="dialog-close" id="confirm-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="form-error" id="confirm-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-footer">
+      <button class="button" id="confirm-cancel" type="button">Cancel</button>
+      <button class="button danger" id="confirm-action" type="button">Delete</button>
+    </div>
+  </dialog>
+
+  <dialog id="account-detail-dialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="account-detail-title">Account</h3>
+        <p id="account-detail-copy"></p>
+      </div>
+      <button class="dialog-close" id="account-detail-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <dl class="setup-facts" id="account-detail-facts"></dl>
+      <div class="field account-exit-field">
+        <label for="account-detail-exit" id="account-detail-exit-label">Exit address</label>
+        <select id="account-detail-exit"></select>
+        <p class="field-hint" id="account-detail-exit-hint"></p>
+        <p class="setup-note" id="account-detail-exit-status" role="status" hidden></p>
+      </div>
+      <div class="account-browser-box" id="account-detail-browser-box">
+        <p class="setup-note account-browser-status" id="account-detail-browser-status" role="status"></p>
+        <p class="setup-note account-browser-notice" id="account-detail-browser-notice" role="status" hidden></p>
+      </div>
+      <div class="field account-note-field">
+        <label for="account-detail-note" id="account-detail-note-label">Note</label>
+        <textarea id="account-detail-note" rows="3" maxlength="200"
+          autocomplete="off" spellcheck="false"></textarea>
+        <p class="field-hint" id="account-detail-note-hint"></p>
+        <p class="setup-note" id="account-detail-note-status" role="status" hidden></p>
+      </div>
+      <p class="form-error" id="account-detail-error" role="alert" hidden></p>
+      <p class="setup-note account-detail-history-title" id="account-detail-history-title">Check history</p>
+      <div class="identity-list" id="account-detail-history"></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="button" id="account-detail-dismiss" type="button">Close</button>
+      <button class="button" id="account-detail-browser" type="button">Open browser</button>
+      <button class="button" id="account-detail-check" type="button">Check</button>
+      <button class="button" id="account-detail-exit-save" type="button">Save exit</button>
+      <button class="button primary" id="account-detail-note-save" type="button">Save note</button>
+    </div>
+  </dialog>
+
+  <dialog id="account-check-dialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="account-check-title">Identity check</h3>
+        <p id="account-check-copy"></p>
+      </div>
+      <button class="dialog-close" id="account-check-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <div id="account-check-setup">
+        <div class="field">
+          <label for="account-check-proxy" id="account-check-proxy-label">Proxy IP</label>
+          <select id="account-check-proxy"></select>
+          <p class="field-hint" id="account-check-proxy-hint"></p>
+        </div>
+        <dl class="setup-facts">
+          <div><dt id="account-check-target-label">Target site</dt><dd>who.1ms.dog/zh-cn/</dd></div>
+          <div><dt id="account-check-eta-label">Expected time</dt><dd id="account-check-eta-value"></dd></div>
+          <div class="setup-fact-wide"><dt id="account-check-identity-label">Identity used</dt><dd id="account-check-identity"></dd></div>
+        </dl>
+        <p class="setup-note" id="account-check-note"></p>
+      </div>
+      <div id="account-check-running" hidden>
+        <div class="setup-progress">
+          <div class="progress-track"><div class="progress-bar" id="account-check-progress-bar"></div></div>
+          <span class="progress-text" id="account-check-progress-text"></span>
+        </div>
+        <p class="setup-note" id="account-check-running-state"></p>
+      </div>
+      <div id="account-check-result" hidden>
+        <div class="account-check-hero">
+          <span class="proxy-score" id="account-check-grade">—</span>
+          <p id="account-check-summary"></p>
+        </div>
+        <p class="check-verdict" id="account-check-verdict"></p>
+        <dl class="setup-facts">
+          <div><dt id="account-check-grade-label">Grade</dt><dd id="account-check-grade-value"></dd></div>
+          <div><dt id="account-check-exit-label">Exit</dt><dd id="account-check-exit"></dd></div>
+          <div><dt id="account-check-time-label">Time</dt><dd id="account-check-time"></dd></div>
+        </dl>
+        <ul class="account-check-lines" id="account-check-lines"></ul>
+        <p class="setup-note" id="account-check-result-note"></p>
+      </div>
+      <div id="account-check-failed" hidden>
+        <p class="check-failed-title" id="account-check-failed-title"></p>
+        <p class="setup-note" id="account-check-failed-detail"></p>
+        <ul class="account-check-lines" id="account-check-failed-lines"></ul>
+      </div>
+      <p class="form-error" id="account-check-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-footer">
+      <button class="button quiet" id="account-check-dismiss" type="button">Close</button>
+      <button class="button quiet" id="account-check-cancel" type="button" hidden>Cancel check</button>
+      <button class="button" id="account-check-reexit" type="button" hidden>Check with another exit</button>
+      <button class="button" id="account-check-details" type="button" hidden>Details</button>
+      <button class="button" id="account-check-change-exit" type="button" hidden>Choose another exit</button>
+      <button class="button primary" id="account-check-start" type="button">Start check</button>
+      <button class="button primary" id="account-check-again" type="button" hidden>Check again</button>
+      <button class="button primary" id="account-check-retry" type="button" hidden>Retry</button>
+    </div>
+  </dialog>
+
+  <!-- Hosted renewal. Off by default: nothing here enables itself, and the
+       enable button acts on exactly the one account the dialog was opened for.
+       Every control is type="button": novadesk's sandbox has no allow-forms. -->
+  <dialog id="account-hosting-dialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="account-hosting-title">Renew hosting</h3>
+        <p id="account-hosting-copy"></p>
+      </div>
+      <button class="dialog-close" id="account-hosting-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="report-card-line" id="account-hosting-account"></p>
+      <dl class="setup-facts" id="account-hosting-facts"></dl>
+      <p class="setup-note" id="account-hosting-guard"></p>
+      <p class="setup-note" id="account-hosting-ineligible" role="alert" hidden></p>
+      <p class="form-error" id="account-hosting-error" role="alert" hidden></p>
+      <p class="setup-note" id="account-hosting-status" role="status" hidden></p>
+      <p class="setup-note account-detail-history-title" id="account-hosting-history-title">Renewal history</p>
+      <div class="identity-list" id="account-hosting-history"></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="button" id="account-hosting-dismiss" type="button">Close</button>
+      <button class="button" id="account-hosting-cancel" type="button" hidden>Stop renewal</button>
+      <button class="button" id="account-hosting-run" type="button" hidden>Renew now</button>
+      <button class="button primary" id="account-hosting-toggle" type="button">Enable hosting</button>
+    </div>
+  </dialog>
+
+  <!-- Reporting a provider card. The body is written by the service, so the
+       page only collects an optional note; nothing here reads an account.
+       Every control is type="button": novadesk's sandbox has no allow-forms, so
+       a form or a submit button would be silently dead in this frame. -->
+  <dialog id="report-dialog" class="dialog report-dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="report-title">Report a problem</h3>
+        <p id="report-copy"></p>
+      </div>
+      <button class="dialog-close" id="report-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="report-card-line" id="report-card"></p>
+      <div class="field">
+        <label for="report-note" id="report-note-label">Anything to add?</label>
+        <textarea id="report-note" rows="3" maxlength="1500"></textarea>
+        <p class="field-hint" id="report-note-hint"></p>
+      </div>
+      <div class="field">
+        <label id="report-draft-label">What will be posted</label>
+        <pre class="report-draft" id="report-draft" tabindex="0"></pre>
+        <p class="field-hint" id="report-draft-hint"></p>
+      </div>
+      <p class="form-error" id="report-error" role="alert" hidden></p>
+      <p class="report-status" id="report-status" hidden></p>
+    </div>
+    <div class="dialog-footer">
+      <button class="button" id="report-cancel" type="button">Cancel</button>
+      <button class="button" id="report-copy-body" type="button">Copy text</button>
+      <button class="button primary" id="report-open" type="button">Open on GitHub</button>
+    </div>
+  </dialog>
+
+  <dialog id="asset-dialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="asset-dialog-title">Register asset</h3>
+        <p id="asset-dialog-copy">Pick a type, then give the account. Notes are optional.</p>
+      </div>
+      <button class="dialog-close" id="asset-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="form-grid">
+        <div class="field">
+          <label for="asset-type" id="asset-type-label">Type</label>
+          <select id="asset-type">
+            <option value="google-mail" id="asset-type-option-google-mail">Google Mail</option>
+            <option value="microsoft-mail" id="asset-type-option-microsoft-mail">Microsoft Mail</option>
+            <option value="cn-phone" id="asset-type-option-cn-phone">CN phone number</option>
+            <option value="apple-id" id="asset-type-option-apple-id">Apple ID</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="asset-account" id="asset-account-label">Account</label>
+          <input id="asset-account" name="account" type="text" autocomplete="off"
+            spellcheck="false" maxlength="254" placeholder="name@mail.com or 13800138000">
+        </div>
+        <div class="field">
+          <label for="asset-note" id="asset-note-label">Note</label>
+          <textarea id="asset-note" name="note" rows="3" maxlength="200"
+            autocomplete="off" spellcheck="false"></textarea>
+          <p class="field-hint" id="asset-note-hint">Up to 200 characters.</p>
+        </div>
+      </div>
+      <p class="form-error" id="asset-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-footer">
+      <button class="button" id="asset-cancel" type="button">Cancel</button>
+      <button class="button primary" id="asset-save" type="button">Save</button>
+    </div>
+  </dialog>
+
+  <dialog id="asset-delete-dialog" class="dialog confirm-dialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="asset-delete-title">Delete asset?</h3>
+        <p id="asset-delete-copy"></p>
+      </div>
+      <button class="dialog-close" id="asset-delete-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="form-error" id="asset-delete-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-footer">
+      <button class="button" id="asset-delete-cancel" type="button">Cancel</button>
+      <button class="button danger" id="asset-delete-confirm" type="button">Delete</button>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,298 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceProvider",
+    "providerId",
+    "thinking",
+    "heartbeatMs",
+    "maxRequestBytes",
+    "anthropicColdMode",
+    "toolProfiles",
+    "channels",
+    "cache",
+    "sessions"
+  ],
+  "properties": {
+    "sourceProvider": {
+      "type": "string"
+    },
+    "providerId": {
+      "type": "string"
+    },
+    "thinking": {
+      "enum": [
+        "drop",
+        "passthrough"
+      ]
+    },
+    "heartbeatMs": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 60000
+    },
+    "maxRequestBytes": {
+      "type": "integer",
+      "minimum": 1024
+    },
+    "anthropicColdMode": {
+      "enum": [
+        "input",
+        "creation"
+      ]
+    },
+    "toolProfiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "pattern",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "flags": {
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "move",
+              "replace"
+            ]
+          },
+          "replacement": {
+            "type": "string"
+          },
+          "headMessageIndices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "usageMode",
+        "lcpThreshold",
+        "hitThreshold",
+        "minK",
+        "maxK",
+        "alpha"
+      ],
+      "properties": {
+        "usageMode": {
+          "enum": [
+            "tail",
+            "total"
+          ]
+        },
+        "lcpThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hitThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minK": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxK": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minEstimateTokens": {
+          "type": "integer",
+          "minimum": 8192
+        }
+      }
+    },
+    "sessions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ttlMs",
+        "maxSessions",
+        "maxStateBytes",
+        "maxPending"
+      ],
+      "properties": {
+        "ttlMs": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "maxSessions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxStateBytes": {
+          "type": "integer",
+          "minimum": 1024
+        },
+        "maxPending": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "statePath": {
+          "type": "string"
+        },
+        "channelPolicy": {
+          "enum": [
+            "failover",
+            "consistent_hash"
+          ]
+        }
+      }
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "track",
+          "timeoutMs",
+          "trimRetries"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "baseURL": {
+            "type": "string"
+          },
+          "sourceProvider": {
+            "type": "string"
+          },
+          "keyName": {
+            "type": "string"
+          },
+          "keyNameByModel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "pattern",
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "pattern": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "model": {
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "sync",
+              "stream"
+            ]
+          },
+          "streamVerified": {
+            "type": "boolean"
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 600000
+          },
+          "defaultMaxOutputTokens": {
+            "description": "仅在客户端没有提供最大输出时补充预算；不覆盖任何显式值。省略此配置则沿用上游默认值。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "trimRetries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "toolCallRetries": {
+            "description": "工具调用结构异常时，首条业务帧前使用同一正文与账户重试。省略为 1，设为 0 关闭；一次客户端请求在所有通道合计最多 1 次额外工具重试。",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "toolRetryTrack": {
+            "description": "same 保留当前传输轨道，省略时沿用 same；sync 在流式工具异常且尚未输出业务帧时，将这一次工具重试回退为同步整包。只改变 stream/stream_options，不改变正文、工具、模型、档位或账户。",
+            "enum": ["same", "sync"]
+          },
+          "streamToolMode": {
+            "description": "casa 在 json_sequence 基础上兼容已验证的相邻成对编码：声明名称/空对象紧接未声明字面名称 tool/完整参数；必须显式连续索引、唯一 ID、无交错或签名，空对象不符合原 Schema 且完整参数符合。json_sequence 仅恢复同一 index 的完整对象序列；strict 或省略时拒绝非标准编码。均不补写截断参数、不改写命令。",
+            "enum": ["strict", "json_sequence", "casa"]
+          },
+          "stickyUser": {
+            "type": "boolean"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "bodyRules": {
+            "$ref": "#/definitions/rules"
+          },
+          "tailTrimRules": {
+            "$ref": "#/definitions/rules"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pattern"
+        ],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "flags": {
+            "type": "string"
+          },
+          "replacement": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

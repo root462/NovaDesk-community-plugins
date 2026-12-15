@@ -1,0 +1,41 @@
+{
+  "name": "novadesk-plugin-nyro",
+  "version": "0.2.1",
+  "description": "novadesk provider plugin: NyroAPI (sapi.nyro.lol) OpenAI 兼容网关，邮箱密码登录、自动识别 key、分组别名、每日签到",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "contexts.mjs",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "nyro",
+    "provider",
+    "openai",
+    "sub2api"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KerwinZheung/novadesk-plugin-nyro.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KerwinZheung/novadesk-plugin-nyro/issues"
+  },
+  "homepage": "https://github.com/KerwinZheung/novadesk-plugin-nyro#readme",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/KerwinZheung/novadesk-plugin-nyro/main/icon.svg",
+    "name": "NyroAPI",
+    "summary": {
+      "en": "NyroAPI (sapi.nyro.lol) OpenAI-compatible gateway: sign-in, auto key discovery, group aliases and daily check-in.",
+      "zh": "NyroAPI（sapi.nyro.lol）OpenAI 兼容网关：账号登录、自动识别 key、分组别名、每日签到。"
+    },
+    "maxConcurrency": 4,
+    "options": {}
+  }
+}

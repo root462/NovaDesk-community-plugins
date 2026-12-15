@@ -1,0 +1,26 @@
+{
+  "name": "novadesk-agent-celia",
+  "version": "0.1.1",
+  "type": "module",
+  "description": "Adds Celia (外贸客户开发助手) to NovaDesk's Agents page.",
+  "files": [
+    "celia.agent.mjs",
+    "README.md",
+    "icon.png"
+  ],
+  "keywords": [
+    "novadesk-plugin",
+    "celia"
+  ],
+  "novadesk": {
+    "name": "Celia",
+    "icon": "https://raw.githubusercontent.com/Scorpioxyb/novadesk-agent-celia/main/icon.png",
+    "summary": "让 Celia 的助手走 NovaDesk 里的模型。",
+    "agent": "./celia.agent.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Scorpioxyb/novadesk-agent-celia.git"
+  },
+  "homepage": "https://github.com/Scorpioxyb/novadesk-agent-celia"
+}

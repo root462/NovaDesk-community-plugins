@@ -1,0 +1,29 @@
+name: test
+
+# 插件结构检查 + 单元测试：按 NovaDesk 插件宿主（Bun）的方式加载插件，
+# 假 Airbrush 服务本地应答，不消耗真实 credit、不需要任何密钥。
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: 结构检查（按宿主方式加载插件）
+        run: bun scripts/check.mjs
+
+      - name: 单元测试
+        run: bun test

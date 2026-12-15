@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NovaDesk · 智能体启动工作台</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><script src="_novadesk/bridge.js"></script><script src="host.js" defer></script><script src="boot.js" defer></script><script src="app.js" defer></script></head>
+<body>
+<div class="shell"><aside class="rail"><a class="brand" href="#"><img src="icon.svg" alt=""><span>NovaDesk<small>Launcher Enhance</small></span></a><div class="rail-label">我的工作空间</div><div class="nav active"><span>▦</span> 智能体启动</div><div class="rail-note">现有配置，直接启程。<br>模型与登录保持原样。</div><div class="rail-bottom">NovaDesk_Launcher_Enhance <span>v1.1</span></div></aside>
+<main><header><div><div class="breadcrumb">工作空间 / 启动器</div><h1>智能体启动工作台</h1><p>桌面应用与终端智能体，一处管理。</p></div><button id="refresh" class="secondary">刷新状态</button></header>
+<div id="boot-error" class="notice" hidden></div><div id="feedback" role="status" aria-live="polite" hidden></div>
+<section class="session"><div class="session-symbol">↗</div><div><h2>随 NovaDesk 开始工作</h2><p id="session-message">正在连接本地启动器…</p><small>仅在每次打开 NovaDesk 桌面端时执行一次。修改设置将在下次桌面会话生效。</small></div><div class="session-actions"><span id="dirty" hidden>有未保存的修改</span><button id="save" disabled>保存启动设置</button></div></section>
+<section class="agents"><div class="section-heading"><div><h2>我的智能体 <span id="count">—</span></h2><p>读取 NovaDesk 已检测的配置，核实本机程序后启动。</p></div><span class="legend"><i></i> 运行状态来自本机进程</span></div><div class="table-scroll"><table><thead><tr><th>智能体</th><th>安装 / 配置</th><th>当前状态</th><th>随 NovaDesk 启动</th><th>快捷启动</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">正在发现智能体与本机应用…</td></tr></tbody></table></div></section>
+<section class="skin"><div><div class="skin-title"><span class="skin-icon">◐</span><h2>Codex DreamSkin</h2><span id="skin-state" class="badge">检测中</span></div><p id="skin-message">正在检查主题服务连接…</p><p class="hint">主题启用时，Codex 桌面端将通过 DreamSkin 启动。需要重启时会先征求确认，自动启动会保留提示。</p></div><button id="shortcut" class="secondary" disabled>创建带主题的 Codex 启动快捷方式</button></section>
+<footer>安全的本地启动入口 <span>不修改智能体配置 · 不下载或安装任何应用</span></footer>
+</main></div>
+<dialog id="restart-dialog"><div class="dialog-icon">↻</div><h2>重启 Codex 并应用主题？</h2><p id="restart-message"></p><p class="hint">请先保存正在进行的工作。只有点击“确认重启”才会关闭并重新打开 Codex。</p><div class="dialog-actions"><button id="cancel-restart" type="button" class="secondary" autofocus>暂不重启</button><button id="confirm-restart" type="button">确认重启</button></div></dialog>
+</body></html>

@@ -1,0 +1,20 @@
+{
+  "name": "novadesk-logins-sync",
+  "version": "0.1.0",
+  "description": "novadesk plugin: one-way backup of plugin sign-ins (plugin-auth.json) to a GitHub repository, with a push/pull plan shown before anything is written",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "src", "page", "README.md"],
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "sign-in", "backup", "sync", "github"],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "novadesk": {
+    "page": {
+      "title": "登录备份",
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    }
+  }
+}

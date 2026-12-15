@@ -1,0 +1,23 @@
+{
+  "name": "@miaoermua/novadesk-whu-maas",
+  "version": "0.1.6",
+  "description": "武汉大学大模型服务平台（MAAS）NovaDesk 插件：用 session_id 自动导入 API Key 并读取实时额度，也支持直接填写 API Key。",
+  "description_en": "NovaDesk provider plugin for Wuhan University MAAS. Use a session_id to auto-import the API key and read live quota, or paste an API key directly.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "README.md", "README_en.md", "whu.svg"],
+  "keywords": ["novadesk", "opencode", "opencode-plugin", "provider", "whu", "maas"],
+  "license": "MIT",
+  "novadesk": {
+    "name": "武汉大学 MAAS",
+    "summary": {
+      "zh": "武汉大学大模型服务平台（MAAS）NovaDesk 插件。使用前请先在‘智慧珞珈 - AI 智能体 - 大模型 API 申请（试用）’申请并获批。用 session_id 自动导入 API Key 并读取实时额度，也支持直接填写 API Key。",
+      "en": "Wuhan University MAAS provider for NovaDesk. Apply for and receive approval for a model API trial in Smart Luojia before use. Use a session_id to auto-import the API key and read live quota, or paste an API key directly."
+    },
+    "icon": "https://raw.githubusercontent.com/miaoermua/novadesk-whu-maas/main/whu.svg",
+    "maxConcurrency": 4
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

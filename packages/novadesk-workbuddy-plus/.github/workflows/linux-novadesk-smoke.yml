@@ -1,0 +1,76 @@
+name: Linux NovaDesk smoke (advisory)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/linux-novadesk-smoke.yml"
+      - "scripts/maintenance-sidebar.mjs"
+      - "*.mjs"
+      - "package.json"
+      - "page/**"
+      - "public/**"
+      - "sync/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-novadesk-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-novadesk-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Stage pinned x86_64 fixture dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          deps="$RUNNER_TEMP/wbplus-novadesk-smoke-deps"
+          mkdir -p "$deps/playwright"
+          cd "$deps"
+
+          docker pull --platform linux/amd64 ghcr.io/yetone/novadesk@sha256:d4d808722985d20deb0d08f8aa5c9b226ab260b1886930f6d63663129970ffa6
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64-baseline.zip -o bun.zip
+          echo 'dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463  bun.zip' | sha256sum --check -
+          unzip -p bun.zip bun-linux-x64-baseline/bun > bun
+          chmod 0755 bun
+
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            https://registry.npmjs.org/playwright-core/-/playwright-core-1.57.0.tgz -o playwright.tgz
+          expected='agTcKlMw/mjBWOnD6kFZttAAGHgi/Nw0CZ2o6JqWSbMlI219lAFLZZCyqByTsvVAJq5XA5H8cA6PrvBRpBWEuQ=='
+          actual="$(openssl dgst -sha512 -binary playwright.tgz | openssl base64 -A)"
+          test "$actual" = "$expected"
+          tar -xzf playwright.tgz --strip-components=1 -C playwright
+
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.59/linux64/chrome-headless-shell-linux64.zip -o chrome.zip
+          echo '175781202ddace36fc99c5f7ea3d610bb43a6e0bebe318ac61fd4480b0d3f693  chrome.zip' | sha256sum --check -
+          unzip -q chrome.zip
+      - name: Verify candidate and run isolated NovaDesk smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          deps="$RUNNER_TEMP/wbplus-novadesk-smoke-deps"
+          work="$(mktemp -d "$RUNNER_TEMP/wbplus-novadesk-smoke.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          export WBPLUS_MAINTENANCE_BUN="$deps/bun"
+          export WBPLUS_MAINTENANCE_PLAYWRIGHT="$deps/playwright"
+          export WBPLUS_MAINTENANCE_CHROME="$deps/chrome-headless-shell-linux64/chrome-headless-shell"
+          printf '### NovaDesk Docker smoke (advisory)\n\nCandidate: `%s`\n\n' "$CANDIDATE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          result="$(node scripts/maintenance-sidebar.mjs "$PWD" "$work" --linux-ci)"
+          echo "$result"
+          printf 'Passed scenarios: `%s`\n' "$result" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,106 @@
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index f6dbfe5..8dd25e0 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -3565,7 +3565,9 @@ async function authorize({ provider, method, inputs, account, again, proxy, cont
+   // opened (not OpenCode's) is a page the plugin's own CLI opened already:
+   // Grok Build's `grok login` opens it on macOS and Windows, and novadesk's
+   // opening it too showed it twice (andyfmyth on X)
+-  return { ok: true, session, url: a.url ?? "", instructions: a.instructions ?? "", method: a.method, opened: a.opened === true }
++  return { ok: true, session, url: a.url ?? "", instructions: a.instructions ?? "", method: a.method, opened: a.opened === true,
++    ...(Number.isSafeInteger(a.deviceCodeExpiresAt) && a.deviceCodeExpiresAt > 0 && a.deviceCodeExpiresAt <= 8640000000000000
++      ? { deviceCodeExpiresAt: a.deviceCodeExpiresAt } : {}) }
+ }
+ 
+ // failed is a sign-in's failure, with why, where the plugin tells it
+diff --git a/runtime/vendor/plugins/minimax/index.mjs b/runtime/vendor/plugins/minimax/index.mjs
+index f66b23f..604bdbb 100644
+--- a/runtime/vendor/plugins/minimax/index.mjs
++++ b/runtime/vendor/plugins/minimax/index.mjs
+@@ -23,7 +23,7 @@ const AUDIENCE = "agent-backend"
+ const DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+ const EARLY_MS = 2 * 60 * 1000 // a token this close to its end is refreshed before a request
+ const LEAD_MS = 10 * 60 * 1000 // and this close, novadesk renews it ahead of time (auth.refresh)
+-const SIGN_IN_MS = 10 * 60 * 1000 // when the device code gives no end of its own
++const SIGN_IN_MS = Number(process.env.LOONGPASS_BROWSER_LOGIN_TIMEOUT_MS) || 10 * 60 * 1000
+ const KEEP_RENEWED_MS = 30 * 24 * 3600 * 1000 // how long a refresh's result answers for the token it spent
+ const SIGN_SECRET = "I*7Cf%WZ#S&%1RlZJ&C2" // MiniMax Code's request signing (x-signature)
+ const NPM = "@ai-sdk/anthropic"
+@@ -379,8 +379,10 @@ async function startDevice(site) {
+   // end that may be an at-ms, an interval in ms
+   const byUser = !deviceCode && !!userCode && expiredIn !== undefined
+   const uri = str(b, "verification_uri") ?? str(b, "verification_url")
+-  const at = expiredIn === undefined ? undefined : expiredIn < 1e12 ? expiredIn : Math.ceil((expiredIn - Date.now()) / 1000)
+-  const expiresIn = pos(b, "expires_in") ?? (at > 0 ? at : undefined)
++  const now = Date.now()
++  let deadline = now + SIGN_IN_MS
++  if (Number.isFinite(b.expires_in)) deadline = Math.min(deadline, now + b.expires_in * 1000)
++  if (Number.isFinite(b.expired_in)) deadline = Math.min(deadline, b.expired_in < 1e12 ? now + b.expired_in * 1000 : b.expired_in)
+   const interval = pos(b, "interval")
+   if (!(deviceCode ?? (byUser ? userCode : undefined)) || !userCode || !uri) throw new OAuthError("invalid_device_authorization_response")
+   return {
+@@ -388,7 +390,7 @@ async function startDevice(site) {
+     userCode,
+     poll: byUser ? { user_code: userCode } : { device_code: deviceCode },
+     url: str(b, "verification_uri_complete") ?? uri,
+-    deadline: Date.now() + (expiresIn ? expiresIn * 1000 : SIGN_IN_MS),
++    deadline,
+     intervalMs: byUser && interval !== undefined ? interval : (interval ?? 5) * 1000,
+   }
+ }
+@@ -1660,6 +1662,7 @@ function makePlugin(site) {
+               const d = await startDevice(site)
+               return {
+                 url: d.url,
++                deviceCodeExpiresAt: d.deadline,
+                 instructions: `Sign in to ${site.name} in the browser and confirm the code ${d.userCode}; this finishes by itself.`,
+                 method: "auto",
+                 async callback() {
+@@ -1682,6 +1685,7 @@ function makePlugin(site) {
+                       ...(who.name ? { name: who.name } : {}),
+                     }
+                   } catch (e) {
++                    if (e?.code === "expired_token") return { type: "failed", error: "authorization_code_expired" }
+                     return { type: "failed", error: `${site.name} sign-in: ${e?.message ?? e}` }
+                   }
+                 },
+diff --git a/runtime/vendor/plugins/trae/index.mjs b/runtime/vendor/plugins/trae/index.mjs
+index 6d669a0..370aa58 100644
+--- a/runtime/vendor/plugins/trae/index.mjs
++++ b/runtime/vendor/plugins/trae/index.mjs
+@@ -466,7 +466,7 @@ function accountOf(info) {
+   return out
+ }
+ 
+-const SIGN_IN_TIMEOUT = 10 * 60 * 1000
++const SIGN_IN_TIMEOUT = Number(process.env.LOONGPASS_BROWSER_LOGIN_TIMEOUT_MS) || 10 * 60 * 1000
+ const EARLY_MS = 2 * 60 * 1000 // a token this close to its end is renewed before a request
+ const LEAD_MS = 10 * 60 * 1000 // and this close, novadesk renews it ahead of time (auth.refresh)
+ // REFRESH_LEAD_MS: a sign-in whose refresh token is this close to its own end
+diff --git a/runtime/vendor/plugins/workbuddy/index.mjs b/runtime/vendor/plugins/workbuddy/index.mjs
+index b97ff7c..ec26d71 100644
+--- a/runtime/vendor/plugins/workbuddy/index.mjs
++++ b/runtime/vendor/plugins/workbuddy/index.mjs
+@@ -18,7 +18,7 @@ import { createGunzip, gzipSync } from "node:zlib"
+ // SIGN_IN is how a browser sign-in waits for WorkBuddy to confirm it:
+ // asking every poll ms for at most total ms, each ask given ask ms to be
+ // answered, and given up after unanswered asks in a row get no answer.
+-const SIGN_IN = { poll: 1000, total: 5 * 60 * 1000, ask: 15000, unanswered: 3 }
++const SIGN_IN = { poll: 1000, total: Number(process.env.LOONGPASS_BROWSER_LOGIN_TIMEOUT_MS) || 5 * 60 * 1000, ask: 15000, unanswered: 3 }
+ const EARLY_MS = 60 * 1000 // a token this close to its end is refreshed before a request
+ const LEAD_MS = 5 * 60 * 1000 // and this close, novadesk renews it ahead of time (auth.refresh)
+ const AHEAD_MS = 10 * 86400 * 1000 // a sign-in this near its end is renewed before a request: its access token lives 28 days, its refresh token 30
+diff --git a/runtime/vendor/plugins/zcode/index.mjs b/runtime/vendor/plugins/zcode/index.mjs
+index 06f6e74..a810b27 100644
+--- a/runtime/vendor/plugins/zcode/index.mjs
++++ b/runtime/vendor/plugins/zcode/index.mjs
+@@ -1908,7 +1908,8 @@ async function authorize(login, log, onTeam = false, context = {}) {
+   const back = `${ZCODE}/app/oauth/login?` + new URLSearchParams({ redirect: "zcode://oauth/callback", app_version: APP_VERSION, ...(login === "zai_cn" ? { provider: login } : {}) })
+   u.searchParams.set(login === "bigmodel" ? "redirect" : "redirect_uri", back)
+   const interval = Math.max(Number(flow.poll_interval_sec) || 0, 1) * 1000
+-  const deadline = Number(flow.expires_at) > 0 ? Number(flow.expires_at) * 1000 : Date.now() + 5 * 60_000
++  const localDeadline = Date.now() + (Number(process.env.LOONGPASS_BROWSER_LOGIN_TIMEOUT_MS) || 5 * 60_000)
++  const deadline = Number(flow.expires_at) > 0 ? Math.min(localDeadline, Number(flow.expires_at) * 1000) : localDeadline
+   return {
+     url: u.toString(),
+     instructions: `Sign in to ${name} (${LOGINS[login].host}) in the browser; this finishes on its own.`,

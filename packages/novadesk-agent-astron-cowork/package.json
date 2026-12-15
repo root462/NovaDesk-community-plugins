@@ -1,0 +1,33 @@
+{
+  "name": "novadesk-agent-astron-cowork",
+  "version": "0.1.0",
+  "description": "Connect NovaDesk gateway models to Astron Cowork",
+  "type": "module",
+  "files": [
+    "astron-cowork.agent.js",
+    "icon.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "astron-cowork",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/doctorbruce/novadesk-agent-astron-cowork.git"
+  },
+  "novadesk": {
+    "agent": "./astron-cowork.agent.js",
+    "name": "Astron Cowork",
+    "icon": "https://raw.githubusercontent.com/doctorbruce/novadesk-agent-astron-cowork/main/icon.png",
+    "summary": {
+      "zh": "将 NovaDesk 网关模型接入星辰 Cowork，支持用量与上下文观测",
+      "en": "Connect NovaDesk gateway models to Astron Cowork with usage and context observability"
+    }
+  }
+}

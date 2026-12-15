@@ -1,0 +1,61 @@
+# 依赖
+node_modules/
+.pnp.*
+.yarn/
+
+# 构建产物
+dist/
+build/
+out/
+*.tgz
+
+# 运行时与缓存
+*.log
+logs/
+tmp/
+.tmp/
+_tmp/
+.cache/
+
+# 测试产物
+coverage/
+test-results/
+playwright-report/
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地配置与凭据（绝不入库）
+.env
+.env.*
+!.env.example
+*.local.json
+caller-keys.json
+
+# Python 缓存（trellis 脚本）
+__pycache__/
+*.pyc
+
+# 本地跑测产物（不入库）
+doctor-report.json
+doctor-run-latest.txt
+*.dispatch/
+.dispatch/*.log
+
+
+# TASK-V2-B 敏感状态（绝不入库）
+secrets.json
+secrets.key
+known_hosts.json
+
+# 本地开发工具配置（不入公开仓库）
+.trellis/
+.claude/
+.codex/
+.pi/
+.agents/
+AGENTS.md

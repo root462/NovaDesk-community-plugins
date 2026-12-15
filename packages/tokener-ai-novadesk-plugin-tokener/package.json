@@ -1,0 +1,17 @@
+{
+  "name": "@tokener-ai/novadesk-plugin-tokener",
+  "version": "0.1.3",
+  "description": "Tokener.ai provider plugin for OpenCode and novadesk: API key sign-in, model discovery, Chat and Messages",
+  "type": "module",
+  "main": "index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "README.md"],
+  "license": "MIT",
+  "keywords": ["opencode", "opencode-plugin", "opencode-provider", "novadesk", "novadesk-plugin", "tokener", "tokener.ai", "auth", "provider"],
+  "homepage": "https://tokener.ai",
+  "bugs": {"url": "https://github.com/tokener-ai/novadesk-plugin-tokener/issues"},
+  "publishConfig": {"access": "public"},
+  "repository": {"type": "git", "url": "https://github.com/tokener-ai/novadesk-plugin-tokener.git"},
+  "novadesk": {"icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjYyIiBoZWlnaHQ9IjYyIiByeD0iMTQiIGZpbGw9IiNGN0Y1RUUiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMS44NiwxMC41KSBzY2FsZSgxLjQyKSI+CiAgICA8cGF0aCBmaWxsPSIjMTAxMTEyIiBkPSJNMjguMjgxNSAxMS42NTQzTDIwLjMzMjUgMTYuMjQzN1YxNi40NzNMMjguMjgxNSAyMS4wNjIzTDI0LjIwNzcgMjMuNDE0M0wxNi41MTA1IDE4Ljk3MDNMMTYuMjk1NCAxOS4wOTQ1VjI3LjY0OEwxMi4yMjE2IDMwVjIxLjEzNTJDMTIuMjIxNiAyMC45MzczIDEyLjIyMTYgMjAuODM4NCAxMi4yNTAzIDIwLjc0OThDMTIuMjc1OCAyMC42NzE0IDEyLjMxNzQgMjAuNTk5MyAxMi4zNzI2IDIwLjUzOEMxMi40MzQ5IDIwLjQ2ODggMTIuNTIwNiAyMC40MTkzIDEyLjY5MiAyMC4zMjA0TDE1LjU4OTggMTguNjQ3NEMxNS43NjExIDE4LjU0ODQgMTUuODQ2OCAxOC40OTg5IDE1LjkwOTEgMTguNDI5N0MxNS45NjQzIDE4LjM2ODUgMTYuMDA1OSAxOC4yOTYzIDE2LjAzMTQgMTguMjE4QzE2LjA2MDIgMTguMTI5NCAxNi4wNjAyIDE4LjAzMDQgMTYuMDYwMiAxNy44MzI2VjE0LjU0OTVDMTYuMDYwMiAxNC4zNTE2IDE2LjA2MDEgMTQuMjUyNyAxNi4wODg5IDE0LjE2NDFDMTYuMTE0NCAxNC4wODU4IDE2LjE1NiAxNC4wMTM2IDE2LjIxMTIgMTMuOTUyNEMxNi4yNzM1IDEzLjg4MzIgMTYuMzU5MiAxMy44MzM3IDE2LjUzMDYgMTMuNzM0N0wyOC4yODE1IDYuOTUwMzRWMTEuNjU0M1oiLz4KICAgIDxwYXRoIGZpbGw9IiMwMDMzRkYiIGQ9Ik0xNi4wNjAyIDguODY0ODVDMTYuMDYwMiA5LjA2MjcgMTYuMDYwMiA5LjE2MTY0IDE2LjAzMTQgOS4yNTAyQzE2LjAwNTkgOS4zMjg1NyAxNS45NjQzIDkuNDAwNzQgMTUuOTA5MSA5LjQ2MTk4QzE1Ljg0NjggOS41MzExOSAxNS43NjExIDkuNTgwNjcgMTUuNTg5OCA5LjY3OTZMMTIuNjkxNyAxMS4zNTI3QzEyLjUyMDQgMTEuNDUxNiAxMi40MzQ3IDExLjUwMTEgMTIuMzcyMyAxMS41NzAzQzEyLjMxNzIgMTEuNjMxNiAxMi4yNzU2IDExLjcwMzcgMTIuMjUwMSAxMS43ODIxQzEyLjIyMTMgMTEuODcwNyAxMi4yMjEzIDExLjk2OTYgMTIuMjIxMyAxMi4xNjc1VjE1LjQ1MDNDMTIuMjIxMyAxNS42NDgxIDEyLjIyMTMgMTUuNzQ3MSAxMi4xOTI2IDE1LjgzNTZDMTIuMTY3MSAxNS45MTQgMTIuMTI1NCAxNS45ODYyIDEyLjA3MDMgMTYuMDQ3NEMxMi4wMDggMTYuMTE2NiAxMS45MjIzIDE2LjE2NjEgMTEuNzUwOSAxNi4yNjVMMCAyMy4wNDk0VjE4LjM0NTRMNy45MzQzMyAxMy43NjQ1VjEzLjUxODNMMCA4LjkzNzQzTDQuMDczNzkgNi41ODU0M0wxMS43NTU1IDExLjAyMDRMMTEuOTg2NCAxMC44ODcxVjIuMzUyTDE2LjA2MDIgMFY4Ljg2NDg1WiIvPgogIDwvZz4KPC9zdmc+Cg=="},
+  "scripts": {"test": "bun test", "check": "bun scripts/check.mjs"}
+}

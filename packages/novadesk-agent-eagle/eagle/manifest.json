@@ -1,0 +1,23 @@
+{
+  "id": "zeezhi-novadesk-bridge",
+  "version": "0.3.5",
+  "platform": "mac",
+  "arch": "all",
+  "name": "novadesk-agent-eagle",
+  "description": "接收 NovaDesk 的语言与视觉模型，管理 Eagle AI 模型套件并恢复原设置。",
+  "logo": "/logo.png",
+  "keywords": ["NovaDesk", "AI", "模型"],
+  "dependencies": ["ai-sdk"],
+  "devTools": false,
+  "main": {
+    "serviceMode": true,
+    "url": "index.html",
+    "width": 720,
+    "height": 740,
+    "minWidth": 480,
+    "minHeight": 450,
+    "resizable": true,
+    "multiple": false,
+    "frame": true
+  }
+}

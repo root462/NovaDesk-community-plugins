@@ -1,0 +1,54 @@
+{
+  "name": "novadesk-agent-kinex",
+  "version": "0.1.0",
+  "description": "Bring Kinex into novadesk's Agents list: pick a model for Kinex in novadesk and the plugin writes it into Kinex's models.json and settings.json",
+  "type": "module",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/hnrobert/novadesk-agent-kinex#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hnrobert/novadesk-agent-kinex.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hnrobert/novadesk-agent-kinex/issues"
+  },
+  "packageManager": "pnpm@11.13.0",
+  "files": [
+    "kinex.agent.js",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-agent",
+    "kinex",
+    "robotics",
+    "pi",
+    "llm-gateway"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "check": "prettier --check . && eslint . && pnpm test"
+  },
+  "novadesk": {
+    "agent": "./kinex.agent.js",
+    "name": "Kinex",
+    "icon": "https://raw.githubusercontent.com/hnrobert/novadesk-agent-kinex/main/assets/kinex-logo.svg",
+    "summary": {
+      "en": "Kinex, the robotics coding agent built on Pi, in novadesk's Agents list: pick a model there and the plugin writes it into Kinex's models.json and settings.json."
+    }
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.2.0",
+    "@earendil-works/pi-coding-agent": "1.2.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.5",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "novadesk-kt-agent",
+  "version": "0.1.1",
+  "description": "NovaDesk agent plugin: put KohakuTerrarium (kt) on novadesk's Agents page and write the model into kt's llm_profiles.yaml",
+  "type": "module",
+  "files": [
+    "kt.agent.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "agent",
+    "kohakuterrarium",
+    "kt"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "agent": "./kt.agent.js",
+    "name": "KohakuTerrarium (kt)",
+    "summary": {
+      "en": "Adds KohakuTerrarium to novadesk's Agents page: pick a model there and novadesk writes it into kt's llm_profiles.yaml, gateway address and reasoning level included.",
+      "zh": "把 KohakuTerrarium 加进 novadesk 的 Agents 页：在 novadesk 里选模型，novadesk 就把模型、网关地址和思考档位写进 kt 的 llm_profiles.yaml。"
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "name": "novadesk-allkit",
+  "version": "0.1.4",
+  "description": "Allkit · NovaDesk 账号保活与到期预警插件：给 WorkBuddy、MiniMax Code、Trae CN、Qoder CN 的登录态续期，一页看清谁快到期、今天消耗了多少、哪些账号需要处理。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "tools",
+    "README.md",
+    "NOTICE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "page",
+    "checkin",
+    "workbuddy",
+    "minimax-code",
+    "trae",
+    "qoder",
+    "keepalive"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "icon": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2232%22%20height%3D%2232%22%20role%3D%22img%22%20aria-label%3D%22Allkit%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2314d0aa%22%20%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230a7f6e%22%20%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%3Cpath%20d%3D%22M9%2017.4l4.2%204.2L20%2013.8%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.55%22%20transform%3D%22translate(2.6%202.2)%22%20%2F%3E%0A%20%20%3Cpath%20d%3D%22M9%2016.6l4.2%204.2L22%2010.8%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%3C%2Fsvg%3E%0A",
+    "maxConcurrency": 8,
+    "summary": {
+      "zh": "给 WorkBuddy / MiniMax Code / Trae CN / Qoder CN 的登录态续期，一页看清谁快到期：保活续期、到期预警、今日消耗趋势、批量签到与保活、账号排序与置顶。",
+      "en": "Keeps WorkBuddy / MiniMax Code / Trae CN / Qoder CN logins alive and shows who is about to expire: keepalive renewals, expiry warnings, daily usage trend, batch check-in and keepalive, sorting and pinning."
+    },
+    "page": {
+      "title": "Allkit",
+      "titles": {
+        "zh": "Allkit",
+        "en": "Allkit"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": [
+      "usage:summary",
+      "providers:list"
+    ],
+    "options": {
+      "autoCheckin": false,
+      "checkinAt": "09:05",
+      "autoTravel": false,
+      "travelEveryMin": 30,
+      "density": "card",
+      "refreshAt": 0,
+      "autoTasks": false,
+      "taskAt": "09:10",
+      "expiryWarnDays": 7,
+      "sortBy": "default",
+      "pinned": [],
+      "hideZero": false
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chenxiban/allkit.git"
+  },
+  "homepage": "https://github.com/chenxiban/allkit#readme",
+  "bugs": {
+    "url": "https://github.com/chenxiban/allkit/issues"
+  },
+  "author": "sunnychen"
+}

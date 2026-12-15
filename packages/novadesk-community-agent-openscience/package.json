@@ -1,0 +1,29 @@
+{
+  "name": "@novadesk-community/agent-openscience",
+  "version": "0.1.0",
+  "description": "Connect Open Science's bundled OpenCode runtime to NovaDesk",
+  "keywords": ["open-science", "novadesk-agent", "novadesk-plugin"],
+  "license": "MIT",
+  "type": "module",
+  "files": ["openscience.agent.js", "README.md"],
+  "scripts": {
+    "test": "node --test openscience.test.mjs"
+  },
+  "engines": {
+    "node": ">=20",
+    "novadesk": ">=0.1.4637 <0.2.0"
+  },
+  "openScience": {
+    "desktop": ">=0.7.0 <0.8.0",
+    "server": ">=0.7.0 <0.8.0"
+  },
+  "novadesk": {
+    "agent": "./openscience.agent.js",
+    "icon": "https://raw.githubusercontent.com/ai4s-research/open-science/master/apps/desktop/public/favicon-32x32.png",
+    "name": "Open Science",
+    "summary": {
+      "en": "Route Open Science's bundled OpenCode runtime through NovaDesk.",
+      "zh": "通过 NovaDesk 路由 Open Science 的 bundled OpenCode runtime。"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "name": "novadesk-agent-toonflow",
+  "version": "0.1.1",
+  "description": "NovaDesk agent plugin for Toonflow: text models and MCP resource sync through novadesk-image.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "main": "./index.mjs",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "toonflow",
+    "agent",
+    "mcp"
+  ],
+  "files": [
+    "index.mjs",
+    "toonflow.agent.mjs",
+    "lib/",
+    "assets/",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "novadesk": {
+    "name": "Toonflow",
+    "icon": "https://raw.githubusercontent.com/Emilia06120878/novadesk-agent-toonflow/main/assets/toonflow.svg",
+    "agent": "./toonflow.agent.mjs",
+    "summary": {
+      "zh": "在 NovaDesk 中探测和管理本机 Toonflow，同步文本模型与 MCP 资源；生图能力通过 novadesk-image MCP 使用。",
+      "en": "Detect and manage local Toonflow in NovaDesk, sync text models and MCP resources; use image models through novadesk-image MCP."
+    }
+  },
+  "engines": {
+    "bun": ">=1.1.0",
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "doctor": "node tools/doctor.mjs"
+  },
+  "author": "Emilia06120878",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Emilia06120878/novadesk-agent-toonflow.git"
+  },
+  "homepage": "https://github.com/Emilia06120878/novadesk-agent-toonflow#readme",
+  "bugs": {
+    "url": "https://github.com/Emilia06120878/novadesk-agent-toonflow/issues"
+  }
+}

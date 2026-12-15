@@ -1,0 +1,23 @@
+{
+  "name": "novadesk-page-oneclaw",
+  "version": "0.6.1",
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["novadesk", "novadesk-plugin", "novadesk-agent", "novadesk-page", "oneclaw"],
+  "description": "Connect OneClaw as a NovaDesk Agent and manage its models, local usage, and conversations.",
+  "main": "./server.js",
+  "novadesk": {
+    "name": "OneClaw",
+    "icon": "https://raw.githubusercontent.com/ropon/novadesk-oneclaw/main/page/oneclaw.png",
+    "agent": "./oneclaw.agent.js",
+    "page": {
+      "title": "OneClaw",
+      "file": "page/index.html",
+      "icon": "page/oneclaw.png",
+      "service": { "port": 3479, "option": "port" }
+    },
+    "actions": [
+      { "id": "local-oneclaw-history", "menu": "agent", "title": "OneClaw usage and sessions", "titles": { "zh": "OneClaw 用量与会话" } }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "novadesk-yakit-free",
+  "version": "0.1.2",
+  "description": "Yakit AIBalance 免费模型（memfit-*-free）for NovaDesk / OpenCode：一个无需 API Key 的供应商，插件自动取 TOTP 并注入 X-Memfit-OTP-Auth。",
+  "type": "module",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "README.md",
+    "lib",
+    "bench.mjs",
+    "LICENSE",
+    "assets"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "plugin",
+    "provider",
+    "yakit",
+    "yaklang",
+    "aibalance",
+    "memfit",
+    "free",
+    "novadesk-plugin",
+    "novadesk-provider",
+    "proxy-pool"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FHKKMD637/novadesk-yakit-free.git"
+  },
+  "homepage": "https://github.com/FHKKMD637/novadesk-yakit-free#readme",
+  "bugs": {
+    "url": "https://github.com/FHKKMD637/novadesk-yakit-free/issues"
+  },
+  "novadesk": {
+    "icon": "assets/icon.svg"
+  }
+}

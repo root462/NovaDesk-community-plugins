@@ -1,0 +1,51 @@
+:root {
+  color-scheme: light dark;
+  font: 13px/1.45 var(--novadesk-font, -apple-system, BlinkMacSystemFont, system-ui, sans-serif);
+  --bg: var(--novadesk-bg, light-dark(#fafafa,#1b1b1f));
+  --fg: var(--novadesk-fg, light-dark(#25252a,#ececf0));
+  --panel: var(--novadesk-card, light-dark(#fff,#232327));
+  --muted: var(--novadesk-muted, light-dark(#71717b,#9999a5));
+  --line: var(--novadesk-line, light-dark(#dedee3,#343439));
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--fg); -webkit-font-smoothing:antialiased }
+main { margin:auto; max-width:1440px; padding:20px clamp(12px,3.8vw,50px) }
+header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px }
+h1 { margin:0; font-size:14px; font-weight:600 }
+header a { font-size:12px; color:var(--muted); text-decoration:none; padding:4px 10px; border:1px solid var(--line); border-radius:6px }
+section { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden }
+summary { display:flex; align-items:center; gap:10px; padding:9px 16px; min-height:56px; cursor:pointer; border-bottom:1px solid var(--line) }
+summary::-webkit-details-marker { display:none }
+summary::before { content:'›'; color:var(--muted); flex:none; transition:transform .12s }
+details[open]>summary::before { transform:rotate(90deg) }
+summary:hover, header a:hover { background:color-mix(in srgb,var(--fg) 4%,var(--panel)) }
+details details>summary { padding-left:32px }
+details details details>summary { padding-left:48px }
+.row-text { min-width:0; flex:1 }
+.row-text strong { font-weight:500; overflow-wrap:anywhere }
+em,small,.preview { color:var(--muted); font-size:12px; font-style:normal }
+em { margin-left:4px; overflow-wrap:anywhere }
+.preview { margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+small { flex:none; text-align:right; font-variant-numeric:tabular-nums }
+.empty, pre { padding:16px }
+.chat { display:flex; flex-direction:column; gap:16px; padding:18px clamp(14px,4vw,48px); background:var(--bg) }
+article { max-width:min(90%,78ch); min-width:0 }
+article b { color:var(--muted); font-size:12px; font-weight:500 }
+article div,pre { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65 }
+article div { margin-top:4px; padding:9px 13px; background:var(--panel); border:1px solid var(--line); border-radius:9px }
+.user { align-self:flex-end }
+.user b { display:block; text-align:right }
+.assistant { align-self:flex-start }
+:focus-visible { outline:2px solid var(--novadesk-accent,Highlight); outline-offset:-2px }
+@media(max-width:520px){main{padding:12px 8px}summary{gap:6px;padding:8px}details details>summary{padding-left:16px}details details details>summary{padding-left:24px}em{display:block;margin:0}}
+.asset {display:grid;gap:5px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.asset img {max-width:100%;max-height:400px;object-fit:contain;justify-self:start}
+.asset code {font-size:12px;overflow-wrap:anywhere}
+.activity{display:inline-flex;align-items:center;gap:5px;margin-left:8px;color:var(--muted);font-size:12px}
+.activity::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.activity.active::before{background:#55b780}
+
+.chat time{font-size:11px;font-weight:400;color:var(--muted);margin-inline-start:5px;font-variant-numeric:tabular-nums}
+summary.new-reply .row-text::after,.chat article.fresh b::after{content:'新回复';margin-left:8px;color:var(--novadesk-accent,#9994ec);font-size:11px}
+summary.waiting:not(.new-reply) .row-text::after{content:'等待回复归档';margin-left:8px;font-size:11px;color:var(--muted)}
+.pending{color:var(--muted);font-size:12px;margin:0}

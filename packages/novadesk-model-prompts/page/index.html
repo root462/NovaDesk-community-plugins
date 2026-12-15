@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模型提示词</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <label class="toggle title">模型提示词<input id="enabled" type="checkbox" role="switch" checked disabled aria-label="启用模型提示词"></label>
+      <label>注入频率
+        <select id="frequency" disabled>
+          <option value="first-or-switch" selected>首轮及换模型时</option>
+          <option value="smart">智能注入</option>
+          <option value="always">每次请求</option>
+          <option value="first">仅对话首轮</option>
+        </select>
+      </label>
+      <button id="save" type="button" disabled aria-live="polite">保存全部</button>
+    </header>
+    <div id="error" role="alert" hidden></div>
+    <div class="workspace">
+      <aside>
+        <div class="search">
+          <input id="search" type="search" placeholder="搜索模型或路由组" aria-label="搜索模型或路由组" autocomplete="off" disabled>
+          <button id="refresh" type="button" aria-label="刷新模型列表">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M4.6 9a8 8 0 0 1 13.2-3L20 9M4 15l2.2 3a8 8 0 0 0 13.2-3"/></svg>
+          </button>
+        </div>
+        <div id="models" role="group" aria-label="模型与路由组"></div>
+      </aside>
+      <section aria-label="提示词编辑器">
+        <div id="empty" role="status">正在加载…</div>
+        <div id="editing" hidden>
+          <div class="controls">
+            <h1 id="model-id"></h1>
+            <label>插入位置
+              <select id="position">
+                <option value="prepend">头部</option>
+                <option value="append" selected>末尾</option>
+              </select>
+            </label>
+            <label class="toggle">启用<input id="rule-enabled" type="checkbox" role="switch" checked aria-label="启用当前规则"></label>
+          </div>
+          <textarea id="prompt" aria-label="自定义提示词" spellcheck="false"></textarea>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

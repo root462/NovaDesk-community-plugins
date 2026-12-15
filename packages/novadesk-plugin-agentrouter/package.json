@@ -1,0 +1,37 @@
+{
+  "name": "novadesk-plugin-agentrouter",
+  "version": "0.2.1",
+  "description": "AgentRouter for novadesk: full model provider (Responses API), Responses request rewriting, content filter, balance and daily check-in. No GitHub authorization.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "request.mjs",
+    "response.mjs",
+    "body-inspection.mjs",
+    "content-filter.mjs",
+    "content-filter.example.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "agentrouter",
+    "responses",
+    "checkin"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.13"
+  },
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gufeng0/agentrouter-novadesk-plugin.git"
+  },
+  "homepage": "https://github.com/gufeng0/agentrouter-novadesk-plugin"
+}

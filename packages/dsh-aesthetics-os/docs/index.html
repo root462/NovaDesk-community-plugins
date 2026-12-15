@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aesthetics-OS · 会拒绝的审美操作系统</title>
+<meta name="description" content="一个会拒绝的审美操作系统。动手前定方向，交付前独立验收。不看实际成品，就不许说好看。">
+<meta property="og:title" content="Aesthetics-OS · 会拒绝的审美操作系统">
+<meta property="og:description" content="让审美成为视觉选择之前的判断，而不是完成之后的装饰。">
+<meta property="og:image" content="https://greatbeing.github.io/Aesthetics-OS/assets/loop.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --void:#07070f;
+    --seal:#d8344c;
+    --text:rgba(240,240,246,.93);
+    --dim:rgba(240,240,246,.52);
+    --faint:rgba(240,240,246,.30);
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--void);color:var(--text);
+    font-family:var(--serif);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* 光标即工具：一圈细环 = 悬停营养源的作用范围，不引入任何新界面构件 */
+  body{
+    cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30'><circle cx='15' cy='15' r='12' fill='none' stroke='white' stroke-opacity='0.5' stroke-width='1'/></svg>") 15 15, crosshair;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--seal);color:#fff}
+  :focus-visible{outline:2px solid var(--seal);outline-offset:4px;border-radius:999px}
+
+  /* 画布即全部内容 */
+  #art{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+  #vignette{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse 82% 82% at 50% 50%,
+      rgba(0,0,0,0) 42%,rgba(0,0,0,.28) 76%,rgba(0,0,0,.62) 100%);
+    mix-blend-mode:multiply;
+  }
+  #grain{
+    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.045;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  /* 首屏：只有一句话 */
+  .hero{
+    position:relative;z-index:5;min-height:100vh;
+    display:grid;place-items:center;
+    padding:0 clamp(24px,8vw,120px);
+  }
+  /* 命题背后的柔和暗区：只在文字存在时存在，随文字一起退场 */
+  .hero::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(ellipse 64% 44% at 50% 50%,
+      rgba(7,7,15,.66),rgba(7,7,15,.34) 55%,rgba(7,7,15,0) 76%);
+    transition:opacity 1.8s ease;
+  }
+  .hero-in{
+    text-align:center;
+    transition:opacity 1.8s cubic-bezier(.4,0,.2,1),transform 1.8s cubic-bezier(.4,0,.2,1);
+  }
+  .hero h1{
+    font-weight:700;
+    font-size:clamp(2.1rem,5.6vw,4.6rem);line-height:1.3;letter-spacing:.02em;
+    text-shadow:0 2px 34px rgba(0,0,0,.92),0 0 90px rgba(0,0,0,.75);
+  }
+  .hero.faded::before{opacity:0}
+  .hero-in.faded{opacity:0;transform:translateY(-14px);pointer-events:none}
+
+  /* 五个点：首屏唯一的控件，命题退场后才显现 */
+  #dots{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;
+    display:flex;gap:12px;padding:8px 12px;
+    opacity:0;pointer-events:none;transition:opacity 1.2s ease .6s;
+  }
+  #dots.show{opacity:1;pointer-events:auto}
+  .dot{
+    width:9px;height:9px;border-radius:50%;cursor:pointer;
+    background:rgba(255,255,255,.34);border:0;padding:0;
+    transition:background .25s ease,transform .25s ease,box-shadow .25s ease;
+  }
+  .dot:hover{background:rgba(255,255,255,.72);transform:scale(1.3)}
+  .dot[aria-pressed="true"]{background:var(--seal);box-shadow:0 0 12px rgba(216,52,76,.75)}
+
+  /* 第二屏：进入内容页的入口 */
+  .more{
+    position:relative;z-index:5;min-height:100vh;
+    display:grid;place-items:center;
+  }
+  .more a{
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--dim);padding:14px 26px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(7,7,15,.42);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transition:color .25s ease,border-color .25s ease,transform .25s ease;
+  }
+  .more a:hover{color:var(--text);border-color:rgba(216,52,76,.6);transform:translateY(-2px)}
+
+  footer{
+    position:relative;z-index:5;padding:0 0 34px;text-align:center;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--faint);
+  }
+  footer a{color:var(--dim)}
+  footer a:hover{color:var(--seal)}
+
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .hero-in,.hero::before,#dots{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="art" aria-hidden="true"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+
+<header class="hero" id="top">
+  <div class="hero-in" id="heroIn">
+    <h1>让审美成为 AI 的直觉和自觉</h1>
+  </div>
+</header>
+
+<div id="dots" role="tablist" aria-label="切换透镜">
+  <button class="dot" type="button" data-mode="palette" aria-pressed="true" aria-label="色相相位" title="色相相位"></button>
+  <button class="dot" type="button" data-mode="spectrum" aria-pressed="false" aria-label="幅度谱" title="幅度谱"></button>
+  <button class="dot" type="button" data-mode="pc" aria-pressed="false" aria-label="相位一致性" title="相位一致性"></button>
+  <button class="dot" type="button" data-mode="spiral" aria-pressed="false" aria-label="黄金螺线" title="黄金螺线"></button>
+  <button class="dot" type="button" data-mode="gabor" aria-pressed="false" aria-label="方向熵" title="方向熵"></button>
+</div>
+
+<section class="more">
+  <a href="detail.html">了解它如何工作 →</a>
+</section>
+
+<footer>
+  <a href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a> ·
+  <a href="en/">English</a> · MIT © 2026 Greatbeing
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ──────────────────────────────────────────────────────────────
+     Physarum 自组织模型：图案不是画出来的，是长出来的
+     每个粒子只做三件事：嗅探前方的信息素、往最浓的方向转、留下自己的痕迹。
+     没有全局指令，没有预设图形——网络、环、羽状、螺旋都从正反馈里涌现。
+     ────────────────────────────────────────────────────────────── */
+
+  /* 五道透镜 = 五组参数体制（不是五张方向表） */
+  const MODES = {
+    palette:  { name:"色相相位",   sAngle:0.70, sDist:9.0,  turn:0.45, speed:1.00, dep:0.34, decay:0.940, jitter:0.08,  bias:null,     biasK:0,    q:0 },
+    spectrum: { name:"幅度谱",     sAngle:0.95, sDist:2.6,  turn:0.92, speed:1.25, dep:0.17, decay:0.868, jitter:0.34,  bias:null,     biasK:0,    q:0 },
+    pc:       { name:"相位一致性", sAngle:0.45, sDist:18.0, turn:0.08, speed:1.50, dep:0.30, decay:0.952, jitter:0.012, bias:null,     biasK:0,    q:0 },
+    spiral:   { name:"黄金螺线",   sAngle:0.50, sDist:8.0,  turn:0.36, speed:1.10, dep:0.34, decay:0.948, jitter:0.06,  bias:"spiral", biasK:0.30, q:0 },
+    gabor:    { name:"方向熵",     sAngle:0.30, sDist:11.0, turn:0.62, speed:1.35, dep:0.42, decay:0.930, jitter:0.04,  bias:"quant",  biasK:0.62, q:Math.PI/4 }
+  };
+  const ORDER = ["palette","spectrum","pc","spiral","gabor"];
+
+  const CS = 4;                 // 信息素网格边长（CSS px）
+  const MAXV = 4.0;             // 信息素上限
+  const PREWARM = 180;          // 首帧前预演步数：打开即见结构，而不是一片空白
+  /* 配色教义（2026-12-08 重写）：彩虹般的多彩，但由场结构组织。
+     旧版把色彩锁死在五个固定锚点（±14° 呼吸）；后来改成场状态驱动漂移，
+     但色带仍只有 72° 宽，彩虹感出不来。
+
+     现在：全谱彩虹，色相由**场的结构**决定——
+       · 极角谱：绕画布中心一圈走完整色环（整圈正好 360°，首尾相接无接缝）
+       · 径向谱：从中心向外继续推移色相
+       · 浓度虹彩：暗边→亮芯色相不同（薄膜干涉感）
+       · 低频场调制：结构密处与疏处落在不同色相上
+     颜色用 OKLCH 生成：HSL 的彩虹会忽明忽暗（黄亮蓝暗），
+     OKLCH 保证整条彩虹的感知亮度一致。 */
+  const HUE_POLAR = 360;         // 绕中心一圈的色相跨度（度）——必须是 360 整数倍才无缝
+  const HUE_RADIAL = 96;         // 从中心到边缘额外推移的色相（度）
+  const HUE_CONC = 44;           // 浓度虹彩：暗边→亮芯的色相偏移（度）
+  const HUE_FIELD = 72;          // 低频场调制的色相幅度（度）
+  const HUE_DRIFT = 5;           // 全局慢速漂移（度/秒）
+  const RESEED = 0.004;         // 每帧重新播种比例：持续探索，结构永不冻结
+  /* 参数流变（2026-12-08）：让参数本身也在游走，系统因此永不收敛到固定形态。
+     之前 RESEED 只重播 0.4% 粒子防冻结，但参数是常量——结构会收敛到吸引子，
+     拓扑从此不变，看起来像一张静态图。这不是"流变"。
+
+     做法：每个参数围绕档位基准做 Ornstein-Uhlenbeck 均值回复随机游走。
+       · 均值回复 → 不会漂出档位的性格（五档仍然各是各的）
+       · 随机而非正弦 → 不会让人觉得在循环播放
+       · "目标值 + 平滑跟随" → 随机游走每帧的抖动不直接传到结构上，
+         否则结构会跟着抖，而不是"缓慢变形"
+
+     幅度按参数对形态的影响定：感知距离与转向最能改变拓扑，给大一些。 */
+  const WANDER = { sAngle:0.22, sDist:0.30, turn:0.26, speed:0.10, dep:0.18, decay:0.030, jitter:0.40, biasK:0.30,
+    /* 机制强度：实测只让基础参数流变，形态始终困在"胞网"一族；
+       加上机制流变后才会在胞网/放射/漩涡之间跨族变化。 */
+    mTangential:0.40, mRadial:0.50, mRepel:1.00, mAniso:0.70, mMod:0.90 };
+  const CLAMP  = { sAngle:[0.15,1.25], sDist:[1.5,24], turn:[0.03,1.15], speed:[0.8,1.8],
+                   dep:[0.08,0.62], decay:[0.82,0.975], jitter:[0.005,0.55], biasK:[0,0.92],
+                   mTangential:[0,0.40], mRadial:[-0.50,0.50], mRepel:[0,0.60], mAniso:[0,0.70], mMod:[0,0.90] };
+  /* mRepel 上限压到 0.6（原 1.0）：wPref = 1-2·mRepel，mRepel=1 时 wPref=-1，
+     粒子完全反吸引 → 无法聚集 → 整片场塌成黑（实测幅度谱 t=120s 亮度只剩 0.02）。
+     0.6 时 wPref=-0.2，只是弱排斥，结构仍能形成。 */
+  /* 机制幅度按档位缩放：幅度谱是脆弱档（细丝 sDist 2.6 + 快蒸发 decay 0.868
+     + 高抖动 0.34），扛不住强机制；色相相位/相位一致性是稳健档，可以给足。 */
+  const MECH_GAIN = { palette:1.0, spectrum:0.45, pc:0.80, spiral:0.90, gabor:0.70 };
+  const PKEYS = ["sAngle","sDist","turn","speed","dep","decay","jitter","biasK",
+                 "mTangential","mRadial","mRepel","mAniso","mMod"];
+  /* 机制参数的基准是 0（关闭），所以用绝对偏移而非乘性偏移——
+     否则 0 × 任何系数还是 0，机制永远长不出来。 */
+  const MECH_KEYS = ["mTangential","mRadial","mRepel","mAniso","mMod"];
+  const OU_TAU = 11;           // 均值回复时间常数（秒）：越大漂得越慢
+  const OU_SIGMA = 0.52;       // 游走强度
+  const FOLLOW = 0.9;          // 实际参数跟随目标的速率（1/秒）
+  const SPIRAL_B = 0.3063;      // 黄金螺线 r = a·e^(bθ)
+  const BG = "rgb(7,7,15)";
+  const TAU = Math.PI*2;
+
+  /* 鼠标 = 外部干预：悬停是营养源，点击是冲击 */
+  /* 设计原则（勿删）：营养辉光（451行附近）与点击涟漪（464行附近）不是装饰层，
+     是因果反馈——它们标记的是"系统刚刚真的发生了什么"，不是凭空加的视觉效果。
+     营养辉光只在喂食生效时点亮，告诉访客"你的手正在被响应"；
+     涟漪只在冲击发生的瞬间产生，标记"干预从这里发出"。
+     去掉它们 = 让访客的因果感知和系统的真实状态脱钩，交互会变得"好看但说不清为什么"。
+     未来如果要精简视觉效果，先找别的地方下手，这两处留到最后再考虑。 */
+  const FEED_R = 9;            // 悬停营养源半径（网格单位）
+  const FEED_AMT = 0.55;       // 每帧注入量
+  const SHOCK_R = 20;          // 点击冲击半径（网格单位）
+  const RIPPLE_MS = 700;       // 点击涟漪时长
+  /* 拖动 = 搅动：把指针周围的信息素沿拖动方向平移（对流）。
+     三种干预构成完整的一组：悬停=加、点击=减、拖动=移。
+     场被推着走，粒子随后重新占据——结构被"梳"过一遍。 */
+  const STIR_R = 14;           // 搅动半径：比营养源宽，搅动需要一把宽刷
+  const STIR_MAX = 3;          // 单帧最大位移（网格单位）：快速拖动时限幅，否则场会撕裂
+  const TRAIL_MS = 520;        // 拖动轨迹反馈时长
+
+  /* DOM 引用必须先于任何会用到它们的函数声明 */
+  const canvas = document.getElementById("art");
+  const ctx = canvas.getContext("2d", { alpha:false });
+  const off = document.createElement("canvas");
+  const octx = off.getContext("2d");
+  const bloom = document.createElement("canvas");
+  const bctx = bloom.getContext("2d");
+  const dotsEl = document.getElementById("dots");
+  const dots = [...document.querySelectorAll(".dot")];
+  const heroEl = document.querySelector(".hero");
+  const heroIn = document.getElementById("heroIn");
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let cw=0, ch=0, dpr=1, GW=0, GH=0;
+  let ph=null, tmp=null, tmp2=null, stirTmp=null, img=null, px32=null;
+  let modBase=null;
+  let N=0, activeN=0, ax=null, ay=null, aa=null;
+  let pSec=null, pOrder=null, pCnt=null, pFill=null;
+  /* 流变状态：wT = 目标偏移，wN = 实际偏移（归一化，约 -1..1）；
+     E = 有效参数（基准 × (1 + 幅度 × 实际偏移)），模拟只读 E，不读 M */
+  const wT = {}, wN = {};
+  for (const k of PKEYS){ wT[k]=0; wN[k]=0; }
+  const E = { sAngle:0, sDist:0, turn:0, speed:0, dep:0, decay:0, jitter:0, biasK:0,
+              mTangential:0, mRadial:0, mRepel:0, mAniso:0, mMod:0, bias:null, q:0 };
+  function stepWander(dt){
+    if (dt <= 0) return;
+    const sq = Math.sqrt(dt);
+    for (const k of PKEYS){
+      // OU：向均值回复 + 随机扰动（三次均匀叠加近似正态）
+      const n = (Math.random()+Math.random()+Math.random()-1.5)*1.15;
+      wT[k] += (-wT[k]/OU_TAU)*dt + OU_SIGMA*sq*n;
+      // 实际偏移平滑跟随目标
+      wN[k] += (wT[k]-wN[k])*Math.min(1, dt*FOLLOW);
+      // 限幅，避免极端值把结构推成噪声
+      if (wN[k] > 1) wN[k] = 1; else if (wN[k] < -1) wN[k] = -1;
+    }
+  }
+  function updateEffective(){
+    const gain = MECH_GAIN[activeKey] !== undefined ? MECH_GAIN[activeKey] : 1;
+    for (const k of PKEYS){
+      const c = CLAMP[k];
+      let v;
+      if (MECH_KEYS.includes(k)){
+        // 机制基准是 0，用绝对偏移：wN ∈ [-1,1] 映射到参数范围的一半
+        const mid = (c[0]+c[1])/2, half = (c[1]-c[0])/2;
+        v = (mid + half * wN[k] * WANDER[k]) * gain;
+      } else {
+        v = (M[k] || 0) * (1 + WANDER[k]*wN[k]);
+      }
+      E[k] = v < c[0] ? c[0] : v > c[1] ? c[1] : v;
+    }
+    E.bias = M.bias; E.q = M.q;
+  }
+  let mode="palette", activeKey=mode, M=MODES[mode];
+  let seed=0, hueCenter=(14+360)%360, elapsed=0, hovering=false;
+  /* 场状态驱动的色相流变：不再插值到固定锚点，而是由场的统计特征决定 */
+  let hueVelocity=0, fieldGradient=0, fieldCoherence=0;
+  /* 指针状态与点击涟漪：必须在任何会用到它们的函数之前声明 */
+  const ptr = { x:0, y:0, on:false, coolUntil:0, sx:0, sy:0, drag:false, px:0, py:0 };
+  const ripples = [];
+  const trail = [];
+  const pendingSows = [];
+  const shocks = [];
+
+  /* 色相 → RGB 查表，用 OKLCH 生成。
+     为什么不是 HSL：HSL 的彩虹感知亮度极不均匀（黄约 L*=90、蓝约 L*=32），
+     铺成彩虹后黄色会刺眼、蓝色会发闷。OKLCH 的 L 是感知亮度，
+     整条彩虹的亮度一致，彩度也一致，才像真正的光谱而不是色块拼接。
+     LUT_LOW 供 gabor 档：同一条彩虹但彩度减半（保留该档的低饱和气质）。 */
+  const LUT = new Uint8Array(360*3), LUT_LOW = new Uint8Array(360*3);
+  (function buildLUT(){
+    // OKLCH → 线性 sRGB
+    const toLinear = (L, C, hDeg) => {
+      const h = hDeg*Math.PI/180;
+      const a = C*Math.cos(h), b = C*Math.sin(h);
+      const l_ = L + 0.3963377774*a + 0.2158037573*b;
+      const m_ = L - 0.1055613458*a - 0.0638541728*b;
+      const s_ = L - 0.0894841775*a - 1.2914855480*b;
+      const l = l_*l_*l_, m = m_*m_*m_, s = s_*s_*s_;
+      return [
+         4.0767416621*l - 3.3077115913*m + 0.2309699292*s,
+        -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
+        -0.0041960863*l - 0.7034186147*m + 1.7076147010*s
+      ];
+    };
+    const inGamut = (L, C, hDeg) => {
+      const c = toLinear(L, C, hDeg);
+      return c[0] >= 0 && c[0] <= 1 && c[1] >= 0 && c[1] <= 1 && c[2] >= 0 && c[2] <= 1;
+    };
+    // 彩度二分收敛到 sRGB 色域内：超出色域的色相（主要是蓝）不硬裁，
+    // 否则会被裁成发灰的蓝紫色
+    const gamutClip = (L, C, hDeg) => {
+      let lo = 0, hi = C;
+      for (let k=0;k<14;k++){ const mid=(lo+hi)/2; if (inGamut(L,mid,hDeg)) lo=mid; else hi=mid; }
+      return toLinear(L, lo, hDeg);
+    };
+    const gamma = x => x <= 0.0031308 ? 12.92*x : 1.055*Math.pow(x, 1/2.4) - 0.055;
+    const to8 = x => Math.max(0, Math.min(255, Math.round(gamma(Math.max(0,Math.min(1,x)))*255)));
+    const fill = (tab, L, C) => {
+      for (let i=0;i<360;i++){
+        const c = gamutClip(L, C, i);
+        tab[i*3] = to8(c[0]); tab[i*3+1] = to8(c[1]); tab[i*3+2] = to8(c[2]);
+      }
+    };
+    fill(LUT, 0.68, 0.20);      // 高彩度彩虹。L 不能高：实测 L=0.80 时辉光叠加会把
+                                 // 亮网区冲成纯白（L=0.72 仍偏粉），0.68 是饱和与不冲白的平衡点
+    fill(LUT_LOW, 0.66, 0.10);  // gabor 档：彩度减半
+  })();
+
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* 采样信息素（环面拓扑，边缘无缝） */
+  function sense(x, y){
+    let xi = x|0, yi = y|0;
+    if (xi < 0) xi = (xi % GW + GW) % GW; else if (xi >= GW) xi %= GW;
+    if (yi < 0) yi = (yi % GH + GH) % GH; else if (yi >= GH) yi %= GH;
+    return ph[yi*GW + xi];
+  }
+
+  /* 扩散 + 衰减：信息素每帧向四周晕开一点、整体淡一点。
+     mAniso > 0 时沿固定方向额外糊一次：把圆形晕染拉成笔触/流纹。
+     需要第三个缓冲 tmp2——原地读写会顺着方向累积失控；
+     三个缓冲每帧轮换，保证 ph/tmp/tmp2 永远互不相同。 */
+  function diffuse(){
+    const w=GW, h=GH, a=ph, b=tmp, k=1/12, dec=E.decay;
+    for (let y=0;y<h;y++){
+      const ym=((y-1+h)%h)*w, yc=y*w, yp=((y+1)%h)*w;
+      for (let x=0;x<w;x++){
+        const xm=(x-1+w)%w, xp=(x+1)%w;
+        b[yc+x] = (a[ym+xm]+a[ym+x]+a[ym+xp]+a[yc+xm]+a[yc+xp]+a[yp+xm]+a[yp+x]+a[yp+xp] + a[yc+x]*4) * k * dec;
+      }
+    }
+    const an = E.mAniso;
+    if (an > 0.01 && tmp2){
+      const c2 = tmp2;
+      const ox = 2, oy = 1;             // 固定方向（斜向）
+      for (let y=0;y<h;y++){
+        const y1=((y+oy)%h)*w, y2=((y-oy+h)%h)*w;
+        for (let x=0;x<w;x++){
+          const x1=(x+ox)%w, x2=(x-ox+w)%w;
+          const i=y*w+x;
+          // y1/y2 已经是"行偏移×w"，这里不能再乘 w——否则索引越界取到
+          // undefined，整片场变 NaN（离线测试抓到的真 bug）
+          c2[i] = b[i]*(1-an) + (b[y1+x1] + b[y2+x2])*0.5*an;
+        }
+      }
+      // 三缓冲轮换：ph←c2, tmp←a, tmp2←b
+      ph = c2; tmp = a; tmp2 = b;
+      return;
+    }
+    const t=ph; ph=tmp; tmp=t;
+  }
+
+  /* 粒子：嗅探 → 转向 → 前进 → 沉积。
+     五股机制力（默认全 0 = 原来的单力模型）：
+       mTangential 切向力   → 多臂漩涡
+       mRadial     径向力   → 放射/星爆（正外推、负内吸）
+       mRepel      粒子排斥 → 有机地衣状斑块（传感器偏好取反）
+       mMod        参数调制 → 有机不规则（转向强度被正弦场缩放）
+       mAniso      各向异性扩散（见 diffuse）→ 笔触/流纹
+     实测：只让基础参数流变，形态始终困在"胞网"一族；
+     加上机制流变后会在胞网/放射/漩涡之间跨族变化。 */
+  function agents(){
+    const sa=E.sAngle, sd=E.sDist, turn=E.turn, spd=E.speed, dep=E.dep, jit=E.jitter;
+    const bias=E.bias, biasK=E.biasK;
+    const cx=GW/2, cy=GH/2, q=E.q || Math.PI/3, spT=Math.atan(1/SPIRAL_B);
+    const R_MAX = Math.min(GW, GH)/2;      // 径向衰减带的归一化半径
+    const mTan=E.mTangential, mRad=E.mRadial, mMod=E.mMod;
+    // 排斥：把传感器偏好整体取反。w=1 追浓（默认），w=-1 避浓（反黏菌）
+    const wPref = 1 - 2*E.mRepel;
+    for (let i=0;i<activeN;i++){
+      let x=ax[i], y=ay[i], a=aa[i];
+
+      // 转向强度可被调制场缩放：空间上有的地方听话、有的地方顽固
+      let turnEff = turn;
+      if (mMod > 0.01 && modBase) turnEff = turn * (1 + mMod * modBase[(y|0)*GW + (x|0)]);
+
+      const fc = wPref * sense(x + Math.cos(a)*sd,    y + Math.sin(a)*sd);
+      const fl = wPref * sense(x + Math.cos(a-sa)*sd, y + Math.sin(a-sa)*sd);
+      const fr = wPref * sense(x + Math.cos(a+sa)*sd, y + Math.sin(a+sa)*sd);
+
+      if (fc > fl && fc > fr){ /* 正前方最浓：直行 */ }
+      else if (fc < fl && fc < fr){ a += (Math.random() < 0.5 ? -1 : 1) * turnEff; }
+      else if (fl > fr){ a -= turnEff; }
+      else if (fr > fl){ a += turnEff; }
+
+      // 切向力：绕中心旋，整体成螺线。
+      // 同样带中心衰减：中心处 atan2 方向无定义，强行施力会让粒子在中心
+      // 原地打转、把中心抽空成黑洞
+      if (mTan > 0.005){
+        const rx = x-cx, ry = y-cy;
+        const rn = Math.sqrt(rx*rx+ry*ry) / R_MAX;
+        if (rn > 0.02){
+          const up = rn < 0.25 ? rn/0.25 : 1;
+          const fall = up*up*(3-2*up);
+          const want = Math.atan2(ry, rx) + spT;
+          let d = want - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+          a += d * mTan * fall;
+        }
+      }
+      // 径向力：正=被推开（放射/星爆），负=被吸入（汇聚/涡核）。
+      // 必须带径向衰减带，否则会把场推成两个极端：
+      //   · 中心不施力 —— 那里 atan2 的方向无定义，强行施力会把中心抽空
+      //     （实测 mRadial>0 时中心 75% 半径全黑，就是这么来的）
+      //   · 外缘不施力 —— 否则所有粒子被推到边界，结构挤成一圈边框
+      // 衰减带让粒子聚集在"内中环"，中心与边缘都留有结构。
+      if (mRad > 0.005 || mRad < -0.005){
+        const rx = x-cx, ry = y-cy;
+        const rn = Math.sqrt(rx*rx+ry*ry) / R_MAX;
+        if (rn > 0.02 && rn < 0.95){
+          // 中心 0→0.25 渐起，外缘 0.55→0.95 渐落
+          const up = rn < 0.25 ? rn/0.25 : 1;
+          const dn = rn > 0.55 ? (0.95-rn)/0.40 : 1;
+          const fall = up*up*(3-2*up) * (dn<0?0:dn*dn*(3-2*dn));
+          const want = Math.atan2(ry, rx);
+          let d = want - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+          a += d * mRad * fall;
+        }
+      }
+
+      if (bias === "spiral"){
+        // 被对数螺线的切向轻轻牵引：自组织仍在，但整体旋成螺线
+        const want = Math.atan2(y-cy, x-cx) + spT;
+        let d = want - a;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        a += d * biasK;
+      } else if (bias === "quant"){
+        // 角度被吸向少数几个方向：方向熵低 = 塑料感
+        const snap = Math.round(a/q)*q;
+        a += (snap - a) * biasK;
+      }
+
+      a += (Math.random() - 0.5) * jit;
+      x += Math.cos(a)*spd; y += Math.sin(a)*spd;
+
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+
+      const idx = (y|0)*GW + (x|0);
+      const v = ph[idx] + dep;
+      ph[idx] = v > MAXV ? MAXV : v;
+
+      ax[i]=x; ay[i]=y; aa[i]=a;
+    }
+
+    // 持续探索：每帧把极少数粒子重新播种到随机位置——
+    // 没有这一步，正反馈会把所有粒子吸进几条主干后彻底冻结
+    const k = Math.max(1, (activeN*RESEED)|0);
+    for (let j=0;j<k;j++){
+      const i = (Math.random()*activeN)|0;
+      ax[i] = Math.random()*GW; ay[i] = Math.random()*GH; aa[i] = Math.random()*Math.PI*2;
+    }
+  }
+
+  /* 悬停 = 营养源：指针所在处持续注入信息素，周围粒子嗅到后转向，
+     枝杈朝手生长——访客成为这场自组织里的一个“因” */
+  function feed(){
+    if (!ptr.on) return;
+    // 冲击冷却：刚炸出的洞不能被自己的悬停立刻填回去，否则看不到自愈
+    if (performance.now() < ptr.coolUntil) return;
+    // 拖动时停止喂食：搅动是"移"、喂食是"加"，同时进行会互相抵消，
+    // 手在推场而场在被原地加厚，搅动就看不出来了
+    if (ptr.drag) return;
+    const cx=ptr.x, cy=ptr.y, r=FEED_R, r2=r*r;
+    const x0=Math.max(0,(cx-r)|0), x1=Math.min(GW-1,(cx+r)|0);
+    const y0=Math.max(0,(cy-r)|0), y1=Math.min(GH-1,(cy+r)|0);
+    for (let y=y0;y<=y1;y++){
+      for (let x=x0;x<=x1;x++){
+        const dx=x-cx, dy=y-cy, d2=dx*dx+dy*dy;
+        if (d2 > r2) continue;
+        const i = y*GW + x;
+        const v = ph[i] + FEED_AMT*(1 - Math.sqrt(d2)/r);
+        ph[i] = v > MAXV ? MAXV : v;
+      }
+    }
+  }
+
+  /* 拖动 = 搅动：把指针周围的信息素沿拖动方向平移（对流）。
+     悬停是"加"（营养源）、点击是"减"（冲击清零）、拖动是"移"（搅动）。
+     场被推着走，粒子跟着被带走，随后正反馈在新的位置上重新组织——
+     访客的手成了这场自组织里的一种"力"，而不只是一个触发器。
+
+     关键实现点：
+     · 后向映射（新值 = 旧值在 x-位移 处），必须先整体拷到 stirTmp 再回写，
+       原地读写会让结果依赖遍历顺序，拖动方向不同结果就不同
+     · 粒子同步平移，否则场走了粒子还留在原地，搅动看不出来
+     · 单帧位移限幅 STIR_MAX：快速甩动时场会撕裂成碎片 */
+  function stir(){
+    if (!ptr.drag) return;
+    const dx = ptr.x - ptr.px, dy = ptr.y - ptr.py;
+    ptr.px = ptr.x; ptr.py = ptr.y;
+    const mag = Math.hypot(dx, dy);
+    if (mag < 0.35) return;                 // 几乎没动就不搅
+    const k = mag > STIR_MAX ? STIR_MAX/mag : 1;
+    const sx = dx*k, sy = dy*k;
+    const cx=ptr.x, cy=ptr.y, r=STIR_R, r2=r*r;
+    const x0=Math.max(0,(cx-r)|0), x1=Math.min(GW-1,(cx+r)|0);
+    const y0=Math.max(0,(cy-r)|0), y1=Math.min(GH-1,(cy+r)|0);
+    // 第一趟：按后向映射取源值到 stirTmp
+    for (let y=y0;y<=y1;y++){
+      for (let x=x0;x<=x1;x++){
+        const ddx=x-cx, ddy=y-cy;
+        if (ddx*ddx+ddy*ddy > r2) continue;
+        let sxp = x - sx, syp = y - sy;
+        sxp = ((sxp % GW) + GW) % GW; syp = ((syp % GH) + GH) % GH;
+        stirTmp[y*GW + x] = ph[(syp|0)*GW + (sxp|0)];
+      }
+    }
+    // 第二趟：回写
+    for (let y=y0;y<=y1;y++){
+      for (let x=x0;x<=x1;x++){
+        const ddx=x-cx, ddy=y-cy;
+        if (ddx*ddx+ddy*ddy > r2) continue;
+        ph[y*GW + x] = stirTmp[y*GW + x];
+      }
+    }
+    // 粒子同步平移：场走了粒子也要走
+    for (let i=0;i<activeN;i++){
+      const ddx=ax[i]-cx, ddy=ay[i]-cy;
+      if (ddx*ddx+ddy*ddy > r2) continue;
+      let x = ax[i]+sx, y = ay[i]+sy;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i]=x; ay[i]=y;
+    }
+    if (!reduce){
+      trail.push({ x:cx, y:cy, t:performance.now() });
+      if (trail.length > 48) trail.shift();
+    }
+  }
+
+  /* 点击 = 冲击：把半径内的信息素打到近乎清零、打乱粒子方向并向外推开。
+     之后系统靠正反馈自己长回来——受扰 → 自组织恢复。
+     关键：必须同时在洞内播下种子。完全清零的空洞在网络里是稳定结构
+     （等于多长出一个“细胞”），边界梯度会把进来的粒子全吸走，永远不自愈 */
+  /* 在洞内播种：数量与面积成正比，足以让正反馈在洞内重新点火。
+     延后 0.7 秒执行——先让空洞被看见，再让系统开始自愈 */
+  function sow(cx, cy){
+    const r=SHOCK_R, seedN = Math.round(Math.PI*r*r/5);
+    for (let j=0;j<seedN;j++){
+      const i = (Math.random()*activeN)|0;
+      const th = Math.random()*Math.PI*2, rr = Math.sqrt(Math.random())*r*0.92;
+      let x = cx + Math.cos(th)*rr, y = cy + Math.sin(th)*rr;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i] = x; ay[i] = y; aa[i] = Math.random()*Math.PI*2;
+    }
+  }
+  function sowDue(){
+    if (!pendingSows.length) return;
+    const now = performance.now();
+    for (let k=pendingSows.length-1;k>=0;k--){
+      const s = pendingSows[k];
+      if (now < s.t) continue;
+      sow(s.x, s.y);
+      pendingSows.splice(k,1);
+    }
+  }
+
+  /* 冲击压制：0.7 秒内每帧清空半径内的信息素——
+     否则扩散会立刻把洞填平，冲击在亮区根本看不见（实测只降 15%） */
+  function suppress(){
+    if (!shocks.length) return;
+    const now = performance.now();
+    for (let k=shocks.length-1;k>=0;k--){
+      const s = shocks[k];
+      if (now >= s.until){ shocks.splice(k,1); continue; }
+      const cx=s.x, cy=s.y, r=SHOCK_R, r2=r*r;
+      const x0=Math.max(0,(cx-r)|0), x1=Math.min(GW-1,(cx+r)|0);
+      const y0=Math.max(0,(cy-r)|0), y1=Math.min(GH-1,(cy+r)|0);
+      for (let y=y0;y<=y1;y++){
+        for (let x=x0;x<=x1;x++){
+          const dx=x-cx, dy=y-cy;
+          if (dx*dx+dy*dy > r2) continue;
+          ph[y*GW + x] = 0;
+        }
+      }
+    }
+  }
+
+  function shock(cx, cy){
+    const r=SHOCK_R, r2=r*r, now=performance.now();
+    // 粒子推到洞外缘并打乱方向：洞内不留会立刻沉积的粒子
+    for (let i=0;i<activeN;i++){
+      const dx=ax[i]-cx, dy=ay[i]-cy, d2=dx*dx+dy*dy;
+      if (d2 > r2) continue;
+      const d = Math.sqrt(d2) || 1;
+      const out = r + 1 + Math.random()*4;
+      let x = cx + dx/d*out, y = cy + dy/d*out;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i] = x; ay[i] = y; aa[i] = Math.random()*Math.PI*2;
+    }
+    shocks.push({ x:cx, y:cy, until:now + 700 });
+    pendingSows.push({ x:cx, y:cy, t:now + 700 });
+    if (!reduce) ripples.push({ x:cx, y:cy, t:now });
+  }
+
+  /* 中心保底播种：径向外推会把中心抽干（实测 palette/pc/gabor/幅度谱
+     在 mRadial>0 时中心亮度掉到 0-3%）。衰减带只让中心"不施力"，
+     但粒子出了中心就回不来——所以必须持续往中心补一小撮粒子，
+     保证中心永远有结构。这是"保底"而非"修复"：机制流变仍然自由，
+     只是不允许它把中心清空。 */
+  const CENTER_SEED = 0.0016;   // 每帧补种比例（activeN 的 0.16%）
+  const CENTER_R = 0.22;        // 补种半径（占 R_MAX 的比例）
+  function seedCenter(){
+    const k = Math.max(1, (activeN*CENTER_SEED)|0);
+    const R = Math.min(GW, GH)/2 * CENTER_R;
+    for (let j=0;j<k;j++){
+      const i = (Math.random()*activeN)|0;
+      const th = Math.random()*TAU, rr = Math.sqrt(Math.random())*R;
+      let x = GW/2 + Math.cos(th)*rr, y = GH/2 + Math.sin(th)*rr;
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+      ax[i] = x; ay[i] = y; aa[i] = Math.random()*TAU;
+    }
+  }
+
+  /* 压制放在 agents() 之后：保证渲染出来的这一帧洞是干净的。
+     stir 放在 agents() 之前：先移场，粒子这一步就会嗅到移位后的梯度。
+     seedCenter 放在 agents() 之后：补进去的粒子下一步才沉积，
+     这一帧不会在中心留下突兀的亮点 */
+  function simStep(){ diffuse(); feed(); stir(); agents(); suppress(); sowDue(); seedCenter(); }
+
+  function scatter(){
+    const rng = mulberry32(seed ^ 0x9e3779b9);
+    const R = Math.min(GW, GH) * 0.46;
+    for (let i=0;i<N;i++){
+      if (i % 3 === 0){
+        // 三分之一从中心圆盘出发：结构由内向外生长
+        const th = rng()*Math.PI*2, rr = Math.pow(rng(), 0.62)*R;
+        ax[i] = (GW/2 + Math.cos(th)*rr + GW) % GW;
+        ay[i] = (GH/2 + Math.sin(th)*rr + GH) % GH;
+      } else {
+        // 其余铺满全场：网络能长到画布每个角落，不留大片死黑
+        ax[i] = rng()*GW; ay[i] = rng()*GH;
+      }
+      aa[i] = rng()*Math.PI*2;
+    }
+  }
+
+  /* 场状态统计：驱动色相流变的核心函数。
+     从信息素场计算两个关键指标：
+     - fieldGradient: 浓度梯度（空间变化率）→ 影响色相漂移速度
+     - fieldCoherence: 方向一致性 → 影响色相稳定性
+     这两个量从场的自发组织中涌现，而不是预设的。 */
+  function computeFieldStats(){
+    const w=GW, h=GH, a=ph;
+    let gradSum=0, gradCount=0;
+    let dirX=0, dirY=0, dirCount=0;
+    
+    // 采样间隔：避免每像素都算，用 4x4 网格采样
+    const step = 4;
+    for (let y=step; y<h-step; y+=step){
+      for (let x=step; x<w-step; x+=step){
+        const idx = y*w + x;
+        const v = a[idx];
+        if (v <= 0.01) continue;
+        
+        // 浓度梯度：用中心差分近似
+        const vx = a[idx+1] - a[idx-1];
+        const vy = a[idx+w] - a[idx-w];
+        const mag = Math.sqrt(vx*vx + vy*vy);
+        gradSum += mag;
+        gradCount++;
+        
+        // 方向一致性：累积梯度方向向量
+        if (mag > 0.001){
+          dirX += vx/mag;
+          dirY += vy/mag;
+          dirCount++;
+        }
+      }
+    }
+    
+    // 归一化
+    fieldGradient = gradCount > 0 ? gradSum/gradCount : 0;
+    fieldCoherence = dirCount > 0 ? Math.sqrt(dirX*dirX + dirY*dirY)/dirCount : 0;
+  }
+
+  /* 极坐标表：绕中心一圈走完整色环所需的 (极角, 半径)。
+     预计算而不是每帧 atan2——5 万像素 × 60fps 的 atan2 白白烧掉帧预算。 */
+  let polA=null, polR=null;
+  function buildPolar(){
+    const w=GW, h=GH;
+    polA = new Float32Array(w*h); polR = new Float32Array(w*h);
+    const cx=w/2, cy=h/2, maxR=Math.sqrt(cx*cx+cy*cy);
+    for (let y=0;y<h;y++){
+      const dy=y-cy;
+      for (let x=0;x<w;x++){
+        const dx=x-cx;
+        const i=y*w+x;
+        polA[i] = Math.atan2(dy,dx)/TAU + 0.5;      // 0..1，一圈正好 1 → 乘 360 后首尾相接无接缝
+        polR[i] = Math.sqrt(dx*dx+dy*dy)/maxR;      // 0..1
+      }
+    }
+  }
+
+  /* 低频场调制：把信息素场降到 16×9 的粗网格再归一化，
+     渲染时双线性取样。作用是让"结构密的地方"和"结构疏的地方"
+     落在不同色相上——彩虹跟着结构走，而不是死板的极坐标渐变。 */
+  const HF_W=16, HF_H=9;
+  const hueF = new Float32Array(HF_W*HF_H);
+  function computeHueField(){
+    const bw=GW/HF_W, bh=GH/HF_H;
+    let mx=0;
+    for (let j=0;j<HF_H;j++){
+      for (let i=0;i<HF_W;i++){
+        let s=0, n=0;
+        const x0=(i*bw)|0, x1=((i+1)*bw)|0, y0=(j*bh)|0, y1=((j+1)*bh)|0;
+        for (let y=y0;y<y1;y+=2) for (let x=x0;x<x1;x+=2){ s+=ph[y*GW+x]; n++; }
+        const v = n ? s/n : 0;
+        hueF[j*HF_W+i]=v; if (v>mx) mx=v;
+      }
+    }
+    if (mx>0) for (let k=0;k<hueF.length;k++) hueF[k]/=mx;
+  }
+  function sampleHueField(x,y){
+    const fx=(x/GW)*(HF_W-1), fy=(y/GH)*(HF_H-1);
+    const i0=fx|0, j0=fy|0;
+    const i1=Math.min(HF_W-1,i0+1), j1=Math.min(HF_H-1,j0+1);
+    const tx=fx-i0, ty=fy-j0;
+    const a=hueF[j0*HF_W+i0], b=hueF[j0*HF_W+i1], c=hueF[j1*HF_W+i0], e=hueF[j1*HF_W+i1];
+    return (a*(1-tx)+b*tx)*(1-ty) + (c*(1-tx)+e*tx)*ty;
+  }
+
+  /* 反锐化掩模：原图 + amount*(原图 - 3×3 模糊)。
+     为什么需要：实测结构边缘的"软"来自扩散 + 放大，不是网格分辨率
+     （把网格从 320×180 提到 640×360 花费 6 倍算力，清晰度没变）。
+     在低清网格上做（5.7 万像素），放大前完成。
+     实测清晰度 100% → 144%，1:1 下边缘明显更利落，细节不丢。
+
+     实现用可分离模糊（先横后纵，各 3 抽头）：位运算只在水平趟做一次，
+     比直接 3×3 的 9 抽头快约一半。 */
+  const US_AMOUNT = 0.8;
+  let usTmp = null, usBlur = null;
+  function unsharp(){
+    const w=GW, h=GH, n=w*h;
+    if (!usBlur || usBlur.length !== n*3){
+      usTmp = new Float32Array(n*3);
+      usBlur = new Float32Array(n*3);
+    }
+    // 水平 3 抽头：px32 → usTmp（位运算只在这里做）
+    for (let y=0;y<h;y++){
+      const yc=y*w;
+      for (let x=0;x<w;x++){
+        const xm=x>0?x-1:0, xp=x<w-1?x+1:w-1;
+        const p0=px32[yc+xm], p1=px32[yc+x], p2=px32[yc+xp];
+        const di=(yc+x)*3;
+        usTmp[di]   = ((p0&255)+(p1&255)+(p2&255))/3;
+        usTmp[di+1] = (((p0>>8)&255)+((p1>>8)&255)+((p2>>8)&255))/3;
+        usTmp[di+2] = (((p0>>16)&255)+((p1>>16)&255)+((p2>>16)&255))/3;
+      }
+    }
+    // 垂直 3 抽头：usTmp → usBlur
+    for (let y=0;y<h;y++){
+      const ym=(y>0?y-1:0)*w, yc=y*w, yp=(y<h-1?y+1:h-1)*w;
+      for (let x=0;x<w;x++){
+        const a=(ym+x)*3, b=(yc+x)*3, c=(yp+x)*3;
+        usBlur[b]   = (usTmp[a]  +usTmp[b]  +usTmp[c]  )/3;
+        usBlur[b+1] = (usTmp[a+1]+usTmp[b+1]+usTmp[c+1])/3;
+        usBlur[b+2] = (usTmp[a+2]+usTmp[b+2]+usTmp[c+2])/3;
+      }
+    }
+    // 回写：先整体算完再写，避免边读边写
+    for (let i=0;i<n;i++){
+      const p=px32[i], di=i*3;
+      const r=p&255, g=(p>>8)&255, b=(p>>16)&255;
+      const nr=r+US_AMOUNT*(r-usBlur[di]);
+      const ng=g+US_AMOUNT*(g-usBlur[di+1]);
+      const nb=b+US_AMOUNT*(b-usBlur[di+2]);
+      px32[i] = (0xff000000
+        | ((nb<0?0:nb>255?255:nb|0)<<16)
+        | ((ng<0?0:ng>255?255:ng|0)<<8)
+        |  (nr<0?0:nr>255?255:nr|0))>>>0;
+    }
+  }
+
+  /* 信息素场 → 像素：色相 = 极角谱 + 径向谱 + 浓度虹彩 + 低频场调制。
+     四个来源都是**场结构的函数**，所以彩虹是长出来的，不是画上去的 */
+  function render(){
+    const w=GW, h=GH, a=ph, d=px32, base=hueCenter;
+    const lut = activeKey==="gabor" ? LUT_LOW : LUT;
+    computeHueField();
+    for (let y=0;y<h;y++){
+      const row=y*w;
+      for (let x=0;x<w;x++){
+        const i=row+x;
+        const v=a[i];
+        if (v <= 0.006){ d[i] = 0xff000000; continue; }
+        let t = v*0.42; if (t > 1) t = 1;
+        // 幂曲线 1.8（原为 smoothstep）：亮芯收窄、边缘变陡。
+        // 实测清晰度 +9%；再配合反锐化与双三次放大共 +44%
+        const g = Math.pow(t, 1.8);
+        const hh = (base
+          + polA[i]*HUE_POLAR                      // 绕中心一圈 = 完整色环
+          + polR[i]*HUE_RADIAL                     // 向外继续推移
+          + t*HUE_CONC                             // 暗边→亮芯的虹彩
+          + sampleHueField(x,y)*HUE_FIELD          // 结构密处与疏处异色
+          + 720) % 360;
+        const o = (hh|0)*3;
+        d[i] = (0xff000000 | ((lut[o+2]*g)|0)<<16 | ((lut[o+1]*g)|0)<<8 | ((lut[o]*g)|0))>>>0;
+      }
+    }
+    unsharp();
+    octx.putImageData(img, 0, 0);
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(off, 0, 0, cw, ch);
+
+    // 辉光：把场缩小再放大，天然模糊，叠加提亮。
+    // alpha 从 0.62 降到 0.45：彩虹是全谱高彩度，辉光叠得太多会把亮网区冲成纯白
+    bctx.drawImage(off, 0, 0, bloom.width, bloom.height);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(bloom, 0, 0, cw, ch);
+
+    // 粒子本身：让运动可见。按极角分 12 个扇区上色，粒子也是彩虹的一部分，
+    // 而不是全场一个颜色（全场一色会破坏彩虹的整体感）。
+    //
+    // 这里修过一个真 bug：原写法 `for (i=s; i<activeN; i+=SECT)` 只遍历索引 ≡ s
+    // 的粒子，再按扇区过滤 —— 每个粒子只有 1/12 概率被画，实测只有 8% 的粒子
+    // 显示过。修好后脉络边缘出现闪烁的细粒质感（1:1 对比确认）。
+    //
+    // 用计数排序分桶 + 每桶一次 path/fill：1.8 万次 fillRect 的状态切换很贵，
+    // 12 次 fill 代替 1.8 万次调用。
+    ctx.globalAlpha = 0.34;
+    const lut2 = activeKey==="gabor" ? LUT_LOW : LUT;
+    const SECT = 12, cxP=GW/2, cyP=GH/2;
+    // pCnt 每帧必须清零。不清零的话计数会逐帧累加、前缀和指数膨胀，
+    // 绘制循环从 1.8 万次涨到 2 亿次（实测第 8 帧），页面直接卡死。
+    // 这是上一版引入的 bug——分桶本身没错，漏了清零。
+    pCnt.fill(0);
+    for (let i=0;i<activeN;i++){
+      let s = ((Math.atan2(ay[i]-cyP, ax[i]-cxP)/TAU + 0.5)*SECT)|0;
+      if (s<0) s=0; else if (s>=SECT) s=SECT-1;
+      pSec[i]=s; pCnt[s+1]++;
+    }
+    // 前缀和得到每个扇区的起始下标，同时把 pFill 复位到起点
+    for (let s=0;s<SECT;s++){ pCnt[s+1]+=pCnt[s]; pFill[s]=pCnt[s]; }
+    for (let i=0;i<activeN;i++) pOrder[pFill[pSec[i]]++] = i;
+    for (let s=0;s<SECT;s++){
+      const o2 = (((hueCenter + (s+0.5)/SECT*HUE_POLAR) % 360)|0)*3;
+      ctx.fillStyle = "rgb(" + lut2[o2] + "," + lut2[o2+1] + "," + lut2[o2+2] + ")";
+      ctx.beginPath();
+      for (let k=pCnt[s];k<pCnt[s+1];k++){
+        const i = pOrder[k];
+        ctx.rect(ax[i]*CS, ay[i]*CS, 1.4, 1.4);
+      }
+      ctx.fill();
+    }
+
+    // 营养辉光：只在喂食时出现，让“手在这里起作用”在亮网区也一眼可见
+    if (ptr.on && performance.now() >= ptr.coolUntil){
+      const R = FEED_R*CS*2.0, gx = ptr.x*CS, gy = ptr.y*CS;
+      // 互补相位（+π）作小面积强调：色相环教义的直接应用
+      const o3 = (((hueCenter + 180) % 360)|0)*3;
+      const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, R);
+      gr.addColorStop(0, "rgba(" + LUT[o3] + "," + LUT[o3+1] + "," + LUT[o3+2] + ",0.34)");
+      gr.addColorStop(1, "rgba(" + LUT[o3] + "," + LUT[o3+1] + "," + LUT[o3+2] + ",0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(gx, gy, R, 0, Math.PI*2); ctx.fill();
+    }
+
+    // 点击涟漪：因果标记——告诉访客“干预就是从这里发出的”
+    if (ripples.length){
+      const now = performance.now();
+      for (let k=ripples.length-1;k>=0;k--){
+        const rp = ripples[k], p = (now - rp.t)/RIPPLE_MS;
+        if (p >= 1){ ripples.splice(k,1); continue; }
+        const e = 1 - Math.pow(1-p, 3);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = (1-p)*0.5;
+        ctx.strokeStyle = "rgb(255,255,255)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(rp.x*CS, rp.y*CS, SHOCK_R*CS*e, 0, Math.PI*2);
+        ctx.stroke();
+      }
+    }
+
+    // 拖动轨迹：克制的彩虹丝带。
+    // 上一版做成了"炫"：120px 光晕 + 过曝白芯 + 火花 + 彗星头，
+    // 结果盖住了结构、像激光笔。炫是强度，美是克制——
+    // 丝带只做三件事：细、柔、与场同色系，结构始终透得出来。
+    //   · 颜色取自该位置的极角谱（与 render() 同一套），丝带本身就是彩虹
+    //   · 三遍叠加做柔光，最内层也不加白芯——过曝会抢戏
+    //   · 头部只有两层染色辉光，没有白芯
+    //   · 不撒火花：火花是噪声，不是细节
+    if (trail.length){
+      const now = performance.now();
+      for (let k=trail.length-1;k>=0;k--){
+        if (now - trail[k].t >= TRAIL_MS) trail.splice(k,1);
+      }
+      if (trail.length > 1){
+        const cxT=GW/2, cyT=GH/2, maxRT=Math.sqrt(cxT*cxT+cyT*cyT);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        for (let k=1;k<trail.length;k++){
+          const p0 = trail[k-1], p1 = trail[k];
+          // 断笔：两段之间间隔太久就断开，不要连成一条假线
+          if (p1.t - p0.t > 120) continue;
+          const age = (now - p1.t)/TRAIL_MS;
+          if (age >= 1) continue;
+          const life = 1-age;
+          const wv = 0.20 + 0.80*life;      // 尾部保留 20% 基础宽度，再淡就断掉了
+          const dx=p1.x-cxT, dy=p1.y-cyT;
+          const hh = (hueCenter
+            + (Math.atan2(dy,dx)/TAU + 0.5)*HUE_POLAR
+            + (Math.sqrt(dx*dx+dy*dy)/maxRT)*HUE_RADIAL + 720) % 360;
+          const o = (hh|0)*3;
+          ctx.strokeStyle = "rgb(" + LUT[o] + "," + LUT[o+1] + "," + LUT[o+2] + ")";
+          ctx.beginPath(); ctx.moveTo(p0.x*CS, p0.y*CS); ctx.lineTo(p1.x*CS, p1.y*CS);
+          ctx.globalAlpha = 0.10*life; ctx.lineWidth = 44*wv;  ctx.stroke();
+          ctx.globalAlpha = 0.20*life; ctx.lineWidth = 16*wv;  ctx.stroke();
+          ctx.globalAlpha = 0.50*life; ctx.lineWidth = 3.2*wv; ctx.stroke();
+        }
+        // 头部：两层染色辉光，柔而不亮
+        const hp = trail[trail.length-1];
+        const ageH = (now - hp.t)/TRAIL_MS;
+        if (ageH < 1){
+          const dx=hp.x-cxT, dy=hp.y-cyT;
+          const hh = (hueCenter
+            + (Math.atan2(dy,dx)/TAU + 0.5)*HUE_POLAR
+            + (Math.sqrt(dx*dx+dy*dy)/maxRT)*HUE_RADIAL + 720) % 360;
+          const o = (hh|0)*3, gx=hp.x*CS, gy=hp.y*CS, k = 1-ageH;
+          const col = LUT[o] + "," + LUT[o+1] + "," + LUT[o+2];
+          const glow = (R, a) => {
+            const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, R);
+            gr.addColorStop(0, "rgba(" + col + "," + (a*k) + ")");
+            gr.addColorStop(1, "rgba(" + col + ",0)");
+            ctx.globalAlpha = 1; ctx.fillStyle = gr;
+            ctx.beginPath(); ctx.arc(gx, gy, R, 0, TAU); ctx.fill();
+          };
+          glow(52, 0.26);
+          glow(16, 0.42);
+        }
+      }
+    }
+
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = window.innerWidth; ch = window.innerHeight;
+    canvas.width = Math.floor(cw*dpr); canvas.height = Math.floor(ch*dpr);
+    GW = Math.max(40, Math.ceil(cw/CS)); GH = Math.max(40, Math.ceil(ch/CS));
+
+    ph = new Float32Array(GW*GH); tmp = new Float32Array(GW*GH);
+    stirTmp = new Float32Array(GW*GH);
+    tmp2 = new Float32Array(GW*GH);          // 各向异性扩散的第三个缓冲
+    // 调制场的基础正弦只算一次（不随 mMod 变），每帧只乘 mMod——
+    // 否则每帧要 5.7 万次 sin
+    modBase = new Float32Array(GW*GH);
+    { const kk = 0.06*2;
+      for (let y=0;y<GH;y++) for (let x=0;x<GW;x++)
+        modBase[y*GW+x] = Math.sin(x*kk + y*kk*0.65); }
+    off.width = GW; off.height = GH;
+    img = octx.createImageData(GW, GH);
+    px32 = new Uint32Array(img.data.buffer);
+    bloom.width = Math.max(8, (GW/3)|0); bloom.height = Math.max(8, (GH/3)|0);
+    buildPolar();
+
+    N = Math.max(6000, Math.min(26000, Math.round(cw*ch/45)));
+    activeN = N;
+    ax = new Float32Array(N); ay = new Float32Array(N); aa = new Float32Array(N);
+    // 粒子分桶用的缓冲区（每帧复用，避免 60fps 下反复分配 26KB×2）
+    pSec = new Uint8Array(N); pOrder = new Int32Array(N);
+    pCnt = new Int32Array(13); pFill = new Int32Array(12);
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle = BG; ctx.fillRect(0,0,cw,ch);
+    // 首帧前必须先算有效参数：E 全是 0 会让预演的 180 步全部用 0 参数跑，
+    // 扩散衰减为 0 → 场直接清空
+    updateEffective();
+    scatter();
+    for (let i=0;i<PREWARM;i++) simStep();
+    render();
+  }
+
+  /* rAF 会把时间戳作为首参传入——tick 必须零参，色相时钟自己量时间。
+     开了“减少动态效果”的用户不常驻动画：只在干预后跑一小段，反馈仍然可见 */
+  let lastT = performance.now(), running = false, burstLeft = 0;
+  let costAcc = 0, costN = 0;
+  function tick(){
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - lastT)/1000);
+    lastT = now;
+    elapsed += dt;
+    
+    /* 色相时钟：整体色环缓慢旋转，旋转速度由场状态调制。
+       - fieldGradient（浓度梯度）大 → 结构在剧烈重组 → 色环转得快
+       - fieldCoherence（方向一致性）高 → 结构稳定 → 色环转得慢
+       这样"流变"的速度本身就是系统状态的读数，而不是匀速动画。 */
+    computeFieldStats();
+    const speed = HUE_DRIFT * (1 + Math.min(3, fieldGradient*60));
+    hueVelocity += (speed - hueVelocity) * Math.min(1, dt*1.5);
+    hueCenter = (hueCenter + hueVelocity*dt + 360) % 360;
+
+    // 参数流变：先推进游走，再算出这一帧的有效参数
+    stepWander(dt);
+    updateEffective();
+
+    const c0 = performance.now();
+    simStep();
+    render();
+    // 自适应：每帧耗时持续超预算就减少活跃粒子，帧率恢复后再慢慢加回
+    costAcc += performance.now() - c0; costN++;
+    if (costN >= 45){
+      const avg = costAcc/costN; costAcc = 0; costN = 0;
+      if (avg > 19 && activeN > 5000) activeN = Math.max(5000, (activeN*0.78)|0);
+      else if (avg < 9 && activeN < N) activeN = Math.min(N, (activeN*1.12)|0);
+    }
+    if (reduce){
+      if (--burstLeft > 0) requestAnimationFrame(tick); else running = false;
+    } else {
+      requestAnimationFrame(tick);
+    }
+  }
+  function start(){
+    if (running) return;
+    running = true; lastT = performance.now();
+    requestAnimationFrame(tick);
+  }
+  function nudge(n){
+    if (!reduce) return;
+    burstLeft = Math.max(burstLeft, n);
+    start();
+  }
+
+  function regenerate(){
+    seed = (Math.random()*0xffffffff)>>>0;
+    ph.fill(0); tmp.fill(0);
+    scatter();
+    for (let i=0;i<40;i++) simStep();
+  }
+
+  function syncPressed(m){
+    dots.forEach(d => d.setAttribute("aria-pressed", String(d.dataset.mode === m)));
+  }
+
+  /* 切换体制：不清空信息素、不重撒粒子——让旧结构在原地重组，变化才连续可见。
+     流变偏移不重置：切档后参数从当前偏移继续游走，而不是跳回基准。 */
+  function applyMode(m, perturb){
+    M = MODES[m]; activeKey = m;
+    updateEffective();
+    if (perturb){
+      for (let i=0;i<N;i++) aa[i] += (Math.random()-0.5)*1.3;
+    }
+  }
+  function setMode(m){
+    if (!MODES[m] || m === mode) return;
+    mode = m; hovering = false;
+    applyMode(m, true);
+    syncPressed(m);
+  }
+  function previewMode(m){
+    if (!MODES[m] || reduce || m === activeKey) return;
+    hovering = true;
+    applyMode(m, true);
+  }
+  function endPreview(){
+    if (!hovering) return;
+    hovering = false;
+    applyMode(mode, true);
+  }
+
+  function savePNG(){
+    const t = document.createElement("canvas");
+    t.width = canvas.width; t.height = canvas.height;
+    const c2 = t.getContext("2d");
+    c2.drawImage(canvas, 0, 0);
+    const W=t.width, H=t.height;
+    const g = c2.createRadialGradient(W/2,H/2,Math.min(W,H)*0.22,W/2,H/2,Math.max(W,H)*0.74);
+    g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(0.76,"rgba(0,0,0,0.28)"); g.addColorStop(1,"rgba(0,0,0,0.62)");
+    c2.fillStyle = g; c2.fillRect(0,0,W,H);
+    const a = document.createElement("a");
+    a.href = t.toDataURL("image/png");
+    a.download = "aesthetics-os-" + mode + "-" + seed.toString(16) + ".png";
+    a.click();
+  }
+
+  dots.forEach(el => {
+    el.addEventListener("click", () => setMode(el.dataset.mode));
+    el.addEventListener("mouseenter", () => previewMode(el.dataset.mode));
+    el.addEventListener("mouseleave", endPreview);
+    el.addEventListener("focus", () => previewMode(el.dataset.mode));
+    el.addEventListener("blur", endPreview);
+  });
+  /* 指针干预：挂在 window 上——画布被各层覆盖，但干预应作用于场本身，
+     而不是某个控件。
+     三种干预构成完整的一组：
+       悬停 = 加（营养源，喂食）
+       点击 = 减（冲击，清零 + 播下种子）
+       拖动 = 移（搅动，沿拖动方向对流）
+     触屏没有悬停：按下即冲击、拖动即搅动。 */
+  window.addEventListener("pointermove", e => {
+    ptr.x = e.clientX/CS; ptr.y = e.clientY/CS; ptr.on = true;
+    // 指针离开冲击点足够远就提前结束冷却，不必干等
+    if (ptr.coolUntil && Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) > 18) ptr.coolUntil = 0;
+    nudge(24);
+  }, { passive:true });
+  window.addEventListener("pointerdown", e => {
+    if (e.target && e.target.closest && e.target.closest("#dots, a, button")) return;
+    ptr.x = e.clientX/CS; ptr.y = e.clientY/CS; ptr.on = true;
+    shock(ptr.x, ptr.y);
+    ptr.sx = ptr.x; ptr.sy = ptr.y; ptr.coolUntil = performance.now() + 2200;
+    // 拖动从按下开始：px/py 记下起点，之后每帧的位移就是搅动量
+    ptr.drag = true; ptr.px = ptr.x; ptr.py = ptr.y;
+    nudge(120);
+  });
+  const ptrOff = () => { ptr.on = false; ptr.drag = false; };
+  window.addEventListener("pointerup", e => { ptr.drag = false; if (e.pointerType === "touch") ptrOff(); });
+  window.addEventListener("pointercancel", ptrOff);
+  document.documentElement.addEventListener("pointerleave", ptrOff);
+  window.addEventListener("blur", ptrOff);
+
+  window.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "r") regenerate();
+    else if (k === "s") savePNG();
+    else if (k >= "1" && k <= "5") setMode(ORDER[+k-1]);
+  });
+  window.addEventListener("resize", resize);
+
+  seed = (Math.random()*0xffffffff)>>>0;
+  resize();
+  if (!reduce) start();
+
+  /* 命题停留后隐退，把首屏交还给流场；五个点随后才显现 */
+  if (reduce){
+    dotsEl.classList.add("show");
+  } else {
+    setTimeout(() => {
+      heroEl.classList.add("faded");
+      heroIn.classList.add("faded");
+      dotsEl.classList.add("show");
+    }, 4200);
+  }
+})();
+</script>
+</body>
+</html>

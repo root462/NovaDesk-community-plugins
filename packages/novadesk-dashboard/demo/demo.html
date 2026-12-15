@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- 由 demo/assemble-preview.mjs 生成，勿手改；改 page/index.html 后重新运行生成命令。 -->
+<html lang="zh" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>novadesk-dashboard · Demo</title>
+  <link rel="stylesheet" href="../page/style.css">
+  <style>
+    /* 仅 demo 使用的装饰 */
+    body { padding-bottom: 84px; }
+    .demo-fab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font: inherit;
+      font-size: 12.5px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+    }
+    .demo-badge {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      font-size: 11px;
+      letter-spacing: .4px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      background: var(--surface);
+      user-select: none;
+    }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+
+    <header class="page-head">
+      <div class="head-left">
+        <h1 class="page-title" data-i18n="title">仪表盘</h1>
+        <span class="page-sub" data-i18n="subtitle">NovaDesk 用量总览</span>
+        <span class="pill" id="updated" hidden></span>
+      </div>
+      <div class="head-right">
+        <button id="auto-toggle" class="icon-btn" type="button" aria-pressed="false" data-i18n-title="auto">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+        </button>
+        <button id="refresh" class="icon-btn" type="button" aria-label="refresh" data-i18n-title="refresh">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+        </button>
+        <div class="seg" id="period-seg" role="tablist"></div>
+      </div>
+    </header>
+
+    <div id="alert" class="alert hidden" role="alert"></div>
+
+    <section class="stats" id="stats">
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+      <div class="stat skel"><div class="sk-line w40"></div><div class="sk-line sk-big w60"></div><div class="sk-line w50"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg class="card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+          <span data-i18n="trendTitle">周期对比</span>
+        </h2>
+        <div class="seg seg-sm" id="metric-seg"></div>
+      </div>
+      <div id="trend" class="trend-box"><div class="sk-block" style="height:170px"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg class="card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span data-i18n="modelsTitle">模型分布</span>
+        </h2>
+        <div class="card-head-right">
+          <span class="pill" id="models-period"></span>
+          <div class="seg seg-sm" id="model-metric-seg"></div>
+        </div>
+      </div>
+      <div class="model-grid">
+        <div id="donut" class="donut-box"></div>
+        <div id="models" class="model-list"><div class="sk-block" style="height:120px"></div></div>
+      </div>
+    </section>
+
+    <button id="demo-theme" class="demo-fab" type="button">🌓 切换明暗主题</button>
+  <span class="demo-badge">MOCK DATA · 实例预览</span>
+
+  <footer class="page-foot" data-i18n="foot">数据来自 NovaDesk 网关用量汇总（usage:summary）</footer>
+  </div>
+
+  <script src="mock-bridge.js"></script>
+  <script src="../page/charts.js"></script>
+  <script src="../page/app.js"></script>
+</body>
+</html>

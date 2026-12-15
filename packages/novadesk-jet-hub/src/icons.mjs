@@ -1,0 +1,319 @@
+/**
+ * 供应商图标 —— novadesk provider 的 `auth.icon`。
+ *
+ * 契约（宿主 `iconOf`）：接受 `https://` 或 `data:image/`，不超过 1 MB，宿主
+ * 不抓取、原样收下。这里全部内联成 data URI，不依赖外部图床（离线也要显示）。
+ *
+ * 四种来源：
+ *
+ * 1. **品牌 SVG**：与 novadesk 本体内嵌的 `assets/icons/*.svg` 同一套图（宿主列表
+ *    里其它 provider 用的就是这些），视觉上能并排。商标归各家所有，这里仅用于
+ *    标识对应的服务。
+ * 2. **厂商给的位图**：个别厂商只出 PNG（ZCode 见 `src/zcode-icon.mjs`，
+ *    超级麦吉见 `src/magicrew-icon.mjs`）—— 矢量重绘只会是近似，不如原样内联。
+ * 3. **官网图标**：产品没有公开矢量标识、LobeHub 也没收录的，取官网 favicon
+ *    压成 PNG 内联，见 `src/site-icons.mjs`。
+ * 4. **兜底与自绘**：插件自己的占位图（也兜未知 provider），以及唯一一家既无矢量
+ *    标识、官网也取不到的渠道（OfficeAce），按品牌色 + 能认出来的形状现画。
+ *    注意这一项只剩两处：多数渠道用的是上面第 1/2/3 项的官方标识，不是手画的。
+ *
+ * 以前所有 provider 全用插件自己那个六向星，供应商列表里一眼看不出谁是谁；
+ * 现在每家一个。
+ */
+
+import { ZCODE_PNG_BASE64 } from './zcode-icon.mjs'
+import { MAGICREW_PNG_BASE64 } from './magicrew-icon.mjs'
+import { QINIU_PNG_BASE64 } from './site-icons.mjs'
+import {
+  CODELY_PNG_BASE64,
+  LOBSTERAI_PNG_BASE64,
+  LOOMY_PNG_BASE64,
+  RACCOON_PNG_BASE64,
+} from './site-icons.mjs'
+
+/**
+ * 28×28 画布 + 圆角底，里面嵌一张 24×24 的品牌图。
+ *
+ * 为什么要加底：不少 logo 是 `currentColor` 单色（`<img>` 里解析不出 currentColor
+ * 会变黑），而且彩色 logo 大多是给浅色背景画的 —— 统一垫一层底，深浅主题下都清楚。
+ *
+ * @param {string} body 24×24 视口内的图形
+ * @param {{bg?: string, mono?: string|null}} [opt] 底色 / 单色填充
+ */
+function badge(body, { bg = '#ffffff', mono = null } = {}) {
+  const fill = mono === null ? '' : ` fill="${mono}"`
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28">' +
+    `<rect width="28" height="28" rx="7" fill="${bg}"/>` +
+    `<svg x="3" y="3" width="22" height="22" viewBox="0 0 24 24"${fill}>${body}</svg>` +
+    '</svg>'
+  )
+}
+
+/** 深底白图：原本是 `currentColor` 的单色 logo。 */
+const dark = (body) => badge(body, { bg: '#111827', mono: '#ffffff' })
+
+/**
+ * 自绘图形：64×64 视口，透明底（图形自己就是标识）。
+ *
+ * @param {string} bg 底色
+ * @param {string} inner viewBox 0 0 64 64 内的图形
+ */
+function mark(bg, inner) {
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">' +
+    `<rect width="64" height="64" rx="14" fill="${bg}"/>` +
+    inner +
+    '</svg>'
+  )
+}
+
+// ── 品牌 logo（novadesk 本体 assets/icons/*.svg 同款）─────────────────────
+const ALIBABA = '<path d="M24 14.014c-2.8 1.512-5.62 2.896-8.759 3.524-.7.139-1.476.139-2.187.043-.678-.085-1.017-.682-.776-1.31.23-.585.536-1.181.93-1.671.852-1.065 1.814-2.034 2.678-3.088a15.75 15.75 0 001.422-2.054c.306-.511.164-1.129-.372-1.384-.897-.437-1.859-.745-2.81-1.075-.11-.043-.274.074-.492.149.273.244.47.425.743.67-2.821.48-5.49 1.16-8.08 2.098-.012.053-.033.095-.023.117.383.585.208 1.032-.35 1.394a2.365 2.365 0 00-.568.522c1.706.5 3.226.213 4.68-.735-.087-.127-.175-.244-.262-.372.546.096.874.394.918.862.011.107-.054.213-.087.32-.077-.086-.175-.17-.24-.267-.045-.064-.056-.138-.088-.245-1.728 1.15-3.587 1.438-5.632.842 0 .404-.022.745.011 1.075.022.287-.098.415-.36.564-.591.362-1.204.735-1.696 1.214-.59.585-.371 1.299.427 1.597.907.34 1.859.35 2.81.234 1.126-.139 2.23-.32 3.456-.49-1.433.67-2.844 1.14-4.33 1.33-1.04.14-2.078.214-3.106-.084-1.476-.415-2.133-1.501-1.75-2.96.361-1.363 1.236-2.449 2.176-3.45 3.139-3.332 7.108-5.024 11.7-5.365 1.072-.074 2.155.064 3.16.511 1.411.639 2.002 1.99 1.313 3.354-.448.905-1.072 1.735-1.695 2.555-.612.809-1.301 1.554-1.946 2.331-.186.234-.361.48-.503.745-.274.5-.088.83.492.778 1.213-.118 2.45-.213 3.62-.511 1.716-.437 3.389-1.054 5.084-1.597.175-.043.339-.107.492-.17z" fill="#FF6003" fill-rule="evenodd"></path>'
+const CLINE = '<path d="M17.035 3.991c2.75 0 4.98 2.24 4.98 5.003v1.667l1.45 2.896a1.01 1.01 0 01-.002.909l-1.448 2.864v1.668c0 2.762-2.23 5.002-4.98 5.002H7.074c-2.751 0-4.98-2.24-4.98-5.002V17.33l-1.48-2.855a1.01 1.01 0 01-.003-.927l1.482-2.887V8.994c0-2.763 2.23-5.003 4.98-5.003h9.962zM8.265 9.6a2.274 2.274 0 00-2.274 2.274v4.042a2.274 2.274 0 004.547 0v-4.042A2.274 2.274 0 008.265 9.6zm7.326 0a2.274 2.274 0 00-2.274 2.274v4.042a2.274 2.274 0 104.548 0v-4.042A2.274 2.274 0 0015.59 9.6z"></path><path d="M12.054 5.558a2.779 2.779 0 100-5.558 2.779 2.779 0 000 5.558z"></path>'
+const GEMINI = '<path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF"></path><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#lobe-icons-gemini-0-_R_0_)"></path><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#lobe-icons-gemini-1-_R_0_)"></path><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#lobe-icons-gemini-2-_R_0_)"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-gemini-0-_R_0_" x1="7" x2="11" y1="15.5" y2="12"><stop stop-color="#08B962"></stop><stop offset="1" stop-color="#08B962" stop-opacity="0"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-gemini-1-_R_0_" x1="8" x2="11.5" y1="5.5" y2="11"><stop stop-color="#F94543"></stop><stop offset="1" stop-color="#F94543" stop-opacity="0"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-gemini-2-_R_0_" x1="3.5" x2="17.5" y1="13.5" y2="12"><stop stop-color="#FABC12"></stop><stop offset=".46" stop-color="#FABC12" stop-opacity="0"></stop></linearGradient></defs>'
+const HUAWEICLOUD = '<path d="M10.341 17.042s.062-.061 0-.061C7.516 10.902 3.646 6.22 3.646 6.22S1.557 8.168 1.68 10.174c.061 1.52 1.228 2.37 1.228 2.37 1.843 1.763 6.266 4.012 7.31 4.499h.123zm-.737 1.52c0-.061-.123-.061-.123-.061l-7.371.243c.798 1.398 2.15 2.492 3.563 2.188.983-.243 3.194-1.763 3.87-2.25.123-.12.061-.12.061-.12zm.123-.67c.062-.06 0-.12 0-.12C6.471 15.581.206 12.3.206 12.3c-.553 1.763.184 3.161.184 3.161.798 1.702 2.334 2.189 2.334 2.189.676.303 1.413.303 1.413.303h5.529c.061 0 .061-.06.061-.06zm.492-14.831c-.308 0-1.168.243-1.168.243-1.965.486-2.395 2.249-2.395 2.249-.369 1.094 0 2.31 0 2.31.675 2.857 3.87 7.598 4.545 8.57l.062.062c.061 0 .061-.061.061-.061C12.43 5.796 10.22 3.06 10.22 3.06zm2.457 13.373c.061 0 .123-.061.123-.061.737-1.033 3.87-5.714 4.545-8.57 0 0 .369-1.399 0-2.31 0 0-.491-1.764-2.457-2.25 0 0-.553-.121-1.167-.243 0 0-2.211 2.796-1.106 13.312 0 .122.062.122.062.122zm1.72 2.067s-.062 0-.062.06v.122c.738.486 2.826 2.006 3.87 2.249 0 0 1.905.669 3.563-2.188l-7.371-.243zm9.398-6.261s-6.265 3.343-9.521 5.531c0 0-.062.06-.062.122 0 0 0 .06.062.06h5.651s.553 0 1.29-.303c0 0 1.536-.487 2.396-2.25 0-.06.737-1.458.184-3.16zM13.66 17.042s.061.06.122 0c1.045-.547 5.468-2.736 7.31-4.499 0 0 1.168-.911 1.23-2.37.122-2.067-1.967-3.951-1.967-3.951s-3.87 4.559-6.695 10.698c0 0-.062.06 0 .122z" fill="#C7000B"></path>'
+const MINIMAX = '<defs><linearGradient id="lobe-icons-minimax-_R_0_" x1="0%" x2="100.182%" y1="50.057%" y2="50.057%"><stop offset="0%" stop-color="#E2167E"></stop><stop offset="100%" stop-color="#FE603C"></stop></linearGradient></defs><path d="M16.278 2c1.156 0 2.093.927 2.093 2.07v12.501a.74.74 0 00.744.709.74.74 0 00.743-.709V9.099a2.06 2.06 0 012.071-2.049A2.06 2.06 0 0124 9.1v6.561a.649.649 0 01-.652.645.649.649 0 01-.653-.645V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v7.472a2.037 2.037 0 01-2.048 2.026 2.037 2.037 0 01-2.048-2.026v-12.5a.785.785 0 00-.788-.753.785.785 0 00-.789.752l-.001 15.904A2.037 2.037 0 0113.441 22a2.037 2.037 0 01-2.048-2.026V18.04c0-.356.292-.645.652-.645.36 0 .652.289.652.645v1.934c0 .263.142.506.372.638.23.131.514.131.744 0a.734.734 0 00.372-.638V4.07c0-1.143.937-2.07 2.093-2.07zm-5.674 0c1.156 0 2.093.927 2.093 2.07v11.523a.648.648 0 01-.652.645.648.648 0 01-.652-.645V4.07a.785.785 0 00-.789-.78.785.785 0 00-.789.78v14.013a2.06 2.06 0 01-2.07 2.048 2.06 2.06 0 01-2.071-2.048V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v3.8a2.06 2.06 0 01-2.071 2.049A2.06 2.06 0 010 12.9v-1.378c0-.357.292-.646.652-.646.36 0 .653.29.653.646V12.9c0 .418.343.757.766.757s.766-.339.766-.757V9.099a2.06 2.06 0 012.07-2.048 2.06 2.06 0 012.071 2.048v8.984c0 .419.343.758.767.758.423 0 .766-.339.766-.758V4.07c0-1.143.937-2.07 2.093-2.07z" fill="url(#lobe-icons-minimax-_R_0_)" fill-rule="nonzero"></path>'
+const MODELSCOPE = '<path d="M0 7.967h2.667v2.667H0zM8 10.633h2.667V13.3H8z" fill="#36CED0"></path><path d="M0 10.633h2.667V13.3H0zM2.667 13.3h2.666v2.667H8v2.666H2.667V13.3zM2.667 5.3H8v2.667H5.333v2.666H2.667V5.3zM10.667 13.3h2.667v2.667h-2.667z" fill="#624AFF"></path><path d="M24 7.967h-2.667v2.667H24zM16 10.633h-2.667V13.3H16z" fill="#36CED0"></path><path d="M24 10.633h-2.667V13.3H24zM21.333 13.3h-2.666v2.667H16v2.666h5.333V13.3zM21.333 5.3H16v2.667h2.667v2.666h2.666V5.3z" fill="#624AFF"></path>'
+const QODER = '<path d="M23.376 14.458v-4.056c0-2.304-1.003-4.154-2.748-5.075L11.612.574l-.046.086-.045.086c1.68.886 2.644 2.673 2.644 4.902v4.056a7.928 7.928 0 01-.014.454l-.005.061c-.005.081-.01.164-.018.245a4.897 4.897 0 01-.011.1l-.01.076c-.008.068-.015.135-.025.203l-.018.113-.01.058a9.99 9.99 0 01-.098.513l-.007.03a7.209 7.209 0 01-.074.294l-.024.086c-.027.099-.056.197-.087.296l-.027.085a9.592 9.592 0 01-.111.323l-.033.085-.018.046c-.032.082-.064.166-.098.248-.019.048-.04.096-.061.145l-.007.017a6 6 0 01-.084.187c-.024.056-.05.11-.077.165-.03.061-.058.122-.089.182a9.423 9.423 0 01-.176.332c-.03.056-.062.111-.094.167-.031.053-.062.108-.095.16-.033.055-.066.11-.101.164-.033.053-.065.104-.1.155-.034.055-.07.107-.111.169l-.099.144a15.193 15.193 0 01-.34.457c-.04.05-.08.102-.121.151l-.107.128-.007.008a6.987 6.987 0 01-.262.298l-.149.16-.116.12a9.562 9.562 0 01-.204.198l-.03.03-.072.069a9.05 9.05 0 01-.263.235l-.025.022-.029.026-.042.035a11.7 11.7 0 01-.22.18l-.07.055-.018.013a8.904 8.904 0 01-.194.146c-.029.02-.057.042-.086.063a7.7 7.7 0 01-.22.152l-.057.04a8.865 8.865 0 01-.293.185l-.062.037a10.424 10.424 0 01-.307.173l-.037.02-.196.103-.108.052-.012.006a6.196 6.196 0 01-.315.143c-.065.028-.13.054-.196.08l-.035.014-.086.034c-.07.026-.143.05-.215.075l-.039.014-.064.023a8.056 8.056 0 01-.323.097l-.63.173a7.285 7.285 0 01-.33.08l-.07.015c-.053.012-.104.023-.157.032l-.065.011-.085.015a2.332 2.332 0 01-.194.027l-.085.01a4.715 4.715 0 01-.16.018l-.034.003a4.861 4.861 0 01-.246.016h-.033a2.714 2.714 0 01-.155.005h-.106a3.384 3.384 0 01-.225-.007H4.86l-.15-.012-.066-.006a5.586 5.586 0 01-.187-.02l-.04-.005a5.14 5.14 0 01-.219-.035l-.054-.01a6.943 6.943 0 01-.347-.082l-.03-.008-.038-.01a5.034 5.034 0 01-.269-.086l-.063-.023a4.216 4.216 0 01-.188-.073l-.071-.031-.016-.007a4.959 4.959 0 01-.16-.074l-.026-.013a.164.164 0 00-.014-.007l-.671-.351.486.486h.016l8.995 4.742.093.048.03.014.02.01c.056.026.111.052.169.076l.016.008.073.032.195.076.022.008a.718.718 0 01.03.012l.014.004a4.693 4.693 0 00.323.1l.027.007c.073.02.147.038.22.055l.018.004.027.006.066.013.088.016c.075.014.15.026.226.038l.042.004c.064.009.128.016.193.022l.126.012.06.003.05.002.098.005c.046.002.094.002.14.003h.12c.05 0 .1-.002.161-.005h.033l.07-.004a6.17 6.17 0 00.184-.014l.033-.003a.753.753 0 00.058-.005l.108-.012.081-.01.08-.01.129-.021.082-.014.071-.012c.054-.01.107-.021.16-.033l.066-.013.059-.013c.096-.022.192-.046.287-.073l.63-.172a7.354 7.354 0 00.397-.122l.04-.015c.075-.025.149-.051.222-.078.032-.011.062-.024.093-.037l.03-.012c.067-.027.135-.054.2-.082l.128-.056.195-.09.021-.01.102-.05c.068-.034.135-.069.202-.105l.037-.02.073-.038c.08-.044.16-.092.24-.139l.026-.015a8.086 8.086 0 00.322-.2l.065-.045 1.98.902a1.748 1.748 0 002.472-1.59v-7.33l.004.004z" opacity=".5"></path><path d="M11.617.576a3.904 3.904 0 00-.093-.047c-.016-.009-.033-.016-.05-.024a5.854 5.854 0 00-.166-.077l-.09-.04a4.094 4.094 0 00-.194-.074c-.017-.006-.035-.015-.053-.02l-.013-.005a5.18 5.18 0 00-.277-.088l-.07-.019a4.034 4.034 0 00-.219-.053c-.015-.003-.03-.008-.044-.012L10.253.1l-.057-.011a5.177 5.177 0 00-.225-.036L9.928.047a5.972 5.972 0 00-.191-.022L9.669.02a1.33 1.33 0 00-.058-.005L9.515.009a4.058 4.058 0 00-.111-.005C9.354 0 9.304 0 9.254 0h-.109c-.052 0-.106.004-.16.004L8.884.01A5.32 5.32 0 008.7.022l-.083.006h-.008c-.05.005-.1.013-.15.019l-.12.014c-.056.008-.112.018-.169.028-.037.006-.074.011-.11.018a7.054 7.054 0 00-.572.133l-.63.172c-.111.031-.22.064-.33.1-.037.011-.072.025-.108.037a12.91 12.91 0 00-.345.126c-.067.027-.133.054-.2.083l-.128.055a11.916 11.916 0 00-.318.15 7.376 7.376 0 00-.311.163c-.082.045-.16.092-.24.14a9.424 9.424 0 00-.35.218l-.016.01-.06.04a9.242 9.242 0 00-.51.37 12.54 12.54 0 00-.315.254l-.043.034-.01.007-.045.041c-.09.078-.18.158-.268.24l-.106.101c-.07.067-.139.135-.207.204l-.056.054-.063.067-.153.164-.12.133-.148.17c-.024.03-.049.057-.073.086l-.043.053a5.96 5.96 0 00-.123.155l-.118.151c-.04.053-.08.106-.118.16l-.075.101-.038.056-.107.155-.11.164a9.91 9.91 0 00-.168.265c-.012.02-.023.043-.037.063a12.43 12.43 0 00-.192.335l-.09.168c-.019.034-.04.07-.057.105-.011.022-.02.043-.032.065l-.092.188-.08.167a19.15 19.15 0 00-.083.192c-.017.038-.035.076-.05.115-.008.016-.014.034-.021.051-.035.083-.067.167-.1.253l-.051.134c-.04.11-.077.22-.113.33l-.02.057c0 .002 0 .005-.002.007l-.008.026c-.032.1-.06.2-.09.301l-.023.089c-.027.1-.052.2-.075.301l-.007.03a7.63 7.63 0 00-.057.267l-.008.048c-.015.074-.026.148-.038.223L.082 8.4c-.011.078-.02.156-.029.234-.006.051-.013.103-.017.154a6.57 6.57 0 00-.02.26c-.003.044-.007.086-.009.13-.004.128-.007.257-.007.386v4.056c0 1.478.42 2.741 1.138 3.692A4.75 4.75 0 002.73 18.67l9.015 4.753c-1.656-.874-2.728-2.685-2.73-5.051v-4.056c0-.13.004-.26.01-.39.002-.043.006-.085.01-.128.005-.088.01-.174.019-.261l.017-.155c.01-.077.018-.155.029-.234l.026-.164c.013-.074.025-.15.039-.223.02-.105.04-.21.064-.313l.008-.031c.023-.1.048-.201.075-.301l.023-.088c.028-.1.058-.202.09-.302l.008-.025.021-.063c.036-.11.073-.22.113-.33l.052-.134c.031-.085.065-.169.1-.253.022-.056.047-.111.07-.166a13.856 13.856 0 01.164-.358c.03-.063.06-.126.092-.188l.088-.172a9.22 9.22 0 01.187-.338l.096-.164c.034-.057.069-.112.104-.168l.1-.159a10.49 10.49 0 01.567-.786l.123-.155.116-.139c.05-.057.098-.115.148-.171a14.092 14.092 0 01.272-.297 9.706 9.706 0 01.432-.425c.088-.083.177-.163.268-.241l.054-.048a10.08 10.08 0 01.553-.435l.092-.068c.075-.053.15-.105.226-.156.019-.013.038-.028.06-.04a9.18 9.18 0 01.362-.227c.08-.047.16-.094.241-.139l.11-.058a7.643 7.643 0 01.521-.256l.126-.056a7.509 7.509 0 01.546-.208l.107-.037c.11-.036.22-.069.33-.1l.63-.172c.095-.026.191-.05.287-.072l.097-.02c.062-.014.125-.029.187-.04l.114-.018c.055-.01.11-.02.166-.028.04-.006.08-.01.12-.014.053-.007.105-.014.157-.019l.083-.006c.061-.005.123-.01.184-.013.034-.003.067-.003.101-.004l.16-.006h.11a3.187 3.187 0 01.261.008l.153.01.067.007c.064.006.128.013.192.022l.043.005a5.232 5.232 0 01.281.047l.141.03c.073.016.146.035.218.053l.07.019c.094.026.187.055.278.087l.067.025a4.326 4.326 0 01.449.19l.143.072L11.617.576z"></path>'
+const TRAE = '<path d="M24 20.541H3.428v-3.426H0V3.4h24V20.54zM3.428 17.115h17.144V6.827H3.428v10.288zm8.573-5.196l-2.425 2.424-2.424-2.424 2.424-2.424 2.425 2.424zm6.857-.001l-2.424 2.423-2.425-2.423 2.425-2.425 2.424 2.425z"></path>'
+const ZHIPU = '<path d="M11.991 23.503a.24.24 0 00-.244.248.24.24 0 00.244.249.24.24 0 00.245-.249.24.24 0 00-.22-.247l-.025-.001zM9.671 5.365a1.697 1.697 0 011.099 2.132l-.071.172-.016.04-.018.054c-.07.16-.104.32-.104.498-.035.71.47 1.279 1.186 1.314h.366c1.309.053 2.338 1.173 2.286 2.523-.052 1.332-1.152 2.38-2.478 2.327h-.174c-.715.018-1.274.64-1.239 1.368 0 .124.018.23.053.337.209.373.54.658.96.8.75.23 1.517-.125 1.9-.782l.018-.035c.402-.64 1.17-.96 1.92-.711.854.284 1.378 1.226 1.099 2.167a1.661 1.661 0 01-2.077 1.102 1.711 1.711 0 01-.907-.711l-.017-.035c-.2-.323-.463-.58-.851-.711l-.056-.018a1.646 1.646 0 00-1.954.746 1.66 1.66 0 01-1.065.764 1.677 1.677 0 01-1.989-1.279c-.209-.906.332-1.83 1.257-2.043a1.51 1.51 0 01.296-.035h.018c.68-.071 1.151-.622 1.116-1.333a1.307 1.307 0 00-.227-.693 2.515 2.515 0 01-.366-1.403 2.39 2.39 0 01.366-1.208c.14-.195.21-.444.227-.693.018-.71-.506-1.261-1.186-1.332l-.07-.018a1.43 1.43 0 01-.299-.07l-.05-.019a1.7 1.7 0 01-1.047-2.114 1.68 1.68 0 012.094-1.101zm-5.575 10.11c.26-.264.639-.367.994-.27.355.096.633.379.728.74.095.362-.007.748-.267 1.013-.402.41-1.053.41-1.455 0a1.062 1.062 0 010-1.482zm14.845-.294c.359-.09.738.024.992.297.254.274.344.665.237 1.025-.107.36-.396.634-.756.718-.551.128-1.1-.22-1.23-.781a1.05 1.05 0 01.757-1.26zm-.064-4.39c.314.32.49.753.49 1.206 0 .452-.176.886-.49 1.206-.315.32-.74.5-1.185.5-.444 0-.87-.18-1.184-.5a1.727 1.727 0 010-2.412 1.654 1.654 0 012.369 0zm-11.243.163c.364.484.447 1.128.218 1.691a1.665 1.665 0 01-2.188.923c-.855-.36-1.26-1.358-.907-2.228a1.68 1.68 0 011.33-1.038c.593-.08 1.183.169 1.547.652zm11.545-4.221c.368 0 .708.2.892.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.892.524c-.568 0-1.03-.47-1.03-1.048 0-.579.462-1.048 1.03-1.048zm-14.358 0c.368 0 .707.2.891.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.891.524c-.569 0-1.03-.47-1.03-1.048 0-.579.461-1.048 1.03-1.048zm10.031-1.475c.925 0 1.675.764 1.675 1.706s-.75 1.705-1.675 1.705-1.674-.763-1.674-1.705c0-.942.75-1.706 1.674-1.706zm-2.626-.684c.362-.082.653-.356.761-.718a1.062 1.062 0 00-.238-1.028 1.017 1.017 0 00-.996-.294c-.547.14-.881.7-.752 1.257.13.558.675.907 1.225.783zm0 16.876c.359-.087.644-.36.75-.72a1.062 1.062 0 00-.237-1.019 1.018 1.018 0 00-.985-.301 1.037 1.037 0 00-.762.717c-.108.361-.017.754.239 1.028.245.263.606.377.953.305l.043-.01zM17.19 3.5a.631.631 0 00.628-.64c0-.355-.279-.64-.628-.64a.631.631 0 00-.628.64c0 .355.28.64.628.64zm-10.38 0a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64a.631.631 0 00-.628.64c0 .355.279.64.628.64zm-5.182 7.852a.631.631 0 00-.628.64c0 .354.28.639.628.639a.63.63 0 00.627-.606l.001-.034a.62.62 0 00-.628-.64zm5.182 9.13a.631.631 0 00-.628.64c0 .355.279.64.628.64a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64zm10.38.018a.631.631 0 00-.628.64c0 .355.28.64.628.64a.631.631 0 00.628-.64c0-.355-.279-.64-.628-.64zm5.182-9.148a.631.631 0 00-.628.64c0 .354.279.639.628.639a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64zm-.384-4.992a.24.24 0 00.244-.249.24.24 0 00-.244-.249.24.24 0 00-.244.249c0 .142.122.249.244.249zM11.991.497a.24.24 0 00.245-.248A.24.24 0 0011.99 0a.24.24 0 00-.244.249c0 .133.108.236.223.247l.021.001zM2.011 6.36a.24.24 0 00.245-.249.24.24 0 00-.244-.249.24.24 0 00-.244.249.24.24 0 00.244.249zm0 11.263a.24.24 0 00-.243.248.24.24 0 00.244.249.24.24 0 00.244-.249.252.252 0 00-.244-.248zm19.995-.018a.24.24 0 00-.245.248.24.24 0 00.245.25.24.24 0 00.244-.25.252.252 0 00-.244-.248z" fill="#3859FF" fill-rule="nonzero"></path>'
+const IFLYTEK = '<path d="M20.713 6.655c-.414-1.426-1.748-2.472-3.357-2.472a3.62 3.62 0 00-1.7.423C14.62 3.046 12.804 2 10.735 2 7.77 2 5.31 4.16 4.943 6.944 2.138 7.39 0 9.728 0 12.58c0 3.14 2.62 5.68 5.862 5.68 1.61 0 3.08-.646 4.138-1.671.276-.267.529-.557.736-.89a5.02 5.02 0 01-.713.845 8.998 8.998 0 00-1.77 5.39V22a16.682 16.682 0 018.666-2.717h.046c3.035 0 5.633-1.871 6.621-4.499A6.599 6.599 0 0024 12.445c0-2.427-1.31-4.565-3.287-5.79zM6.966 12.869a.836.836 0 01-.851.824.81.81 0 01-.805-.824v-2.183a.81.81 0 01.805-.824c.46 0 .85.379.85.824v2.183zm3.011 1.069a.86.86 0 01-.874.846.86.86 0 01-.873-.846v-4.9a.86.86 0 01.873-.846.86.86 0 01.874.846v4.9zm3.104-1.047c0 .445-.414.824-.874.824s-.85-.379-.85-.824v-2.227c0-.446.367-.824.85-.824.46 0 .873.378.873.824v2.227zm3.149 1.069a.86.86 0 01-.874.846.86.86 0 01-.873-.846v-4.9a.86.86 0 01.873-.846.86.86 0 01.874.846v4.9zm3.08-1.091a.836.836 0 01-.85.824.81.81 0 01-.805-.824v-2.183a.81.81 0 01.805-.824c.46 0 .85.379.85.824v2.183z" fill="#2A80E2"></path>'
+const OPENCODE = '<path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"></path>'
+
+// ── 兜底与自绘：插件占位（BRAND）+ 唯一真自绘的 OfficeAce ────────────────
+/** 插件本行（也兜未知 provider）。 */
+const BRAND = mark(
+  '#5b5bd6',
+  '<circle cx="32" cy="32" r="7" fill="#fff"/>' +
+    '<g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85">' +
+    '<path d="M32 10v9"/><path d="M32 45v9"/><path d="M10 32h9"/><path d="M45 32h9"/>' +
+    '<path d="M17 17l6 6"/><path d="M41 41l6 6"/><path d="M47 17l-6 6"/><path d="M23 41l-6 6"/>' +
+    '</g>',
+)
+
+/**
+ * CodeBuddy（腾讯）官方彩色图标（LobeHub 图标库的 `codebuddy-color.svg`）。
+ *
+ * 图形自带渐变圆角底（青绿 → 紫的径向渐变），所以不再套 `badge()`；宽高固定成
+ * 24，不用 `1em`（`<img>` 里会按正文字号缩放）。
+ *
+ * 换掉原来手画的笑脸：那颗笑脸只表达"伙伴"，与 CodeBuddy 这个产品没有关系，
+ * 在供应商列表里和别家并排时认不出来是谁。
+ */
+const CODEBUDDY =
+  `<svg viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg"><title>CodeBuddy</title><path d="M18.821 0H5.18A5.179 5.179 0 000 5.179V18.82A5.179 5.179 0 005.179 24H18.82A5.179 5.179 0 0024 18.821V5.18A5.179 5.179 0 0018.821 0z" fill="url(#lobe-icons-code-buddy-_R_0_)"></path><path d="M18.777 1.647c.28-.02.536.114.972.51 1.018.926 2.437 2.828 3.318 4.452l.34.631.482.24.11.06v3.638a5.206 5.206 0 00-5.32-1.23c-.491.166-1.021.471-2.08 1.082l-6.09 3.516c-1.057.61-1.586.916-1.975 1.259a5.208 5.208 0 00-1.493 5.572c.165.49.471 1.02 1.082 2.08l.315.543h-3.26c-.685 0-1.34-.135-1.939-.377-.169-.956-.009-1.789.469-2.335.158-.18.164-.189.13-.493a11.846 11.846 0 01-.057-1.711l.02-.444-.667-1.18C2.1 15.622 1.445 14.078 1.192 12.9c-.133-.647-.125-.934.04-1.146.1-.128.427-.261.822-.334.994-.175 3.162-.017 5.575.41l.25.043.551-.487c.915-.81 1.522-1.264 2.641-1.962 1.167-.73 2.484-1.331 3.967-1.807l.476-.152.261-.688c.937-2.471 1.896-4.293 2.58-4.9.235-.21.25-.22.422-.23z" fill="#fff"></path><path d="M12.139 18.2a1.203 1.203 0 011.642.44l1.296 2.243a1.204 1.204 0 01-2.083 1.203l-1.296-2.243a1.203 1.203 0 01.44-1.644zM18.629 14.452a1.203 1.203 0 011.642.44l1.295 2.244a1.203 1.203 0 11-2.083 1.203l-1.295-2.243a1.203 1.203 0 01.44-1.644z" fill="#fff"></path><defs><radialGradient cx="0" cy="0" gradientTransform="matrix(-9.00009 -16 16 -9.00009 21 24.5)" gradientUnits="userSpaceOnUse" id="lobe-icons-code-buddy-_R_0_" r="1"><stop stop-color="#2EA99D"></stop><stop offset="1" stop-color="#6C4DFF"></stop></radialGradient></defs></svg>`
+
+/** OfficeAce：文档 + A（它和 CodeArts 都属华为云，同 logo 会在列表里重图）。 */
+const OFFICEACE = mark(
+  '#cf0a2c',
+  '<rect x="18" y="14" width="28" height="36" rx="4" fill="none" stroke="#fff" stroke-width="4"/>' +
+    '<path d="M32 24l7 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M27 35h10" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
+)
+
+/**
+ * 百智云（`baizhi`，2026-11-04 上游新增）：没有公开的矢量标识，LobeHub 也没收录，
+ * 按品牌蓝 + 云朵轮廓自绘，云里放它的名字数字「100」。
+ */
+const BAIZHI = mark(
+  '#1d4ed8',
+  '<path d="M20.5 38a8 8 0 0 1 1.1-15.9A11 11 0 0 1 43 24.2a7.5 7.5 0 0 1-.6 14.8z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>' +
+    '<text x="32" y="34.5" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.5" font-weight="700" fill="#fff">100</text>',
+)
+
+/**
+ * MonkeyCode（2026-11-04 上游新增）：同样没有公开标识，按「代码」语义自绘
+ * （深底 + 绿色尖括号与白色斜杠）。国际站复用同一张图 + `intl()` 的虚线地球环，
+ * 与 `magicrewintl` / `autoclawintl` 同一手法（同品牌两站不能撞图）。
+ */
+const MONKEYCODE = mark(
+  '#111827',
+  '<path d="M25 22l-9 10 9 10" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M39 22l9 10-9 10" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M34.5 20l-5 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>',
+)
+
+/**
+ * 腾讯 Marvis（`marvis`，2026-11-10 上游新增）：上游自己也只有占位图 —— 蓝底白 M
+ * 字形（`plugin-src/client/provider-icons.js` 的 `MARVIS_ICON`，310 字符的纯 SVG，
+ * 不是 PNG）。这里用 `badge` 复刻同一张图，底色取它那个 #0B5FFF。
+ *
+ * ⚠ 2026-11-24 之前这里是**两条** `marvis` 键（先 `mark()` 自绘对话气泡 + 星、
+ * 再 `badge()` 复刻上游），后者覆盖前者 —— 结果 `PROVIDER_SVG` 只有 29 个唯一键
+ * 却写着 30 行。删重复时保留的是**复刻上游**那条（视觉与 novadesk 侧栏
+ * 一致），不是早一天的自绘占位。
+ */
+const MARVIS_MARK =
+  '<path d="M5 18V6h2.6l4.4 7.1L16.4 6H19v12h-2.5V9.9l-3.9 6.2h-1.2L7.5 9.9V18H5z"/>'
+
+/**
+ * 豆包（`doubao`，2026-11-24 上游新增）：字节跳动的对话助手，同样没有公开矢量
+ * 标识。上游 `plugin-src/client/provider-icons.js` 的 `DOUBAO_ICON` 也是手绘占位
+ * （`#3370FF` 蓝底 + 圆脸 + 两只眼 + 下方一道笑弧），这里按同一张图放大到 64 视口 ——
+ * 与上游并排时不至于像两个产品。
+ */
+const DOUBAO = mark(
+  '#3370FF',
+  '<circle cx="32" cy="26.7" r="10.7" fill="#fff"/>' +
+    '<circle cx="27.7" cy="25.6" r="2.4" fill="#3370FF"/>' +
+    '<circle cx="36.3" cy="25.6" r="2.4" fill="#3370FF"/>' +
+    '<path d="M18.7 44c4.3 5.3 22.4 5.3 26.7 0" fill="none" stroke="#fff" stroke-width="4.3" stroke-linecap="round"/>',
+)
+
+/**
+ * AgnesCode（`agnescode`，2026-11-24 上游新增）：官网 `app.agnes-ai.cn` 根路径实测
+ * 403 维护页、LobeHub 未收录 ⇒ 上游 `AGNESCODE_ICON` 也是占位（`#0F766E` 青绿底 +
+ * 白色字母 A，字母中间镂空留底色）。这里按同一张图放大到 64 视口。
+ *
+ * 图形抽成 `AGNESCODE_INNER` 是因为国际站要复用同一张 A（两站是同一个产品的两套
+ * 部署、共用一份图标资产，见上游 registry 的 `logoClass: 'agnescode'`）。
+ */
+const AGNESCODE_INNER =
+  '<path d="M29.6 13.3h4.8L45.3 50.7H38.4l-2.4-8H28l-2.4 8H18.7L29.6 13.3z" fill="#fff"/>' +
+  '<path d="M32 24.5l-3.7 9.8H35.7L32 24.5z" fill="#0F766E"/>'
+
+const AGNESCODE = mark('#0F766E', AGNESCODE_INNER)
+
+/**
+ * AgnesCode 国际版：与国内站同品牌同图，但图标必须不同（否则「每家图标互不相同」
+ * 的断言红）⇒ 叠一圈虚线地球环。记号与 `autoclawintl` / `qodercn` 一致，只是那些走
+ * `intl()`（28 视口的 badge），这里是 64 视口的自绘图，环直接画在同一个视口里。
+ */
+const AGNESCODE_INTL = mark(
+  '#0F766E',
+  AGNESCODE_INNER +
+    '<circle cx="32" cy="32" r="29.5" fill="none" stroke="#fff" stroke-width="2.5" ' +
+    'stroke-dasharray="4 5" opacity=".9"/>',
+)
+
+/**
+ * WorkBuddy 官方彩色图标（LobeHub 图标库的 `workbuddy-color.svg`，和 novadesk 供应商
+ * 列表里那张 WorkBuddy PNG 同图：圆角渐变底 + 黄色小球）。
+ * 图形自带底与渐变，所以不再套 `badge()`；宽高固定成 24，不用 `1em`（`<img>` 里
+ * 会按正文字号缩放）。
+ */
+const WORKBUDDY =
+  `<svg viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg"><title>WorkBuddy</title><g clip-path="url(#lobe-icons-work-buddy-0-_R_0_)"><mask height="24" id="lobe-icons-work-buddy-1-_R_0_" maskUnits="userSpaceOnUse" style="mask-type:luminance" width="24" x="0" y="0"><path d="M18.821 0H5.179A5.18 5.18 0 0 0 0 5.179v13.642A5.18 5.18 0 0 0 5.179 24h13.642A5.18 5.18 0 0 0 24 18.821V5.179A5.18 5.18 0 0 0 18.821 0" fill="#fff"></path></mask><g mask="url(#lobe-icons-work-buddy-1-_R_0_)"><path d="M18.821 0H5.179A5.18 5.18 0 0 0 0 5.179v13.642A5.18 5.18 0 0 0 5.179 24h13.642A5.18 5.18 0 0 0 24 18.821V5.179A5.18 5.18 0 0 0 18.821 0" fill="url(#lobe-icons-work-buddy-2-_R_0_)"></path><g filter="url(#lobe-icons-work-buddy-3-_R_0_)"><path d="M18.804 33.894a7.722 7.722 0 1 0 0-15.445 7.722 7.722 0 0 0 0 15.445" fill="#ffe355" fill-opacity=".49"></path></g><path d="M18.456 2.031c.235-.21.25-.219.422-.23.28-.02.535.115.971.512 1.019.925 2.437 2.827 3.318 4.452l.34.63.482.24c.464.235 1.226.715 1.544.973.144.12.165.122.315.064.675-.263 1.642.086 2.495.904.768.736 1.504 1.994 1.786 3.044.041.17.096.533.116.803.064.95-.24 1.708-.827 2.052-.12.069-.128.088-.125.386.027 1.423-.356 2.842-1.126 4.227-.87 1.555-2.418 3.163-4.513 4.679-1.126.819-3.788 2.37-4.991 2.915-2.884 1.298-5.196 1.795-7.204 1.55-1.197-.146-2.553-.613-3.355-1.156-.211-.146-.245-.155-.406-.109-.859.247-1.983-.26-2.938-1.32-.381-.424-.996-1.465-1.196-2.022-.461-1.303-.37-2.48.245-3.182.159-.181.164-.189.129-.493a12 12 0 0 1-.057-1.71l.02-.445-.666-1.18c-1.033-1.838-1.69-3.381-1.943-4.56-.133-.647-.125-.934.039-1.146.1-.128.428-.261.823-.335.994-.174 3.162-.016 5.575.41l.25.044.551-.488c.914-.81 1.522-1.263 2.642-1.962 1.166-.73 2.483-1.33 3.967-1.806l.475-.152.262-.687c.937-2.473 1.896-4.295 2.58-4.902m-7.845 12.67c-1.059.61-1.588.916-1.977 1.259a5.21 5.21 0 0 0-1.494 5.57c.165.491.47 1.02 1.082 2.08.61 1.058.917 1.587 1.26 1.976a5.21 5.21 0 0 0 5.571 1.493c.491-.165 1.02-.471 2.079-1.082l6.09-3.516c1.058-.611 1.587-.916 1.976-1.259a5.21 5.21 0 0 0 1.492-5.572c-.165-.491-.47-1.02-1.082-2.079-.611-1.058-.916-1.588-1.259-1.976a5.21 5.21 0 0 0-5.571-1.493c-.491.165-1.02.47-2.08 1.082z" fill="url(#lobe-icons-work-buddy-4-_R_0_)"></path><path d="M13.882 18.795a1.203 1.203 0 0 0-2.083 1.203l1.295 2.243a1.203 1.203 0 1 0 2.083-1.203zm6.49-3.747a1.203 1.203 0 1 0-2.083 1.203l1.295 2.243a1.203 1.203 0 0 0 2.083-1.203z" fill="#fff"></path></g></g><defs><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-work-buddy-2-_R_0_" x1="12" x2="12" y1="0" y2="24"><stop stop-color="#0ec8a9"></stop><stop offset="1" stop-color="#01c886"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-work-buddy-4-_R_0_" x1="10.098" x2="21.325" y1="6.802" y2="26.248"><stop stop-color="#fff" stop-opacity=".8"></stop><stop offset=".438" stop-color="#fff"></stop></linearGradient><clipPath id="lobe-icons-work-buddy-0-_R_0_"><path d="M0 0h24v24H0z" fill="#fff"></path></clipPath><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="37.445" id="lobe-icons-work-buddy-3-_R_0_" width="37.446" x=".082" y="7.449"><feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend><feGaussianBlur result="effect1_foregroundBlur_726_24" stdDeviation="5.5"></feGaussianBlur></filter></defs></svg>`
+
+/**
+ * 把 28×28 的品牌徽标放大到 64 视口再加环。
+ *
+ * @param {string} svg `badge()` 的产物
+ */
+function intl(svg) {
+  const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')
+  return mark(
+    '#1e3a8a',
+    `<svg x="6" y="6" width="52" height="52" viewBox="0 0 28 28">${inner}</svg>` +
+      '<circle cx="32" cy="32" r="30" fill="none" stroke="#fff" stroke-width="2.5" ' +
+      'stroke-dasharray="4 5" opacity=".9"/>',
+  )
+}
+
+/** ZCode 的官方图标是 PNG，直接拼成 data URI（与 SVG 的那套同构）。 */
+const ZCODE_URI = `data:image/png;base64,${ZCODE_PNG_BASE64}`
+
+/** provider → SVG。 */
+/**
+ * 给**位图**加一圈虚线地球环 —— `intl()` 的位图版本。
+ *
+ * 国际站与国内站同品牌，图必须不同（否则「每家图标互不相同」的断言红）；
+ * 地球环是这套图标里表示「国际」的既有记号（`autoclawintl` / `qodercn` 也用它）。
+ */
+function withIntl(dataUri) {
+  // 返回 SVG 字符串而不是 data URI：`ICON_URIS` 会统一编码，这里自己编码会重复一次。
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">`
+    + `<rect width="64" height="64" rx="14" fill="#ffffff"/>`
+    + `<image href="${dataUri}" x="11" y="11" width="42" height="42"/>`
+    + `<circle cx="32" cy="32" r="30" fill="none" stroke="#111827" stroke-width="2"`
+    + ` stroke-dasharray="4 5" opacity="0.55"/>`
+    + `</svg>`
+}
+
+/**
+ * Today / QuWork（2026-12-13 上游 0.3.0-rc.1 新增）：上游 `plugin-src/client/provider-icons.js`
+ * 里就是现成的 data URI（Today 是 PNG、QuWork 是 SVG），原样内联 —— 与其手绘近似，不如用官方图。
+ * Today 两站共用一张图，国际站套虚线地球环区分（与 magicrewintl / autoclawintl 同一手法）。
+ */
+const TODAY_URI = 'data:image/png;base64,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'
+const QURWORK_URI = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9Ii04IDcuNSA2NCAzMy41IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8cGF0aCBpZD0iU3VidHJhY3QiIGQ9Ik0xMi41IDExLjVDMTkuNDAzNiAxMS41IDI1IDE3LjA5NjQgMjUgMjRDMjUgMjUuOTMwNSAyNC41NjE0IDI3Ljc1ODIgMjMuNzc5OSAyOS4zOTA1QzIzLjc0MjkgMjkuNDY3NiAyMy42NDEgMjkuNDg0MyAyMy41ODA2IDI5LjQyMzhMMjEuNDgxMSAyNy4zMjQ0QzIwLjk1ODkgMjYuODAyMiAyMC43ODY1IDI2LjAzNzIgMjAuODk5NiAyNS4zMDc1QzIwLjk2NTYgMjQuODgxMyAyMSAyNC40NDQ3IDIxIDI0QzIxIDE5LjMwNTYgMTcuMTk0NCAxNS41IDEyLjUgMTUuNUM3LjgwNTU4IDE1LjUgNCAxOS4zMDU2IDQgMjRDNCAyOC42OTQ0IDcuODA1NTggMzIuNSAxMi41IDMyLjVDMTIuOTQ0NSAzMi41IDEzLjM4MSAzMi40NjU2IDEzLjgwNzEgMzIuMzk5NkMxNC41MzY4IDMyLjI4NjUgMTUuMzAxNyAzMi40NTg5IDE1LjgyMzggMzIuOTgxTDE3LjkyMzMgMzUuMDgwNkMxNy45ODM4IDM1LjE0MSAxNy45NjcxIDM1LjI0MjkgMTcuODkgMzUuMjc5OEMxNi4yNTc4IDM2LjA2MTIgMTQuNDMwMyAzNi41IDEyLjUgMzYuNUM1LjU5NjQ0IDM2LjUgMCAzMC45MDM2IDAgMjRDMCAxNy4wOTY0IDUuNTk2NDQgMTEuNSAxMi41IDExLjVaIiBmaWxsPSIjMEYxMTE1Ii8+CjxwYXRoIGlkPSJVbmlvbiIgZD0iTTM3LjA2NTkgMzIuMzM1OUw0MC41NzU5IDI0LjgwOTRDNDEuMjMyOCAyMy40MDA2IDQyLjY0NjUgMjIuNSA0NC4yMDEgMjIuNUg0NS44NzAyQzQ1Ljk2MTYgMjIuNSA0Ni4wMjIxIDIyLjU5NSA0NS45ODM1IDIyLjY3NzhMNDAuMDc2NiAzNS4zNDUyQzM5Ljc0ODEgMzYuMDQ5NyAzOS4wNDEyIDM2LjUgMzguMjYzOSAzNi41SDM1LjkzNTZDMzUuMTg4NiAzNi41IDM0LjUwMzkgMzYuMDgzOCAzNC4xNjAxIDM1LjQyMDZMMzAuNzUgMjguODQ0MkwyNy4zMzk5IDM1LjQyMDZDMjYuOTk2MSAzNi4wODM4IDI2LjMxMTQgMzYuNSAyNS41NjQ0IDM2LjVIMjIuOTk5OEMyMi40Njk0IDM2LjUgMjEuOTYwNyAzNi4yODkzIDIxLjU4NTYgMzUuOTE0MkwxMi4zNTk5IDI2LjY4ODVDMTIuMjgxMSAyNi42MDk3IDEyLjMzNjkgMjYuNDc1MSAxMi40NDgzIDI2LjQ3NTFIMTYuMTQ2OUMxNy4yMDc3IDI2LjQ3NTEgMTguMjI1MSAyNi44OTY1IDE4Ljk3NTMgMjcuNjQ2N0wyNC4xNzA5IDMyLjg0MjNMMjguOTc0NSAyMy41NzkzQzI5LjMxODMgMjIuOTE2MiAzMC4wMDMgMjIuNSAzMC43NSAyMi41QzMxLjQ5NjkgMjIuNSAzMi4xODE3IDIyLjkxNjIgMzIuNTI1NSAyMy41Nzk0TDM3LjA2NTkgMzIuMzM1OVoiIGZpbGw9IiMwRjExMTUiLz4KPHBhdGggaWQ9IlN0YXIgMyIgZD0iTTQ0LjI2NTUgMTQuMTMzNkM0NC4zNDYxIDEzLjkxNiA0NC42NTM5IDEzLjkxNiA0NC43MzQ1IDE0LjEzMzZMNDUuNDA1NCAxNS45NDY5QzQ1LjQzMDcgMTYuMDE1MyA0NS40ODQ3IDE2LjA2OTMgNDUuNTUzMSAxNi4wOTQ2TDQ3LjM2NjQgMTYuNzY1NUM0Ny41ODQgMTYuODQ2MSA0Ny41ODQgMTcuMTUzOSA0Ny4zNjY0IDE3LjIzNDVMNDUuNTUzMSAxNy45MDU0QzQ1LjQ4NDcgMTcuOTMwNyA0NS40MzA3IDE3Ljk4NDcgNDUuNDA1NCAxOC4wNTMxTDQ0LjczNDUgMTkuODY2NEM0NC42NTM5IDIwLjA4NCA0NC4zNDYxIDIwLjA4NCA0NC4yNjU1IDE5Ljg2NjRMNDMuNTk0NiAxOC4wNTMxQzQzLjU2OTMgMTcuOTg0NyA0My41MTUzIDE3LjkzMDcgNDMuNDQ2OSAxNy45MDU0TDQxLjYzMzYgMTcuMjM0NUM0MS40MTYgMTcuMTUzOSA0MS40MTYgMTYuODQ2MSA0MS42MzM2IDE2Ljc2NTVMNDMuNDQ2OSAxNi4wOTQ2QzQzLjUxNTMgMTYuMDY5MyA0My41NjkzIDE2LjAxNTMgNDMuNTk0NiAxNS45NDY5TDQ0LjI2NTUgMTQuMTMzNloiIGZpbGw9IiMwNjYxRkYiLz4KPC9zdmc+'
+const PROVIDER_SVG = {
+  // Accio 是阿里的业务，用阿里 logo
+  accio: badge(ALIBABA),
+  // AgnesCode（2026-11-24 上游新增）：占位图，见上面 AGNESCODE 的注释
+  agnescode: AGNESCODE,
+  agnescodeintl: AGNESCODE_INTL,
+  // AStudio 属讯飞
+  astudio: badge(IFLYTEK),
+  // AutoClaw 属智谱
+  autoclaw: badge(ZHIPU),
+  autoclawintl: intl(badge(ZHIPU)),
+  buddy: CODEBUDDY,
+  cline: dark(CLINE),
+  // CodeArts 是华为云的
+  codearts: badge(HUAWEICLOUD),
+  codely: `data:image/png;base64,${CODELY_PNG_BASE64}`,
+  // 豆包（2026-11-24 上游新增）：占位图，见上面 DOUBAO 的注释
+  doubao: DOUBAO,
+  gemini: badge(GEMINI),
+  lobsterai: `data:image/png;base64,${LOBSTERAI_PNG_BASE64}`,
+  loomy: `data:image/png;base64,${LOOMY_PNG_BASE64}`,
+  // 超级麦吉只有官方 PNG（favicon 就是那个卡通形象），见 src/magicrew-icon.mjs
+  magicrew: `data:image/png;base64,${MAGICREW_PNG_BASE64}`,
+  // 国际站与国内站是同一家的两张站点，品牌图一样会让「每家图标互不相同」的断言失败，
+  // 所以国际站套一圈虚线地球环（与 autoclawintl / qodercn 同一手法）。
+  magicrewintl: withIntl(`data:image/png;base64,${MAGICREW_PNG_BASE64}`),
+  // 腾讯 Marvis（2026-11-10 并入）：蓝底白 M 字形，复刻上游 `MARVIS_ICON`
+  marvis: badge(MARVIS_MARK, { bg: '#0B5FFF', mono: '#ffffff' }),
+  // 七牛云：官网 favicon，见 src/site-icons.mjs
+  qiniu: `data:image/png;base64,${QINIU_PNG_BASE64}`,
+  minimax: badge(MINIMAX),
+  minimaxintl: intl(badge(MINIMAX)),
+  modelscope: badge(MODELSCOPE),
+  baizhi: BAIZHI,
+  monkeycode: MONKEYCODE,
+  monkeycodeintl: intl(MONKEYCODE),
+  // OfficeAce 也在华为云，但它有自己的标识，别和 CodeArts 撞图
+  officeace: OFFICEACE,
+  opencode: dark(OPENCODE),
+  qoder: dark(QODER),
+  qodercn: intl(dark(QODER)),
+  raccoon: `data:image/png;base64,${RACCOON_PNG_BASE64}`,
+  today: TODAY_URI,
+  todayintl: withIntl(TODAY_URI),
+  qurwork: QURWORK_URI,
+  trae: dark(TRAE),
+  workbuddy: WORKBUDDY,
+  // ZCode 只有官方 PNG（智谱 GLM 那条产品线），见 src/zcode-icon.mjs
+  zcode: ZCODE_URI,
+}
+
+/**
+ * 内联成 data URI。已经是 data: 的值（厂商只给了 PNG 的那家）原样用。
+ *
+ * @param {string} svg SVG 源码或现成的 data URI
+ */
+const toDataUri = (svg) =>
+  svg.startsWith('data:') ? svg : `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+
+/** 预先编码一次：每次取 icon 都 base64 一遍没必要。 */
+const ICON_URIS = new Map(
+  Object.entries(PROVIDER_SVG).map(([provider, svg]) => [provider, toDataUri(svg)]),
+)
+const BRAND_URI = toDataUri(BRAND)
+
+/**
+ * 取某个 provider 的图标（`data:image/svg+xml;base64,…`）。
+ * 没登记的 provider 退回插件自己的图标。
+ *
+ * @param {string} dshProvider 本体 provider 名（`workbuddy` / `qoder` …）
+ */
+export function iconFor(dshProvider) {
+  return ICON_URIS.get(dshProvider) ?? BRAND_URI
+}
+
+/** 供测试用：确认每个 provider 都有独立图标。 */
+export function iconProviders() {
+  return [...ICON_URIS.keys()]
+}

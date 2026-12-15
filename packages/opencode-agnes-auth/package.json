@@ -1,0 +1,37 @@
+{
+  "name": "opencode-agnes-auth",
+  "version": "0.2.0",
+  "description": "Agnes AI for NovaDesk and OpenCode: streaming chat, tools, images and asynchronous video with native API adapters",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "media.mjs",
+    "icon.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "agnes",
+    "agnes-ai"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yukiryo/novadesk-plugin-agnes.git"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check.mjs"
+  },
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/yukiryo/novadesk-plugin-agnes/main/icon.png"
+  }
+}

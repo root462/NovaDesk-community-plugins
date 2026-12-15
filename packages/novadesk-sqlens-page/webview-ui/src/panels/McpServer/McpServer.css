@@ -1,0 +1,461 @@
+/* ── MCP Server panel ── */
+
+.mcp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  color: var(--vscode-foreground);
+}
+
+.mcp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.mcp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.mcp-header-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+/* 顶栏分隔线：区分访问模式与写权限开关。 */
+.mcp-header-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+}
+
+/* 顶栏权限说明：紧随开关行，保持单行并可自动换行。 */
+.mcp-header-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--vscode-descriptionForeground);
+}
+
+.mcp-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mcp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--vscode-foreground);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.mcp-icon-btn:hover {
+  background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.08));
+  border-color: var(--vscode-widget-border, rgba(255, 255, 255, 0.18));
+}
+
+.mcp-icon-btn.danger {
+  color: var(--vscode-errorForeground, #f48771);
+}
+
+.mcp-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--vscode-widget-border, rgba(255, 255, 255, 0.2));
+  background: var(--vscode-list-inactiveSelectionBackground, rgba(255, 255, 255, 0.04));
+}
+
+.mcp-status-badge .mcp-dot {
+  border-radius: 50%;
+}
+
+/* "Shared with other windows/IDEs" note next to the status badge. */
+.mcp-external-note {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  border: 1px dashed var(--vscode-widget-border, rgba(255, 255, 255, 0.25));
+  border-radius: 10px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.mcp-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mcp-status-badge.running .mcp-dot {
+  color: var(--vscode-charts-green, #89d185);
+}
+
+.mcp-status-badge.stopped .mcp-dot {
+  color: var(--vscode-descriptionForeground, #999);
+}
+
+.mcp-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--vscode-notificationsWarningIcon-foreground, #cca700);
+  background: color-mix(in srgb, var(--vscode-notificationsWarningIcon-foreground, #cca700) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vscode-notificationsWarningIcon-foreground, #cca700) 35%, transparent);
+}
+
+.mcp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 12px;
+  border: 1px solid var(--vscode-widget-border, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  background: var(--vscode-editor-background, rgba(255, 255, 255, 0.02));
+}
+
+.mcp-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.mcp-endpoint-row,
+.mcp-mode-row,
+.mcp-activity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mcp-endpoint,
+.mcp-token {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11px;
+  line-height: 1.5;
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, rgba(255, 255, 255, 0.18));
+  color: var(--vscode-input-foreground);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.mcp-hint,
+.mcp-muted {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.mcp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-secondaryBackground, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--vscode-widget-border, rgba(255, 255, 255, 0.18));
+}
+
+.mcp-btn:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(255, 255, 255, 0.16));
+}
+
+.mcp-btn.primary {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background, #007acc);
+  border-color: transparent;
+}
+
+.mcp-btn.primary:hover {
+  background: var(--vscode-button-hoverBackground, #0a8ae0);
+}
+
+.mcp-full {
+  width: 100%;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.mcp-btn.danger {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-errorForeground, #f48771);
+  border-color: transparent;
+}
+
+.mcp-btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--vscode-foreground);
+}
+
+.mcp-btn.ghost:hover {
+  background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.08));
+}
+
+.mcp-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Toggle switch
+   全局 label 规则会把 label 设为块级，这里提高特异性，保证开关与文字
+   横向排列并垂直居中。 */
+.mcp-panel .mcp-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mcp-panel .mcp-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.mcp-panel .mcp-switch-track {
+  display: inline-block;
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--vscode-input-border, rgba(255, 255, 255, 0.25));
+  transition: background 0.15s ease;
+}
+
+.mcp-panel .mcp-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+
+.mcp-panel .mcp-switch input:checked + .mcp-switch-track {
+  background: var(--vscode-charts-green, #89d185);
+}
+
+.mcp-panel .mcp-switch input:checked + .mcp-switch-track .mcp-switch-thumb {
+  transform: translateX(16px);
+}
+
+.mcp-panel .mcp-switch-label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  margin-bottom: 0;
+}
+
+/* Confirmation display location (visible when Auto Approve is off).
+   Segmented control matching the pill/switch look of the header. */
+.mcp-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 14px;
+  border: 1px solid var(--vscode-widget-border, rgba(255, 255, 255, 0.2));
+  background: var(--vscode-list-inactiveSelectionBackground, rgba(255, 255, 255, 0.04));
+}
+
+.mcp-segment {
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--vscode-descriptionForeground, #9d9d9d);
+  background: transparent;
+  border: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mcp-segment:hover {
+  color: var(--vscode-foreground, #cccccc);
+  background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.08));
+}
+
+.mcp-segment.active {
+  color: var(--vscode-button-foreground, #ffffff);
+  background: var(--vscode-button-background, #0e639c);
+}
+
+/* Auto-approve writes: orange rather than green — it is a trust decision. */
+.mcp-switch.danger input:checked + .mcp-switch-track {
+  background: var(--vscode-charts-orange, #d18616);
+}
+
+.mcp-switch.disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.mcp-switch.disabled input:checked + .mcp-switch-track {
+  background: var(--vscode-input-border, rgba(255, 255, 255, 0.25));
+}
+
+.mcp-banner.danger {
+  color: var(--vscode-notificationsErrorIcon-foreground, #f14c4c);
+  background: color-mix(in srgb, var(--vscode-notificationsErrorIcon-foreground, #f14c4c) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vscode-notificationsErrorIcon-foreground, #f14c4c) 35%, transparent);
+}
+
+.mcp-mode-meta {
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.mcp-link {
+  background: none;
+  border: none;
+  color: var(--vscode-textLink-foreground, #3794ff);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+
+.mcp-link:hover {
+  text-decoration: underline;
+}
+
+.mcp-assistants {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mcp-assistant {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.mcp-assistant .ok { color: var(--vscode-charts-green, #89d185); }
+.mcp-assistant .off { color: var(--vscode-descriptionForeground, #999); }
+.mcp-assistant-name { flex: 1; }
+.mcp-assistant-state { font-size: 11px; color: var(--vscode-descriptionForeground); }
+
+.mcp-activity-meta {
+  font-size: 13px;
+  color: var(--vscode-foreground);
+}
+
+/* 作用域键值行：键固定宽度，值可截断并保留悬浮全文。 */
+.mcp-kv {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.mcp-kv-key {
+  flex: none;
+  width: 132px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.mcp-kv-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-foreground);
+}
+
+/* 工具清单：每行工具名与描述，描述过长时省略。 */
+.mcp-tool-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mcp-tool {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-widget-border, rgba(255, 255, 255, 0.12)) 60%, transparent);
+}
+
+.mcp-tool:last-child {
+  border-bottom: none;
+}
+
+.mcp-tool-name {
+  flex: none;
+  width: 180px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11px;
+  color: var(--vscode-textLink-foreground, #3794ff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-tool-desc {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

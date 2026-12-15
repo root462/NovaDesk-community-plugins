@@ -1,0 +1,8 @@
+2026-12-09 POST https://newapi.aoe.chat/v1/chat/completions
+{"model":"deepseek-flash","messages":[{"role":"user","content":"say OK"}],"max_tokens":8}
+authorization: Bearer sk-<redacted>
+
+HTTP/1.1 403
+{"error":{"message":"Access denied.","type":"permission_error","param":"","code":"access_denied"}}
+
+账号库里的两个 floatboat 账号都返回同一结果；/api/desktop/user/me 里 newapiBanned=true。

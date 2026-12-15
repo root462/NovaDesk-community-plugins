@@ -1,0 +1,47 @@
+{
+  "name": "opencode-xfyun-auth",
+  "version": "0.1.1",
+  "description": "novadesk / OpenCode provider plugin for iFlytek Spark (讯飞星辰 MaaS): Spark-X2.6, Spark-X2.5, GLM-5.x, DeepSeek-V4, Kimi-K2.7",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE",
+    "assets"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "xfyun",
+    "iflytek",
+    "spark",
+    "spark-x2.6",
+    "讯飞星辰"
+  ],
+  "license": "MIT",
+  "author": "itgo067",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itgo067/novadesk-plugin-xfyun.git"
+  },
+  "homepage": "https://github.com/itgo067/novadesk-plugin-xfyun#readme",
+  "bugs": {
+    "url": "https://github.com/itgo067/novadesk-plugin-xfyun/issues"
+  },
+  "scripts": {
+    "test": "bun test",
+    "icon": "bun scripts/embed-icon.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "novadesk": {
+    "icon": "data:image/png;base64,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",
+    "maxConcurrency": 4
+  }
+}

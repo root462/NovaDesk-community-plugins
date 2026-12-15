@@ -1,0 +1,30 @@
+{
+  "name": "opencode-venice-auth",
+  "version": "0.2.1",
+  "description": "Venice.ai text models with your API key in OpenCode and novadesk",
+  "type": "module",
+  "main": "./index.ts",
+  "exports": { ".": "./index.ts" },
+  "files": ["index.ts", "src"],
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "venice"],
+  "author": "Tomahawkd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tomahawkd/opencode-venice-auth.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "bun-types": "^1"
+  },
+  "novadesk": {
+    "icon": "https://venice.ai/favicon.ico"
+  }
+}

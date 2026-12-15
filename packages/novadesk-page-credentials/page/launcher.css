@@ -1,0 +1,14 @@
+html, body { height: 100%; }
+body { margin: 0; display: grid; place-items: center; }
+::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--novadesk-faint, rgba(128,128,128,.4)); border: 2px solid transparent; border-radius: 8px; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--novadesk-muted, rgba(128,128,128,.65)); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
+.boot { text-align: center; max-width: 420px; padding: 24px; }
+.mark { color: var(--novadesk-accent, #3b82f6); margin-bottom: 10px; }
+.boot h1 { font-size: 17px; margin-bottom: 6px; }
+.actions { display: flex; gap: 8px; justify-content: center; margin: 14px 0 6px; }
+.help { text-align: left; margin-top: 12px; color: var(--novadesk-muted, GrayText); }
+.help summary { cursor: pointer; }
+.help p { margin: 8px 0 0; line-height: 1.6; }

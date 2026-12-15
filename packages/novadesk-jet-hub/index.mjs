@@ -1,0 +1,137 @@
+/**
+ * novadesk 插件入口 —— 每个本体 provider 一个插件工厂。
+ *
+ * ⚠️⚠️ **只导出插件工厂，绝不导出工具函数/常量对象**（2026-10-27 实测真缺陷）。
+ *
+ * novadesk 宿主加载插件时会**遍历模块的全部导出**并探测性调用 —— 只要有一个
+ * 导出不是「插件工厂」形状，就会被无参调用后抛错，**整个插件加载失败**
+ * （`plugin list` 报 failed）。
+ *
+ * 所以这里**只有具名工厂之外什么都不导出**；常量表
+ * （`PROVIDER_IDS` / `DSH_PROVIDERS` / `idOf`）都留在 `src/plugin.mjs` 里，
+ * 需要时从那里 import。
+ *
+ * ⚠ 只有 **32** 个工厂 —— 上游 `vendor/lib/provider-registry.js` 的
+ * `PROVIDER_REGISTRY` 是 33 个 id，减掉 `aggregate`（聚合路由，`channel: false`）
+ * 剩 32 家真渠道；`jet-hub-auto`（自动选号）**从来不在 registry 里**，
+ * 它只在 `modelAdapters` 表里（`auto-adapter.js` 的 `AUTO_PROVIDER`），同样不注册。
+ * 这两个路由组没有自己的账号池与模型目录，注册成 novadesk provider 只会得到一张
+ * 永远没账号、也永远选不了具体模型的空卡，所以不注册。
+ *
+ * ⚠ `channel: false` **不等于**路由组：`doubao`（豆包）也是 `channel: false`，
+ * 但它是真渠道（有模型目录、有 `modelAdapters` 条目），上游刻意留 `false` 是因为
+ * 豆包凭据是 cookie、没有 refresh 端点 / auth 服务。别拿 `channel` 反推家数。
+ */
+import { PLUGINS, PROVIDER_IDS } from './src/plugin.mjs'
+
+const byId = new Map(PLUGINS)
+
+/** 少一个 id 就是导出契约漏了 —— 加载即抛，别让它静默少一个 provider。 */
+for (const id of PROVIDER_IDS) {
+  if (typeof byId.get(id) !== 'function') throw new Error(`novadesk-jet-hub: 缺少 provider 工厂 ${id}`)
+}
+
+/** 本体 `accio`（novadesk id `jet-hub-accio`）。 */
+export const JetHubAccioPlugin = byId.get('jet-hub-accio')
+
+/** 本体 `agnescode`（novadesk id `jet-hub-agnescode`）。2026-11-24 上游新增。 */
+export const JetHubAgnescodePlugin = byId.get('jet-hub-agnescode')
+
+/** 本体 `agnescodeintl`（novadesk id `jet-hub-agnescodeintl`）。国际站，独立账号体系。 */
+export const JetHubAgnescodeintlPlugin = byId.get('jet-hub-agnescodeintl')
+
+/** 本体 `astudio`（novadesk id `jet-hub-astudio`）。 */
+export const JetHubAstudioPlugin = byId.get('jet-hub-astudio')
+
+/** 本体 `autoclaw`（novadesk id `jet-hub-autoclaw`）。 */
+export const JetHubAutoclawPlugin = byId.get('jet-hub-autoclaw')
+
+/** 本体 `autoclawintl`（novadesk id `jet-hub-autoclawintl`）。 */
+export const JetHubAutoclawintlPlugin = byId.get('jet-hub-autoclawintl')
+
+/** 本体 `baizhi`（novadesk id `jet-hub-baizhi`，百智云）。 */
+export const JetHubBaizhiPlugin = byId.get('jet-hub-baizhi')
+
+/** 本体 `buddy`（novadesk id `jet-hub-buddy`）。 */
+export const JetHubBuddyPlugin = byId.get('jet-hub-buddy')
+
+/** 本体 `cline`（novadesk id `jet-hub-cline`）。 */
+export const JetHubClinePlugin = byId.get('jet-hub-cline')
+
+/** 本体 `codearts`（novadesk id `jet-hub-codearts`）。 */
+export const JetHubCodeartsPlugin = byId.get('jet-hub-codearts')
+
+/** 本体 `codely`（novadesk id `jet-hub-codely`）。 */
+export const JetHubCodelyPlugin = byId.get('jet-hub-codely')
+
+/** 本体 `doubao`（novadesk id `jet-hub-doubao`）。2026-11-24 上游新增。 */
+export const JetHubDoubaoPlugin = byId.get('jet-hub-doubao')
+
+/** 本体 `gemini`（novadesk id `jet-hub-gemini`）。 */
+export const JetHubGeminiPlugin = byId.get('jet-hub-gemini')
+
+/** 本体 `lobsterai`（novadesk id `jet-hub-lobsterai`）。 */
+export const JetHubLobsteraiPlugin = byId.get('jet-hub-lobsterai')
+
+/** 本体 `loomy`（novadesk id `jet-hub-loomy`）。 */
+export const JetHubLoomyPlugin = byId.get('jet-hub-loomy')
+
+/** 本体 `magicrew`（novadesk id `jet-hub-magicrew`）。 */
+export const JetHubMagicrewPlugin = byId.get('jet-hub-magicrew')
+
+/** 本体 `magicrewintl`（novadesk id `jet-hub-magicrewintl`，国际站）。 */
+export const JetHubMagicrewintlPlugin = byId.get('jet-hub-magicrewintl')
+
+/** 本体 `marvis`（novadesk id `jet-hub-marvis`，腾讯 Marvis）。 */
+export const JetHubMarvisPlugin = byId.get('jet-hub-marvis')
+
+/** 本体 `minimax`（novadesk id `jet-hub-minimax`）。 */
+export const JetHubMinimaxPlugin = byId.get('jet-hub-minimax')
+
+/** 本体 `minimaxintl`（novadesk id `jet-hub-minimaxintl`）。 */
+export const JetHubMinimaxintlPlugin = byId.get('jet-hub-minimaxintl')
+
+/** 本体 `modelscope`（novadesk id `jet-hub-modelscope`）。 */
+export const JetHubModelscopePlugin = byId.get('jet-hub-modelscope')
+
+/** 本体 `monkeycode`（novadesk id `jet-hub-monkeycode`，国内站）。 */
+export const JetHubMonkeycodePlugin = byId.get('jet-hub-monkeycode')
+
+/** 本体 `monkeycodeintl`（novadesk id `jet-hub-monkeycodeintl`，国际站）。 */
+export const JetHubMonkeycodeintlPlugin = byId.get('jet-hub-monkeycodeintl')
+
+/** 本体 `officeace`（novadesk id `jet-hub-officeace`）。 */
+export const JetHubOfficeacePlugin = byId.get('jet-hub-officeace')
+
+/** 本体 `opencode`（novadesk id `jet-hub-opencode`）。 */
+export const JetHubOpencodePlugin = byId.get('jet-hub-opencode')
+
+/** 本体 `qiniu`（novadesk id `jet-hub-qiniu`）。 */
+export const JetHubQiniuPlugin = byId.get('jet-hub-qiniu')
+
+/** 本体 `qoder`（novadesk id `jet-hub-qoder`）。 */
+export const JetHubQoderPlugin = byId.get('jet-hub-qoder')
+
+/** 本体 `qodercn`（novadesk id `jet-hub-qodercn`）。 */
+export const JetHubQodercnPlugin = byId.get('jet-hub-qodercn')
+
+/** 本体 `qurwork`（novadesk id `jet-hub-qurwork`）。2026-12-13 上游新增。 */
+export const JetHubQurworkPlugin = byId.get('jet-hub-qurwork')
+
+/** 本体 `raccoon`（novadesk id `jet-hub-raccoon`）。 */
+export const JetHubRaccoonPlugin = byId.get('jet-hub-raccoon')
+
+/** 本体 `today`（novadesk id `jet-hub-today`）。2026-12-13 上游新增，国内站。 */
+export const JetHubTodayPlugin = byId.get('jet-hub-today')
+
+/** 本体 `todayintl`（novadesk id `jet-hub-todayintl`）。国际站，独立账号体系。 */
+export const JetHubTodayintlPlugin = byId.get('jet-hub-todayintl')
+
+/** 本体 `trae`（novadesk id `jet-hub-trae`）。 */
+export const JetHubTraePlugin = byId.get('jet-hub-trae')
+
+/** 本体 `workbuddy`（novadesk id `jet-hub-workbuddy`）。 */
+export const JetHubWorkbuddyPlugin = byId.get('jet-hub-workbuddy')
+
+/** 本体 `zcode`（novadesk id `jet-hub-zcode`）。 */
+export const JetHubZcodePlugin = byId.get('jet-hub-zcode')

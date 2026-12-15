@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import plugin from "../src/index.mjs";
+
+const url = "https://example.test/v1/responses";
+const auth = { type: "api", key: "synthetic-model-key", metadata: {
+  cookie: "fixture-cookie-value",
+  username: "fixture-user", password: "fixture-password",
+} };
+
+test("site credentials and incoming cookies never enter model requests", async t => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const calls = [];
+  globalThis.fetch = async (input, init) => { calls.push({input, init}); return Response.json({ output: [] }); };
+  const p = await plugin();
+  const loader = await p.auth.loader(async () => auth, {});
+  const body = JSON.stringify({ input: [{ type: "message", id: "msg_resource_a", role: "assistant", content: [
+    { type: "output_text", text: "Synthetic response", annotations: [], logprobs: [] },
+  ] }] });
+  await loader.fetch(url, { method: "POST", body, headers: { Cookie: "fixture-incoming-cookie", "New-Api-User": "123" } });
+  const sent = calls.at(-1).init;
+  const headers = new Headers(sent.headers);
+  assert.equal(headers.get("authorization"), "Bearer synthetic-model-key");
+  assert.equal(headers.has("cookie"), false);
+  assert.equal(headers.has("new-api-user"), false);
+  const wire = JSON.stringify({ headers: [...headers], body: sent.body });
+  for (const privateValue of ["fixture-cookie-value", "fixture-incoming-cookie", "fixture-password", "fixture-user"])
+    assert.equal(wire.includes(privateValue), false);
+  assert.deepEqual(JSON.parse(sent.body), JSON.parse(body));
+  assert.equal(calls.length, 1);
+});
+
+for (const [label, item] of [
+  ["reasoning", {type:"reasoning",id:"rs_resource_a",summary:[],encrypted_content:"synthetic-opaque"}],
+  ["compaction", {type:"compaction",id:"cmp_resource_a",encrypted_content:"synthetic-opaque"}],
+  ["attachment", {role:"user",content:[{type:"input_file",file_id:"file_resource_a"}]}],
+  ["reference", {type:"item_reference",id:"msg_resource_a"}],
+]) test(label + " rejection stays explicit and never retrieves or retries private history", async t => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  let calls = 0, sent;
+  globalThis.fetch = async (_input, init) => {
+    calls++; sent = JSON.parse(init.body);
+    return Response.json({ error: { message: "The requested item was created under a different Azure OpenAI resource. [trace_id=synthetic-trace]" } }, { status: 400 });
+  };
+  const p = await plugin();
+  const loader = await p.auth.loader(async () => auth, {});
+  const before = { input: [item] };
+  const res = await loader.fetch(url, { method: "POST", body: JSON.stringify(before) });
+  assert.equal(calls, 1);
+  assert.deepEqual(sent, before);
+  assert.equal(res.status, 400);
+  const data = await res.json();
+  assert.equal(data.error.type, "agent_router_resource_mismatch");
+  assert.match(data.error.message, /synthetic-trace/);
+});

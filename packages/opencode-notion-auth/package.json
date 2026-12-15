@@ -1,0 +1,44 @@
+{
+  "name": "opencode-notion-auth",
+  "version": "0.1.3",
+  "description": "Notion AI in novadesk and OpenCode: the account's own models, with tool calls emulated through a planner envelope",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "notion-api.mjs",
+    "notion-login.mjs",
+    "browser-cookies.mjs",
+    "cookies.mjs",
+    "ndjson.mjs",
+    "prompt.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-provider",
+    "opencode-auth",
+    "novadesk",
+    "notion",
+    "notion-ai"
+  ],
+  "license": "MIT",
+  "author": "fibbery",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fibbery/opencode-notion-auth.git"
+  },
+  "homepage": "https://github.com/fibbery/opencode-notion-auth#readme",
+  "bugs": {
+    "url": "https://github.com/fibbery/opencode-notion-auth/issues"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "icon": "https://www.notion.so/images/logo-ios.png",
+    "maxConcurrency": 1
+  }
+}

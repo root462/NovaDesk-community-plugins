@@ -1,0 +1,174 @@
+# Native ZCode device-preserving reauthorization and reward request context.
+# Optional public host capabilities; default upstream sign-in behavior is unchanged.
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index b44af93..af45518 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -1429,8 +1429,9 @@ function changeAuth(change) {
+   return run
+ }
+ 
+-async function setAuth(key, info) {
++async function setAuth(key, info, expected) {
+   await changeAuth((all) => {
++    if (expected !== undefined && JSON.stringify(all[key]) !== expected) throw new Error("the authorization target changed")
+     all[key] = info
+   })
+   forgetAccount(key)
+@@ -3298,6 +3299,8 @@ function rowOf(id, a, keys, stored, p, own) {
+     checkin: typeof a.auth.checkin === "function",
+     calls: typeof a.auth.calls === "function",
+     actions: typeof a.auth.action === "function",
++    reauthorize: typeof a.auth.reauthorize === "function",
++    rewardContext: typeof a.auth.rewardContext === "function",
+     checkinStatus: typeof a.auth.checkinStatus === "function",
+     // its sign-ins are renewed in the background as they come due, so
+     // long before expires (keepSignedIn)
+@@ -3439,17 +3442,18 @@ function validate(provider, index, key, value) {
+ // that one). It gives the provider and where the account is kept. again is
+ // the account the sign-in was started for, which settle keeps when the
+ // sign-in is that account.
+-async function save(provider, key, result, inputs, apiKey, method, again = "", accountId) {
++async function save(provider, key, result, inputs, apiKey, method, again = "", accountId, expected) {
+   const id = result.provider ?? provider
++  if (expected !== undefined && id !== provider) throw new Error("the authorization provider changed")
+   if (id !== provider) key = freshKey(id)
+   if ("refresh" in result) {
+     const { type: _t, provider: _p, refresh, access, expires, ...extra } = result
+-    await setAuth(key, { type: "oauth", refresh, access, expires, ...extra })
++    await setAuth(key, { type: "oauth", refresh, access, expires, ...extra }, expected)
+   } else if ("key" in result || apiKey) {
+     const md = { ...plainAnswers(provider, method, inputs), ...(result.metadata ?? {}) }
+-    await setAuth(key, { type: "api", key: result.key ?? apiKey, ...(accountId ? { accountId } : {}), ...(Object.keys(md).length ? { metadata: md } : {}) })
++    await setAuth(key, { type: "api", key: result.key ?? apiKey, ...(accountId ? { accountId } : {}), ...(Object.keys(md).length ? { metadata: md } : {}) }, expected)
+   }
+-  return { provider: id, account: await settle(id, key, id === provider ? again : "") }
++  return { provider: id, account: expected === undefined ? await settle(id, key, id === provider ? again : "") : key }
+ }
+ 
+ // plainAnswers are the answers to an "api" method's questions that the
+@@ -3499,17 +3503,24 @@ let nextSession = 1
+ // again", `novadesk plugin login --account`): the sign-in still goes to a new
+ // account (account "new"), and settle keeps it there only when it is that
+ // account.
+-async function authorize({ provider, method, inputs, account, again, proxy }, signal) {
+-  const m = authOf(provider).methods[method]
+-  if (!m) throw new Error(`no sign-in method ${method} for ${provider}`)
+-  if (m.type !== "oauth") throw new Error("not an oauth method")
++async function authorize({ provider, method, inputs, account, again, proxy, context }, signal) {
++  const auth = authOf(provider)
++  const targeted = account && account !== "new" && typeof auth.reauthorize === "function"
++  const m = auth.methods[method]
++  if (!targeted && !m) throw new Error(`no sign-in method ${method} for ${provider}`)
++  if (!targeted && m.type !== "oauth") throw new Error("not an oauth method")
+   const key = signInKey(provider, account)
++  const original = targeted ? authCopy(key) : undefined
++  if (targeted && !original) throw new Error("not signed in")
++  const expected = targeted ? JSON.stringify(original) : undefined
+   // the inputs go only to a method that asks something, as OpenCode's TUI
+   // (/connect) passes them: an object with none is how its CLI (opencode
+   // auth login) calls, and a plugin told so asks its questions on the
+   // terminal, novadesk's stdin here (opencode-antigravity-auth waited on its
+   // "Project ID" prompt, the sign-in never starting)
+-  const a = await signingIn(signal, proxy ?? "", provider, key, () => m.authorize(m.prompts?.length ? inputs ?? {} : undefined, { signal }))
++  const a = await signingIn(signal, proxy ?? "", provider, key, () => targeted
++    ? auth.reauthorize(async () => structuredClone(original), structuredClone(context ?? {}), { signal })
++    : m.authorize(m.prompts?.length ? inputs ?? {} : undefined, { signal }))
+   if (signal?.aborted) throw abortedSignIn()
+   // a plugin that can't start the sign-in may say why as an api method's
+   // authorize does ({ type: "failed", error }) rather than throw; with no
+@@ -3519,7 +3530,7 @@ async function authorize({ provider, method, inputs, account, again, proxy }, si
+   if (a?.type === "failed") return failed(a)
+   if (typeof a?.callback !== "function") return { ok: false, error: `${provider}'s sign-in gave nothing to finish it with` }
+   const session = String(nextSession++)
+-  sessions.set(session, { provider, key, a, inputs, proxy: proxy ?? "", again: againOf(provider, again) })
++  sessions.set(session, { provider, key, a, inputs, expected, proxy: proxy ?? "", again: againOf(provider, again) })
+   // opened (not OpenCode's) is a page the plugin's own CLI opened already:
+   // Grok Build's `grok login` opens it on macOS and Windows, and novadesk's
+   // opening it too showed it twice (andyfmyth on X)
+@@ -3553,7 +3564,7 @@ async function callback({ session, code }, signal) {
+   if (!r || r.type !== "success") return failed(r)
+   const kept = keptAs(r)
+   if (!kept) return { ok: false, error: `${s.provider}'s sign-in gave nothing to keep` }
+-  return { ok: true, ...(await save(s.provider, s.key, kept, undefined, undefined, undefined, s.again)) }
++  return { ok: true, ...(await save(s.provider, s.key, kept, undefined, undefined, undefined, s.again, undefined, s.expected)) }
+ }
+ 
+ // keptAs is an OAuth callback's success r as save keeps it. save keeps an
+@@ -4674,6 +4685,13 @@ const handlers = {
+   installCli,
+   load,
+   usage,
++  async rewardContext({ provider, account }, signal) {
++    const hook = authOf(provider).rewardContext
++    if (typeof hook !== "function") throw new Error(`${provider}'s plugin does not expose reward context`)
++    const key = accountKey(provider, account)
++    if (!readAuth()[key]) throw new Error("not signed in")
++    return inScope(provider, key, () => hook(async () => authCopy(key), { signal }))
++  },
+   checkin,
+   calls,
+   action,
+diff --git a/runtime/vendor/plugins/zcode/index.mjs b/runtime/vendor/plugins/zcode/index.mjs
+index fcd0d27..4261905 100644
+--- a/runtime/vendor/plugins/zcode/index.mjs
++++ b/runtime/vendor/plugins/zcode/index.mjs
+@@ -1817,16 +1817,31 @@ const uidOf = (u) => {
+   return typeof uid === "string" ? uid.trim() : Number.isSafeInteger(uid) ? String(uid) : ""
+ }
+ const accountIdOf = (site, uid) => `${site}:${uid}`
++const deviceID = (value) => typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
++// Target operations consume only the saved native grant. They do not follow
++// another installed client's current account or synthesize a device/identity.
++function savedGrant(auth, expected = {}) {
++  let s
++  try { s = JSON.parse(auth?.refresh) } catch {}
++  const uid = auth?.uid
++  if (auth?.type !== "oauth" || typeof uid !== "string" || !uid.trim() || uid !== uid.trim() ||
++      !s || !["bigmodel", "zai"].includes(s.site) || !deviceID(s.device)) throw new Error("ZCode has no verified saved binding")
++  if (expected.expectedUid !== undefined && expected.expectedUid !== uid ||
++      expected.expectedRealm !== undefined && expected.expectedRealm !== s.site) throw new Error("ZCode authorization target changed")
++  return { ...s, uid }
++}
+ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+ 
+ // authorize opens ZCode's sign-in flow on site; its callback polls it.
+ // onTeam signs in to the account's seat on a team's plan, named apart from
+ // the account's own plan (the host keeps one entry per account name).
+-async function authorize(login, log, onTeam = false) {
++async function authorize(login, log, onTeam = false, context = {}) {
+   login = loginOf(login)
+   const { site, name } = LOGINS[login]
+   const poll = "Bearer " + Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex")
+-  const device = uuid()
++  const device = context.device ?? uuid()
++  const expectedUid = context.expectedUid
++  if (!deviceID(device) || context.expectedRealm !== undefined && context.expectedRealm !== site) throw new Error("ZCode sign-in: invalid target binding")
+   let flow
+   try {
+     flow = await call("POST", ZCODE + "/api/v1/oauth/cli/init", { auth: poll, body: { provider: login }, device })
+@@ -1871,6 +1886,7 @@ async function authorize(login, log, onTeam = false) {
+         if (got.status !== "ready" || (!token && login !== "zai_cn")) return fail("ZCode sign-in: unexpected answer " + got.status)
+         const uid = uidOf(got.user)
+         if (!uid) return fail("ZCode sign-in: the account's official user ID is missing; sign in again")
++        if (expectedUid !== undefined && uid !== expectedUid) return fail("ZCode sign-in: the official account differs from the saved target")
+         let s
+         try {
+           s = await signedIn(site, token, first(got.token), device, onTeam, login)
+@@ -4032,6 +4048,16 @@ export async function ZCodeAuthPlugin({ client, novadesk } = {}, options = {}) {
+     },
+     auth: {
+       provider: PROVIDER,
++      // Optional public host hooks: authorization still goes through the
++      // same native callback and is saved only by the host.
++      async reauthorize(getAuth, context = {}) {
++        const s = savedGrant(await getAuth(), context)
++        return authorize(s.site, log, isTeam(s), { device: context.device ?? s.device, expectedUid: s.uid, expectedRealm: s.site })
++      },
++      async rewardContext(getAuth) {
++        const s = savedGrant(await getAuth())
++        return { version: APP_VERSION, platform: platform(), deviceMid: s.device, language: clientLanguage(), timezone: intl().timeZone || "unknown" }
++      },
+       // a plan serves one account a few requests at a time: novadesk's own
+       // field, so its queue spaces what the agents ask for before the vendor
+       // sees it. For the coding plan this is a default, not a cap the plugin

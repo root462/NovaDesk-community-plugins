@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>高级供应商</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_novadesk/bridge.js"></script>
+  <script src="presets.generated.js" defer></script>
+  <script src="logic.js" defer></script>
+  <script src="catalog.js" defer></script>
+  <script src="model-editor.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <p class="eyebrow">NOVADESK PLUGIN</p>
+      <h1>高级供应商</h1>
+    </div>
+    <div class="top-actions">
+      <output id="status" role="status" aria-live="polite"></output>
+      <button id="migrate" type="button" class="secondary" hidden>迁移签到并保存</button>
+      <button id="revert" type="button" class="secondary" disabled>还原</button>
+      <button id="save" type="button" disabled>保存配置</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="配置导航"></nav>
+    <main id="main" class="content"></main>
+  </div>
+</body>
+</html>

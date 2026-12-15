@@ -1,0 +1,74 @@
+{
+  "name": "novadesk-task-board",
+  "version": "0.1.5",
+  "description": "Project-local TaskBoard.md task board with a NovaDesk sidebar page, Awaiting Confirmation / To Do / In Progress columns, comments, and an MCP server registered by the Library plugin",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "author": "DarlingCY",
+  "homepage": "https://github.com/DarlingCY/novadesk-task-board",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DarlingCY/novadesk-task-board.git"
+  },
+  "keywords": [
+    "task-board",
+    "kanban",
+    "markdown",
+    "mcp",
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "claude-plugin"
+  ],
+  "bin": {
+    "taskboard": "./dist/taskboard.mjs",
+    "taskboard-mcp": "./dist/mcp.mjs"
+  },
+  "files": [
+    "dist",
+    "src",
+    ".claude-plugin",
+    ".mcp.json",
+    "index.mjs",
+    "page",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "novadesk": {
+    "name": "Task Board",
+    "summary": {
+      "en": "Project TaskBoard.md boards in novadesk's sidebar: To Do, In Progress, Done, with comments.",
+      "zh": "在 novadesk 侧栏打开项目的 TaskBoard.md 看板：待办、进行中、完成，支持评论。"
+    },
+    "page": {
+      "title": "Task Board",
+      "titles": {
+        "zh": "任务看板"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "options": {
+      "port": 3478
+    }
+  },
+  "scripts": {
+    "build": "bun scripts/build.mjs",
+    "serve": "node dist/taskboard.mjs serve",
+    "mcp": "node dist/mcp.mjs",
+    "init": "node dist/taskboard.mjs init",
+    "install:novadesk": "node scripts/install-novadesk.mjs",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "prepack": "bun run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

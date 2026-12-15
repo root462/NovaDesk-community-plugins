@@ -1,0 +1,23 @@
+{
+  "name": "novadesk-model-guard",
+  "version": "0.10.1",
+  "type": "module",
+  "description": "NovaDesk plugin: model-level intelligence downgrade detection, custom probes and scheduled checks. Works with any model.",
+  "main": "./plugin/index.mjs",
+  "files": [
+    "plugin",
+    "bin",
+    "third_party",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "middleware": "./plugin/gate.middleware.js",
+    "hooks": "./plugin/response.hooks.mjs"
+  }
+}

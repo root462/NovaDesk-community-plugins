@@ -1,0 +1,42 @@
+# A package whose shipped files change keeps nothing of the change unless its
+# version changes too. Runs on each pull request and each push to main.
+name: bumped
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  bumped:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - name: versions raised
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "no base commit; skipping"
+            exit 0
+          fi
+          SHIPPED=$(git diff --name-only "$BASE" HEAD -- \
+            api.mjs index.mjs models.mjs usage.mjs opencode.mjs opencode2.mjs README.md LICENSE package.json)
+          if [ -z "$SHIPPED" ]; then
+            echo "no shipped file changed; skipping"
+            exit 0
+          fi
+          OLD=$(git show "$BASE:package.json" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          NEW=$(node -p "require('./package.json').version")
+          if [ "$OLD" = "$NEW" ]; then
+            echo "::error::shipped files changed but the version stayed at $NEW; raise it in package.json"
+            exit 1
+          fi
+          echo "version raised $OLD -> $NEW; ok"

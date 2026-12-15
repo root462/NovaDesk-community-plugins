@@ -1,0 +1,58 @@
+{
+  "name": "novadesk-agent-artex",
+  "version": "0.9.0",
+  "description": "Add ARTEX as a native NovaDesk agent and make NovaDesk models available in ARTEX's own model pickers.",
+  "author": "IGNiT3-R",
+  "homepage": "https://github.com/IGNiT3-R/novadesk-artex#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IGNiT3-R/novadesk-artex.git"
+  },
+  "bugs": {
+    "url": "https://github.com/IGNiT3-R/novadesk-artex/issues"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "novadesk-artex": "./bin/novadesk-artex.mjs"
+  },
+  "files": [
+    "artex.agent.js",
+    "index.mjs",
+    "bin/",
+    "lib/",
+    "page/",
+    "README.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "setup": "node ./bin/novadesk-artex.mjs setup",
+    "status": "node ./bin/novadesk-artex.mjs status",
+    "sync": "node ./bin/novadesk-artex.mjs sync",
+    "watch": "node ./bin/novadesk-artex.mjs watch",
+    "disconnect": "node ./bin/novadesk-artex.mjs disconnect",
+    "instances": "node ./bin/novadesk-artex.mjs instances",
+    "wsl": "node ./bin/novadesk-artex.mjs wsl",
+    "doctor": "node ./bin/novadesk-artex.mjs doctor",
+    "test": "node --test test/*.test.mjs",
+    "test:novadesk": "node ./scripts/verify-novadesk-host.mjs",
+    "test:agent": "node ./scripts/verify-novadesk-agent.mjs",
+    "check:public": "node ./scripts/check-public.mjs",
+    "check:package": "node ./scripts/check-public.mjs --package",
+    "hooks:install": "git config --local core.hooksPath .githooks"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": ["novadesk", "novadesk-agent", "artex", "llm-gateway"],
+  "license": "MIT",
+  "novadesk": {
+    "agent": "./artex.agent.js",
+    "panels": [
+      { "slot": "settings", "title": "ARTEX connections", "titles": { "zh": "ARTEX 连接设置", "zh-TW": "ARTEX 連線設定" }, "file": "page/agents.html" }
+    ]
+  }
+}

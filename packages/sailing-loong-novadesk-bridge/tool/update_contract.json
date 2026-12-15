@@ -1,0 +1,7 @@
+{
+  "channel": "com.sailingloong.loongpass/updates",
+  "checkIntervalSeconds": 3600,
+  "fields": ["revision", "version", "phase", "offeredVersion", "progress", "downloadedBytes", "lastCheckAt", "nextCheckAt", "error", "automaticUpdates", "receiveBetaUpdates", "canCheck", "canChangeChannel", "canInstall", "canSkip", "installOnQuit"],
+  "methods": ["state", "stateChanged", "check", "install", "skip", "setAutomaticUpdates", "setReceiveBetaUpdates"],
+  "phases": ["idle", "checking", "downloading", "preparing", "ready", "installing", "upToDate", "error"]
+}

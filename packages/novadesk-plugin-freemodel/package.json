@@ -1,0 +1,79 @@
+{
+  "name": "novadesk-plugin-freemodel",
+  "version": "0.15.9",
+  "description": "公益站管理：十一家独立公益站点供应商的 NovaDesk 插件",
+  "type": "module",
+  "main": "./index.mjs",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "package:novadesk": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
+  },
+  "files": [
+    "index.mjs",
+    "ua.mjs",
+    "freegg.mjs",
+    "jarvisai.mjs",
+    "twelvezx.mjs",
+    "twelvezx-models.mjs",
+    "cyber-policy.mjs",
+    "browser.mjs",
+    "sites.mjs",
+    "history.mjs",
+    "history-freeze.mjs",
+    "turn-limits.mjs",
+    "stream-limits.mjs",
+    "scripts/codex-handoff.mjs",
+    "examples/codex-handoff.hooks.json",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE",
+    "icon.svg",
+    "icons/128.png"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "xingchi",
+    "chatflowsai",
+    "omniai",
+    "apifuli",
+    "apikey-casa",
+    "qingxiang",
+    "openminds",
+    "freegg",
+    "yonghe",
+    "jarvisai",
+    "12zx",
+    "twelvezx",
+    "公益站管理",
+    "provider",
+    "checkin",
+    "novadesk-plugin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jay511992/novadesk-plugin-xingchi-freegg.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jay511992/novadesk-plugin-xingchi-freegg/issues"
+  },
+  "homepage": "https://github.com/jay511992/novadesk-plugin-xingchi-freegg#readme",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/jay511992/novadesk-plugin-xingchi-freegg/main/icon.svg",
+    "name": "公益站管理",
+    "summary": {
+      "en": "Eleven providers in one plugin: Xingchi, ChatflowsAI, OmniAI, Apifuli, Apikey Casa, Qingxiang, OpenMinds, FreeGG, Yonghe AI, JarvisAI, and 12ZX. Supports model APIs, website balances, and daily check-in.",
+      "zh": "星驰、ChatflowsAI、OmniAI、Apifuli、Apikey Casa、轻享AI、OpenMinds、FreeGG、雍和AI、JarvisAI、12ZX 共十一家供应商，支持模型 API、余额与每日签到。"
+    },
+    "maxConcurrency": 4,
+    "options": {
+      "userAgent": "codex",
+      "historyPacking": true,
+      "preserveMax": true,
+      "codexAutoHandoff": false,
+      "codexAutoOpen": true
+    }
+  }
+}

@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antigravity 账号</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --fg: #1f2328;
+    --muted: #6b7280;
+    --line: #e3e6ea;
+    --card: #ffffff;
+    --accent: #1a73e8;
+    --accent-fg: #ffffff;
+    --danger: #c5221f;
+  }
+  [data-theme="dark"] {
+    --bg: #17181c;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --line: #30323a;
+    --card: #202127;
+    --accent: #8ab4f8;
+    --accent-fg: #0b1220;
+    --danger: #f28b82;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17181c;
+      --fg: #e8eaed;
+      --muted: #9aa0a6;
+      --line: #30323a;
+      --card: #202127;
+      --accent: #8ab4f8;
+      --accent-fg: #0b1220;
+      --danger: #f28b82;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  main { width: min(720px, 100%); margin: 0 auto; padding: 26px 20px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .01em; }
+  .current { color: var(--muted); margin: 0 0 16px; min-height: 1.5em; }
+  .current b { color: var(--fg); font-weight: 500; }
+  .current span { color: var(--muted); }
+  .toolbar { display: flex; gap: 8px; }
+  button {
+    font: inherit;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--fg);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button:disabled { cursor: default; opacity: .55; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .list { display: grid; gap: 8px; }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 11px 13px;
+    min-height: 52px;
+  }
+  .row.current { border-color: var(--accent); }
+  .account-body { flex: 1; min-width: 0; display: grid; gap: 6px; }
+  .email { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .usage-list {
+    display: grid; gap: 5px; margin-top: 2px;
+    padding: 7px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--card) 70%, transparent);
+  }
+  .usage-row {
+    display: grid;
+    grid-template-columns: 112px minmax(40px, 1fr) 38px;
+    gap: 8px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .usage-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+  .usage-bar { height: 4px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .usage-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+  .usage-pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .usage-row.warn .usage-bar span { background: var(--danger); }
+  .usage-row.warn .usage-pct { color: var(--danger); }
+  .chip {
+    font: 11px/1.2 inherit;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .chip:hover { border-color: var(--muted); }
+  .chip.usage.ready { color: var(--accent); border-color: var(--accent); }
+  .chip.usage.busy { color: var(--accent); border-color: var(--accent); }
+  .chip.pro.free { color: var(--muted); }
+  .chip.pro.paid { color: #b45309; border-color: #b45309; }
+  .chip.on[data-tag="disabled"] { color: var(--danger); border-color: var(--danger); }
+  [data-theme="dark"] .chip.pro.paid { color: #f2b544; border-color: #f2b544; }
+  .tag { flex: none; color: var(--muted); font-size: 12px; }
+  .row.current .tag { color: var(--accent); }
+  .empty { color: var(--muted); padding: 18px 2px; }
+  .error { color: var(--danger); white-space: pre-wrap; padding: 12px 0; }
+  .notice {
+    color: var(--fg);
+    background: color-mix(in srgb, #f59e0b 16%, transparent);
+    border: 1px solid color-mix(in srgb, #f59e0b 48%, var(--line));
+    border-radius: 8px;
+    padding: 8px 11px;
+    margin: 0 0 12px;
+    white-space: pre-wrap;
+  }
+  .notice[hidden] { display: none; }
+  #overlay {
+    position: fixed; inset: 0;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    display: grid; place-items: center;
+    padding: 24px;
+  }
+  #overlay[hidden] { display: none; }
+  #confirm {
+    position: fixed; inset: 0;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    display: grid; place-items: center;
+    padding: 24px;
+  }
+  #confirm[hidden] { display: none; }
+  .buttons { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    min-width: 260px;
+    text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.18);
+  }
+  .spinner {
+    width: 22px; height: 22px; margin: 0 auto 12px;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Antigravity 账号</h1>
+    <div class="toolbar">
+      <button id="open-page" type="button">打开网页</button>
+      <button id="mask" type="button">打码</button>
+      <button id="shot" type="button">截图</button>
+      <button id="refresh" type="button">刷新</button>
+    </div>
+  </header>
+  <p class="current" id="current">读取中…</p>
+  <div class="notice" id="notice" hidden></div>
+  <div class="list" id="list"></div>
+  <div class="error" id="error" hidden></div>
+</main>
+
+<div id="confirm" hidden>
+  <div class="panel">
+    <div id="confirm-text"></div>
+    <div class="buttons">
+      <button id="confirm-cancel" type="button">取消</button>
+      <button id="confirm-ok" type="button" class="primary">确认切换</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" hidden>
+  <div class="panel">
+    <div class="spinner"></div>
+    <div id="overlay-text">正在切换并重启…</div>
+  </div>
+</div>
+
+<script>
+const TOKEN = "__AGSWITCH_TOKEN__";
+const listEl = document.getElementById("list");
+const currentEl = document.getElementById("current");
+const errorEl = document.getElementById("error");
+const noticeEl = document.getElementById("notice");
+const overlay = document.getElementById("overlay");
+const overlayText = document.getElementById("overlay-text");
+const confirmEl = document.getElementById("confirm");
+const confirmText = document.getElementById("confirm-text");
+const confirmOk = document.getElementById("confirm-ok");
+const confirmCancel = document.getElementById("confirm-cancel");
+const openPageButton = document.getElementById("open-page");
+const maskButton = document.getElementById("mask");
+const shotButton = document.getElementById("shot");
+let busy = false;
+let pending = null;
+let state = null;
+const usageBusy = new Set();
+
+// 打码: account names shown as a•••t@gmail.com, and kept that way across
+// reloads so a screenshot taken later is still masked.
+let masked = false;
+try { masked = localStorage.getItem("agswitch.mask") === "1"; } catch { }
+
+function maskEmail(value) {
+  const text = String(value ?? "");
+  const at = text.indexOf("@");
+  if (at <= 0) return text;
+  const name = text.slice(0, at);
+  const domain = text.slice(at);
+  if (name.length <= 2) return `${name.slice(0, 1)}•••${domain}`;
+  return `${name.slice(0, 2)}•••${name.slice(-1)}${domain}`;
+}
+
+function displayEmail(value) {
+  return masked ? maskEmail(value) : String(value ?? "");
+}
+
+function renderMask() {
+  maskButton.className = masked ? "primary" : "";
+  maskButton.textContent = masked ? "已打码" : "打码";
+  maskButton.title = masked ? "账号名已码住，点一下恢复" : "把账号名码成 a•••t@gmail.com";
+}
+
+const theme = new URLSearchParams(location.search).get("theme");
+if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+
+async function api(path, init = {}) {
+  const response = await fetch(path, {
+    ...init,
+    headers: {
+      "x-agswitch-token": TOKEN,
+      "content-type": "application/json",
+      ...(init.headers || {}),
+    },
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || body.ok === false) {
+    throw new Error(body.message || `HTTP ${response.status}`);
+  }
+  return body;
+}
+
+function showError(message) {
+  errorEl.hidden = !message;
+  errorEl.textContent = message || "";
+}
+
+function showNotice(message) {
+  noticeEl.hidden = !message;
+  noticeEl.textContent = message || "";
+}
+
+function render(data) {
+  state = data;
+  const current = data.current ? data.current.email : "";
+  const confirmed = data.current ? data.current.source === "live" : false;
+  currentEl.textContent = "";
+  if (current) {
+    currentEl.append(confirmed ? "当前桌面账号：" : "上次登录账号：");
+    const email = document.createElement("b");
+    email.textContent = displayEmail(current);
+    currentEl.appendChild(email);
+    if (!confirmed) {
+      const note = document.createElement("span");
+      note.textContent = "（Antigravity 未运行，未能确认）";
+      currentEl.appendChild(note);
+    }
+  } else {
+    currentEl.textContent = "当前桌面账号：未登录";
+  }
+
+  listEl.textContent = "";
+  if (!data.accounts.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "没有找到账号";
+    listEl.appendChild(empty);
+    return;
+  }
+
+  for (const account of data.accounts) {
+    const isCurrent = confirmed && account.email === current;
+    const row = document.createElement("div");
+    row.className = "row" + (isCurrent ? " current" : "");
+
+    const body = document.createElement("div");
+    body.className = "account-body";
+
+    const email = document.createElement("div");
+    email.className = "email";
+    email.textContent = displayEmail(account.email);
+    body.appendChild(email);
+
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    const active = account.tags || { pro: "free", disabled: false };
+
+    const probing = usageBusy.has(account.email);
+    const usageChip = document.createElement("button");
+    usageChip.type = "button";
+    usageChip.className = "chip usage"
+      + (probing ? " busy" : account.usage ? " ready" : "");
+    usageChip.textContent = probing ? "读取中…" : usageLabel(account.usage);
+    usageChip.title = usageTitle(account.usage);
+    usageChip.disabled = probing;
+    usageChip.addEventListener("click", () => fetchUsage(account.email));
+    chips.appendChild(usageChip);
+
+    const proChip = document.createElement("button");
+    proChip.type = "button";
+    proChip.className = "chip pro " + (active.pro === "paid" ? "paid" : "free");
+    proChip.textContent = active.pro === "paid" ? "付费 Pro" : "免费 Pro";
+    proChip.addEventListener("click", () => toggleTag(account.email, "pro"));
+    chips.appendChild(proChip);
+
+    const disabledChip = document.createElement("button");
+    disabledChip.type = "button";
+    disabledChip.className = "chip" + (active.disabled ? " on" : "");
+    disabledChip.dataset.tag = "disabled";
+    disabledChip.textContent = "已禁用";
+    disabledChip.addEventListener("click", () => toggleTag(account.email, "disabled"));
+    chips.appendChild(disabledChip);
+
+    body.appendChild(chips);
+    if (account.usage && account.usage.windows && account.usage.windows.length) {
+      body.appendChild(usageDetails(account.usage));
+    }
+    row.appendChild(body);
+
+    if (isCurrent) {
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "当前";
+      row.appendChild(tag);
+    } else {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "primary";
+      button.textContent = "切换";
+      button.addEventListener("click", () => askSwitch(account.email, button));
+      row.appendChild(button);
+    }
+    listEl.appendChild(row);
+  }
+}
+
+async function load() {
+  try {
+    render(await api("/api/accounts"));
+    showError("");
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+async function refresh() {
+  try {
+    render(await api("/api/refresh", { method: "POST" }));
+    showError("");
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+function usageLabel(usage) {
+  if (!usage || !usage.windows || !usage.windows.length) return "用量";
+  return `用量 · ${usage.windows.length} 槽`;
+}
+
+function usageTitle(usage) {
+  if (!usage || !usage.windows || !usage.windows.length) return "点击读取当前时段用量";
+  const parts = usage.windows.map((window) => `${normalizePool(window.pool)} ${window.label}: ${window.used}%`);
+  const at = usage.fetchedAt ? new Date(usage.fetchedAt) : null;
+  if (at && !Number.isNaN(at.getTime())) {
+    parts.push(`读取于 ${at.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`);
+  }
+  return parts.join(" · ");
+}
+
+function normalizePool(pool) {
+  return String(pool || "Quota").replace(/\s+and\s+/gi, " & ").trim();
+}
+
+function formatReset(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || date.getFullYear() < 2000) return "";
+  return date.toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function usageDetails(usage) {
+  const box = document.createElement("div");
+  box.className = "usage-list";
+  const poolOrder = new Map();
+  for (const window of usage.windows) {
+    const pool = normalizePool(window.pool);
+    if (!poolOrder.has(pool)) poolOrder.set(pool, poolOrder.size);
+  }
+  const rank = (label) => (label === "5h" ? 0 : label === "7d" ? 1 : 2);
+  const windows = [...usage.windows].sort((a, b) => {
+    const pool = poolOrder.get(normalizePool(a.pool)) - poolOrder.get(normalizePool(b.pool));
+    return pool || rank(a.label) - rank(b.label);
+  });
+  for (const window of windows) {
+    const pool = normalizePool(window.pool);
+    const used = Math.max(0, Math.min(100, Number(window.used) || 0));
+    const reset = formatReset(window.resetsAt);
+    const row = document.createElement("div");
+    row.className = "usage-row" + (used >= 80 ? " warn" : "");
+    row.title = `${pool} · ${window.label} 已用 ${window.used}%` + (reset ? ` · 重置 ${reset}` : "");
+
+    const name = document.createElement("span");
+    name.className = "usage-name";
+    name.textContent = `${pool} · ${window.label}`;
+    row.appendChild(name);
+
+    const bar = document.createElement("div");
+    bar.className = "usage-bar";
+    const fill = document.createElement("span");
+    fill.style.width = `${used}%`;
+    bar.appendChild(fill);
+    row.appendChild(bar);
+
+    const pct = document.createElement("span");
+    pct.className = "usage-pct";
+    pct.textContent = `${Math.round(used)}%`;
+    row.appendChild(pct);
+
+    box.appendChild(row);
+  }
+  return box;
+}
+
+async function fetchUsage(email) {
+  if (busy || usageBusy.has(email) || !state) return;
+  usageBusy.add(email);
+  showError("");
+  render(state);
+  try {
+    const result = await api("/api/usage", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    const account = state.accounts.find((row) => row.email === email);
+    if (account) account.usage = result.usage;
+  } catch (error) {
+    showError(`${email}：${error.message}`);
+  } finally {
+    usageBusy.delete(email);
+    render(state);
+  }
+}
+
+async function toggleTag(email, tag) {
+  if (busy || !state) return;
+  showError("");
+  try {
+    const result = await api("/api/tags", {
+      method: "POST",
+      body: JSON.stringify({ email, tag }),
+    });
+    const account = state.accounts.find((row) => row.email === email);
+    if (account) account.tags = result.tags;
+    render(state);
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+function askSwitch(email, button) {
+  if (busy) return;
+  pending = { email, button };
+  confirmText.textContent = `切换到 ${displayEmail(email)}？Antigravity 会关闭并重新打开，未保存的内容请先保存。`;
+  confirmEl.hidden = false;
+}
+
+function closeConfirm() {
+  confirmEl.hidden = true;
+  pending = null;
+}
+
+confirmCancel.addEventListener("click", closeConfirm);
+confirmOk.addEventListener("click", () => {
+  const next = pending;
+  closeConfirm();
+  if (next) doSwitch(next.email, next.button);
+});
+
+async function doSwitch(email, button) {
+  if (busy) return;
+  busy = true;
+  button.disabled = true;
+  showError("");
+  showNotice("");
+  overlayText.textContent = `正在切换到 ${email} 并重启…`;
+  overlay.hidden = false;
+  try {
+    const result = await api("/api/switch", { method: "POST", body: JSON.stringify({ email }) });
+    if (result.already) {
+      showNotice("已经是当前账号，无需切换。");
+    } else if (result.verified === false) {
+      showNotice(result.warning
+        || "凭据已写入并重启了 Antigravity，但未能确认它登录的是这个账号，请核对应用里的账号。");
+    } else {
+      showNotice(`已切换到 ${result.email || email}，Antigravity 报告的登录账号一致。`);
+    }
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    busy = false;
+    button.disabled = false;
+    overlay.hidden = true;
+    await load();
+  }
+}
+
+document.getElementById("refresh").addEventListener("click", refresh);
+
+// 打开网页: the service hands the link to the OS, so it opens in whatever
+// program handles https on this machine (Windows asks which one when nothing
+// is set).
+openPageButton.addEventListener("click", async () => {
+  showError("");
+  try {
+    const result = await api("/api/open", { method: "POST" });
+    showNotice(`已交给系统的 https 处理程序打开：${result.url}`);
+  } catch (error) {
+    showError(error.message);
+  }
+});
+
+// 打码: one click masks every account name on the page, including in a
+// screenshot taken afterwards.
+maskButton.addEventListener("click", () => {
+  masked = !masked;
+  try { localStorage.setItem("agswitch.mask", masked ? "1" : "0"); } catch { }
+  renderMask();
+  if (state) render(state);
+});
+
+// 截图: the service photographs the window holding this page and saves it in
+// the user's Downloads folder.
+shotButton.addEventListener("click", async () => {
+  if (shotButton.disabled) return;
+  shotButton.disabled = true;
+  showError("");
+  try {
+    const result = await api("/api/screenshot", { method: "POST" });
+    showNotice(`截图已保存：${result.path}`);
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    shotButton.disabled = false;
+  }
+});
+
+renderMask();
+load();
+</script>
+</body>
+</html>

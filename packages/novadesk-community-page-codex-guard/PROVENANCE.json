@@ -1,0 +1,32 @@
+{
+  "source": "https://github.com/InvisibleGuardian007/novadesk-codex-guard",
+  "commit": "local-working-tree",
+  "version": "0.2.0",
+  "license": "MIT",
+  "files": {
+    "package.json": "0ac10194be145288482a8d8ce51ffa710676d344e49e6d5d425c264341befe10",
+    "index.mjs": "30526b94064856f8ce59cda34292bc488c397a8c66ad2ea1fefc2e0003abaed0",
+    "lib/codex.mjs": "329954ebe0871d68289ab94f578202f07d8f2a3ac8b0719091f2308537da9d9d",
+    "lib/quota.mjs": "c487a17aa7978d99a1c54b35c195917d04e709e039c5730a9eeae91b5b3ec2cd",
+    "lib/routing.mjs": "0a2f34bdd4a617fd03724232ac90d8b16f3a58717aa3d9e79747ffb791183f66",
+    "lib/server.mjs": "3880805a298c015ce49611de15d5e3642e07bc1b6d02ab195f53957a890845c8",
+    "page/index.html": "7d9a612f6a8e5c18e03ce9a541894dd06eab2711603c53cf83d3a7edbcab00ed",
+    "page/boot.js": "681926c51d3d03eb433799c47ee81c323890ad49e22548d24f62cbfb707fbfb4",
+    "page/icon.svg": "36d044a94ad26ea39af95a5081c845ba65d44719d55d7736941b9dc6d71c276c",
+    "ui/index.html": "b7c12cc333fd617d638553e05acd15af492cce297dc06d9ad34b9a348e3730d5",
+    "ui/style.css": "1755eeb72b6b5ef41a3fd48c9415d82aabbe2bd24d748a18d10c2b737a5d9c13",
+    "ui/app.js": "2b0c55b3c47e11ec4b0be7ebe2559fc800c868585c06182216678e1972ec5a61",
+    "test/codex.test.mjs": "d6ca0ca4a50fa9d1bb984e0dee13a6c75a480b72abc8958d4998ec6dc731bbd6",
+    "test/server.test.mjs": "7cfd372cd237f4127f3b1ba5088e4c6a2435f3c0577bde6ce5315ea0817a0078",
+    "test/page.test.mjs": "853984b0220fd7f893749211c78069a6e90270b27356b7ea56e9ccdee0e893dd",
+    "README.md": "0737ffd7efaad037901c43452038c5ce492f631db17fc800b2141f70547cbc7d",
+    "LICENSE": "b1a16a9353fff37af1353e77ba4b0a23460ca31ad8066bb08ff0b71f4483c2ca"
+  },
+  "changes": [
+    "renamed the page to 会话守护 / Session guard",
+    "settings moved into the page's own sidebar (auto restore, gateway, paths)",
+    "new transparent icon plus a hero illustration",
+    "provider column: every provider's accounts and windows, members grouped by provider in the routing card",
+    "hero shows a one-click restore as soon as the signed-out state appears"
+  ]
+}

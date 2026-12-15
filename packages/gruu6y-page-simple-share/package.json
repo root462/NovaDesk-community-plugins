@@ -1,0 +1,77 @@
+{
+  "name": "@gruu6y/page-simple-share",
+  "version": "0.1.3",
+  "description": "简单分享:简单又安全的把你的模型用量分享给家人与朋友",
+  "license": "MIT",
+  "author": "Gruu6y",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "novadesk-simple-share": "bin/simple-share.mjs",
+    "simple-share": "bin/simple-share.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "bin",
+    "page",
+    "ui",
+    "relay",
+    "scripts/bootstrap.ps1",
+    "scripts/bootstrap.sh",
+    "docs/join/index.html",
+    "assets/icon.svg",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "novadesk-plugin",
+    "simple-share",
+    "p2p",
+    "mtls",
+    "iroh"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gruu6y/novadesk-simple-share.git"
+  },
+  "homepage": "https://github.com/Gruu6y/novadesk-simple-share#readme",
+  "bugs": {
+    "url": "https://github.com/Gruu6y/novadesk-simple-share/issues"
+  },
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/Gruu6y/novadesk-simple-share/main/assets/icon.svg",
+    "page": {
+      "title": "Simple Share",
+      "titles": {
+        "zh": "简单分享",
+        "zh-TW": "簡單分享"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3494,
+        "option": "port"
+      }
+    },
+    "permissions": [
+      "providers:list"
+    ],
+    "options": {
+      "port": 3494
+    }
+  },
+  "scripts": {
+    "test": "bun test"
+  }
+}

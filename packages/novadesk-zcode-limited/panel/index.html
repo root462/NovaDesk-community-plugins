@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script src="_novadesk/bridge.js"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="card">
+  <label class="row switch-row">
+    <input type="checkbox" id="peakEnabled">
+    <span class="texts">
+      <strong>高峰期禁用</strong>
+      <small>开启后，每周一至周五 14:00–18:00（UTC+8，即 ZCode 双倍计费高峰时段）内，novadesk 不把请求发给 zcode：订阅账号路由会跳过 zcode，显式选择 zcode 模型的请求会被拒绝。其余时间 zcode 照常可用。</small>
+    </span>
+  </label>
+
+  <p class="state" id="state" hidden></p>
+  <p class="hint" id="hint" hidden></p>
+  <p class="error" id="error" hidden></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,127 @@
+:root {
+  color-scheme: light only;
+  font-family: var(--novadesk-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  color: #202124;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; }
+button, select, input { font: inherit; }
+button, select { min-height: 32px; }
+button { cursor: pointer; }
+button:disabled, select:disabled, input:disabled { cursor: default; opacity: .52; }
+[hidden] { display: none !important; }
+
+.shell {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 24px 28px 32px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e3e5e8;
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
+h2 { font-size: 14px; line-height: 1.3; font-weight: 600; }
+.subtitle { margin-top: 5px; color: #6b7075; }
+
+.account-block {
+  flex: 0 1 230px;
+  min-width: 0;
+  text-align: right;
+  display: grid;
+  gap: 2px;
+}
+.meta-label, .version { color: #73787e; font-size: 12px; }
+.account-value { overflow-wrap: anywhere; font-weight: 500; }
+
+.settings { padding-top: 18px; }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.tool-count { color: #62676d; font-size: 12px; white-space: nowrap; }
+.explanation { max-width: 680px; margin-top: 8px; color: #555b61; }
+.explanation strong { font-weight: 600; color: #292d31; }
+
+.field { margin-top: 22px; }
+.field > label, .access-field legend { display: block; margin-bottom: 6px; font-weight: 500; }
+.select-row { display: flex; gap: 8px; min-width: 0; }
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 30px 4px 9px;
+  border: 1px solid #c9cdd2;
+  border-radius: 5px;
+  color: #202124;
+  background: #fff;
+}
+button {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  border: 1px solid #c9cdd2;
+  border-radius: 5px;
+  color: #292d31;
+  background: #fff;
+}
+button:hover:not(:disabled) { background: #f5f6f7; border-color: #9da2a9; }
+button.primary { color: #fff; background: #24272b; border-color: #24272b; }
+button.primary:hover:not(:disabled) { background: #3a3e43; border-color: #3a3e43; }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid #3567b7;
+  outline-offset: 2px;
+}
+.help { margin-top: 5px; color: #777c82; font-size: 12px; }
+
+.access-field { margin: 20px 0 0; padding: 0; border: 0; }
+.access-field legend { padding: 0; }
+.access-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #e0e2e5;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.access-option {
+  min-width: 0;
+  padding: 9px 10px;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 7px;
+  align-items: center;
+  cursor: pointer;
+}
+.access-option + .access-option { border-left: 1px solid #e0e2e5; }
+.access-option input { margin: 0; width: 14px; height: 14px; accent-color: #30343a; }
+.access-detail { grid-column: 2; color: #73787e; font-size: 11px; line-height: 1.35; }
+
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.notice { margin-top: 12px; padding: 8px 10px; border-left: 3px solid #58705d; background: #f5f8f5; overflow-wrap: anywhere; }
+.notice.error { border-left-color: #b3261e; background: #fff3f2; color: #8c1d18; }
+#stateError { margin-top: 16px; }
+
+@media (max-width: 560px) {
+  .shell { padding: 18px 16px 24px; }
+  .secondary { display: none !important; }
+  .page-header { gap: 12px; }
+  .account-block { flex-basis: 160px; }
+  .access-options { grid-template-columns: 1fr; }
+  .access-option { padding: 7px 9px; }
+  .access-option + .access-option { border-left: 0; border-top: 1px solid #e0e2e5; }
+}
+
+@media (max-width: 360px) {
+  .shell { padding-inline: 12px; }
+  .page-header { display: block; }
+  .account-block { margin-top: 10px; text-align: left; }
+  .select-row { flex-wrap: wrap; }
+  .select-row select { flex-basis: 100%; }
+  .actions { flex-wrap: wrap; }
+}

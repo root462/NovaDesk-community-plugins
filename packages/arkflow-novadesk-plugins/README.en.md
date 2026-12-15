@@ -1,0 +1,42 @@
+# ArkFlow for NovaDesk 2.0.21
+
+Use ArkFlow group models, bundled skills and company skills in stock NovaDesk. NovaDesk 0.1.5235 or newer is recommended.
+
+## Installation and sign-in
+
+1. Search for `arkflow` in NovaDesk Discover and install `arkflow-novadesk-plugins`, or extract `arkflow-novadesk-plugins-2.0.21-production.zip` into a permanent folder. Add the folder containing `package.json` on NovaDesk’s Plugins page. When upgrading a directory installation, disable and remove the old plugin entry before adding the new folder.
+2. Open ArkFlow in the sidebar and choose **Sign in to ArkFlow**. Sign in and confirm in your system browser. If the browser does not open, choose **Copy sign-in link** and paste it into a browser on the same computer. Older versions select the link for manual copying. Users upgrading from 1.7.1 authorize once again.
+3. Return to NovaDesk to see progress. The plugin syncs models and skills, then sets up image generation. Select **Done** to enter the plugin. Each authorized model key gets a native provider. Group names marked Claude use Anthropic Messages, and those marked GPT use OpenAI Responses. Other groups, including groups marked with both names, use Chat Completions and Responses. Model selection, image/video configuration and inference use NovaDesk’s native settings. If no groups are available, check your platform account permissions.
+
+The plugin connects to [ArkFlow](https://www.ycnovaflow.vip) and stores the account grant in its private directory. Signing out revokes this login and clears owned connections. Manually customized connections can produce a conflict. Installed skills remain in the Library.
+
+To upgrade from `novaflow-novadesk-plugins`, remove the old plugin in NovaDesk (there is no need to sign out of ArkFlow), then search for and install `arkflow-novadesk-plugins`, or add the extracted new ZIP folder. Keep your NovaDesk data directory. Your sign-in, skills, and model references are preserved. Future updates use the new package name. Restore a custom plugin service port in its options if you used one. Previous versions remain available in the release history.
+
+Sync failures list the affected group, provider, and reason. Select **Reset** and confirm to restore that managed provider’s connection and fetch its models. Custom connection settings are removed. The provider’s ID, name, and enabled state are preserved.
+
+After the ArkFlow server enables account group sync, the plugin syncs the model groups available to the account under the same permissions as the desktop app. ArkFlow supplies a plugin credential when a group has no suitable key. Gemini groups prefer the native Gemini API and retain OpenAI-compatible endpoints.
+
+Sign-in setup is limited to five built-in agents. Existing settings and assignments for other agents are preserved.
+
+- **Codex, DeepSeek Harness, Claude Code** get an available ArkFlow GPT Sol model when they have no model selected, preferring stable groups. New sessions default to High effort where supported.
+- **Claude Desktop and WorkBuddy** keep their provider and model selections. Setup can link the image tool when already connected to NovaDesk, without switching the sign-in mode.
+
+**Sync now** uses GPT Sol to repair stale ArkFlow model references and keeps the same Sol model when it is still available. Working choices, custom models, and explicitly disconnected agents are preserved.
+
+## Skills
+
+- **Plugin recommendations** ship in the package and are available offline while signed in. The first bundled skill extracts action items from meeting minutes. Install it into the Library, then choose which agents use it.
+- **Company skills** come from the shared ArkFlow directory. After web, desktop or NovaDesk publication, company members see the same skill and version on their next sync. Automatic policies install or update the skill. On-demand policies wait for the user. Local edits and naming conflicts are preserved.
+- **Share a local skill** by adding it to NovaDesk Library, selecting it in the plugin, reviewing its files and confirming. Use **Publish revision** from the existing company skill to update it. Sharing a bundled skill creates an independent company record. Administrators manage categories, availability, policies and terminal reports on the ArkFlow website.
+
+### Resolving company skill conflicts
+
+Select **Pending** in the store or **Resolve conflict** on a card. **Keep local** is the default. **Keep both** installs the company skill under a separate name and keeps using that name for updates. **Use company version** is available only for locally edited company skills managed by this plugin. It backs up the original files in `skill-backups` in the plugin’s private directory before replacement. Personal, bundled and other companies’ skills with the same name are preserved.
+
+Remembering a choice applies only to this device, account, company and skill. Choose **Ask again** in the skill details to clear the rule. On-demand skills still require manual installation. If you keep the local copy, the management page receives a local change or name conflict report for any unapplied automatic update.
+
+## NovaDesk settings
+
+After each sign-in the plugin links the `novadesk-image` MCP only to the connected agents listed above and selects `gpt-image-2.6` when available. Setup turns off automatic routing groups, opens NovaDesk at system login, selects the Daily channel, and enables automatic update checks, downloads and restarts. If the sidebar entry is missing, check that the plugin folder is enabled. Reopen the page or use Reconnect if its local service becomes unavailable.
+
+Community plugin. Attribution and licenses: [LICENSE](LICENSE), [NOTICE](NOTICE), [NovaDesk styles](docs/NOVADESK-LICENSE). [简体中文](README.md)

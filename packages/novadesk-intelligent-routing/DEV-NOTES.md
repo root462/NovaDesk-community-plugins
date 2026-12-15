@@ -1,0 +1,532 @@
+# IR 插件开发笔记
+
+> 这不是 README。这里记录用户每次提出的问题、要求、规则与每次开发迭代的实际改动，
+> 避免后续开发遗漏。用户原话以引用块保留。
+
+## 项目约定
+
+- 删除文件或目录默认用 `trash <path>`（可恢复）；只有清理临时文件、构建产物且用户已确认时才用 `rm`。
+- 脚本、内联脚本和间接调用也优先使用可恢复删除；不得静默退回 `rm`。
+- 每次开发迭代都要更新本文件。
+- 每次发版都要提交 Git、更新 `package.json` 与 `host.js` 的版本号，并通过 `research/create-release.mjs` 创建 GitHub Release（标签 `vX.Y.Z`）。
+- 插件页面不能直接联网或读文件；页面数据、任务状态都由短命宿主写入静态文件。
+- novadesk 的插件宿主是共用 Bun 进程，任何 `options.set` 都可能重启宿主；长任务必须可续跑、可取消。
+
+## 2026-12-07 用户反馈（0.7.4 修复目标）
+
+1. > “预览路由顺序还是只有第一个路由组才有模型，其它都是0个模型。这个预览路由顺序不需要提前算的，点开预览路由顺序的路由组的时候你再去计算顺序就行了，因为实际路由顺序也不可能是一模一样的，可能剩余额度稍微动一点顺序就会变，所以临时算预览顺序就行，结果没出来前用转动的小圈圈展示。”
+2. > “1额度约耗token为什么选择了近似值后选择框没了？请选择近似值，选择后就显示选择的近似值就行了，用户要改的依然可以点击修改啊。而且我说了如果有样本估算数据的话，就不需要显示和采用近似值了，即使之前选择过近似值。这个数据在每次刷新后都需要判断的，如果这次刷新读到足够的样本数据了能算出来就不需要采用近似值了。”
+3. > “上下文压缩模型列表里，我让你显示的是速度，多少token/s，不是首字耗时。”
+4. > “模型指纹取消测试还是取消不掉，我难以理解取消测试不就是直接499就行了吗？？？？取消后插件界面就可以恢复测试前的样子了啊。而且我明明模型能连通，不知道为什么每次发起测试都卡在路由中，然后失败了，你自己测试过吗？？为什么总是不成功？直接按API的请求方式就行了啊，novadesk官方文档没有教你怎么请求吗？？？”
+5. > “当前novadesk路由组的批量编辑面板中，为什么你就只把路由方式的选项补充齐全？其它的设置项你就不补齐吗？你做事情聪明一点吧。而且这界面下面列的路由组模型数也只有第一个路由组有，其他全是0，你读取novadesk的数据绝对有问题。”
+
+## 根因与决策
+
+### 1. 路由组模型数为 0
+
+- 旧实现只把 `placed` / `members` 当成员清单；novadesk 真实组的常用写法是
+  `match` 规则（如 `select` 的 `["*"]`），`placed` 只是用户拖出来的顺序。
+- 决策：新增共享的成员解析 `modelCatalog` + `resolveGroupIds`，
+  按 novadesk 语义解析 glob / `re:` / `free:`，点名成员在前、匹配成员按目录顺序在后，
+  再用 `placed` 重排真实成员。
+- 预览与批量编辑的模型数都改用解析后的数量，不再数 `placed`。
+
+### 2. 近似值选择框消失 / 样本被覆盖
+
+- 旧实现只要所有模型都能算出值就收起选择框；手选近似值后立刻满足，选择框消失。
+- 决策：无样本时选择框常驻；已选近似值显示所选值并可继续点击修改。
+  有任意样本估算数据（measured/shared/cached/inferred）时，选择框收起且 manual/默认近似值完全不生效；每次刷新重新判断。
+
+### 3. 压缩模型速度
+
+- 旧显示是首字耗时 ms；用户要的是 token/s。
+- 决策：宿主从 usage 聚合输出 token 与解码窗口（总耗时 - 首字耗时）计算平均 t/s，
+  写入 `modelInfo` / 路由数据；压缩列表按 token/s 从快到慢排列，没有速度样本排最后。
+
+### 4. 指纹测试取消与失败
+
+- 取消信号写进 options 后，novadesk 会重启宿主；旧实现等宿主回音才恢复界面。
+- 决策：点击取消立即丢弃本地运行态并恢复测试前界面，同时写取消选项；
+  旧 token 的结果被 abandoned 机制忽略，新宿主负责收尾。
+- 请求按官方 `POST /v1/chat/completions` + `Authorization: Bearer` 发送；
+  模型请求名优先使用 `apiId`。
+- 单条请求超时从 90 秒提高到 180 秒；半截答案（数字不足预期一半、超时/length）
+  记为失败并重试，不再当成成功样本。
+- 实测：`trustoken/deepseek-flash` 5.7s 返回 395/303 个数字；
+  `monkeycode-basic/deepseek-flash` 内部 id 与 apiId 都能连通，但耗时 28–37s。
+  失败多发生在慢模型/慢路由，不是请求格式错误。
+
+### 5. 批量编辑设置项不全
+
+- 旧只支持 routing/affinity/context/unlists/hidden/match/levels，affinity 缺 off/strict。
+- 决策：补齐 novadesk 组设置字段：note、family、effort、classifier、classifierMore、
+  classifyPrompt、pick、review、sink、noSink、firstToken、patience、classifyImage、
+  compact、off、fast、ultra、disabled、redact、template，以及 rules / weights /
+  effortMaps 三个 JSON 结构字段。
+  页面增加「更多设置」折叠区；宿主按类型校验并原子写入，写前备份。
+- JSON 字段在页面先 `JSON.parse`，宿主再校验数组/对象类型；不合法直接报错，不写盘。
+
+## 0.7.4 改动清单
+
+- `lib/route-preview.mjs`：新增模型目录与 match 解析，支持 glob / `re:` / `free:`、别名归一化、嵌套组。
+- `host.js`：`previewGroups` 带 rows 解析；`publicGroups` 输出 `modelCount` 与完整组设置；批量编辑字段扩展；
+  usage 聚合 t/s；指纹 `modelApiId` 贯通。
+- `page/app.js`：预览点开时才计算并显示转圈；近似值选择框常驻与样本优先；压缩列表显示 token/s；
+  批量编辑补齐设置；取消指纹立即恢复界面。
+- `page/app.css`：预览转圈、批量「更多设置」网格。
+- `lib/fingerprint.mjs`：超时 180s；半截答案重试。
+- `lib/fp-run.mjs`：运行文件保存 `modelApiId`。
+- `DEV-NOTES.md`：新增并持续更新。
+
+## 0.7.4 验证结果
+
+- `node --check host.js / page/app.js / lib/*.mjs` 全部通过。
+- `for f in test-*.mjs; do node "$f"; done` 全绿：基础、路由、额度、宿主、UI、v0.7.2 续跑、v0.7.3 生命周期/参考库/模型库/供应商宿主全部通过。
+- `test-route-preview.mjs` 新增 match 解析回归：`select` 的 `["*"]` 解析出 46 个模型；`free:`、`re:`、`placed` 兜底、内部 id/apiId 归一化均通过。
+- 真实 novadesk 配置的只读核对：`select 46`、`easy 24`、`design 15`、`code 34`、`write 14`、`vision 46`；旧 `previewGroups` 仍是 `41/0/0/0/0/0`，证明根因是旧宿主还没重建数据。
+- `test-v073-provider-host.mjs`：`match:["*"]` 组的 `modelCount > 0`，且与 `previewGroups` 数量一致；`tps=600` 写入 `modelInfo`。
+- `test-v07-features.mjs`：批量编辑 30 个字段（含 3 个 JSON 结构）全部落盘并通过断言。
+- 指纹实测：`trustoken/deepseek-flash` 5.7 秒返回 395 个数字；`monkeycode-basic/deepseek-flash` 内部 id 与 apiId 都连通（28–37 秒）。请求格式正确，失败来自慢路由/上游超时。
+- 离线预览截图确认批量编辑「更多设置」折叠区与常用设置网格不再挤成三行。
+
+## 0.7.6 压缩模型接管修正
+
+用户指出 0.7.5 的方向错了：
+
+1. > “上下文压缩这个还是不对，因为novadesk的路由组的压缩规则只能限定在路由组内的模型，我希望压缩的模型可以在全部模型里选择。”
+2. > “在插件的上下文压缩模型设置板块中，勾选的模型会在novadesk识别到压缩时，插件自动按勾选模型续航最多的顺序去请求模型，此时勾选模型的优先级高于其它任何路由优先级。”
+3. > “当然路由组内如果已经设置了压缩规则，那novadesk的压缩规则优先级最高，没有就按插件设置的压缩模型的续航顺序来，都没设置就还是按novadesk原本的机制走（我记得应该和智能体请求的模型一致）。”
+4. > “所以插件界面这个板块你也调整下，不再是写入路由组压缩规则，而是改为保存按钮，勾选模型有变化显示保存按钮，保存后每次压缩请求就会从勾选模型中计算路由顺序，并按顺序去执行压缩。”
+5. > “每次加载插件界面时要从本地读取勾选的模型清单，不要重新加载插件界面后就全部取消勾选了。”
+
+### 为什么不能用组内 compact 规则
+
+- novadesk 的 `compact` 规则是**路由组内**的：`use`/`more` 只能引用该组成员，无法跨所有模型挑续航最高的。
+- 0.7.5 给每个没有规则的路由组各写一条规则，等于把选择锁死在每个组自己的成员里，和「全部模型里选」相冲突。
+- 0.7.6 改为：插件维护一个专用路由组，成员来自用户勾选的全部模型；中间件只在压缩请求上把 `body.model` 改到该组。
+
+### 请求链路
+
+- novadesk 给 DSH 的 `DshCompactModel` 是 novadesk 自己的显式覆盖，发生在中间件之后；它非空时仍优先，插件不会改它。
+
+- `routing.mjs` 是 novadesk 的网关中间件，新增 `onRequest(body, ctx)`；novadesk 在选路前调用，允许返回改写后的 body（不是 `hooks.mjs` 的异步 hook，后者改模型会被回滚）。
+- `lib/compact-route.mjs` 复刻 novadesk `compacting.go` 的识别：系统提示词前缀、最后一条用户消息的文本段、`compaction_trigger`、`/responses/compact`。只认 2048 字节内的开头，避免普通对话引用提示词时误改。
+- 原请求是 `group/<id>` 且该组有 `compact:true` 规则 → 不接管；是插件自己的压缩组 → 不接管；其它情况才改到 `group/ir-compress`。
+- `onEvent` 只在本请求确实被改道时把 `ev.message.model` 还原成 agent 原请求的模型，其它事件仍走原来的上游异常检测。
+- 压缩组路由到 `novadesk-intelligent-routing/IRCompact`：只按续航排序，免费/不限量优先，有限额度按 `totalTokens`（没有则 `left`）从多到少；上游异常仍由 `order()` 的避让表压到最后。这个策略必须可枚举，否则 novadesk 不会注册它。
+
+### 保存与迁移
+
+- 宿主状态新增 `compressOn` / `compressGroup`；`compressModels` 统一为 `provider/apiId`。页面首次加载从 `data.compressSaved` 读回，之后只在没有未保存改动时跟随宿主。
+- 页面勾选/开关只改本地草稿；`compressDirty()` 比较保存值，有变化才显示「保存」。保存走原来的 `irCompressRule` 动作，但语义改为维护插件组。
+- 保存时只写插件自己的组：`members`/`placed` 为勾选模型，`match: []`，`routing` 指向 `IRCompact`，`note: ir-compress-managed`。关闭时删除该组。
+- 迁移：只删除状态里记录过签名的旧 IR 规则；签名丢失时按上次写入的模型集合识别；用户/第三方组规则不动。删完旧规则后写组，避免 novadesk 组级规则继续抢先。
+- 页面不再从路由组规则预勾选，也不再往所有组写规则；旧版的「写入/撤掉路由组压缩规则」文案全部移除。
+
+### 验证
+
+- `test-v076-compact.mjs`：真实启动宿主，验证专用组创建、旧规则删除、用户规则保留、生成中间件对组级规则让路、普通请求不改、回复模型还原；并验证免费/大续航排序。
+- `test-v075-ui.mjs`：执行页面真实函数，验证多账号合并、保存值加载、开关/勾选 dirty、保存按钮只在改动时出现。
+- 全量离线测试：`test-*.mjs` 全绿。
+
+## 2026-12-07 用户反馈（0.7.5 修复目标）
+
+> 压缩模型部分已被 0.7.6 取代：不再从组规则预勾选，也不再给路由组写 compact 规则。
+
+1. > “上下文压缩设置的模型列表里面为什么每次选择一个模型后就跳到顶部？修复掉”
+2. > “压缩规则按钮旁边只显示已勾选模型数量，不要列模型名。”
+3. > “每次加载插件页面都读取 novadesk 各路由组现有压缩规则并预勾选；提示写入时按续航从多到少添加。”
+4. > “所有标签页只显示已启用供应商与已启用 LLM 模型，纯用量供应商、决策 / 图像 / 视频模型不显示也不参与计算。”
+5. > “指纹测试时不要出现『写入路由组上下文压缩规则』之类的无关提示。”
+6. > “重做指纹测试：不能悄悄测到别的模型 / 供应商，不能长时间挂起或在宿主重启时反复取消。”
+7. > “审查并优化插件对 novadesk 与主机性能的影响。”
+8. > “README 面向用户重写，技术细节放开发笔记；完成后推送 GitHub 并发布。”
+
+## 0.7.5 根因与决策
+
+### 1. 勾选压缩模型跳回顶部
+
+- 根因：压缩勾选的 change 事件直接调用 renderSettings()，整块替换设置页 DOM，
+  新容器的 scrollTop 自然是 0；同时它还调用 touchConfig() → options.set，
+  这会重启 novadesk 插件宿主（正在跑的指纹测试会被打断一次）。
+- 决策：勾选只改 state.compressModels + localStorage，并原地更新 #compressSummary；
+  不重画、不写 options。compressModels 只在点「写入」时随 irCompressRule 一起提交。
+- renderSettings 仍保留滚动位置（开关类操作需要整块重画），但下一帧只在新位置
+  确实是 0 时补写，不会把用户刚滚到的新位置拽回去。
+
+### 2. 操作行只显示数量
+
+- 删除 compressOrder（把所有已勾选模型名拼成一长串），改为
+  「已勾选 N 个模型 · 写入时按续航从多到少添加」，按钮不再被挤到换行。
+
+### 3. 从 novadesk 现有 compact 规则预勾选
+
+- 页面每次加载（applyData 成功后）执行一次 prefillCompressFromRules()：
+  遍历 currentGroups 的 rules，取 compact:true 的 use + more，
+  去掉 novadesk/ 前缀与 :high 之类推理后缀，按 providerId + 模型 id/apiId 换算成
+  「供应商|账号|模型」勾选键；隐藏组与已停用模型跳过。
+- 同时 pruneCompressModels() 把本地残留的、已不在当前目录的键剪掉，
+  避免「显示勾选 5 个、实际只写 3 个」。写入时再按当前行过滤并按 model id 去重
+  （多账号供应商的同一模型只写一次）。
+- 预勾选只在每次页面加载做一次，之后完全以用户勾选为准。
+
+### 4. 指纹测试钉死账号与模型
+
+- 根因（实测日志）：旧实现请求不带账号 pin，opc/kimi-k3 被 novadesk 路由到
+  opencode-zen-free，随后只剩 499 取消；页面又没有账号可选。
+- 决策：新增 preflightFingerprint()。发题前 GET
+  /v1/novadesk/accounts?provider=<id>&models=full，确认「这个账号确实能请求这个模型」
+  并取 pin；请求头带 X-NovaDesk-Account: encodeURIComponent(pin)，按 novadesk 文档
+  带.pin 的请求只试这一个账号，不路由、不切换。
+- 用户明确选了账号时绝不换号：账号不能请求该模型或已停用都直接报错并列出可用账号。
+- 响应 model 与请求不一致（含供应商前缀不同，如 opencode-zen-free/kimi-k3）判 reroute：
+  整轮立即停止、不重试、不把别的模型写进指纹；运行文件记 phase=error 并给出明确文案。
+- 半截答案阈值与 lmfpd 对齐：max(80, ceil(expected × 0.55))，超时/length 截断不再算成功样本。
+- pin 与账号写入 .ir-fp-run.json；宿主重启接手时沿用原 pin，不重新挑账号。
+- claimRun 允许「同 pid、不同实例 id」的新宿主立即接手（novadesk 所有插件宿主都在
+  同一个进程里，旧实例销毁后新实例不该再等 12 秒 stale 窗口）；跨进程仍按 stale 等待。
+- 指纹页为多账号供应商增加账号下拉；同名供应商（两个旧 QwenWork ID）在名称后附 id 区分。
+
+### 5. 无关的「写入压缩规则」提示
+
+- 根因：页面每次加载后的第一次 pollJobs 会把上一次已经结束的压缩 / 模型库任务
+  当成「刚发生」并补弹提示；指纹测试跑动时设置页还会每 700ms 整块重画。
+- 决策：新增 primeSeenNotices()，加载后先把已终止的旧任务标记为已读（仍在 running
+  的不标记，等它真的结束再提示）；pollJobs 只在压缩 / 模型库任务变化时才重画设置页。
+
+### 6. 只显示已启用供应商与 LLM 模型
+
+- ensureProviderMetadata 与 buildRows 同时跳过 off / hidden / noModels 的供应商；
+  合成元数据时沿用 nonLlmModel / decisionModel 过滤，决策、图像、视频、音频模型不进任何列表。
+- 新增 providers.json / plugin-providers.json 的 8 秒 stat 监视：用户在 novadesk 里停用
+  供应商或模型后，页面最多几秒内自动消失，不必手动刷新整页。
+
+### 7. 性能审查结论
+
+- 已有：bootQuickSkip（缓存新鲜时不解析 400KB 模型库 / usage）、usage 增量索引、
+  大 JSON 按 mtime+size 缓存、quotas.json 只 stat、指纹 SDK 与 6.7MB 参考库按需加载、
+  参考库解析结果按文件签名复用（避免重复 parse）。
+- 本次优化：指纹取消监视从「每 150ms 读并 parse 整份 plugins.json」改为先 stat，
+  文件没变就不解析；providers 监视同样只 stat。
+- 保持不变：CONFIG_POLL_MS 1s / QUOTA_POLL_MS 15s 都只 stat，未加任何周期性重算或联网。
+
+## 0.7.5 改动清单
+
+- page/app.js：压缩勾选原地更新、摘要只显示数量、compact 规则预勾选与失效键剪除、
+  设置页滚动保留、旧任务提示销账、设置页按需重画、指纹账号选择与严格账号校验。
+- lib/fingerprint.mjs：preflightFingerprint、pin 请求头、reroute 判定（含供应商前缀）、
+  半截答案阈值、SSE usage 记录、无 pin 不发请求。
+- lib/fp-run.mjs：运行文件保存 accountPin、reroute 立即停轮、同进程新宿主立即接手、
+  心跳归零交接。
+- host.js：发题前 preflight、沿用已保存 pin、取消监视按 stat 短路、providers 监视、
+  noModels/hidden 过滤。
+- lib/endurance.mjs：buildRows 跳过纯用量供应商。
+- README.md：面向用户重写；技术细节移入本文件。
+- 测试：新增 test-v075-ui.mjs、test-v075-fingerprint.mjs；
+  更新 test-v072-resume.mjs、test-v073-lifecycle.mjs 的假网关（accounts + pin 断言）。
+
+## 0.7.5 验证结果
+
+- node --check：host.js / page/app.js / lib/fingerprint.mjs / lib/fp-run.mjs / lib/endurance.mjs 全通过。
+- 回归全绿：test-v05-*（109/33/49/34/28/74）、test-v07-features 99、test-v072-resume 57、
+  test-v073-fingerprint-cache 17、image-dedupe 14、lifecycle、model-library、provider-host、ui、
+  test-v075-fingerprint、test-v075-ui。
+- 真实账号目录只读核对：51 个有账号的供应商里，账号 id 与 /v1/novadesk/accounts 的
+  label/user/id 全部能对上（3 个供应商在 accounts 接口返回空，属 novadesk 侧未登记，不影响其他供应商）。
+- preflight 实测（只读，不发题）：zcode/GLM-5.4 自动选中 ZCode 并拿到 pin；
+  trae-cn 指定 yuexian7 命中 Trae CN；错误账号返回「不能请求 …；可用账号：Trae CN」；
+  不存在的模型返回「账号列表里没有能请求 …」。
+- 离线界面探针（真实 data.js）：勾选压缩模型后原 input 节点仍连接（未整页重画）、
+  options.set 调用 0 次、摘要只显示「已勾选 N 个模型」不含模型名、预勾选说明存在。
+
+## 0.8.0 综合修复要点
+
+- **额度换算优先级**：页面与宿主统一用最终来源：实测/共享 > 倍率折算 > 上次估算 > 手选近似 > 兜底档；按量付费不再 special=1，token 单位额度仍 special=1。
+- **能力指数**：页面写 abilityScores；宿主的 syncAbilityScores 在刷新时按依赖分同比同步并重新挑依赖，routingKey 包含该映射。
+- **额度方向**：quotaFlips 以 providerId|accountId|quotaId 持久化，200/200 这类等额比例标 ratioAmbiguous；菜单恢复默认上方提供反算。
+- **保留本地配置**：隐藏供应商/账号只停止实时读取；旧估算按活跃条目更新 TTL，不整份覆盖；账号选择不做自动写回。
+- **重发改道（0.8.1 撤回）**：0.8.0 的匹配键不隔离会话，而且状态在请求 runtime 池内并非全局共享，不能提供自动恢复。现保留兼容空操作接口，即使旧配置开启也不会改写请求；r15 尚未完成。
+- **指纹**：lib/fp-run.mjs 有界并发/重试/取消幂等；宿主不再丢弃样本事件；preflight 取消按 cancelled 收尾。
+- **图片**：hooks 先 JPEG 标准化后去重，开关独立；normalize 失败 fail-open，不改字节。
+- **测试**：旧断言按新语义调整；新增 v080-quota/routing/ability/fp-core/image-normalize/retry-route/integration。
+
+## 0.8.1 安全回收与验证
+
+- 撤回按文本匹配重发的自动改道，保留旧导出兼容；旧 retryRoute 配置不能重新启用。
+- 指纹临时账号回退不再覆盖期望账号，账号恢复后选回；切换目标取消旧运行。
+- JPEG 标准化开关不受图片去重父级关闭样式影响；删除未验证的 4:2:0 宣称。
+- 全量 42 个 test-*.mjs 文件通过；语法检查与 git diff --check 通过。
+- 自动 agent 重发与真实 NovaDesk GUI 尚未验证，不能宣称16项全部完成。
+
+## 0.9.0：内置指纹对话与同机会话恢复
+
+- 表格几何与选框文字基准分别测试；每个预览阶段用同一组表头。四列依次工作：前置过滤优先于“包括免费”，最后一列的缺数据只改变位置，不减少成员。网关 seat 不含 model 时，不把模型级预览说成实际逐账号调度结果。
+- 静态页面保留原 sandbox/CSP。options 仅投递本地指纹意图或取消 token；独立 Node 进程从 NovaDesk 精确钉账号采样，通过静态进度展示本轮题目与数选结果。不可重放的终局与历史写入互斥，未知中断不自动重复计费。
+- DSH 的主回合 header、实际 NovaDesk onProvider 与终端 JSON/SSE 回执绑定请求；本机双向握手不等于置后授权。原组/完整目录/调用者证据不足就不续，证据充足也只允许一次不同的明确模型；不写 providers 或建立恢复组。
+- 跨项目门禁：设置 IR_TEST_DSH 为同机配套 DSH 工程路径后运行 node test-bridge-cross.mjs；使用实际桥接、DSH 引擎、请求钩子和合成上游，不向真实收费端点发题。
+- 发行门禁：暂存待发文件后运行 `node research/verify-v09.mjs --staged`。它导出当前 Git 树到临时路径，生成独立配置、合成账本与使用索引再跑全部测试；不会用工作区的私有缓存来补发布包缺失的文件。
+- 真实浏览器验收：同一原页面确认前未发题，确认后显示 3 题；取消断开 3 条在飞连接、历史为空；再测 3/3 完成且仅有 1 条历史。设置页心跳过期会撤销绿灯，不重载整页或清空输入。
+
+## 2026-12-XX 用户反馈（0.9.1 修复目标）
+
+1. > “上下文压缩模型每次保存后会清除原压缩组的所有模型再重新添加，不然原模型有些删了还是留着压缩组里”
+2. > “为什么QwenWork都关闭了还显示在插件界面上？你是不是把这个供应商写死在里面了？？？？现在明明是qoder啊，自动读取的算法这么弱智吗？”
+3. > “指纹测试还是立马就取消了：the agent canceled the request。是不是novadesk有什么机制在阻止？能否以novadesk作为agent去请求是否有效？而且取消测试完全没反应。修复好。”
+4. > “插件界面中的文本都核对下，尽量不要用太专业的术语”
+5. > “更新好发布到GitHub更新版本”
+
+## 根因与决策
+
+### 1. 压缩组残留旧模型
+
+- 旧实现直接给组赋 members / placed 两个新数组。novadesk 的组成员 = members ∪ (placed 里还能用的) ∪ match 匹配到的；
+  placed 中指向已下架模型的旧引用不会被自动清掉；而且只有 note 标记正确的第一个组会被更新，
+  重名或历史遗留的第二个压缩组会活下来。
+- 更要命的是 lastCompressToken 在动手写文件之前就记进了状态。页面保存会触发 novadesk 重启宿主；
+  宿主如果在这一步之后被打断，新宿主看到「这个 token 已处理」就直接跳过，删掉的模型就一直留在组里。
+- 决策：
+  - 写组前先把 members / placed / match 全部清空，再写入本次勾选的模型。
+  - 写文件之前重读一次 providers.json，在最新内容上重算，避免覆盖 novadesk 自己刚写的改动。
+  - 顺序改成「先写 providers.json，成功之后再推进状态和记 token」，中途失败不记 token，下次轮询会重试。
+
+### 2. 供应商名被写死
+
+- host.js 里有一张写死的映射表，把两个旧插件 ID 都显示成 qwenwork。
+  这正是「QwenWork 都关闭了还显示」的来源：显示名根本不来自 novadesk 的数据。
+- 真实情况：qoder（1 个可用账号）、qoder-cn、qwenwork 在 plugin-providers.json 里都是独立供应商；
+  两个旧插件 ID 在 /v1/novadesk/accounts 里 0 个账号。
+- 决策：
+  - 删除写死的映射表。显示名一律由 novadesk 数据推导：先查当前 ID，
+    再去掉 -plugin 后缀查新 ID，都没有才用 providers.json 里的名字兜底。
+  - 旧插件 ID 如果对应的新 ID 已经存在于 plugin-providers，就是重复条目（新 ID 那行才是权威），
+    直接跳过，不再合成一行假的。
+  - 只改显示名，不改配置键：已有用量、计费覆盖和路由组都按 providerId 匹配，改键会让这些全部失配。
+
+### 3. 指纹测试被立刻取消 / 取消没反应
+
+- 实测证据（IR 日志 + NovaDesk 日志 + 信箱目录三方对齐）：
+  fingerprint.start → job.fingerprint error（相隔 43 秒），
+  NovaDesk 侧报 499 the agent canceled the request（548ms 后）。
+  信箱里 worker.json 有 pid，terminal.json 缺失——工作进程中途死掉，没留下终局，
+  30 秒后宿主才判定「进程已中断」。没有遗留的临时文件，所以不是改名失败，是进程自己没了。
+- 根因链：fp-service.mjs 的心跳把任何磁盘异常当成中止信号。
+  一次「文件正被占用」就会掐断一个已经发出、已经计费的请求，NovaDesk 那边看到的就是 499。
+- 配套缺陷：atomic() 重试 8×10ms 后直接抛并留下临时文件；putOnce() 的收尾改名失败会覆盖掉
+  「有没有抢到」的结果；publish() 把给人看的进度投影和状态写在同一条路径上；
+  宿主判断「进程已中断」只看 30 秒没有新进度，不看进程是否还活着。
+- 取消没反应的原因：
+  - 页面 fpCancel() 在阶段不是「运行中」时直接返回，什么反馈都没有；
+    而取消按钮在「正在取消」状态下也会显示，那个状态只有 fpCancel() 自己会清，
+    所以点一个已经结束的运行就是静默无效。
+  - 宿主 fp-host.mjs 先查终局再查取消，一旦有终局，取消直接被跳过。
+  - 宿主 manageFingerprint 在启动任务进行期间整段跳过，取消请求也进不来。
+- 决策：
+  - 进度写失败绝不能中止正在飞的请求：心跳与进度更新全部去掉「异常即中止」，
+    磁盘错误降级成「这次进度没写进去」。
+  - atomic() 加长退避重试并清理临时文件；putOnce() 的收尾改名不再抛异常；
+    publish() 的页面投影改成尽力而为；finish() 写终局失败会退让重试而不是抛出去。
+  - 宿主判断中断要同时看进程是否还活着：跑得慢不等于断掉，抢先判死只会白白浪费一轮计费请求。
+  - 取消判断排在终局判断之前；页面取消不再按阶段静默返回，没有在跑的测试也会明确提示。
+  - manageFingerprint 允许取消绕过启动守卫，用户按的刹车不能被启动任务挡住。
+
+### 4. 界面文案
+
+- 按术语表逐条核对页面与宿主里用户可见的文案，把生硬说法改成口语说法；
+  标识符、字段名、配置键、数值、公式一律不动。
+
+## 验证
+
+- node --check：host.js / page/app.js / page/fp-launch.js / lib/*.mjs 全通过。
+- 新增 test-v091-fixes.mjs：压缩组先清空再写入、供应商名不再写死、
+  取消排在终局之前、进度写失败不中止请求、界面无被审术语。
+- 全量 test-*.mjs 全绿。
+
+## 0.9.3 验证与根因
+
+- 实际 NovaDesk CLI 报错：middleware cannot resolve node:fs/promises，来源为生成的 routing.mjs → avoid-journal.mjs。此前只用 Node import 验证绕过了真正的 moejs 沙箱，属于验收缺口。
+- 去除生成中间件的 Node IO；新增 middleware-audit 整图闸门及生成文件回归。终端、eligible、精确匹配的桥接回执在 Node companion 落盘，defer ACK 等待该写入。普通用量错误仍由 host 聚合；没有回执的正文异常不虚构跨请求持久化。
+- 图片：保留原产品策略，增加失败完成回滚、无图 pending 清理、重叠批次 fail-open、Gemini image MIME 闸门。回归证明固定旧图 R2/R3 变换稳定，新图 B 仍有下一轮变化；未测供应商缓存收益。
+- 真正运行 DSH 对端 heartbeat 0.1.1，与源码 0.2.0 不一致。配套 0.2.1 加 DSH Settings 原生入口、显式测试不被在途轮询吞掉、echo 后读健康快照；安装资产需通过原生插件管理器更新，不能只改源码。
+- IR 全量 test-*.mjs 0 个失败文件；生成中间件沙箱静态闸门、桥接 HTTP/跨项目恢复闭环、图片 18 项回归通过。跨项目用真实 IR 服务与 DSH 引擎从两个方向分别测试，断言发起端、时间、结果相同且测试不发会话消息。
+
+## 0.9.4 后台聊天修复
+
+- 用户要求：不再重复原指纹请求链路，后台使用 NovaDesk 内置聊天网页发三轮；失败只提供手动重试；DSH 不显示开发工作区；卸载旧独立图片规范化。
+- 实际入口 `/deepseek-chat/`，页面脚本 `/deepseek-chat/page.js`，专用消息路径 `/deepseek-chat/anthropic/v1/messages`。后台独立 Node 进程启动隔离 headless Chromium，加载实际网页后在页面内发同源请求，不使用真实用户浏览器、不创建前台 iframe，不回退普通 Chat Completions。
+- 默认三轮，每轮三题串行；每题一次。失败事件在采样状态落下后中止队列，内部停止映射为失败而不是用户取消。重试按钮重新确认额度并创建新 token，重载只读在途进度，不自动补题。
+- UI 同 token 的真实后台新鲜心跳可解除启动等待；本地/缺失/过期/未来心跳不可冒充后台应答。按所选账号模型映射取 API ID，避免借用别的账号同名模型。
+- 上游证据：`chatInner` 使用 request.Clone 并保留 `x-novadesk-account`，只删除内容/编码/beta/cookie 等头；账号固定依赖这一 pin 契约。聊天 `message_start.model` 来自页面 cookie 选择，不是内部上游返回模型的独立认证，不能夸大身份验证。源码参考 https://github.com/yetone/novadesk/blob/main/internal/gateway/chatpage.go 与 https://github.com/yetone/novadesk/blob/main/internal/gateway/chatpage_messages.go 。
+- DSH-UAC 0.2.2 删除 UI 和设置默认的 irWorkspace，忽略历史字段，使用 NovaDesk 标准 ir-bridge 发现；源码构建及 80 项测试、离线包安装/payload/Cordis/SDK/Desktop 等价门禁通过。真实本机官方 CLI 更新尝试一次遇到 `ERR_PNPM_NO_OFFLINE_META`（devtools-protocol 元数据缺失），没有绕过供应链政策或转在线重试；profile 四个配置文件和其它插件版本未变，实际安装仍 0.2.1。
+- 旧 `novadesk-image-normalize@1.0.0` 的唯一注册已删除，54→53，其它条目/lockfile/IR集成实现未动。9 个文件可恢复移至 NovaDesk `.trash` 隔离目录，逐文件哈希一致；真实 `novadesk plugin list` 无旧条目或加载错误。
+
+- 单次真实三轮尝试在首题停止：私有 status 的挑战原文与网关 request-archive 原文精确匹配；该请求 agent 为 deepseek-chat、路径 `/v1/messages → /v1/chat/completions`，HTTP 403（上游 API 令牌余额受限），不是本轮 499。只发首题，无自动重试或后续题；真实三轮成功及参考库命中未验证。不能把离线九题成功当成实机成功。
+- 补修失败进度：未发出的八题由 runner 标记取消，但 UI 已完成请求数按实际 dialogue done/failed 计算，不再显示 9/9。错误只展示白名单 code 与有效 HTTP 数字，不回显上游任意正文。
+
+## 发布记录
+
+- 0.9.3：修复中间件 Node 依赖导致整份未加载；精确终端回执落盘移到 Node 服务；图片失败/并发/MIME 边界；双侧最近显式测试共享显示及 5 秒可见轮询。实机 `novadesk plugin list` 已无加载错误并列出完整钩子/策略。
+
+- 0.9.2：修复用户本轮报告的七项问题。
+  - 指纹 499 的真正根因（已实证，不是猜测）：novadesk 的插件宿主是所有插件共用的
+    一个 Bun 进程，**只要 `plugins.json` 变了，novadesk 就重启它**，在途的
+    `plugin://` 供应商请求立刻死掉，novadesk 把它记成 499「the agent canceled the
+    request」。受控实验：写 `plugins.json` → 宿主重启 1 次；写插件目录里的
+    `routing.mjs` / `page/*.js` → 宿主重启 0 次（各 35 秒对照）。
+    所以修法是让这一轮能扛住重启：`RETRYABLE_HTTP` 加入 499，并识别
+    「plugin host / context canceled / agent canceled」这类文本，标成
+    `hostrestart` 可重试；宿主重启不是瞬时故障，重试延迟设 3 秒起步
+    （日志里 novadesk 退避常见 13 秒一轮）。用户主动取消仍走 cancelled 分支，不重试。
+  - 多账号额度：`syntheticAccounts` 以前只挑权重最高的一个账号，多账号供应商
+    其余账号的额度在界面上直接消失。现在返回全部账号并逐个出行。
+    实证：`mclaw` 两个账号（151\*\*\*\*9830 剩 499595、159\*\*\*\*6373 剩 0）
+    各占一行；`xingchi` 两个账号分别只剩 `gpt-6.1-sol` 与 `gpt-6.1-sol,gpt-6-astra`。
+  - 账号专属模型：`buildRows` 以前把供应商级 `models` 原样发给每个账号。现在优先读
+    账号自己的 `acct.models`（再退 `providers.json` 的 `accountModels`），
+    账号1 只能用 A 就只显示 A。
+  - `-plugin` 后缀：`kira-plugin`/`qoder-plugin`/`qoder-cn-plugin` 是 novadesk 里
+    已经没有账号的旧插件 ID（网关 `/v1/novadesk/accounts` 返回空、usage 各只有 4 条，
+    而 `kira` 867 条、`qoder` 2838 条）。权威条目是不带后缀的那个 ID，
+    现在直接跳过这些死条目，显示名改为「当前 ID → 去掉 -plugin → providers.json → ID」，
+    所以界面上不会再出现带 `-plugin` 的名字，也不会再显示这些死条目的模型。
+    实时数据：行数 51 → 48，`-plugin` 行 0。
+  - `deepseek-flash` 这类通用 ID：模型库没有发布日字段，按 ID 里的版本号与日期段
+    比大小挑同族最新（v4.1 > v4，-1017 > -0731 > -0423）。`deepseek-flash` →
+    `deepseek-v4.1-flash-1017`；带版本号的查询仍然精确命中，不会被偷偷改价。
+  - 内置 Smart 默认步骤换成维护者当前在用的五条（先用快过期/快重置的额度，
+    再按总可用量兜底），其他人装完默认就看到同一套。测试断言同步更新（8 条 → 5 条）。
+  - 双向连通：健康接口新增 `proofAt`（最后一次真的拿到对方回显的时间）。
+    灯不再只认 15 秒内的往返——DSH 每 4 秒心跳一次，任何一轮稍慢灯就闪一下。
+    现在任一侧测试成功都记 2 分钟；DSH 侧 `status()` 同步读 `proofAt`。
+  - 上游异常避让落盘：`markGuardHit` 以前只改进程内存，宿主/网关一重启，
+    「这个模型坏了」就没了，下一次「继续」又会先撞同一个模型。新增
+    `lib/avoid-journal.mjs`（只记 provider + model + 截止时间，带 TTL，
+    写插件目录、不碰 novadesk 配置），`refresh` 时并进 `DATA.avoid`；
+    排序上 `order()` 早已把避让项放在整份列表最后（`kept.concat(deferred)`）。
+  发布前验证：`node --check` 全通过；全量 `test-*.mjs` 0 个失败文件
+  （新增 `test-v092-fixes.mjs` 27 项断言）；DSH-UAC `node --test` 67 项全绿；
+  实时核对：0.9.2 宿主启动后行数 51 → 48、`-plugin` 行 0、mclaw 2 账号各自额度、
+  xingchi 按账号分模型；桥接健康 `version 0.9.2 / connected true / proofAt` 有值。
+- 0.9.1：提交 `da472eb`，标签 `v0.9.1`，Release https://github.com/yuexian7/novadesk-ir/releases/tag/v0.9.1
+- 0.9.1：修复用户报告的四个问题。
+  - 上下文压缩模型：保存时先把压缩组的 `members` / `placed` / `match` 全部清空，
+    再写本次勾选的模型；被删掉的模型不再残留。同时剔除已经失效的引用
+    （供应商关掉、模型改名后页面渲染不出来，用户没法取消勾选的那部分）。
+  - 供应商显示名不再写死：删掉 `LEGACY_PROVIDER_DISPLAY` 这张旧 ID → 名字的
+    映射，改为从 novadesk 自己的数据推导（先查当前 ID，再去掉 `-plugin` 后缀查新 ID，
+    都没有才用 providers.json 里的名字）。QwenWork 已关闭却仍显示，就是因为它被写死了。
+  - 指纹测试：修掉了把磁盘写入异常当成「中止信号」的 bug（`ac.abort('storage error')`），
+    它会在请求发出后立刻掐断请求，novadesk 侧就记成 499「the agent canceled the request」；
+    同时修好了按「取消」完全没反应的三处短路（页面阶段判断、终局先于取消判断、
+    宿主启动闸门挡住取消）。
+  - 界面文案：去掉指纹、参考库、能力指数、宿主、续航、归一化、折算等术语，
+    改成识别、参考数据、能力评分、插件后台、可用量、统一换算、换算等说法。
+  发布前验证：`node --check` 全通过；`for f in test-*.mjs` 50 个全绿（连跑两轮无波动）；
+  `node research/verify-v09.mjs --staged` 49 项全绿；
+  真实网关端到端跑完一轮指纹测试（3/3 请求拿到真实答案，10.7 秒，全程无 499）；
+  真实取消测试 43 毫秒落到 cancelled，终局互斥保持。
+- 0.7.6：提交 `19d0727`，标签 `v0.7.6`，Release https://github.com/yuexian7/novadesk-ir/releases/tag/v0.7.6
+  发布前验证：`node --check` 全通过；全量 `test-*.mjs` 全绿；GitHub `releases/latest` 返回 `v0.7.6`。
+- 0.7.5：提交 `c6558bb`，标签 `v0.7.5`，Release https://github.com/yuexian7/novadesk-ir/releases/tag/v0.7.5
+  发布前验证：`node --check` 全通过；test-v05-* / test-v07* / test-v075-* 全绿；
+  真实 novadesk 账号目录只读核对 preflight 正常；离线界面探针确认勾选不重画、不写 options。
+  推送时发现本机 git 代理（127.0.0.1:7890）未启动，直连 GitHub 成功，未改动任何系统设置。
+- 0.7.4：提交 `89d904f`，标签 `v0.7.4`，Release https://github.com/yuexian7/novadesk-ir/releases/tag/v0.7.4
+- 发布前验证：`node --check` 全通过；`for f in test-*.mjs` 全绿；真实配置只读核对 `select 46 / easy 25 / design 8 / code 33 / write 13 / vision 46`（随 providers.json 变化）。
+- 已推送 `main` 与标签，GitHub `releases/latest` 返回 `v0.7.4`。
+
+## 0.9.5 调用限制与路由生效范围
+
+用户要求（原话）：
+
+> “模型列表里加一列调用限制，能直接看到并改这个模型是不是只用聊天。”
+
+> “仅聊天的模型不要搞路由组的方式了……路由前就先把该模型移到队尾。”
+
+> “设置里给这几个功能加一个生效范围，默认全部生效，可以改成只在 IR 的路由方式里生效。”
+
+### 做了什么
+
+- 模型表新增「调用限制」列（第 8 列），值只有「全部 / 仅聊天」，就地切换写回插件设置。
+- 仅聊天是**模型级**限制，键为 provider|apiId，不绑账号。中间件在 onRequest 里先清空本轮的 CHAT_ONLY 表，再按目标路由组把仅聊天模型逐个 markChatOnly()；order() 排完序后统一把它们挪到队尾。不改写 body.model、不新建路由组、不写 providers.json——后者会和 filememo.Watch 的异步重载抢文件，出现「刚写就被旧值覆盖」的竞态。
+- 路由生效范围四项：调用限制、上下文压缩、上游异常处理、图片预处理。默认 all / all / ir / ir，与旧行为一致；改成 ir 时只有 IR 生成的路由方式里生效。
+- 生效记录由宿主从 request-archive/YYYY-MM-DD/*.json 反推：归档里的 request.body 是中间件处理之后的请求体，是唯一能证明中间件真的改了什么 的持久证据。新增 lib/activity-scan.mjs 增量扫描（60 秒节流、单次最多 40 个归档、单文件 >4MB 跳过、坏文件不中断、游标存 .ir-activity.json），refresh() 里写 log.op("activity.<feature>")，页面读最近 10 条。
+- 压缩组清理改以 providers.json 的 providers[].models（用户勾选的启用清单）为准；plugin-providers.json 只是型号表，里面含大量已下架条目，拿它当启用清单会漏删。
+
+### 错误码收敛（与 0.9.3 的避让逻辑配套）
+
+- lib/upstream-guard.mjs 与 lib/bridge-protocol.mjs 的默认状态白名单统一为 400/401/402/403/404/406/409/422。
+- routing-core.noteUsage() 对 0 / 408 / 429 / 500 以上直接返回：这些情况 novadesk 自己会换下一个候选，插件再插一手只会让好模型被无谓地排到队尾。
+- recordActivity 同样不再把 408/429/5xx 记成「上游异常」。
+
+### 发布前验证
+
+- node --check host.js 与 page/app.js 通过。
+- 全量 test-*.mjs 54 个文件 0 失败（新增 test-activity-scan.mjs，27 项断言，覆盖压缩 / 断流 / 调用限制三类事件与游标、坏文件、超大文件跳过）。
+
+### 发布
+
+- 0.9.5：提交 549c608，标签 v0.9.5，Release https://github.com/yuexian7/novadesk-ir/releases/tag/v0.9.5
+- 本机安装：备份 backups/before-095-1796992481267，12 个文件与源码哈希逐一比对一致，package.json 版本 0.9.5。
+- 推送时沿用免代理直连（git -c http.proxy= -c https.proxy=）；未改动任何系统代理设置。
+
+## 0.9.6-preview.1：独立预发布
+
+> “发布试试吧，但是GitHub上release记得保留旧版本”
+
+- 0.9.5 的请求钩子与策略不是同一个运行时；上述 `CHAT_ONLY` 的设计没有执行请求级排序。匹配成员也曾漏记。新 IR 按真实成员生成名单，调用配套网关提供的请求级置后接口；纯聊天、指定规则、亲和和兜底保持原意。
+- 固定上游 v0.1.6211（20c5993e），对照同一生成插件：旧网关工具请求仍走 A；原型普通 A、工具 B、再普通 A、B 返回 500 时回退 A。未改上游异常恢复机制。
+- 本次仅发试用版：新标签、新 release，稳定主分支、旧 release 和 Latest 不改；不自动更新正在使用的安装。已知验证缺口和使用/回退步骤见本次 release 说明。
+- 最终 IR 全量门禁 57 个文件中 5 个失败（4 个异步/宿主测试、1 个浏览器用例超时），核心调用限制及发布守护通过；公开试用说明保留此限制，不称完整发布验收通过。
+- 发布兼容性回归：DATA 测试改为读取真实生成的单行 JSON，不再假设策略导出紧邻；版本测试接受受限 preview 格式并仍校验 host 一致；取消测试用三个实际 HTTP 完整请求建立事件屏障后取消，释放并收集迟响应，保留无后续轮次断言，不改指纹生产实现。
+
+## 已知限制
+
+- `rules`、`weights`、`effortMaps` 必须按 JSON 填写，页面与宿主都会校验；不合法时整次批量修改不写盘。
+- 指纹测试速度取决于上游；0.9.4 用独立后台浏览器加载内置聊天网页，通过专用 Messages 链路采样；固定账号，失败不自动重试，可取消。
+  preflight 需要 novadesk 提供 `/v1/novadesk/accounts`；旧版本 novadesk 返回 404 时会提示升级，不会退化成自由路由。
+- 页面只读静态文件；新版本第一次刷新由宿主重建 `data.js`，旧数据里的 0 会在这之后消失。
+- 压缩规则的预勾选只认当前仍启用的模型；规则里引用了已停用模型时不会预勾选，也不会在写入时带上。
+
+## 2026-12-13：0.9.7 修复（进行中）
+
+- 用户要求撤下 0.9.6 试用、恢复续航估算/模型指纹名称、修复默认颜色和表格分隔。
+- 2026-12-13 已删除 GitHub v0.9.6-preview.1 Release，私有备份保存其元数据；旧稳定版本保持不变。
+- 新增真实模型排名与统一参考：自动最多五项，未知条目按可用能力/上下文及名称相似度挑参考；自动匹配不是身份认证。为空库不能伪造数据。
+- 续航表模型菜单支持全库供应商/名称搜索、恢复自动，指纹选择共用模型级 actualModels。
+- 路由组改为全部现有组；添加标准模型草稿保存后以 provider/apiId 加入；每次刷新补充新增匹配；写前比对、备份。
+- 仅聊天回到独立工具路由组机制，不依赖试验网关 deferModel；普通请求仍用原组。
+- 指纹 SSE message_stop 后继续读取 EOF，避免提前取消 reader；原 499 模型 100milionseek 单次实测 30 秒超时而非立即取消，不能称完整实机三轮通过。
+- DSH 实际为 0.3.0-rc.1，旧 SDK 精确 peer 造成拒绝；更新 0.3 官方 SDK 并扩大受支持范围。
+
+- DSH 0.3.0：80 项全绿，tarball 离线安装和真实 SDK/Cordis 通过。IR 全量本轮 57/58，quota-parse 单独复跑 37/37 通过，记录为波动而非掩盖。
+- 视觉核验发现子列线过弱和箭头换行，已改实体边框并固定箭头；完整交互浏览器验收尚未完成。
+
+- 最终精确 Git 暂存树门禁：93 项语法检查通过，58 个测试文件 failed=0 skipped=0。指纹设置真实模型时必须先解析为模型库条目，并标记脏键以防静态数据覆盖。
+
+- 最终复核（索引缓存与指纹 API 键修正后）：精确暂存树门禁 SUMMARY 58 failed=0 skipped=0，SYNTAX 93 PASS。DSH 0.3.0 已发布并核对最新与资产哈希。
+
+## 2026-12-13：0.9.8 六项反馈修复
+
+用户要求：续航每行每列分割线常驻，所有文字组件垂直居中左对齐；模型搜索按最新发布时间；展示最高匹配度五个模型；路由组全部公开设置可修改、隐藏组不展示、右侧原生启用开关、按供应商连续多选模型；指纹默认一轮三请求并分析404；设置两栏长度均衡；修改后上传GitHub。
+
+- 分割线根因：末尾CSS把单元格阴影统一设为none，遮住行上横线。改为每个实体/sticky单元格自己绘制下边和右边实体边框；控件与文字垂直居中左对齐。截图检查横竖线完整且无明显溢出。
+- 前五候选根因：resolveRealModel虽已实现却未在宿主调用，页面读不到realModelCandidates。宿主现在输出候选与参考模型；匹配顺序不按发布日期覆盖，只有搜索结果按发布时间倒序。
+- 单组公开设置可修改（名称、成员、排序、全部原有公开字段），显式空值允许清空，整数/列表/JSON校验，设置及选择同次保存。右侧开关写原生disabled；隐藏组在宿主与页面均过滤。
+- 添加模型按模型库供应商分组，供应商按最强模型能力、最新发布日排序，复选框连续勾选不关闭，点完成才关闭。原始provider/apiId仍用于路由，不拿标准库ID请求。
+- 真实404存档：原BaiLu、ddesign请求在聊天页chatModel层被换成monkeycode/deepseek-flash；原账号pin不服务这个默认模型，ms=0且无upstream。原因是路由组unlists把目标从聊天页目录收起，cookie被忽略，并非上游404。
+- 指纹在发题前读取真实聊天目录，目录内保持聊天专用消息路径；被收起模型仍在同一隔离后台浏览器页面显式POST /v1/messages，避免chatModel改名。固定账号、串行、失败无重试、取消不变。默认一轮三请求，已有有效手动轮数保留。
+- 两个原失败模型实机短请求成功：ddesign/gpt-6.1-sol约2154ms，bailucode/bailu-2.9-preview约6563ms；无404且返回model匹配。仅短连通测试，不能称完整三题指纹成功。
+- 设置页显示后按卡片实际高度分配两栏，保留完整卡片与滚动位置；隐藏页首次测量为0的问题通过进入设置时重渲染解决。
+- 验证：59个测试文件全通过；新增真实Chromium离线测试覆盖未列出模型显式路径、响应模型不符、原账号pin保持；单组宿主测试覆盖改名、清空、窗口归零、原生disabled。
+
+- 最终复核曾发现旧test-v072-resume夹具缺少新增加的聊天目录GET端点，导致预检正确关闭而产生11条级联失败；补齐真实目录夹具后56/56通过。再次全量59个测试文件FAILED=0；不是忽略失败或仅复跑后宣称全量通过。
+
+## 0.9.9：布局、模型选择与 499 恢复
+
+- 页面占满插件可用宽高，设置页去掉 1080px 限宽。模型名称与 ID 各一行省略，悬停含完整原始名称、ID、自动匹配和当前比较模型。
+- 真实模型候选与搜索结果显示绿色自动匹配勾。菜单自身滚动不关闭，新增内容后重新校准视口位置，关闭时清理专用样式。
+- 规则能力档位：强 ≥80、中 70–<80、弱 <70；实际策略与前端预览同步。
+- 添加模型默认最近四个日历月（缺日期或未来日期不算已发布），搜索不受时间限制；已有组成员不筛掉，显示“原始模型 ID · 供应商名称”。
+- 内置聊天 transport 识别 HTTP/SSE 499 或明确后台中断，保留同一账号 pin、模型和题目，退避重试一次；任意 retryable 标志、超时、网络错误、拒绝、模型不符不会重放。用户取消仍立即中断，晚到结果丢弃。
+- 验证：60 个测试文件全部通过；新增隔离 Chromium 测试覆盖 499→成功、499→499、401不重试，验证请求数量和原题/pin/model 不变。1600×1000 的真实页面 DOM 验证通过 8 项布局/省略/菜单滚动断言。
+- 未运行真实收费模型完整指纹轮次，不把离线回归等同于真实上游可用性。

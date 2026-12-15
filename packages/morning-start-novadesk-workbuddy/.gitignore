@@ -1,0 +1,51 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+*.tsbuildinfo
+
+# npm pack / publish artefacts
+*.tgz
+.novadesk-pack/
+pack.json
+
+# local secrets — never commit a real API key
+.env
+.env.*
+!.env.example
+plugin-auth.json
+*.auth.json
+auth.json
+secrets/
+credentials*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+# what a repair script or a manual test leaves behind
+.auth-test/
+
+# logs & temp
+*.log
+npm-debug.log*
+bun-debug.log*
+.cache/
+tmp/
+.tmp/
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# novadesk sandbox state (novadesk_sandbox creates these next to the package)
+.sandbox/
+*.sandbox/

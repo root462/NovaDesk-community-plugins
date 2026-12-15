@@ -1,0 +1,24 @@
+{
+  "name": "novadesk-github-sync-plugin",
+  "version": "0.2.4",
+  "description": "Encrypted GitHub setup sync for NovaDesk through its existing WebDAV workflow.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "lib", "assets", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": ["novadesk-plugin", "opencode-plugin", "github", "backup", "webdav"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bingqilinweimaotai/novadesk-github-sync-plugin.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/bingqilinweimaotai/novadesk-github-sync-plugin/main/assets/github.png"
+  }
+}

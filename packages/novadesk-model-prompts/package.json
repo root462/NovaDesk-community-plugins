@@ -1,0 +1,27 @@
+{
+  "name": "novadesk-model-prompts",
+  "version": "2.3.0",
+  "description": "为不同模型和路由组设置系统提示词，自定义注入时机和位置。",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/Tiancaizhi9098/novadesk-model-prompts.git" },
+  "homepage": "https://github.com/Tiancaizhi9098/novadesk-model-prompts#readme",
+  "bugs": { "url": "https://github.com/Tiancaizhi9098/novadesk-model-prompts/issues" },
+  "keywords": ["novadesk", "novadesk-plugin", "system-prompt", "middleware"],
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "novadesk": {
+    "name": "模型提示词",
+    "summary": { "zh": "为不同模型和路由组设置系统提示词，自定义注入时机和位置。", "en": "Set system prompts for individual models and routing groups. Choose when and where to insert them." },
+    "hooks": "./lib/turns.mjs",
+    "middleware": "./runtime.middleware.js",
+    "page": {
+      "title": "Model Prompts",
+      "titles": { "zh": "模型提示词", "zh-TW": "模型提示詞" },
+      "file": "page/launch.html",
+      "icon": "page/icon.svg",
+      "service": { "port": 34931, "option": "servicePort" }
+    },
+    "options": { "servicePort": 34931 }
+  }
+}

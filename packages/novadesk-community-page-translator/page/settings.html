@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>novadesk-translator · 设置</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="settings">
+<main class="settings">
+
+  <header class="card plugin-hero">
+    <img class="logo" src="icon.svg" width="44" height="44" alt="">
+    <div style="flex:1;min-width:0">
+      <h1>novadesk-translator <span class="ver" id="ver">v0.2.0</span></h1>
+      <p data-i18n="hero.desc">Agent 工作时，由另一个模型把它的最终回复改写成你的语言。译文单独显示，不会写回会话；代码与命令保持原样。</p>
+    </div>
+    <div class="hero-stat"><span class="live-dot" id="liveDot"></span><span id="heroStatus">运行中 · 今日已翻译 0 条</span></div>
+    <label class="switch" title="启用插件"><input type="checkbox" id="enabled" checked data-dirty><span class="track"></span></label>
+  </header>
+
+  <section class="section">
+    <div class="section-head"><div><h2 data-i18n="out.title">输出</h2><p data-i18n="out.sub">译成什么语言、用什么口吻。</p></div></div>
+    <div class="card">
+      <div class="row">
+        <div class="label"><b data-i18n="out.lang">目标语言</b><small data-i18n="out.lang.sub">规则里可以为单个模型覆盖</small></div>
+        <select class="select" id="lang" data-dirty style="min-width:168px">
+          <option>简体中文</option><option>繁體中文</option><option>English</option><option>日本語</option>
+          <option>한국어</option><option>Español</option><option>Français</option><option>Deutsch</option>
+          <option>Português</option><option>Русский</option>
+        </select>
+      </div>
+      <div class="row stack">
+        <div class="row-top"><div class="label"><b data-i18n="out.style">风格</b><small data-i18n="out.style.sub">影响提示词里的 {style}</small></div></div>
+        <div class="preset-grid" role="radiogroup" data-group="style" id="styleGrid">
+          <button class="preset" type="button" aria-pressed="true" data-style="plain"><b>直白人话</b><span>去掉黑话，像同事口头解释</span></button>
+          <button class="preset" type="button" aria-pressed="false" data-style="terms"><b>保留术语</b><span>术语保留英文，首次附中文</span></button>
+          <button class="preset" type="button" aria-pressed="false" data-style="brief"><b>简洁</b><span>只留结论和关键步骤</span></button>
+          <button class="preset" type="button" aria-pressed="false" data-style="full"><b>详细</b><span>完整翻译，不做删减</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h2 data-i18n="disp.title">显示与行为</h2><p data-i18n="disp.sub">译文出现在哪里，什么时候不翻译。</p></div></div>
+    <div class="card">
+      <div class="row">
+        <div class="label"><b data-i18n="disp.where">译文位置</b><small data-i18n="disp.where.sub">在翻译记录页，不写回会话</small></div>
+        <div class="seg" role="radiogroup" data-group="where" id="where">
+          <button type="button" aria-pressed="false" data-value="below">原文下方</button>
+          <button type="button" aria-pressed="true" data-value="beside">并排</button>
+          <button type="button" aria-pressed="false" data-value="only">仅译文</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><b data-i18n="disp.badge">显示翻译模型标签</b><small data-i18n="disp.badge.sub">在译文角落标出由哪个模型翻译、耗时多少</small></div>
+        <label class="switch"><input type="checkbox" id="badge" checked data-dirty><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><b data-i18n="disp.collapse">默认折叠原文</b><small data-i18n="disp.collapse.sub">只在「原文下方」模式生效</small></div>
+        <label class="switch"><input type="checkbox" id="collapse" data-dirty><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><b data-i18n="disp.skip">原文已是目标语言时跳过</b><small data-i18n="disp.skip.sub">本地检测语言，不调用翻译模型，也不计入历史</small></div>
+        <label class="switch"><input type="checkbox" id="skip" checked data-dirty><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="label"><b><span data-i18n="disp.code">代码块与命令保持原样</span><span class="lock"><svg class="i xs"><use href="#i-lock"/></svg><span data-i18n="common.always">始终核对</span></span></b>
+          <small data-i18n="disp.code.sub">默认不遮住代码，模型看得到原文。围栏代码块在转述后换回原文。要遮住再在命令行打开 maskCode</small></div>
+        <label class="switch"><input type="checkbox" checked disabled><span class="track"></span></label>
+      </div>
+      <div class="row" id="timeoutRow">
+        <div class="label"><b data-i18n="disp.timeout">超时</b><small data-i18n="disp.timeout.sub">工人最多等这么久（10～120 秒），到点记为超时。hook 只负责入队并马上返回</small></div>
+        <div>
+          <div class="slider"><input type="range" id="timeout" min="0" max="5" step="1" value="5" data-dirty><span class="val" id="timeoutVal">120 s</span></div>
+          <div class="ticks"><span>10</span><span>20</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label"><b data-i18n="disp.hist">翻译记录保留</b><small data-i18n="disp.hist.sub">保存在本机，超出后删除最旧的</small></div>
+        <select class="select" id="histLimit" data-dirty>
+          <option value="100">最近 100 条</option>
+          <option value="500" selected>最近 500 条</option>
+          <option value="1000">最近 1000 条</option>
+          <option value="5000">最近 5000 条</option>
+          <option value="0">不保存</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><h2 data-i18n="rules.title">翻译规则</h2><p data-i18n="rules.sub">从上到下匹配，命中第一条即停止。拖动或用箭头调整顺序。</p></div>
+      <div class="spacer"></div>
+      <span class="chip" id="ruleCount">0 条规则</span>
+    </div>
+    <div class="rules" id="rules"></div>
+    <div class="fallthrough"><svg class="i sm"><use href="#i-info"/></svg><span data-i18n="rules.fall">没有规则命中时不翻译。想兜底，把「所有模型」放在最后一条。</span></div>
+    <button class="add-rule" id="addRule" type="button" style="margin-top:var(--s2)"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="rules.add">添加规则</span></button>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h2 data-i18n="key.title">网关</h2><p data-i18n="key.sub">本机回环不需要密钥。只有网关拒绝本机请求时才填写。</p></div></div>
+    <div class="card">
+      <div class="row stack">
+        <div class="label"><b data-i18n="key.label">网关密钥</b><small data-i18n="key.help">保存后由工人写到数据目录的 gateway.key（权限 0600），并从 plugins.json 里删掉。留空表示不改已经存好的密钥。认证失败会显示在翻译记录页。</small></div>
+        <input class="input" id="gatewayKey" type="password" autocomplete="new-password" data-dirty>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><h2 data-i18n="prompt.title">提示词</h2><p data-i18n="prompt.sub">所有规则共用；单条规则可在「高级」里覆盖。</p></div>
+      <div class="spacer"></div>
+      <button class="btn sm ghost" id="resetPrompt" type="button"><svg class="i sm"><use href="#i-reset"/></svg><span data-i18n="prompt.reset">恢复默认</span></button>
+    </div>
+    <div class="card prompt-card">
+      <div class="var-bar">
+        <span class="lbl" data-i18n="prompt.vars">点击插入变量</span>
+        <button class="var-chip" type="button" data-var="{language}">{language}<i>目标语言</i></button>
+        <button class="var-chip" type="button" data-var="{style}">{style}<i>风格</i></button>
+        <button class="var-chip" type="button" data-var="{model}">{model}<i>原始模型</i></button>
+        <button class="var-chip" type="button" data-var="{translator}">{translator}<i>翻译模型</i></button>
+      </div>
+      <div class="editor"><textarea class="textarea" id="prompt" spellcheck="false" data-dirty></textarea></div>
+      <div class="editor-foot"><span id="promptState">默认提示词</span><span class="spacer"></span><span id="promptCount">0 字</span></div>
+      <div class="preview-line"><span class="tag" data-i18n="prompt.preview">预览</span><span id="promptPreview"></span></div>
+    </div>
+  </section>
+
+  <div class="savebar-wrap">
+    <div class="savebar" id="savebar">
+      <div class="save-state"><span class="sd"></span><span id="saveText">已保存</span></div>
+      <span class="spacer"></span>
+      <button class="btn ghost discard" id="discard" type="button" data-i18n="save.discard">放弃更改</button>
+      <button class="btn primary" id="save" type="button" disabled><svg class="i sm"><use href="#i-check"/></svg><span data-i18n="save.save">保存</span></button>
+    </div>
+  </div>
+</main>
+<p class="sub" id="jobError" hidden></p>
+<div class="toast" id="toast"><svg class="i sm"><use href="#i-check"/></svg><span></span></div>
+<script src="_novadesk/bridge.js"></script>
+<script src="payload.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

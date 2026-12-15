@@ -1,0 +1,56 @@
+{
+  "name": "novadesk-cache-guard",
+  "version": "0.8.7",
+  "description": "novadesk plugin: prompt-cache dashboard (1h / today / 7d / 30d) with per-agent-model hit rates and low-hit alerts",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE",
+    "scripts",
+    "page/index.html",
+    "page/app.js",
+    "page/style.css",
+    "page/icon.svg",
+    "page/icons"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/x-mug/novadesk-cache-guard.git"
+  },
+  "homepage": "https://github.com/x-mug/novadesk-cache-guard",
+  "bugs": {
+    "url": "https://github.com/x-mug/novadesk-cache-guard/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "cache",
+    "monitor"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "maxConcurrency": 4,
+    "icon": "https://raw.githubusercontent.com/x-mug/novadesk-cache-guard/main/page/icon.svg",
+    "page": {
+      "title": "Cache guard",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "titles": {
+        "zh": "缓存看守"
+      }
+    },
+    "options": {
+      "threshold": 0.8,
+      "consecutive": 5,
+      "minPrompt": 15000,
+      "minRequests": 10,
+      "pollSec": 10,
+      "cooldownSec": 1800,
+      "maxAlertsPerHour": 6,
+      "notify": "toast",
+      "ignore": []
+    }
+  }
+}

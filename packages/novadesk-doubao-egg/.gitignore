@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 novadesk-doubao-egg contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+.DS_Store
+node_modules/
+.local/
+.runtime-root
+work/
+outputs/
+state/
+runtime/
+tmp/
+logs/
+.env
+.env.*
+!.env.example
+*.key
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+*.zip
+*.dmg
+*.pkg
+*.app/
+coverage/
+
+.cloud-target.json
+
+# Exported credential backups are private, even when copied into this checkout.
+doubao-accounts-*.json
+doubao-nodes-*.json
+
+# Local backups and runtime artifacts (never publish)
+*.bak
+*.bak.*
+*.orig
+.repl*
+_*.mjs
+_idem.log
+_out.txt
+.browser_result
+native-vault.json
+native-vault.key
+doubao-accounts-*.json

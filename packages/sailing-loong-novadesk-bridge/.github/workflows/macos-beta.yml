@@ -1,0 +1,353 @@
+name: Desktop release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Candidate build platform
+        type: choice
+        options: [all, macos, windows]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform != 'windows'
+    name: macOS Universal
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      PACKAGE_APP: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+      NOTARIZE_APP: ${{ startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    outputs:
+      notarize: ${{ steps.package.outputs.notarize }}
+    steps:
+      - &checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - &flutter_version
+        name: Read pinned Flutter SDK
+        id: flutter
+        run: |
+          required_flutter=$(python3 tool/verify_flutter.py --required-version)
+          echo "version=$required_flutter" >> "$GITHUB_OUTPUT"
+      - &flutter_sdk
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+      - &macos_framework
+        name: Select the pinned macOS Flutter framework
+        run: |
+          sdk_bin=$(python3 tool/macos_flutter.py)
+          echo "$sdk_bin" >> "$GITHUB_PATH"
+          echo "FLUTTER_ROOT=${sdk_bin%/bin}" >> "$GITHUB_ENV"
+      - &verify_sdk
+        name: Verify patched release SDK
+        run: python3 tool/verify_flutter.py
+      - name: Resolve locked dependencies
+        run: |
+          flutter pub get --enforce-lockfile
+          rustup show active-toolchain
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Verify tag version
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib
+          from tool.release_version import read_release_version
+          assert os.environ['RELEASE_TAG'] == 'v' + read_release_version(pathlib.Path('.')).name, 'Tag must match pubspec.yaml'
+          PY
+      - name: Resolve pinned native update SDK
+        run: xcodebuild -resolvePackageDependencies -project macos/Runner.xcodeproj -scheme Runner -clonedSourcePackagesDirPath build/macos/SourcePackages
+      - name: Verify source behavior
+        run: python3 tool/check.py
+      - name: Build universal macOS app
+        if: env.PACKAGE_APP == 'true'
+        run: python3 tool/build_macos_release.py
+      - name: Package the macOS build
+        id: package
+        if: env.PACKAGE_APP == 'true'
+        run: |
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/LoongPass.app dist/LoongPass-macOS-universal.zip
+          echo "notarize=$NOTARIZE_APP" >> "$GITHUB_OUTPUT"
+      - name: Open the development candidate on the clean macOS runner
+        if: env.PACKAGE_APP == 'true' && env.NOTARIZE_APP != 'true'
+        run: |
+          ditto -x -k dist/LoongPass-macOS-universal.zip "$RUNNER_TEMP/loongpass-smoke"
+          swift tool/check_macos_window.swift "$RUNNER_TEMP/loongpass-smoke/LoongPass.app"
+      - name: Record package provenance and symbols
+        if: env.PACKAGE_APP == 'true'
+        run: |
+          shasum -a 256 dist/LoongPass-macOS-universal.zip > dist/SHA256SUMS
+          git rev-parse HEAD > dist/SOURCE_COMMIT
+          cp LICENSE ./*-LICENSE ./*-LICENSE.txt THIRD_PARTY_NOTICES.md SOURCE-ORIGIN.md dist/
+          ditto -c -k --keepParent THIRD_PARTY_RUST dist/THIRD_PARTY_RUST.zip
+          (cd build/macos/Build/Products/Release && tar -czf "$GITHUB_WORKSPACE/macos-symbols.tar.gz" ./*.dSYM)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: env.PACKAGE_APP == 'true'
+        with:
+          name: LoongPass-macOS-debug-symbols
+          path: macos-symbols.tar.gz
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: env.PACKAGE_APP == 'true'
+        with:
+          name: ${{ env.NOTARIZE_APP == 'true' && 'LoongPass-macOS-build' || 'LoongPass-macOS-universal' }}
+          path: dist/
+          retention-days: 14
+      - name: Preserve source-pinned publishing verifier
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          mkdir -p verify-tools
+          cp build/macos/SourcePackages/artifacts/sparkle/Sparkle/bin/{generate_appcast,sign_update} SPARKLE-LICENSE.txt verify-tools/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: LoongPass-update-verifier
+          path: verify-tools/
+          retention-days: 14
+      - name: Remove build intermediates
+        if: always()
+        run: rm -rf build .dart_tool macos/ZcodeNative/lib ~/Library/Caches/LoongPass/native-macos ~/Library/Caches/Sparkle_generate_appcast
+
+
+  # The UI fixture runs alone. A lost GUI session can be retried without
+  # discarding the verified universal archive and its source manifest.
+  accessibility:
+    name: Native macOS field accessibility
+    if: github.event_name != 'workflow_dispatch' || inputs.platform != 'windows'
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      PACKAGE_APP: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - *checkout
+      - *flutter_version
+      - *flutter_sdk
+      - *macos_framework
+      - *verify_sdk
+      - name: Restore locked packages for the offline fixture
+        run: flutter pub get --enforce-lockfile
+      - name: Check native macOS field accessibility
+        timeout-minutes: 20
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$PACKAGE_APP" = "true" ]; then
+            python3 tool/check_macos_select_semantics.py
+          else
+            base="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
+            if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ] \
+              && git fetch --no-tags --depth=1 origin "$base"; then
+              python3 tool/check_macos_select_semantics.py --changed-since FETCH_HEAD
+            else
+              python3 tool/check_macos_select_semantics.py
+            fi
+          fi
+      - name: Remove fixture intermediates
+        if: always()
+        run: rm -rf build .dart_tool
+
+  sign_macos:
+    name: Developer ID and notarization
+    needs: [build, accessibility]
+    if: needs.build.outputs.notarize == 'true'
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    environment: macos-release
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      team_id: ${{ steps.sign.outputs.team_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify and unpack this run's macOS build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name LoongPass-macOS-build --dir dist
+          test "$(cat dist/SOURCE_COMMIT)" = "$GITHUB_SHA"
+          shasum -a 256 --check dist/SHA256SUMS
+          ditto -x -k dist/LoongPass-macOS-universal.zip "$RUNNER_TEMP/loongpass-input"
+      - name: Sign and notarize the distribution
+        id: sign
+        env:
+          MACOS_DEVELOPER_TEAM_ID: ${{ vars.MACOS_DEVELOPER_TEAM_ID }}
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+          NOTARY_KEY_ID: ${{ vars.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ vars.NOTARY_ISSUER_ID }}
+        run: |
+          bash tool/notarize_macos_ci.sh "$RUNNER_TEMP/loongpass-input/LoongPass.app" dist/LoongPass-macOS-universal.zip
+          echo "team_id=$MACOS_DEVELOPER_TEAM_ID" >> "$GITHUB_OUTPUT"
+      - name: Open the signed app from the final archive
+        run: |
+          ditto -x -k dist/LoongPass-macOS-universal.zip "$RUNNER_TEMP/loongpass-smoke"
+          swift tool/check_macos_window.swift "$RUNNER_TEMP/loongpass-smoke/LoongPass.app"
+          shasum -a 256 dist/LoongPass-macOS-universal.zip > dist/SHA256SUMS
+      - name: Sign and verify the update feed
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name LoongPass-update-verifier --dir verify-tools
+          chmod +x verify-tools/{generate_appcast,sign_update}
+          python3 tool/make_appcast.py dist --tools verify-tools
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: LoongPass-macOS-universal
+          path: dist/
+          retention-days: 14
+
+  windows:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform != 'macos'
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Read pinned Flutter SDK
+        id: flutter
+        run: |
+          $version = python tool/verify_flutter.py --required-version
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to read pinned Flutter SDK' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Verify patched release SDK
+        run: python tool/verify_flutter.py
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Prepare verified native plugin runtime
+        run: |
+          python tool/plugin_sources.py
+          if ($LASTEXITCODE -ne 0) { throw 'Native source provenance failed' }
+          python test/plugin_sources_test.py
+          if ($LASTEXITCODE -ne 0) { throw 'Native source integrity checks failed' }
+          $runtimeCache = Join-Path $env:LOCALAPPDATA 'LoongPass\RuntimeTests'
+          $bun = (dart tool/prepare_bun.dart $runtimeCache | Select-Object -Last 1).Trim()
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $bun)) { throw 'Verified Bun is unavailable' }
+          "LOONGPASS_BUN=$bun" >> $env:GITHUB_ENV
+      - name: Check shared Dart behavior
+        run: |
+          dart analyze lib test
+          if ($LASTEXITCODE -ne 0) { throw 'Dart analysis failed' }
+          flutter test --no-pub --reporter expanded
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter behavior checks failed' }
+          python tool/update_contract.py --check
+          if ($LASTEXITCODE -ne 0) { throw 'Update contract checks failed' }
+          python test/flutter_toolchain_checks.py
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK gate checks failed' }
+      - name: Check authorization and reward protocols with synthetic accounts
+        run: |
+          $checks = Get-ChildItem test/native_*.test.mjs | ForEach-Object { $_.FullName }
+          & $env:LOONGPASS_BUN test @checks
+          if ($LASTEXITCODE -ne 0) { throw 'Native plugin protocol checks failed' }
+      - name: Identify native toolchain
+        id: toolchain
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual Studio 2022 is required' }
+          $version = (Get-Content (Join-Path $vs 'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt')).Trim()
+          "version=$($env:ImageVersion)-$version" >> $env:GITHUB_OUTPUT
+          "WINSPARKLE_SDK=$(Join-Path $env:RUNNER_TOOL_CACHE 'LoongPass\WinSparkle')" >> $env:GITHUB_ENV
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: winsparkle
+        with:
+          path: ${{ env.WINSPARKLE_SDK }}
+          key: winsparkle-x64-${{ steps.toolchain.outputs.version }}-${{ hashFiles('tool/patch_winsparkle.py', 'tool/winsparkle/**', 'tool/build_winsparkle.ps1') }}
+      - name: Build pinned Windows update SDK
+        if: steps.winsparkle.outputs.cache-hit != 'true'
+        run: tool/build_winsparkle.ps1 -Destination $env:WINSPARKLE_SDK
+      - name: Build Windows application and native checks
+        run: |
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { throw 'Windows release build failed' }
+          cmake --build build/windows/x64 --config Release --target loongpass_storage_checks loongpass_authorization_checks loongpass_update_checks loongpass_codex_checks
+          if ($LASTEXITCODE -ne 0) { throw 'Windows native check compilation failed' }
+          & build/windows/x64/runner/Release/loongpass_codex_checks.exe test/fixtures/codex_account_contract.json
+          if ($LASTEXITCODE -ne 0) { throw 'Windows Codex account checks failed' }
+          & build/windows/x64/runner/Release/loongpass_storage_checks.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Windows native storage checks failed' }
+          & build/windows/x64/runner/Release/loongpass_authorization_checks.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Windows native authorization checks failed' }
+          & $env:LOONGPASS_BUN test/winsparkle_integration_test.mjs build/windows/x64/runner/Release/loongpass_update_checks.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Windows native update integration checks failed' }
+      - name: Open the release window on the clean Windows runner
+        run: |
+          $exe = Get-Item 'build/windows/x64/runner/Release/LoongPass.exe'
+          $app = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(30)
+            do {
+              $app.Refresh()
+              if ($app.HasExited) { throw "LoongPass exited before its window appeared" }
+              if ($app.MainWindowHandle -ne [IntPtr]::Zero -and $app.MainWindowTitle -eq 'LoongPass') { break }
+              Start-Sleep -Milliseconds 250
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ($app.MainWindowHandle -eq [IntPtr]::Zero -or $app.MainWindowTitle -ne 'LoongPass') { throw 'LoongPass did not present its main window' }
+            Write-Output "Windows release window: $($app.MainWindowTitle)"
+          } finally {
+            if (!$app.HasExited) {
+              $app.CloseMainWindow() | Out-Null
+              if (!$app.WaitForExit(5000)) { $app.Kill($true) }
+            }
+          }
+      - name: Package source-matched Windows app
+        run: tool/package_windows.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: LoongPass-Windows-x64
+          path: dist-windows/
+          retention-days: 14
+      - name: Remove Windows build intermediates
+        if: always()
+        run: Remove-Item -Recurse -Force build,.dart_tool -ErrorAction SilentlyContinue
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [sign_macos, windows]
+    runs-on: macos-15-intel
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Download CI artifact and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+          MACOS_DEVELOPER_TEAM_ID: ${{ needs.sign_macos.outputs.team_id }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          gh run download "$RUN_ID" --repo "$REPOSITORY" --name LoongPass-macOS-universal --dir dist
+          gh run download "$RUN_ID" --repo "$REPOSITORY" --name LoongPass-update-verifier --dir verify-tools
+          chmod +x verify-tools/sign_update
+          gh run download "$RUN_ID" --repo "$REPOSITORY" --name LoongPass-Windows-x64 --dir dist-windows
+          python3 tool/make_windows_appcast.py dist-windows --tools verify-tools
+          python3 tool/publish_release.py dist --tools verify-tools --windows-directory dist-windows

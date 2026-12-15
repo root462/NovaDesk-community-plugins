@@ -1,0 +1,25 @@
+# Dependencies and local caches
+node_modules/
+.vite/
+.cache/
+/.novadesk-dev/
+
+# Generated test output (keep test source files in Git)
+coverage/
+test-results*/
+playwright-report*/
+blob-report/
+
+# Private development notes, not user-facing documentation
+/dev-notes/
+/docs/
+
+# Local environment, logs and OS files
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+.DS_Store
+/dist/page/connection.js
+/dist/page/connection.js.*.tmp

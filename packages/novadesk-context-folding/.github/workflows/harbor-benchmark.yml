@@ -1,0 +1,129 @@
+name: Harbor benchmark integration
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'test/**'
+      - 'context-folding/**'
+      - 'benchmarks/harbor/**'
+      - 'scripts/host-smoke.py'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/harbor-benchmark.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-core:
+    name: Python core and source parsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      - run: uv sync --project context-folding --frozen --extra javascript --python 3.12
+      - name: Require the optional source parsers before running the full suite
+        run: uv run --project context-folding --no-sync python -c "import tree_sitter, tree_sitter_javascript, tree_sitter_typescript"
+      - name: Run all Python core tests
+        run: uv run --project context-folding --no-sync python -m unittest discover -s context-folding/tests -v
+
+  host-smoke:
+    name: NovaDesk HTTP host and CLI recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NOVADESK_HOST_VERSION: '0.1.1774'
+      NOVADESK_HOST_SHA256: '6290e485744109d9cec8385d947bbb66423adfc4885bc0ca3e6c2a4d020670e9'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Install the pinned NovaDesk CLI and isolation tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends bubblewrap
+          host_tools_dir="${RUNNER_TEMP}/novadesk-host-tools"
+          mkdir -p "$host_tools_dir"
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 180 \
+            "https://github.com/yetone/novadesk/releases/download/v${NOVADESK_HOST_VERSION}/novadesk-cli-linux-amd64" \
+            --output "$host_tools_dir/novadesk"
+          printf '%s  %s\n' "$NOVADESK_HOST_SHA256" "$host_tools_dir/novadesk" | sha256sum --check --strict
+          chmod 0755 "$host_tools_dir/novadesk"
+      - name: Verify real hooks and CLI recovery with an isolated local provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          host_bun_path="$(readlink -f "$(command -v bun)")"
+          host_novadesk_path="${RUNNER_TEMP}/novadesk-host-tools/novadesk"
+          # Preserve the runner's existing HOME so the smoke script hides that
+          # home, then remounts only this checkout and the selected executables.
+          # The script supplies private XDG state, disables account discovery,
+          # and routes model requests only to its synthetic loopback provider.
+          sudo --preserve-env=HOME /usr/bin/python3 "$GITHUB_WORKSPACE/scripts/host-smoke.py" \
+            --novadesk "$host_novadesk_path" \
+            --bun "$host_bun_path" \
+            --bwrap /usr/bin/bwrap \
+            --project "$GITHUB_WORKSPACE" \
+            2>&1 | tee "$RUNNER_TEMP/novadesk-host-smoke.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: novadesk-host-smoke-results
+          path: ${{ runner.temp }}/novadesk-host-smoke.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HARBOR_TELEMETRY: 'off'
+      LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: uv sync --project benchmarks/harbor --frozen --python 3.12
+      - run: npm run test:harbor
+      - run: npm run bench:harbor -- validate
+      - name: Run real Harbor Docker controls and folding smoke
+        run: npm run bench:harbor -- smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: harbor-smoke-results
+          path: benchmarks/harbor/jobs/
+          retention-days: 7

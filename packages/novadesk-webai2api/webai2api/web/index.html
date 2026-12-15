@@ -1,0 +1,3390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>webai2api</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='white'/><path d='M28 68 L50 30 L72 68' stroke='black' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="/admin/static/app.css?v=0.1.53.4">
+<script>
+/* 主题：只保留白 / 黑两套，首次绘制前定下来避免闪白 */
+(function(){
+  var t='light';
+  try{
+    var saved=localStorage.getItem('wapi_theme');
+    if(saved==='dark') t='dark';
+  }catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  // 清掉历史遗留的自定义主题 / 纹理 / 强调色存值，避免残留样式
+  try{
+    ['wapi_theme','wapi_custom_bg','wapi_pattern','wapi_accent'].forEach(function(k){
+      if(k!=='wapi_theme') localStorage.removeItem(k);
+    });
+    if(['light','dark'].indexOf(saved)<0) localStorage.setItem('wapi_theme',t);
+  }catch(e){}
+})();
+</script>
+<script src="/admin/static/hyalite.js?v=0.1.53.4"></script>
+</head>
+<body>
+
+<div id="loginView" class="login-wrap">
+  <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 5 L19 18" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1>webai2api</h1>
+  <div class="card hyalite" style="padding:18px">
+    <input type="password" id="loginPw" placeholder="密码" onkeydown="if(event.key==='Enter')doLogin()">
+    <label class="chk" style="text-align:left;margin:12px 0"><input type="checkbox" id="loginNoPw"> 免密登录</label>
+    <button class="btn block" id="loginBtn" onclick="doLogin()">登录</button>
+  </div>
+</div>
+
+<div id="mainView" style="display:none">
+  <div class="wrap">
+    <div class="tabs-bar hyalite">
+      <div class="brand">
+        <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 5 L19 18" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="brand-name">webai2api</span>
+      </div>
+      <div class="seg">
+      <button class="active" data-tab="overview" onclick="switchTab('overview')">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        总览</button>
+      <button data-tab="accounts" onclick="switchTab('accounts')">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        供应商</button>
+      <button data-tab="keys" onclick="switchTab('keys')">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3m-3 0 3 3m-5 1 2 2"/></svg>
+        Key 与接入</button>
+      <button data-tab="usage" onclick="switchTab('usage')">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 5-7"/></svg>
+        用量</button>
+      <button data-tab="settings" onclick="switchTab('settings')">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M2 12h3m14 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        设置</button>
+      </div>
+      <div class="tabs-right">
+        <span class="stat-pill" id="navAcc">可用账号 <b>–</b></span>
+        <span class="stat-pill" id="navKey">Key <b>–</b></span>
+        <button class="btn gray sm" onclick="logout()">退出</button>
+      </div>
+    </div>
+
+    <div id="tab-overview" class="tabpane active">
+      <div id="alertBar" class="alert-bar" style="display:none"></div>
+      <div class="card" id="guideCard" style="display:none">
+        <div class="card-head"><h2>开始使用</h2><div class="sp"></div><span class="muted" style="font-size:12.5px">三步接入客户端，完成后自动收起</span></div>
+        <div class="guide-steps" id="guideSteps"></div>
+      </div>
+      <div id="platformChips" class="plat-row" style="display:none;margin-bottom:14px"></div>
+      <div class="card">
+        <div class="card-head"><h2>用量总览</h2><div class="sp"></div>
+          <div class="seg seg-sm" id="rangeSeg">
+            <button data-range="today" onclick="setRange('today')">今天</button>
+            <button data-range="7d" onclick="setRange('7d')">7 天</button>
+            <button data-range="30d" onclick="setRange('30d')">30 天</button>
+            <button data-range="month" onclick="setRange('month')">本月</button>
+            <button class="active" data-range="all" onclick="setRange('all')">全部</button>
+            <button data-range="custom" onclick="setRange('custom')">自定义</button>
+          </div>
+        </div>
+        <div id="customRange" class="range-pop">
+          <div class="range-pop-row">
+            <div class="range-field">
+              <span>开始日期</span>
+              <button type="button" class="date-btn" id="rangeStartBtn" onclick="openDatePicker('start',this)">
+                <span id="rangeStartText">选择日期</span>
+                <i class="cal-ic"></i>
+              </button>
+            </div>
+            <div class="range-arrow"></div>
+            <div class="range-field">
+              <span>结束日期</span>
+              <button type="button" class="date-btn" id="rangeEndBtn" onclick="openDatePicker('end',this)">
+                <span id="rangeEndText">选择日期</span>
+                <i class="cal-ic"></i>
+              </button>
+            </div>
+          </div>
+          <div class="range-pop-foot">
+            <span class="muted" id="rangeHint">结束日期留空表示到现在</span>
+            <div class="sp"></div>
+            <button class="btn gray sm" onclick="cancelCustomRange()">取消</button>
+            <button class="btn sm" onclick="applyCustomRange()">应用</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="lbl">总请求数</div>
+            <div class="num" id="ovReqs">–</div>
+            <div class="foot" id="ovReqsFoot">成功率 –</div></div>
+          <div class="stat"><div class="lbl">总 Token（估算）</div>
+            <div class="num" id="ovTotal">–</div>
+            <div class="foot" id="ovTokFoot">输入 – · 输出 –</div></div>
+          <div class="stat"><div class="lbl">近 24h Token</div>
+            <div class="num" id="ov24">–</div></div>
+          <div class="stat"><div class="lbl">可用账号</div>
+            <div class="num" id="ovAcc">–</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>模型用量</h2><div class="sp"></div>
+          <div class="seg seg-sm" id="modelSortSeg">
+            <button class="active" data-sort="token" onclick="setModelSort('token')">按用量</button>
+            <button data-sort="req" onclick="setModelSort('req')">按请求数</button>
+          </div>
+        </div>
+        <div class="model-split">
+          <div class="model-donut">
+            <div class="donut-box">
+              <svg id="donut" viewBox="0 0 140 140" class="donut"></svg>
+              <div id="donutTip" class="donut-tip"></div>
+            </div>
+          </div>
+          <div class="model-table">
+            <div class="tbl-scroll">
+              <table id="modelTable"><thead><tr><th>模型</th><th>请求数</th><th>失败</th><th>输入</th><th>输出</th><th>合计</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>每日 Token 消耗</h2><div class="sp"></div>
+          <div class="sel sel-sm" id="sel-dailyKey">
+            <select id="dailyKey" class="sel-native" onchange="onDailyKeyChange()"></select>
+            <button type="button" class="sel-btn" onclick="selToggle('dailyKey')">
+              <span id="lbl-dailyKey">全部 Key</span>
+              <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="sel-menu" id="menu-dailyKey"></div>
+          </div>
+          <div class="seg seg-sm" id="barWinSeg">
+            <button data-win="7" onclick="setBarWindow(7)">7 天</button>
+            <button class="active" data-win="14" onclick="setBarWindow(14)">14 天</button>
+            <button data-win="30" onclick="setBarWindow(30)">30 天</button>
+            <button data-win="90" onclick="setBarWindow(90)">90 天</button>
+          </div>
+        </div>
+        <div id="barchart" class="barchart"></div>
+        <div class="bar-slider">
+          <div class="bar-range-label" id="barRangeLabel"></div>
+          <input type="range" id="barSlider" min="0" max="0" value="0" oninput="onBarSlide(this.value)">
+        </div>
+      </div>
+    </div>
+
+
+    <div id="tab-accounts" class="tabpane">
+      <div class="card">
+        <div class="card-head"><h2>供应商</h2>
+          <div class="sp"></div>
+          <button class="btn sm gray" onclick="cleanupBrowserResidue(this)">清浏览器痕迹</button>
+          <button class="btn sm" id="checkAllBtn" onclick="checkAllAcc()">检查全部凭证</button>
+          <button class="btn sm gray" onclick="openRecordModal()" title="导入 HAR，把无 API 的网页版 AI 站接入为录制式供应商"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="2.5"/><path d="M15 10.5l6-3v9l-6-3"/></svg>录制接入</button>
+          <button class="btn sm" onclick="openAccModal()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加账号</button>
+        </div>
+        <div id="provList" class="prov-list" aria-busy="true">
+          <div class="prov-sk"><span class="prov-sk-ic"></span><span class="prov-sk-lines"><i></i><i></i></span><span class="prov-sk-knob"></span></div>
+          <div class="prov-sk"><span class="prov-sk-ic"></span><span class="prov-sk-lines"><i></i><i></i></span><span class="prov-sk-knob"></span></div>
+          <div class="prov-sk"><span class="prov-sk-ic"></span><span class="prov-sk-lines"><i></i><i></i></span><span class="prov-sk-knob"></span></div>
+          <div class="prov-sk"><span class="prov-sk-ic"></span><span class="prov-sk-lines"><i></i><i></i></span><span class="prov-sk-knob"></span></div>
+        </div>
+        <div id="provDetail" style="display:none">
+          <div class="prov-detail-head" id="provDetailHead"></div>
+          <div class="set-group">
+            <div class="prov-sec-head"><b>账号</b><span class="muted" style="font-size:12.5px" id="provAccCount">（0）</span><div class="sp"></div>
+              <button class="btn sm" onclick="openAccModal(null,DETAIL_PROV)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加账号</button>
+            </div>
+            <div class="tbl-scroll tall">
+              <table id="accTable"><thead><tr><th>名称</th><th>凭证</th><th>状态</th><th style="text-align:right">操作</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+          <div class="set-group">
+            <div class="prov-sec-head"><b>模型</b><span class="muted" style="font-size:12.5px">勾选 = 对外暴露</span><div class="sp"></div>
+              <button class="btn gray sm" onclick="discoverModels()">↻ 刷新模型</button>
+              <button class="btn sm" onclick="saveModelsConfig()">保存</button>
+            </div>
+            <div id="provModelsBox"><div class="muted">加载中…</div></div>
+          </div>
+          <div id="dsSettings" style="display:none">
+            <div class="set-group">
+              <div class="set-group-title">额度</div>
+              <div class="fld-row">
+                <label class="fld"><span>上下文长度</span>
+                  <input id="setDsContext" inputmode="numeric" placeholder="1000000" max="1000000" data-cap="1000000"></label>
+                <label class="fld"><span>最大输出</span>
+                  <input id="setDsOutput" inputmode="numeric" placeholder="384000" max="384000" data-cap="384000"></label>
+              </div>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">性能</div>
+              <label class="chk"><input type="checkbox" id="setCache"> 会话缓存</label>
+              <label class="chk"><input type="checkbox" id="setSearch"> 联网搜索</label>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">风控 / 高级</div>
+              <div class="fld-row">
+                <label class="fld"><span>延迟下限（秒）</span>
+                  <input id="setAntiMin" placeholder="1.5"></label>
+                <label class="fld"><span>延迟上限（秒）</span>
+                  <input id="setAntiMax" placeholder="3.0"></label>
+              </div>
+              <details class="adv" style="margin-top:10px">
+                <summary>高级</summary>
+                <div class="adv-body">
+                  <label class="fld"><span>PoW WASM 文件路径（留空 = 用内置默认）</span>
+                    <input id="setWasm" placeholder="./sha3_wasm_bg.wasm"></label>
+                </div>
+              </details>
+            </div>
+            <div class="btn-row">
+              <button class="btn" onclick="saveDeepSeekSettings()">保存</button>
+              <button class="btn gray" onclick="resetDeepSeekSettings()">恢复默认</button>
+            </div>
+          </div>
+
+          <div id="glmSettings" style="display:none">
+            <div class="set-group">
+              <div class="set-group-title">额度</div>
+              <div class="fld-row">
+                <label class="fld"><span>上下文长度</span>
+                  <input id="setGlmContext" inputmode="numeric" placeholder="1000000" max="1000000" data-cap="1000000"></label>
+                <label class="fld"><span>最大输出</span>
+                  <input id="setGlmOutput" inputmode="numeric" placeholder="128000" max="128000" data-cap="128000"></label>
+              </div>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">性能</div>
+              <label class="chk"><input type="checkbox" id="setGlmCache"> 会话缓存</label>
+              <label class="chk"><input type="checkbox" id="setGlmSearch"> 联网搜索</label>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">风控</div>
+              <div class="fld-row">
+                <label class="fld"><span>延迟下限（秒）</span>
+                  <input id="setGlmAntiMin" placeholder="1.5"></label>
+                <label class="fld"><span>延迟上限（秒）</span>
+                  <input id="setGlmAntiMax" placeholder="3.0"></label>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" onclick="saveGlmSettings()">保存</button>
+              <button class="btn gray" onclick="resetGlmSettings()">恢复默认</button>
+            </div>
+          </div>
+
+          <div id="kimiSettings" style="display:none">
+            <div class="set-group">
+              <div class="set-group-title">额度</div>
+              <div class="fld-row">
+                <label class="fld"><span>上下文长度</span>
+                  <input id="setKimiContext" inputmode="numeric" placeholder="262144" max="1000000" data-cap="1000000"></label>
+                <label class="fld"><span>最大输出</span>
+                  <input id="setKimiOutput" inputmode="numeric" placeholder="32768" max="65536" data-cap="65536"></label>
+              </div>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">性能</div>
+              <label class="chk"><input type="checkbox" id="setKimiCache"> 会话缓存</label>
+              <label class="chk"><input type="checkbox" id="setKimiSearch"> 联网搜索</label>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">风控</div>
+              <div class="fld-row">
+                <label class="fld"><span>延迟下限（秒）</span>
+                  <input id="setKimiAntiMin" placeholder="1.5"></label>
+                <label class="fld"><span>延迟上限（秒）</span>
+                  <input id="setKimiAntiMax" placeholder="3.0"></label>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" onclick="saveKimiSettings()">保存</button>
+              <button class="btn gray" onclick="resetKimiSettings()">恢复默认</button>
+            </div>
+          </div>
+
+          <div id="qwenSettings" style="display:none">
+            <div class="set-group">
+              <div class="set-group-title">额度</div>
+              <div class="fld-row">
+                <label class="fld"><span>上下文长度</span>
+                  <input id="setQwenContext" inputmode="numeric" placeholder="262144" max="1000000" data-cap="1000000"></label>
+                <label class="fld"><span>最大输出</span>
+                  <input id="setQwenOutput" inputmode="numeric" placeholder="65536" max="65536" data-cap="65536"></label>
+              </div>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">性能</div>
+              <label class="chk"><input type="checkbox" id="setQwenCache"> 会话缓存</label>
+              <label class="chk"><input type="checkbox" id="setQwenSearch"> 联网搜索</label>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">风控</div>
+              <div class="fld-row">
+                <label class="fld"><span>延迟下限（秒）</span>
+                  <input id="setQwenAntiMin" placeholder="1.5"></label>
+                <label class="fld"><span>延迟上限（秒）</span>
+                  <input id="setQwenAntiMax" placeholder="3.0"></label>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" onclick="saveQwenSettings()">保存</button>
+              <button class="btn gray" onclick="resetQwenSettings()">恢复默认</button>
+            </div>
+          </div>
+
+          <!-- 自定义站点设置区：只放一行「工具协议」（内置平台 tool_proto=None 维持现状，此块隐藏） -->
+          <div id="customToolSettings" style="display:none">
+            <div class="set-group">
+              <div class="set-group-title">设置</div>
+              <label class="fld"><span>工具协议</span>
+                <div class="sel" id="sel-toolProto">
+                  <select id="toolProto" class="sel-native" onchange="onToolProtoChange()">
+                    <option value="auto">自动（原生优先 + 文本兜底）</option>
+                    <option value="pseudo">强制伪桥接（上游不支持工具时选）</option>
+                    <option value="native">原生透传</option>
+                  </select>
+                  <button type="button" class="sel-btn" onclick="selToggle('toolProto')">
+                    <span id="lbl-toolProto">自动（原生优先 + 文本兜底）</span>
+                    <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <div class="sel-menu" id="menu-toolProto"></div>
+                </div>
+              </label>
+              <div class="hint">上游支持工具调用时选「自动」即可；接口报工具相关错误再试「强制伪桥接」。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>风险指标</h2><div class="sp"></div>
+          <button class="btn gray sm" onclick="loadRisk()">刷新</button>
+        </div>
+        <div class="tbl-scroll">
+          <table id="riskTable"><thead><tr>
+            <th>账号</th><th>日用量</th><th>会话创建</th><th>缓存命中率</th><th>活跃会话</th><th>上游请求</th><th>限流</th><th>出口</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-keys" class="tabpane">
+      <div class="card">
+        <div class="card-head"><h2>API Key</h2><div class="sp"></div>
+          <code class="endpoint" id="baseHint">/v1</code>
+          <button class="btn sm" onclick="openKeyModal()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>生成 Key</button>
+        </div>
+        <div class="tbl-scroll tall">
+          <table id="keyTable"><thead><tr><th>名称</th><th>创建时间</th><th>状态</th><th>最近使用</th><th style="text-align:right">操作</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>OpenAI 兼容</h2><div class="sp"></div>
+          <span class="muted" style="font-size:12.5px"><code class="endpoint" id="baseHint2">/v1</code> · <b id="modelHint">—</b> 个模型</span>
+        </div>
+        <div class="set-group">
+          <div class="set-group-title">opencode <code class="path">~/.config/opencode/opencode.jsonc</code><span class="tag off" id="ocStatusTag" style="display:none;margin-left:6px"></span></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">API Key
+            <div class="sel sel-sm" id="sel-ocKeySel" style="min-width:220px">
+              <select id="ocKeySel" class="sel-native" onchange="onOcKeyChange()"></select>
+              <button type="button" class="sel-btn" onclick="selToggle('ocKeySel')">
+                <span id="lbl-ocKeySel">无可用 Key</span>
+                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="sel-menu" id="menu-ocKeySel"></div>
+            </div>
+            <button class="btn sm" onclick="ocConnectCurrent()">一键写入配置</button>
+            <button class="btn gray sm" onclick="ocDisconnectCurrent()">断开接入</button>
+          </div>
+          <pre id="ocSnippet" class="code-pre"></pre>
+          <button class="btn sm" onclick="copyText(document.getElementById('ocSnippet').textContent)" style="margin-top:10px">复制配置片段</button>
+        </div>
+        <div class="set-group" style="margin-top:18px">
+          <div class="set-group-title">WorkBuddy</div>
+          <div class="guide">
+            <div class="guide-row"><span>接口地址</span><code id="wbBase">/v1/chat/completions</code><button class="btn gray sm" onclick="copyText(document.getElementById('wbBase').textContent)">复制</button></div>
+            <div class="guide-row"><span>API Key</span><code id="wbKeyHint">在上方列表中选择或生成</code><button class="btn gray sm" onclick="copyText(window.__wbKey||'')">复制</button></div>
+            <div class="guide-row"><span>高级配置</span><code>勾选「工具调用」，其余留默认</code></div>
+          </div>
+          <div class="guide-models" id="wbModels" style="margin-top:10px"></div>
+        </div>
+        <div class="set-group" style="margin-top:18px">
+          <div class="set-group-title">通用 OpenAI 兼容客户端</div>
+          <div class="guide">
+            <div class="guide-row"><span>提供商 ID</span><code>webai2api</code><button class="btn gray sm" onclick="copyText('webai2api')">复制</button></div>
+            <div class="guide-row"><span>显示名称</span><code>webai2api</code><button class="btn gray sm" onclick="copyText('webai2api')">复制</button></div>
+            <div class="guide-row"><span>基础 URL</span><code id="guideBase">/v1</code><button class="btn gray sm" onclick="copyText(document.getElementById('guideBase').textContent)">复制</button></div>
+            <div class="guide-row"><span>API 密钥</span><code id="guideKeyHint">在上方列表中选择或生成</code><button class="btn gray sm" onclick="switchTab('keys')">去创建</button></div>
+            <div class="guide-row"><span>模型</span>
+              <div class="guide-models" id="guideModels"></div>
+            </div>
+            <div class="guide-row"><span>请求头</span><code>留空</code></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Anthropic 兼容</h2><div class="sp"></div>
+          <code class="endpoint">/v1/messages</code>
+        </div>
+        <div class="set-group">
+          <div class="set-group-title">Claude Code</div>
+          <pre id="claudeSnippet" class="code-pre"></pre>
+          <button class="btn sm" onclick="copyText(document.getElementById('claudeSnippet').textContent)" style="margin-top:10px">复制配置</button>
+        </div>
+        <div class="set-group" style="margin-top:18px">
+          <div class="set-group-title">ZCode</div>
+          <pre id="zcodeSnippet" class="code-pre"></pre>
+          <button class="btn sm" onclick="copyText(document.getElementById('zcodeSnippet').textContent)" style="margin-top:10px">复制配置</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-usage" class="tabpane">
+      <div class="card">
+        <div class="card-head"><h2>按 Key 用量</h2></div>
+        <div class="tbl-scroll">
+          <table id="keyUsageTable"><thead><tr><th>API Key</th><th>请求数</th><th>Token 合计</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>按账号</h2></div>
+        <div class="tbl-scroll">
+          <table id="accUsageTable"><thead><tr><th>账号</th><th>平台</th><th>请求数</th><th>Token 合计</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>最近请求</h2><div class="sp"></div>
+          <div class="sel sel-sm" id="sel-recentKey">
+            <select id="recentKey" class="sel-native" onchange="onRecentFilter()"></select>
+            <button type="button" class="sel-btn" onclick="selToggle('recentKey')">
+              <span id="lbl-recentKey">全部 Key</span>
+              <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="sel-menu" id="menu-recentKey"></div>
+          </div>
+          <div class="sel sel-sm" id="sel-recentAcc">
+            <select id="recentAcc" class="sel-native" onchange="onRecentFilter()"></select>
+            <button type="button" class="sel-btn" onclick="selToggle('recentAcc')">
+              <span id="lbl-recentAcc">全部账号</span>
+              <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="sel-menu" id="menu-recentAcc"></div>
+          </div>
+          <span class="muted" id="recentInfo" style="font-size:12.5px"></span>
+          <button class="btn gray sm" onclick="recentPage(-1)">上一页</button>
+          <button class="btn gray sm" onclick="recentPage(1)">下一页</button>
+          <button class="btn gray sm" onclick="exportCsv()">导出 CSV</button>
+        </div>
+        <div id="errChips" class="err-chips" style="display:none"></div>
+        <div class="tbl-scroll tall">
+          <table id="recentTable"><thead><tr><th>时间</th><th>Key</th><th>账号</th><th>模型</th><th>输入</th><th>输出</th><th>合计</th><th>耗时</th><th>状态</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-settings" class="tabpane">
+      <div class="card">
+        <div class="card-head"><h2>外观</h2></div>
+        <div class="set-group">
+          <div class="setup-row">
+            <span class="setup-label">主题</span>
+            <div class="theme-list" id="themeChips" role="radiogroup" aria-label="主题"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>通用 / 数据</h2></div>
+        <label class="fld"><span>用量数据保留天数</span>
+          <input id="setRetain" placeholder="0 = 永久" inputmode="numeric"></label>
+        <div class="fld-row" style="align-items:center;gap:10px;margin-bottom:16px">
+          <button class="btn gray sm" onclick="cleanUsageNow()">立即清理历史用量</button>
+          <span class="hint" id="usageDbHint" style="margin:0"></span>
+        </div>
+        <button class="btn" onclick="saveGeneralSettings()">保存</button>
+
+        <div class="set-group" style="margin-top:18px">
+          <div class="set-group-title">系统 · 常规</div>
+          <label class="chk"><input type="checkbox" id="setTray" onchange="saveTray()"> 系统托盘</label>
+          <label class="chk"><input type="checkbox" id="setAutostart" onchange="saveAutostart()"> 开机自动启动</label>
+        </div>
+        <div class="set-group" style="margin-top:14px">
+          <div class="set-group-title">系统 · 维护与危险操作</div>
+          <div class="btn-row" style="justify-content:flex-start">
+            <button class="btn gray sm" onclick="doBackup()">立即备份数据库</button>
+            <button class="btn gray sm" onclick="showLogs()">查看日志</button>
+            <button class="btn danger sm" onclick="doShutdown()" style="margin-left:auto">退出程序</button>
+          </div>
+          <span class="hint" style="display:block;margin-top:8px" id="sysHint"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>模型 ID 映射与别名</h2><div class="sp"></div>
+          <button class="btn sm" onclick="saveModelsConfig()">保存</button>
+        </div>
+        <div id="modelMapBox" class="model-cfg-grid"><div class="muted">加载中…</div></div>
+      </div>
+
+      <div class="card about">
+        <div class="card-head"><h2>关于</h2></div>
+        <div class="about-row"><span>作者</span><b>DuRuoxian</b></div>
+        <div class="about-row"><span>博客</span>
+          <a href="https://duruoxian-blog.pages.dev" target="_blank" rel="noopener noreferrer">duruoxian-blog.pages.dev</a></div>
+        <div class="about-row"><span>GitHub 仓库</span>
+          <a href="https://github.com/duruoxian/webai2api" target="_blank" rel="noopener noreferrer">github.com/duruoxian/webai2api</a></div>
+        <div class="about-row"><span>版本</span><b id="aboutVer">—</b></div>
+
+        <details class="adv" style="margin-top:12px">
+          <summary>使用声明与免责条款</summary>
+          <div class="adv-body">
+          <div class="notice">
+            <p>本工具（webai2api）仅用于个人学习、技术研究与自用便利，通过本地代理方式将网页端会话转换为 OpenAI 兼容接口。作者倡导仅供个人学习与本地自用，<b>请勿公开分发或对外提供服务</b>——超出自用范围的一切后果由使用者自负。</p>
+            <p>本工具与 DeepSeek（深度求索）、智谱清言（智谱 AI）、Kimi（月之暗面）、通义千问（阿里巴巴）及其关联公司<b>没有任何隶属、合作或授权关系</b>，相关名称、商标及服务归其各自权利人所有。</p>
+            <p>使用本工具可能<b>违反上述平台的服务条款/用户协议</b>，并可能导致账号被限流、封禁或其他处置。是否使用、如何使用以及由此产生的一切后果，均由使用者本人自行判断并承担全部责任。</p>
+            <p>凭证安全：本工具仅处理使用者本人合法账号的凭证（内置浏览器登录抓取的是使用者本人的登录凭证），<b>凭证只保存在本地、不会上传任何第三方</b>；请自行妥善保管，在他人设备上使用风险自担。</p>
+            <p>生成内容：使用者对生成内容的合法性负责；对外传播 AI 生成内容时，应按《人工智能生成合成内容标识办法》履行标识义务。</p>
+            <p>请勿将本工具用于商业用途、批量注册、恶意爬取、规避付费、<b>对外提供生成式 AI 服务</b>或<b>转售、出租账号与 API Key</b>等违法违规行为。如不同意上述条款，请立即停止使用并删除本工具。</p>
+            <p>作者不对因使用或无法使用本工具而造成的任何直接或间接损失（包括但不限于账号封禁、数据丢失、服务中断、法律纠纷等）承担责任。</p>
+            <p class="notice-foot">本项目以开源形式提供，不提供任何明示或暗示的担保。本声明如与法律相冲突，以法律规定为准。完整声明见仓库根目录 DISCLAIMER.md。</p>
+          </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="accModal" class="modal-bg">
+  <div class="modal modal-flex">
+    <div class="modal-head">
+      <h2 id="accModalTitle">添加账号</h2>
+      <div class="sp"></div>
+      <button class="modal-x" onclick="closeModal('accModal')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub">只填「名称」就能保存。之后在列表里点<b>浏览器登录</b>，在弹出的内置浏览器里登录，凭证会自动抓取。</p>
+    <div class="modal-body">
+    <input type="hidden" id="accId">
+    <div class="fld-row">
+      <label class="fld"><span>名称</span><input id="accName" placeholder="例如：我的 DeepSeek"></label>
+      <label class="fld"><span id="accProviderLabel">平台</span>
+        <div class="sel" id="sel-accProvider">
+          <select id="accProvider" class="sel-native" onchange="onProviderChange()"><option value="deepseek">DeepSeek 网页版</option><option value="chatglm">智谱清言（chatglm.cn）</option><option value="kimi">Kimi 网页版（kimi.com）</option><option value="qwen">通义千问（chat.qwen.ai）</option><option value="cantrust">CanTrustAI（API 网关，填 API Key）</option><option value="__custom__">＋ 自定义站点（OpenAI 兼容）</option></select>
+          <button type="button" class="sel-btn" onclick="selToggle('accProvider')">
+            <span id="lbl-accProvider">DeepSeek 网页版</span>
+            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="sel-menu" id="menu-accProvider"></div>
+        </div>
+      </label>
+    </div>
+    <div class="hint" id="accCredHint" style="margin:0 0 14px">DeepSeek：浏览器登录后会自动抓取，下面的凭证可以留空。</div>
+    <div id="accCustomWrap" style="display:none">
+      <div class="fld-row">
+        <label class="fld"><span>站点标识</span><input id="accSiteId" placeholder="小写英文，如 myapi（用作模型前缀）"></label>
+        <label class="fld"><span>接口地址</span><input id="accBaseUrl" placeholder="https://api.example.com/v1"></label>
+      </div>
+      <label class="fld"><span>API Key</span><input id="accApiKey" placeholder="sk-..."></label>
+      <label class="fld"><span>模型（可留空）</span><input id="accModels" placeholder="留空自动探测；多个用英文逗号分隔"></label>
+      <label class="fld"><span>工具协议</span>
+        <div class="sel" id="sel-accToolProto">
+          <select id="accToolProto" class="sel-native" onchange="onAccToolProtoPick()">
+            <option value="auto">自动（原生优先 + 文本兜底）</option>
+            <option value="pseudo">强制伪桥接（上游不支持工具时选）</option>
+            <option value="native">原生透传</option>
+          </select>
+          <button type="button" class="sel-btn" onclick="selToggle('accToolProto')">
+            <span id="lbl-accToolProto">自动（原生优先 + 文本兜底）</span>
+            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="sel-menu" id="menu-accToolProto"></div>
+        </div>
+      </label>
+      <div class="hint" style="margin:0 0 14px">只支持提供 <b>/chat/completions</b> 的标准 API 站。网页版（无 API）不走这条。</div>
+    </div>
+    <label class="fld"><span>连接方式</span>
+      <div class="sel" id="sel-accEgress">
+        <select id="accEgress" class="sel-native" onchange="onEgressChange()">
+          <option value="direct">直连（不走代理）</option>
+          <option value="system">跟随系统代理（Clash 等）</option>
+          <option value="custom">自定义代理</option>
+        </select>
+        <button type="button" class="sel-btn" onclick="selToggle('accEgress')">
+          <span id="lbl-accEgress">跟随系统代理（Clash 等）</span>
+          <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="sel-menu" id="menu-accEgress"></div>
+      </div>
+    </label>
+    <div id="accProxyWrap">
+      <label class="fld"><span>代理地址</span>
+        <input id="accProxy" placeholder="http://user:pass@host:port 或 socks5://host:port"></label>
+      <div style="display:flex;align-items:center;gap:8px;margin:0 0 8px">
+        <button class="btn gray sm" onclick="testProxy()">测试代理</button>
+        <button class="btn gray sm" id="clashPreset" onclick="useClash()" style="display:none">交给 Clash 分流</button>
+        <span id="proxyTestResult" class="muted" style="font-size:12px"></span>
+      </div>
+    </div>
+    <details class="adv" id="accAdv">
+      <summary>手动填写凭证</summary>
+      <div class="adv-body">
+        <p class="hint">浏览器登录不可用时使用；字段含义见项目文档。</p>
+        <label class="fld"><span>auth_token / refresh_token</span><input id="accToken" placeholder="留空即可"></label>
+        <label class="fld"><span>device_id</span><input id="accDevice" placeholder="留空即可"></label>
+        <label class="fld"><span>settings_token</span><textarea id="accSettings" rows="3" placeholder="留空即可"></textarea></label>
+        <label class="fld"><span>cookie</span><textarea id="accCookie" rows="3" placeholder="留空即可"></textarea></label>
+      </div>
+    </details>
+    </div>
+    <div class="modal-foot">
+      <button class="btn gray" onclick="closeModal('accModal')">取消</button>
+      <button class="btn" onclick="saveAccount()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="keyModal" class="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>生成 API Key</h2>
+      <div class="sp"></div>
+      <button class="modal-x" onclick="closeModal('keyModal')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub">生成后填进你的客户端（opencode / Claude Code / ZCode 等）即可使用。</p>
+    <label class="fld"><span>备注（用途）</span><input id="keyName" placeholder="例如：opencode-笔记本"></label>
+    <div class="modal-foot">
+      <button class="btn gray" onclick="closeModal('keyModal')">取消</button>
+      <button class="btn" id="keyGenBtn" onclick="createKey()">生成</button>
+    </div>
+    <div id="keyResult" style="display:none">
+      <p class="hint" style="margin-top:18px">仅显示一次：</p>
+      <div class="copy" id="keyValue"></div>
+      <button class="btn sm" onclick="copyText(document.getElementById('keyValue').textContent)">复制</button>
+    </div>
+  </div>
+</div>
+
+<div id="keyDetailModal" class="modal-bg">
+  <div class="modal modal-flex" style="max-width:680px">
+    <div class="modal-head">
+      <h2 id="kdTitle">Key 详情</h2>
+      <div class="sp"></div>
+      <button class="modal-x" onclick="closeModal('keyDetailModal')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="today-grid" id="kdTotals" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div class="set-group" style="margin-top:16px">
+        <div class="set-group-title">模型分布</div>
+        <div id="kdModels"></div>
+      </div>
+      <div class="modal-foot" id="kdMore" style="padding-left:0;padding-right:0"></div>
+    </div>
+  </div>
+</div>
+
+<div id="keyViewModal" class="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>API Key</h2>
+      <div class="sp"></div>
+      <button class="modal-x" onclick="closeModal('keyViewModal')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub" id="keyViewMeta"></p>
+    <div class="copy" id="keyViewValue" style="word-break:break-all"></div>
+    <div class="modal-foot">
+      <button class="btn gray" onclick="closeModal('keyViewModal')">关闭</button>
+      <button class="btn" onclick="copyText(document.getElementById('keyViewValue').textContent)">复制 Key</button>
+    </div>
+  </div>
+</div>
+
+<div id="keyEditModal" class="modal-bg">
+  <div class="modal modal-flex">
+    <div class="modal-head">
+      <h2>编辑 API Key</h2>
+      <div class="sp"></div>
+      <button class="modal-x" onclick="closeModal('keyEditModal')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+    <p class="modal-sub">限定这个 Key 能用哪些账号、哪些模型。不勾选表示不限制。</p>
+    <label class="fld"><span>名称</span><input id="editKeyName" placeholder="例如：opencode-笔记本"></label>
+    <label class="fld"><span>备注</span><input id="editKeyNote" placeholder="可选"></label>
+    <div class="fld"><span>可用账号 <span class="hint-inline">（默认全部）</span></span>
+      <div id="editKeyAcc" class="pick-list"></div></div>
+    <div class="fld"><span>可用模型 <span class="hint-inline">（默认全部）</span></span>
+      <div id="editKeyModel" class="pick-list"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn gray" onclick="closeModal('keyEditModal')">取消</button>
+      <button class="btn" onclick="saveKeyEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="logModal" class="modal-bg">
+  <div class="modal modal-flex" style="max-width:760px">
+    <div class="modal-head">
+      <h2>运行日志</h2>
+      <div class="sp"></div>
+      <button class="modal-x" onclick="closeModal('logModal')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <pre id="logText" class="code-pre code-log"></pre>
+    </div>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal-bg">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-head">
+      <h2 id="confirmTitle">确认操作</h2>
+      <div class="sp"></div>
+    </div>
+    <p class="modal-sub" id="confirmMsg" style="white-space:pre-wrap;margin-bottom:18px"></p>
+    <div class="modal-foot">
+      <button class="btn gray" id="confirmNo" onclick="closeModal('confirmModal')">取消</button>
+      <button class="btn" id="confirmYes" onclick="_confirmYes=true;closeModal('confirmModal')">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="disclaimerModal" class="modal-bg">
+  <div class="modal modal-flex" style="max-width:460px">
+    <div class="modal-head">
+      <h2>使用声明</h2>
+      <div class="sp"></div>
+    </div>
+    <div class="modal-body">
+      <p>本工具（webai2api）仅用于<b>个人学习、技术研究与本地自用</b>：把四家 AI 平台的网页版会话转换为 OpenAI 兼容接口。作者倡导仅供个人学习与本地自用，<b>请勿公开分发或对外提供服务</b>——超出自用范围的一切后果由使用者自负。</p>
+      <p>本工具与 DeepSeek（深度求索）、智谱清言（智谱 AI）、Kimi（月之暗面）、通义千问（阿里巴巴）<b>没有任何隶属、合作或授权关系</b>。使用本工具可能<b>违反平台服务条款/用户协议</b>，账号被限流、封禁等后果由使用者自担。</p>
+      <p>凭证只保存在本地、不会上传任何第三方；生成内容的合法性由使用者负责，对外传播 AI 生成内容须按《人工智能生成合成内容标识办法》履行标识义务。</p>
+      <p>禁止：商业用途、批量注册、恶意爬取、规避付费、对外提供生成式 AI 服务、转售或出租账号与 API Key。</p>
+      <p class="hint">详见 <code>DISCLAIMER.md</code>。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="disclaimerAgree">已阅读并同意</button>
+    </div>
+  </div>
+</div>
+
+<!-- 录制式接入向导：三步态（导入 HAR → 确认候选与文本路径 → 命名创建） -->
+<div id="recordModal" class="modal-bg">
+  <div class="modal modal-flex">
+    <div class="modal-head">
+      <h2>录制式接入</h2>
+      <div class="sp"></div>
+      <button class="modal-x" onclick="closeModal('recordModal')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub">把无 API 的网页版 AI 站接成供应商：导入一次对话的 HAR → 确认聊天请求与回复字段 → 命名。创建后该站固定走伪桥接工具协议。</p>
+    <div class="rec-steps" id="recSteps">
+      <span class="rec-step on" data-s="1"><i>1</i>导入</span>
+      <span class="rec-step-line"></span>
+      <span class="rec-step" data-s="2"><i>2</i>确认</span>
+      <span class="rec-step-line"></span>
+      <span class="rec-step" data-s="3"><i>3</i>命名</span>
+    </div>
+    <div class="modal-body">
+      <div id="recStep1">
+        <label class="fld"><span>HAR 文件</span>
+          <input type="file" id="recFile" accept=".har,.json,application/json" onchange="recSetFile(this)"></label>
+        <label class="fld"><span>提示词样例</span>
+          <input id="recPrompt" placeholder="你在该站原话发送的那条消息"></label>
+        <div class="hint">在浏览器开发者工具（F12 → 网络）里完成一次对话后，右键请求列表「Save all as HAR」导出。提示词样例用于在 HAR 里定位这次对话的聊天请求，要与导出对话里你发送的那条消息一字不差。</div>
+      </div>
+      <div id="recStep2" style="display:none">
+        <div class="rec-sec-head">聊天请求候选</div>
+        <div id="recCandList" class="rec-cand-list"><div class="muted">还没有分析结果</div></div>
+        <div class="rec-sec-head">回复文本路径</div>
+        <div id="recTextList" class="rec-text-list"><div class="muted">先选择一个候选请求</div></div>
+        <div class="hint" style="margin-top:10px">请求体与请求头均已脱敏；「回复文本路径」决定回放时从响应的哪个字段取正文。</div>
+      </div>
+      <div id="recStep3" style="display:none">
+        <label class="fld"><span>站点 ID</span>
+          <input id="recProvId" placeholder="小写英文，如 mysite（用作模型前缀）"></label>
+        <div class="hint" style="margin:-4px 0 12px 124px">小写字母开头，可含数字、-、_，2-24 位；创建后不可修改。</div>
+        <label class="fld"><span>模型</span>
+          <input id="recModels" value="web" placeholder="多个用英文逗号分隔"></label>
+        <div class="hint">Agent 里用「站点 ID/模型」调用，如 <code>mysite/web</code>。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn gray" id="recBackBtn" style="display:none" onclick="recPrev()">上一步</button>
+      <button class="btn" id="recNextBtn" onclick="recNext()">分析</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hyalite"></div>
+
+<div id="datePicker" class="dp">
+  <div class="dp-head">
+    <button type="button" class="dp-nav" onclick="dpMove(-1)">‹</button>
+    <span id="dpTitle">2026年9月</span>
+    <button type="button" class="dp-nav" onclick="dpMove(1)">›</button>
+  </div>
+  <div class="dp-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+  <div id="dpGrid" class="dp-grid"></div>
+  <div class="dp-foot">
+    <button type="button" class="dp-link" onclick="dpClear()">清除</button>
+    <button type="button" class="dp-link" onclick="dpToday()">今天</button>
+  </div>
+</div>
+
+<script>
+let TOKEN = localStorage.getItem('wapi_token') || '';
+
+let _toastTimer=null;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  // 清旧句柄：连续 toast 时前一条的计时器会把后一条提前掐灭（2026-11-01 审计）
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.classList.remove('show'),1800); }
+function copyText(text){
+  const done=()=>toast('已复制');
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done,()=>fallback());
+  } else fallback();
+  function fallback(){
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ toast('复制失败'); }
+    ta.remove();
+  }
+}
+async function api(path,method='GET',body=null){
+  const opt={method,headers:{'X-Admin-Token':TOKEN}};
+  if(body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body);}
+  let r;
+  try{ r=await fetch('/admin/api'+path,opt); }
+  catch(e){ toast('网络错误：' + (e.message||e)); throw e; }
+  if(r.status===401){showLogin();throw new Error('未登录');}
+  let j;
+  try{ j=await r.json(); }
+  catch(e){ throw new Error('服务异常（HTTP '+r.status+'）'); }
+  return j;
+}
+/* 写操作统一收口：后端失败返回 {ok:false,error:...}，此前多数调用方不查
+   就 toast「已保存」——失败也装成功、弹窗关闭输入全丢（2026-11-01 审计）。 */
+function apiOk(j,okMsg){
+  if(j&&(j.ok===undefined||j.ok)){ if(okMsg) toast(okMsg); return true; }
+  toast((j&&j.error)||'操作失败'); return false;
+}
+async function showLogin(){
+  document.body.classList.add('no-scroll');document.getElementById('loginView').style.display='flex';
+  document.getElementById('mainView').style.display='none';closeRowMenus();
+  // 已开启免密时自动勾选，用户直接点登录即可
+  try{
+    const j=await fetch('/admin/api/login/mode').then(r=>r.json());
+    const c=document.getElementById('loginNoPw');
+    if(c&&j&&j.no_password){ c.checked=true; }
+  }catch(e){}
+}
+function showMain(){document.body.classList.remove('no-scroll');document.getElementById('loginView').style.display='none';
+  document.getElementById('mainView').style.display='block';}
+async function doLogin(){
+  const btn=document.getElementById('loginBtn')||document.querySelector('#loginView button.btn');
+  const pw=document.getElementById('loginPw').value;
+  const noPw=!!(document.getElementById('loginNoPw')&&document.getElementById('loginNoPw').checked);
+  if(btn){btn.disabled=true;btn.textContent='登录中…';}
+  try{
+    const r=await fetch('/admin/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({password:pw,no_password:noPw})});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(j&&j.ok){
+      TOKEN=j.token;localStorage.setItem('wapi_token',TOKEN);
+      // 勾选了免密：把开关写到服务端，以后登录页无需再输密码
+      if(noPw){ try{ await fetch('/admin/api/settings',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':TOKEN},body:JSON.stringify({no_password_login:'true'})}); }catch(e){} }
+      showMain();refresh();loadOcStatus();
+      if(j.no_password) toast('已免密登录');
+      else if(j.default_password) setTimeout(()=>toast('当前仍是默认密码 admin，建议到「设置」里修改'),1500);
+      else toast('已登录');
+    }
+    else toast((j&&j.error)||('登录失败（HTTP '+r.status+'）'));
+  }catch(e){ toast('网络错误：'+(e.message||e)); }
+  finally{ if(btn){btn.disabled=false;btn.textContent='登录';} }
+}
+async function logout(){try{await api('/logout','POST')}catch(e){}TOKEN='';localStorage.removeItem('wapi_token');showLogin();}
+
+/* opencode 接入状态标签：数据后端本就有（/opencode/status），此前无 UI
+   （2026-11-01 审计 增强-5）；init 与一键写入/断开后各刷一次 */
+async function loadOcStatus(){
+  const tag=document.getElementById('ocStatusTag');
+  if(!tag) return;
+  try{
+    const j=await api('/opencode/status');
+    if(!j||j.ok===false){ tag.style.display='none'; return; }
+    tag.style.display='';
+    if(j.has_provider){ tag.className='tag on'; tag.textContent='已接入'; tag.title=j.config_path||''; }
+    else if(j.installed){ tag.className='tag off'; tag.textContent='未接入'; tag.title=j.config_path||''; }
+    else { tag.className='tag off'; tag.textContent='未检测到 opencode'; }
+  }catch(e){ tag.style.display='none'; }
+}
+
+/* ── 胶囊段选滑动指示层：选中胶囊平滑滑到目标按钮 ── */
+function segSlide(seg){
+  if(!seg||!seg.offsetParent) return;   // 隐藏 tab 里的 seg 量不到尺寸，切换时再测
+  const btn=seg.querySelector('button.active');
+  let ind=seg.querySelector('.seg-ind');
+  if(!btn){ if(ind) ind.style.opacity='0'; return; }
+  if(!ind){
+    ind=document.createElement('span');
+    ind.className='seg-ind';
+    seg.insertBefore(ind,seg.firstChild);
+    seg.classList.add('has-ind');
+  }
+  ind.style.opacity='1';
+  ind.style.width=btn.offsetWidth+'px';
+  ind.style.transform='translateX('+btn.offsetLeft+'px)';
+}
+document.addEventListener('click',e=>{
+  const seg=e.target.closest('.seg');
+  if(seg) requestAnimationFrame(()=>segSlide(seg));
+});
+window.addEventListener('resize',()=>document.querySelectorAll('.seg').forEach(segSlide));
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>document.querySelectorAll('.seg').forEach(segSlide));
+
+function switchTab(name){
+  segSet('tabs',name);
+  document.querySelectorAll('.seg button[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));
+  requestAnimationFrame(()=>document.querySelectorAll('.seg').forEach(segSlide));
+  if(name==='accounts') loadRisk();
+  // 设置 tab 的「模型 ID 映射与别名」卡需要 MODEL_CFG
+  if(name==='settings') loadModelsConfig();
+  // 切页回到顶部，避免停在上一页的滚动位置
+  try{ window.scrollTo({top:0, behavior:'auto'}); }catch(e){ window.scrollTo(0,0); }
+}
+/* ── 模型清单管理（外置配置，改完不重打包）──
+   五 tab 改版：全局映射/别名在「设置」tab（renderModelMapBox）；
+   各平台模型清单 chips 在供应商详情（renderProvModels）。
+   两处共享 MODEL_CFG；saveModelsConfig 仍读 .model-list/.model-fallback/
+   .model-map/.model-alias，不关心 DOM 长在哪。 */
+let MODEL_CFG=null;
+async function loadModelsConfig(){
+  try{
+    const j=await api('/models/config');
+    if(!j||!j.ok){ modelCfgFail('加载失败'); return; }
+    MODEL_CFG=j.config;
+    renderModelMapBox();
+    renderProvModels();
+  }catch(e){ modelCfgFail('加载失败：'+((e&&e.message)||e)); }
+}
+function modelCfgFail(msg){
+  const map=document.getElementById('modelMapBox');
+  if(map) map.innerHTML='<div class="muted">'+escHtml(msg)+'</div>';
+  const pb=document.getElementById('provModelsBox');
+  if(pb) pb.innerHTML='<div class="muted">'+escHtml(msg)+'</div>';
+}
+function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderModelMapBox(){
+  const box=document.getElementById('modelMapBox');
+  if(!box||!MODEL_CFG) return;
+  const cfg=MODEL_CFG;
+  let h='<div class="model-cfg-card wide"><div class="model-cfg-head"><b>内部模型 ID 映射</b><span class="muted" style="font-size:12px;margin-left:6px">每行 对外名=上游内部ID（一般只有 Kimi 需要）</span></div>'
+    +'<textarea class="model-map" rows="4" placeholder="kimi-k4=k4-agent">'
+    +escHtml(Object.entries(cfg.internal_map||{}).map(([k,v])=>k+'='+v).join('\n'))+'</textarea></div>';
+  h+='<div class="model-cfg-card wide"><div class="model-cfg-head"><b>别名</b><span class="muted" style="font-size:12px;margin-left:6px">每行 别名=对外模型名</span></div>'
+    +'<textarea class="model-alias" rows="3" placeholder="latest=kimi-k3">'
+    +escHtml(Object.entries(cfg.aliases||{}).map(([k,v])=>k+'='+v).join('\n'))+'</textarea></div>';
+  box.innerHTML=h;
+}
+/* 供应商详情·模型区：可勾选 chips（勾选=对外暴露）+ 兜底模型。
+   chips 状态同步写进隐藏的 .model-list textarea（每行一个模型名），
+   saveModelsConfig 照旧读它——勾掉（不暴露）与 ×（移除）不做区分。 */
+function mchipHTML(m,on){
+  return '<span class="mchip'+(on?' on':'')+'" data-m="'+escHtml(m)+'" onclick="toggleMChip(this)" title="点击切换是否对外暴露">'
+    +'<i class="mc-tick">✓</i><span class="mc-name">'+escHtml(m)+'</span>'
+    +'<b class="mx" onclick="removeMChip(event,this)" title="从清单移除">×</b></span>';
+}
+function renderProvModels(){
+  const box=document.getElementById('provModelsBox');
+  if(!box) return;
+  if(!DETAIL_PROV||!MODEL_CFG){ box.innerHTML=''; return; }
+  const list=((MODEL_CFG.models||{})[DETAIL_PROV])||[];
+  const fb=((MODEL_CFG.fallbacks||{})[DETAIL_PROV])||'';
+  box.innerHTML='<div class="mchip-row">'
+    +(list.length?list.map(m=>mchipHTML(m,true)).join(''):'<span class="muted" style="font-size:13px">清单为空，用下方输入框添加</span>')
+    +'</div>'
+    +'<div class="mchip-add"><input id="mchipNew" placeholder="添加模型 ID…" onkeydown="mchipEnter(event)"><button class="btn sm" onclick="addMChip()">添加</button></div>'
+    +'<div class="model-cfg-sub"><span class="sub-lbl">兜底模型</span><input class="model-fallback" data-prov="'+escHtml(DETAIL_PROV)+'" value="'+escHtml(fb)+'" placeholder="未知模型时优先用"></div>'
+    +'<textarea class="model-list" data-prov="'+escHtml(DETAIL_PROV)+'" style="display:none">'+escHtml(list.join('\n'))+'</textarea>';
+}
+function mchipEnter(e){ if(e&&e.key==='Enter'){ e.preventDefault(); addMChip(); } }
+function mchipSync(){
+  const box=document.getElementById('provModelsBox'); if(!box) return;
+  const ta=box.querySelector('.model-list'); if(!ta) return;
+  ta.value=[...box.querySelectorAll('.mchip.on')].map(c=>c.dataset.m||'').filter(Boolean).join('\n');
+}
+function toggleMChip(el){ el.classList.toggle('on'); mchipSync(); }
+function removeMChip(ev,el){
+  if(ev&&ev.stopPropagation) ev.stopPropagation();
+  const chip=el&&el.closest?el.closest('.mchip'):null;
+  if(chip) chip.remove();
+  mchipSync();
+}
+function addMChip(){
+  const box=document.getElementById('provModelsBox');
+  const inp=document.getElementById('mchipNew');
+  if(!box||!inp) return;
+  const v=inp.value.trim();
+  if(!v) return;
+  const chips=[...box.querySelectorAll('.mchip')];
+  const found=chips.find(c=>(c.dataset.m||'')===v);
+  if(found){ found.classList.add('on'); }
+  else{
+    const row=box.querySelector('.mchip-row');
+    if(row){
+      const ph=row.querySelector('.muted'); if(ph) ph.remove();
+      row.insertAdjacentHTML('beforeend',mchipHTML(v,true));
+    }
+  }
+  inp.value='';
+  mchipSync();
+}
+function parseKV(text){
+  const out={};
+  String(text||'').split(/\r?\n/).forEach(line=>{
+    const i=line.indexOf('=');
+    if(i>0){ const k=line.slice(0,i).trim(),v=line.slice(i+1).trim(); if(k) out[k]=v; }
+  });
+  return out;
+}
+async function saveModelsConfig(){
+  if(!MODEL_CFG){ toast('尚未加载'); return; }
+  const cfg=JSON.parse(JSON.stringify(MODEL_CFG));
+  cfg.models=cfg.models||{}; cfg.fallbacks=cfg.fallbacks||{};
+  document.querySelectorAll('.model-list').forEach(el=>{
+    cfg.models[el.dataset.prov]=String(el.value).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  });
+  document.querySelectorAll('.model-fallback').forEach(el=>{
+    cfg.fallbacks[el.dataset.prov]=el.value.trim();
+  });
+  cfg.internal_map=parseKV(document.querySelector('.model-map')?.value);
+  cfg.aliases=parseKV(document.querySelector('.model-alias')?.value);
+  try{
+    const j=await api('/models/config','POST',{config:cfg});
+    if(apiOk(j,'模型配置已保存，即时生效')){ MODEL_CFG=j.config; renderModelMapBox(); renderProvModels(); }
+  }catch(e){}
+}
+async function discoverModels(){
+  toast('正在刷新模型…');
+  try{
+    const j=await api('/models/discover','POST',{});
+    if(!j||!j.ok){ toast('刷新失败'); return; }
+    const added=j.added||{};
+    const total=Object.values(added).reduce((a,b)=>a+(b||[]).length,0);
+    await loadModelsConfig();
+    toast(total? ('已补齐 '+total+' 个模型'):'未发现新模型（当前已是最全）');
+  }catch(e){}
+}
+function egressTag(mode){
+  const m=mode||'system';
+  if(m==='direct') return '<span class="tag on">直连</span>';
+  if(m==='custom') return '<span class="tag on">自定义代理</span>';
+  return '<span class="tag off">跟随系统</span>';
+}
+async function loadRisk(){
+  const tb=document.querySelector('#riskTable tbody');
+  if(!tb) return;
+  const j=await api('/risk');
+  if(!j||!j.ok){ tb.innerHTML=''; return; }
+  tb.innerHTML='';
+  j.accounts.forEach(x=>{
+    const st=x.stats||{};
+    const rate=Math.round((st.cache_hit_rate||0)*100);
+    const daily=st.daily_limit?`${st.daily_count||0}/${st.daily_limit}`:(st.daily_count||0);
+    const rateCls=rate>=60?'on':(rate>0?'':'err');
+    tb.innerHTML+=`<tr>
+      <td><b>${esc(x.name)}</b><div class="muted" style="font-size:12px">${esc(x.provider)}</div></td>
+      <td class="num-t">${daily}</td>
+      <td class="num-t">${st.sessions_created||0}</td>
+      <td><span class="tag ${rateCls}">${rate}%</span></td>
+      <td class="num-t">${st.active_sessions||0}</td>
+      <td class="num-t">${st.upstream_requests||0}</td>
+      <td>${st.rate_limit_hits?`<span class="tag err">${st.rate_limit_hits}</span>`:'0'}</td>
+      <td>${egressTag(x.egress)}</td>
+    </tr>`;
+  });
+  if(!j.accounts.length) tb.innerHTML=empty('还没有账号',8);
+}
+function fmt(n){n=Number(n)||0;return n.toLocaleString('zh-CN');}
+
+/* Token 数字：带单位的紧凑写法，最高支持到万亿级。
+   返回 HTML：数值 + 小号单位，保证单位与数字同一字重体系、视觉统一。 */
+function fmtTokHTML(n){
+  n=Number(n)||0;
+  const units=[[1e12,'万亿'],[1e8,'亿'],[1e4,'万']];
+  for(const [base,unit] of units){
+    if(n>=base){
+      let v=n/base;
+      let s = v>=100 ? v.toFixed(0) : v>=10 ? v.toFixed(1) : v.toFixed(2);
+      s = s.replace(/\.0+$/,'').replace(/(\.\d)0$/,'$1');
+      return `${s}<small>${unit}</small>`;
+    }
+  }
+  return n.toLocaleString('zh-CN');
+}
+function fmtTok(n){
+  return fmtTokHTML(n).replace(/<[^>]+>/g,'');
+}
+const REDUCED = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function animateNumTo(el, html, num, prev){
+  if(!el) return;
+  if(REDUCED || prev===undefined || String(num)===String(prev)){ el.innerHTML=html; return; }
+  const pm=/(-?[\d,]+(?:\.\d+)?)/.exec(el.innerHTML);
+  const nm=/(-?[\d,]+(?:\.\d+)?)/.exec(html);
+  if(!pm||!nm||pm[1]===nm[1]){ el.innerHTML=html; return; }
+  const ps=el.innerHTML.slice(el.innerHTML.indexOf(pm[1])+pm[1].length);
+  const ns=html.slice(html.indexOf(nm[1])+nm[1].length);
+  if(ps!==ns){ el.innerHTML=html; return; }  // 单位变了（万↔亿）直接换，不做跨单位滚动
+  const from=parseFloat(pm[1].replace(/,/g,''));
+  const to=parseFloat(nm[1].replace(/,/g,''));
+  const dec=(nm[1].split('.')[1]||'').length;
+  const comma=nm[1].includes(',');
+  const t0=performance.now(),dur=650;
+  (function frame(t){
+    const k=Math.min(1,((t||performance.now())-t0)/dur);
+    const e=1-Math.pow(1-k,3);
+    let v=from+(to-from)*e;
+    v=dec?v.toFixed(dec):String(Math.round(v));
+    if(comma)v=Number(v).toLocaleString('en-US');
+    el.innerHTML=html.replace(nm[1],v);
+    if(k<1)requestAnimationFrame(frame);
+  })(performance.now());
+}
+function animateNum(id, html, num){
+  const el=document.getElementById(id); if(!el) return;
+  const prev=el.dataset.num;
+  el.dataset.num=String(num);
+  animateNumTo(el, html, num, prev);
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// JS 字符串字面量转义（用于 onclick 内联参数）：HTML 属性解析会把实体
+// 还原成原文再交给 JS，esc() 的 &#39; 会被解码回 ' 击穿字符串——这里用
+// JS 十六进制转义，属性解码不碰反斜杠序列（2026-10-30 审计 P2-7）
+function jsq(s){return String(s==null?'':s).replace(/[\\'"<>\n\r&]/g,c=>({'\\':'\\\\',"'":'\\x27','"':'\\x22','<':'\\x3C','>':'\\x3E','\n':'\\n','\r':'\\r','&':'\\x26'}[c]));}
+function fmtTime(ts){if(!ts)return '–';const d=new Date(ts*1000);
+  return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function relTime(ts){const d=Date.now()/1000-(Number(ts)||0);
+  if(!(d>0))return '–';if(d<60)return '刚刚';if(d<3600)return Math.floor(d/60)+' 分钟前';
+  if(d<86400)return Math.floor(d/3600)+' 小时前';return Math.floor(d/86400)+' 天前';}
+
+/* ── 段选记忆：默认选第一项 + 记住上次选择（跨打开恢复） ── */
+const SEG_VALID={
+  rangeSeg:['today','7d','30d','month','all','custom'],
+  modelSortSeg:['token','req'],
+  barWinSeg:['7','14','30','90'],
+  tabs:['overview','accounts','keys','usage','settings']
+};
+function segGet(id,def){
+  try{ const v=localStorage.getItem('ui.seg.'+id); return SEG_VALID[id]&&SEG_VALID[id].includes(v)?v:def; }
+  catch(e){ return def; }
+}
+function segSet(id,v){ try{ localStorage.setItem('ui.seg.'+id,String(v)); }catch(e){} }
+let RANGE=segGet('rangeSeg','today');
+let RANGE_START='', RANGE_END='';
+try{
+  const cr=JSON.parse(localStorage.getItem('ui.seg.customRange')||'null');
+  if(cr){ RANGE_START=cr.s||''; RANGE_END=cr.e||''; }
+}catch(e){}
+let LAST_STATE=null;
+
+/* ── 自绘日历 ── */
+let DP_TARGET='start', DP_VIEW=null;
+
+function dpInit(){
+  if(DP_VIEW) return;
+  const d=new Date();
+  DP_VIEW={y:d.getFullYear(),m:d.getMonth()};
+}
+function openDatePicker(target, anchor){
+  dpInit();
+  DP_TARGET=target;
+  const cur = target==='start'?RANGE_START:RANGE_END;
+  if(cur){
+    const [y,m]=cur.split('-').map(Number);
+    DP_VIEW={y, m:m-1};
+  }
+  dpRender();
+  const dp=document.getElementById('datePicker');
+  dp.classList.add('show');
+  const r=anchor.getBoundingClientRect();
+  const w=268, h=dp.offsetHeight||330;
+  let left=r.left, top=r.bottom+8;
+  if(left+w>window.innerWidth-12) left=window.innerWidth-w-12;
+  if(top+h>window.innerHeight-12) top=r.top-h-8;
+  dp.style.left=Math.max(12,left)+'px';
+  dp.style.top=Math.max(12,top)+'px';
+}
+function closeDatePicker(){
+  document.getElementById('datePicker').classList.remove('show');
+}
+function dpMove(delta){
+  let m=DP_VIEW.m+delta, y=DP_VIEW.y;
+  if(m<0){m=11;y--;} if(m>11){m=0;y++;}
+  DP_VIEW={y,m}; dpRender();
+}
+function dpRender(){
+  const {y,m}=DP_VIEW;
+  document.getElementById('dpTitle').textContent=`${y}年${m+1}月`;
+  const first=new Date(y,m,1);
+  const startPad=first.getDay();
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const prevDays=new Date(y,m,0).getDate();
+  const today=new Date(); const todayKey=ymdLocal(today);
+  const sel = DP_TARGET==='start'?RANGE_START:RANGE_END;
+  let cells=[];
+  for(let i=startPad-1;i>=0;i--) cells.push({d:prevDays-i,other:true,date:new Date(y,m-1,prevDays-i)});
+  for(let i=1;i<=daysInMonth;i++) cells.push({d:i,other:false,date:new Date(y,m,i)});
+  while(cells.length%7!==0 || cells.length<42){
+    const n=cells.length-startPad-daysInMonth+1;
+    cells.push({d:n,other:true,date:new Date(y,m+1,n)});
+    if(cells.length>=42) break;
+  }
+  const grid=document.getElementById('dpGrid');
+  grid.innerHTML=cells.map(c=>{
+    const key=ymdLocal(c.date);
+    const cls=['dp-day'];
+    if(c.other)cls.push('other');
+    if(key===todayKey)cls.push('today');
+    if(key===sel)cls.push('sel');
+    return `<button type="button" class="${cls.join(' ')}" onclick="dpPick('${key}')">${c.d}</button>`;
+  }).join('');
+}
+function dpPick(key){
+  if(DP_TARGET==='start'){
+    RANGE_START=key;
+    document.getElementById('rangeStartText').textContent=key;
+    document.getElementById('rangeStartBtn').classList.remove('empty');
+    if(RANGE_END && RANGE_END<key){ RANGE_END=''; document.getElementById('rangeEndText').textContent='选择日期';
+      document.getElementById('rangeEndBtn').classList.add('empty'); }
+  }else{
+    RANGE_END=key;
+    document.getElementById('rangeEndText').textContent=key;
+    document.getElementById('rangeEndBtn').classList.remove('empty');
+  }
+  closeDatePicker();
+}
+function dpClear(){
+  if(DP_TARGET==='start'){
+    RANGE_START='';
+    document.getElementById('rangeStartText').textContent='选择日期';
+    document.getElementById('rangeStartBtn').classList.add('empty');
+  }else{
+    RANGE_END='';
+    document.getElementById('rangeEndText').textContent='选择日期';
+    document.getElementById('rangeEndBtn').classList.add('empty');
+  }
+  closeDatePicker();
+}
+function dpToday(){ dpPick(ymdLocal(new Date())); }
+
+document.addEventListener('mousedown', e=>{
+  const dp=document.getElementById('datePicker');
+  if(!dp.classList.contains('show')) return;
+  if(dp.contains(e.target)) return;
+  if(e.target.closest('.date-btn')) return;
+  closeDatePicker();
+});
+// 与行菜单同类浮层行为对齐：Escape 可关、页面滚动不脱位（2026-11-01 审计 UI-12）
+// （行菜单的 Escape 收起由其既有 keydown 监听负责）
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const dp=document.getElementById('datePicker');
+  if(dp.classList.contains('show')) closeDatePicker();
+});
+window.addEventListener('scroll',()=>closeDatePicker(),{passive:true});
+window.addEventListener('resize',()=>closeDatePicker());
+
+let RANGE_BEFORE_CUSTOM=null;
+function setRange(r){
+  document.querySelectorAll('#rangeSeg button').forEach(b=>b.classList.toggle('active',b.dataset.range===r));
+  const box=document.getElementById('customRange');
+  box.classList.toggle('show', r==='custom');
+  if(r==='custom'){
+    // 打开编辑器期间数据仍按当前范围轮询；点「应用」才切换并写入记忆
+    if(RANGE_BEFORE_CUSTOM===null) RANGE_BEFORE_CUSTOM=RANGE;
+    if(!RANGE_START){
+      const d=new Date(); d.setDate(d.getDate()-30);
+      RANGE_START=ymdLocal(d);
+      document.getElementById('rangeStartText').textContent=RANGE_START;
+      document.getElementById('rangeStartBtn').classList.remove('empty');
+    }
+    return;
+  }
+  RANGE_BEFORE_CUSTOM=null;
+  RANGE=r;
+  segSet('rangeSeg',r);
+  closeDatePicker();   // 开着日历时切其它范围胶囊：日历不残留（2026-11-01 审计）
+  RANGE_START=''; RANGE_END='';
+  document.getElementById('rangeStartText').textContent='选择日期';
+  document.getElementById('rangeEndText').textContent='选择日期';
+  document.getElementById('rangeStartBtn').classList.add('empty');
+  document.getElementById('rangeEndBtn').classList.add('empty');
+  refreshData(true);
+}
+function cancelCustomRange(){
+  closeDatePicker();
+  document.getElementById('customRange').classList.remove('show');
+  RANGE=RANGE_BEFORE_CUSTOM!==null?RANGE_BEFORE_CUSTOM:'all';
+  RANGE_BEFORE_CUSTOM=null;
+  segSet('rangeSeg',RANGE);
+  document.querySelectorAll('#rangeSeg button').forEach(b=>b.classList.toggle('active',b.dataset.range===RANGE));
+  refreshData(true);
+}
+function applyCustomRange(){
+  if(!RANGE_START){ toast('请选择开始日期'); return; }
+  if(RANGE_END && RANGE_END<RANGE_START){ toast('结束日期不能早于开始日期'); return; }
+  RANGE='custom';
+  RANGE_BEFORE_CUSTOM=null;
+  segSet('rangeSeg','custom');
+  try{ localStorage.setItem('ui.seg.customRange',JSON.stringify({s:RANGE_START,e:RANGE_END})); }catch(e){}
+  closeDatePicker();
+  document.getElementById('customRange').classList.remove('show');
+  document.querySelectorAll('#rangeSeg button').forEach(b=>b.classList.toggle('active',b.dataset.range==='custom'));
+  refreshData(true);
+}
+
+function stateQs(){
+  let qs='';
+  if(RANGE!=='all'){
+    qs='?range='+encodeURIComponent(RANGE)
+      +'&start='+encodeURIComponent(RANGE_START)
+      +'&end='+encodeURIComponent(RANGE_END);
+  }
+  const sep = qs ? '&' : '?';
+  qs += `${sep}limit=${RECENT_LIMIT}&offset=${RECENT_OFFSET}`;
+  if(RECENT_KEY) qs+='&key_id='+encodeURIComponent(RECENT_KEY);
+  if(RECENT_ACC) qs+='&account_id='+encodeURIComponent(RECENT_ACC);
+  if(RECENT_STATUS) qs+='&status='+encodeURIComponent(RECENT_STATUS);
+  return qs;
+}
+/* 只刷数据（总览+用量）：段选切换与轮询走这条路径，不再整页重画 */
+async function refreshData(cue){
+  if(cue) document.body.classList.add('loading');
+  let s;
+  try{ s=await api('/state'+stateQs()); }
+  catch(e){ document.body.classList.remove('loading'); return; }  // 401等异常：api内已跳登录
+  document.body.classList.remove('loading');
+  if(!s||!s.ok)return;
+  LAST_STATE=s;
+  document.getElementById('navAcc').innerHTML =
+    `可用账号 <b>${s.accounts.filter(a=>a.enabled).length}</b>`;
+  document.getElementById('navKey').innerHTML =
+    `Key <b>${s.keys.length}</b>`;
+  renderOverview(s);renderUsage(s);renderProviders(s);
+  /* 账号表/Key 表随轮询重渲（sig 防重 + row-menu 归位护栏都在各自渲染器里）——
+     此前只在 refresh() 里渲染，轮询期间详情页账号状态/冷却/新登录全冻结（2026-11-29 审丑）。
+     renderSettings 不进轮询：用户正在设置页打字时会被 15s 轮询覆盖输入。 */
+  renderAccounts(s);renderKeys(s);
+}
+async function refresh(){
+  await refreshData(false);
+  const s=LAST_STATE;
+  if(!s||!s.ok) return;
+  renderSettings(s);
+  bindLimitInputs();
+  loadSystem();
+  if(window.__setLimits) window.__setLimits(s.settings||{});
+  try{
+    const key=(s.keys||[]).find(k=>k.enabled);
+    if(key && window.__setSnippet){
+      const r=await fetch('/v1/models',{headers:{'Authorization':'Bearer '+key.key}});
+      const j=await r.json();
+      if(j&&j.data) window.__setSnippet(j.data.map(m=>m.id));
+    }
+  }catch(e){}
+}
+function empty(msg,cols){return `<tr><td colspan="${cols||9}" class="empty">${msg}</td></tr>`;}
+
+function RANGE_LABEL(){
+  if(RANGE==='today') return '今天';
+  if(RANGE==='7d') return '近 7 天';
+  if(RANGE==='30d') return '近 30 天';
+  if(RANGE==='month') return '本月';
+  if(RANGE==='custom'){
+    if(RANGE_END) return `${RANGE_START} ~ ${RANGE_END}`;
+    return `${RANGE_START} 至今`;
+  }
+  return '全部时间';
+}
+
+function keyNameHTML(id,name,kids){
+  const del=id&&kids&&!kids.has(id);
+  return `<b>${esc(name||'–')}</b>${del?' <span class="tag err">已删除</span>':''}`;
+}
+
+/* ── 通知条关闭记忆：信息类永久（localStorage），告警类仅本会话（sessionStorage） ── */
+let ALERT_INFO_GONE=[],ALERT_WARN_GONE=[];
+try{ALERT_INFO_GONE=JSON.parse(localStorage.getItem('wapi_alert_gone')||'[]')}catch(e){}
+try{ALERT_WARN_GONE=JSON.parse(sessionStorage.getItem('wapi_alert_gone')||'[]')}catch(e){}
+function alertGone(id,warn){ return (warn?ALERT_WARN_GONE:ALERT_INFO_GONE).includes(id); }
+function dismissAlert(id,warn){
+  (warn?ALERT_WARN_GONE:ALERT_INFO_GONE).push(id);
+  try{
+    if(warn) sessionStorage.setItem('wapi_alert_gone',JSON.stringify(ALERT_WARN_GONE));
+    else localStorage.setItem('wapi_alert_gone',JSON.stringify(ALERT_INFO_GONE));
+  }catch(e){}
+  if(LAST_STATE) renderOverview(LAST_STATE);
+}
+function renderOverview(s){
+  const alerts=[];
+  // Key 的每日/每月 Token 上限已随编辑弹窗四字段一并退役，不再产生额度告警
+  (s.accounts||[]).forEach(a=>{ if(a.health==='expired') alerts.push({id:'expired:'+a.id,t:`账号「${a.name}」需要重新登录`,w:1}); });
+  const ab=document.getElementById('alertBar');
+  if(ab){
+    // 先过滤已关闭再截断，被关掉的不占名额
+    const vis=alerts.filter(x=>!alertGone(x.id,x.w)).slice(0,5);
+    if(vis.length){
+      ab.style.display='';
+      ab.innerHTML=vis.map(x=>
+        `<div class="alert-item">${esc(x.t)}<button class="alert-x" onclick="dismissAlert('${jsq(x.id)}',${x.w?1:0})" title="${x.w?'本会话内不再显示':'不再显示'}" aria-label="关闭通知"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+    }
+    else ab.style.display='none';
+  }
+  const t=s.usage.total||{};
+  animateNum('ovTotal', fmtTokHTML(t.t), t.t);
+  animateNum('ovReqs', fmt(t.n), t.n);
+  const ok=Number(t.ok)||0;
+  const rate = t.n ? (ok/t.n*100) : 0;
+  // 平台健康摘要 chips（方案A：总览即驾驶舱），点击跳账号页
+  const pc=document.getElementById('platformChips');
+  if(pc){
+    const by={};
+    (s.accounts||[]).forEach(a=>{
+      if(!a.enabled) return;
+      const pr=a.provider||'other';
+      by[pr]=by[pr]||{ok:0,bad:0};
+      if(a.health==='expired'||a.health==='error') by[pr].bad++;
+      else if(a.health==='ok') by[pr].ok++;
+    });
+    const names={deepseek:'DeepSeek',chatglm:'GLM',kimi:'Kimi',qwen:'千问'};
+    const entries=Object.entries(by);
+    pc.style.display=entries.length?'':'none';
+    pc.innerHTML=entries.map(([pr,v])=>{
+      const dot=v.bad?'<i class="dot-bad"></i>':'<i class="dot-ok"></i>';
+      return `<button type="button" class="plat-chip jump${v.bad?' warn':''}" onclick="jumpAccounts('${jsq(pr)}')" title="${v.bad?v.bad+' 个账号异常':''}">${dot}${esc(names[pr]||pr)} ${v.ok}</button>`;
+    }).join('');
+  }
+  // 今日/昨日对比并入统计卡 foot（用量页重复卡已删）
+  document.getElementById('ovReqsFoot').textContent =
+    `成功率 ${t.n?rate.toFixed(1)+'%':'–'}`;
+  document.getElementById('ovTokFoot').textContent =
+    `↓ ${fmtTok(t.p)} · ↑ ${fmtTok(t.c)}`;
+  animateNum('ov24', fmtTokHTML((s.usage.last24h||{}).t),
+             Number((s.usage.last24h||{}).t||0));
+  animateNum('ovAcc', String(s.accounts.filter(a=>a.enabled).length),
+             s.accounts.filter(a=>a.enabled).length);
+  const src=(s.usage.by_model||[]).map(m=>({label:m.model,n:m.n,p:m.p,c:m.c,t:m.t,err:Number(m.err)||0}));
+  const tb=document.querySelector('#modelTable tbody');
+  const rows=src.slice().sort((a,b)=>{
+    if(MODEL_SORT==='req') return (Number(b.n)||0)-(Number(a.n)||0);
+    return (Number(b.t)||0)-(Number(a.t)||0);
+  });
+  // 颜色按「用量排名」分配，和环形图一致
+  const byToken=src.slice().sort((a,b)=>(Number(b.t)||0)-(Number(a.t)||0));
+  const colorMap=new Map();
+  const MAX_SEG=8;
+  byToken.forEach((m,i)=>{
+    if(i<MAX_SEG) colorMap.set(m.label, DONUT_COLORS[i%DONUT_COLORS.length]);
+    else colorMap.set(m.label, '#d6d9de');
+  });
+  // 未变化不重建（15s 轮询热路径，悬停态不闪）
+  const __msig=rows.map(m=>`${m.label}|${m.n}|${m.err}|${m.t}`).join(';');
+  if(tb.dataset.sig!==__msig){
+    tb.dataset.sig=__msig;
+    tb.innerHTML=rows.map(m=>{
+      const c=colorMap.get(m.label)||'#c9cdd4';
+      return `<tr><td><span class="m-dot" style="background:${c}"></span><b>${esc(m.label)}</b></td>
+      <td class="num-t">${fmt(m.n)}</td>
+      <td class="num-t">${m.err?`<span class="tag err" title="${esc(errHint('error'))}">${fmt(m.err)}</span>`:'<span class="muted">0</span>'}</td>
+      <td class="num-t">${fmtTok(m.p)}</td><td class="num-t">${fmtTok(m.c)}</td>
+      <td class="num-t"><b>${fmtTok(m.t)}</b></td></tr>`;}).join('');
+    if(!rows.length)tb.innerHTML='<tr><td colspan="6" class="empty">暂无数据</td></tr>';
+  }
+  renderDonut(byToken.map(x=>({model:x.label,t:x.t})));
+  renderHeatmap(s);
+  renderGuide(s);
+}
+function renderGuide(s){
+  const gc=document.getElementById('guideCard'); if(!gc) return;
+  const accs=s.accounts||[];
+  const steps=[
+    {n:1,t:'添加账号',d:'「供应商」页右上角「添加账号」，只填名称即可',done:accs.length>0},
+    {n:2,t:'浏览器登录',d:'点该账号的「浏览器登录」，凭证自动抓取',done:accs.some(a=>a.has_token||a.has_cookie||a.health==='ok')},
+    {n:3,t:'生成 Key 并接入客户端',d:'「Key 与接入」页生成并复制接入配置',done:(s.keys||[]).some(k=>k.enabled)},
+  ];
+  gc.style.display=steps.every(x=>x.done)?'none':'';
+  const el=document.getElementById('guideSteps');
+  if(el) el.innerHTML=steps.map(x=>
+    `<div class="guide-step${x.done?' done':''}"><span class="gs-n">${x.done?'✓':x.n}</span><div><b>${esc(x.t)}</b><div class="muted" style="font-size:12px">${esc(x.d)}</div></div></div>`).join('');
+}
+
+let MODEL_SORT=segGet('modelSortSeg','token');
+function setModelSort(k){
+  MODEL_SORT=k;
+  segSet('modelSortSeg',k);
+  document.querySelectorAll('#modelSortSeg button').forEach(b=>b.classList.toggle('active',b.dataset.sort===k));
+  if(LAST_STATE) renderOverview(LAST_STATE);
+}
+
+const DONUT_COLORS=[
+  '#0a7cff','#34c759','#ff9f0a','#af52de','#ff375f','#5ac8fa',
+  '#ffd60a','#30d158','#64d2ff','#bf5af2','#ff6482','#98989d'
+];
+
+function renderDonut(models){
+  const svg=document.getElementById('donut'); if(!svg)return;
+  const tip=document.getElementById('donutTip');
+  const all=(models||[]).map(m=>({model:m.model,t:Number(m.t)||0})).filter(m=>m.t>0).sort((a,b)=>b.t-a.t);
+  const tot=all.reduce((a,b)=>a+b.t,0);
+  if(tip) tip.classList.remove('show');
+  if(!tot){
+    svg.innerHTML=`<circle cx="70" cy="70" r="54" fill="none" stroke="var(--heat0)" stroke-width="16"/>
+      <text x="70" y="68" text-anchor="middle" class="donut-num">0</text>
+      <text x="70" y="86" text-anchor="middle" class="donut-lbl">Token</text>`;
+    return;
+  }
+
+  // 模型过多时：只显示前 N 个，其余合并为「其他」，避免色块循环、图例爆炸
+  const MAX_SEG = 8;
+  let data = all.slice(0, MAX_SEG);
+  if(all.length > MAX_SEG){
+    const rest = all.slice(MAX_SEG).reduce((a,b)=>a+b.t,0);
+    data = data.concat([{model:`其他 ${all.length-MAX_SEG} 个模型`, t:rest, other:true}]);
+  }
+
+  const R=54,C=2*Math.PI*R; let off=0,segs='';
+  const sig = JSON.stringify(data.map(d=>[d.model,d.t]));
+  const changed = svg.dataset.sig !== sig && !REDUCED;
+  svg.dataset.sig = sig;
+  data.forEach((m,i)=>{
+    const len=(m.t/tot)*C;
+    const pct=(m.t/tot*100).toFixed(1);
+    const color = m.other ? '#d6d9de' : DONUT_COLORS[i%DONUT_COLORS.length];
+    // 数据变化时：各段从 0 弧长展开 + 逐段延迟 → 圆环按序“画”出来
+    const anim = changed
+      ? `style="stroke-dasharray:0 ${C};transition:stroke-dasharray .6s cubic-bezier(.4,0,.2,1) ${Math.round(i*70)}ms"`
+      : '';
+    segs+=`<circle class="donut-seg" r="${R}" cx="70" cy="70" fill="none"
+      stroke="${color}" stroke-width="16"
+      stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"
+      ${anim}
+      transform="rotate(-90 70 70)"
+      data-name="${esc(m.model)}" data-val="${fmtTok(m.t)}" data-pct="${pct}"/>`;
+    off+=len;
+  });
+  svg.innerHTML=segs+`<text x="70" y="68" text-anchor="middle" class="donut-num">${fmtTok(tot)}</text>
+    <text x="70" y="86" text-anchor="middle" class="donut-lbl">总 Token</text>`;
+  if(changed){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      svg.querySelectorAll('.donut-seg').forEach(c=>{
+        c.style.strokeDasharray = c.getAttribute('stroke-dasharray');
+      });
+    }));
+    animateNumTo(svg.querySelector('.donut-num'), fmtTok(tot), tot, svg.dataset.num);
+    svg.dataset.num = String(tot);
+  }
+
+  // 悬停提示：显示模型、用量、占比
+  if(!tip) return;
+  svg.querySelectorAll('.donut-seg').forEach(seg=>{
+    seg.addEventListener('mouseenter', ev=>{
+      tip.innerHTML=`<b>${esc(seg.dataset.name)}</b><br>用量 ${seg.dataset.val} Token<br>占比 ${seg.dataset.pct}%`;
+      tip.classList.add('show');
+      const box=svg.getBoundingClientRect();
+      const parent=svg.parentElement.getBoundingClientRect();
+      tip.style.left=(box.left-parent.left+box.width/2)+'px';
+      tip.style.top=(box.top-parent.top+18)+'px';
+    });
+    seg.addEventListener('mouseleave', ()=>tip.classList.remove('show'));
+  });
+}
+
+function ymdLocal(dt){
+  const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,'0'),d=String(dt.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+d;
+}
+/* ── 每日 Token 柱状图（可按 Key 切换，带滑动条） ── */
+let BAR_DATA=[], BAR_WIN=Number(segGet('barWinSeg','7')), BAR_OFFSET=0, DAILY_KEY='', BAR_SCROLL_SIG='';
+let KEY_DAILY={}, KEY_NAMES={};
+
+function setBarWindow(days){
+  BAR_WIN=days;
+  segSet('barWinSeg',days);
+  document.querySelectorAll('#barWinSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.win)===days));
+  BAR_OFFSET=0;
+  renderBars();
+}
+function onBarSlide(v){
+  BAR_OFFSET=Number(v)||0;
+  renderBars();
+}
+function renderBars(){
+  const el=document.getElementById('barchart'); if(!el)return;
+  const map={};
+  if(DAILY_KEY){
+    (KEY_DAILY[DAILY_KEY]||[]).forEach(x=>{map[x.d]=(map[x.d]||0)+(Number(x.t)||0);});
+  }else{
+    // 全部 Key：只统计当前仍存在的 Key，已删除的历史 Key 不计入
+    Object.keys(KEY_NAMES).forEach(id=>(KEY_DAILY[id]||[]).forEach(x=>{
+      map[x.d]=(map[x.d]||0)+(Number(x.t)||0);
+    }));
+  }
+  const today=new Date(); today.setHours(0,0,0,0);
+
+  const keys=Object.keys(map).sort();
+  let firstKey=today;
+  if(keys.length){
+    const f=new Date(keys[0]+'T00:00:00');
+    if(!isNaN(f)&&f<firstKey) firstKey=f;
+  }
+  const totalDays=Math.max(1, Math.floor((today-firstKey)/86400000)+1);
+  const win=BAR_WIN;
+  const maxOffset=Math.max(0, totalDays-win);
+  const slider=document.getElementById('barSlider');
+  if(slider){ slider.max=String(maxOffset); slider.value=String(Math.min(BAR_OFFSET,maxOffset)); BAR_OFFSET=Number(slider.value)||0; }
+
+  const end=new Date(today); end.setDate(end.getDate()-BAR_OFFSET);
+  const start=new Date(end); start.setDate(start.getDate()-(win-1));
+  const days=[];
+  for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
+    const k=ymdLocal(d);
+    days.push({key:k, v:map[k]||0});
+  }
+  const max=Math.max(1,...days.map(x=>x.v));
+  const who=DAILY_KEY?(KEY_NAMES[DAILY_KEY]||'已删除的 Key'):'全部 Key';
+  const step=Math.ceil(days.length/14);
+
+  el.innerHTML=days.map((x,i)=>{
+    const h=x.v?Math.max(2, Math.round(x.v/max*100)):0;
+    const label=(i%step===0||i===days.length-1)?x.key.slice(5).replace('-','/'):'';
+    return `<div class="bar-item" title="${esc(who+' · '+x.key+' · '+fmtTok(x.v)+' Token')}">
+      <div class="bar-val">${x.v?fmtTok(x.v):''}</div>
+      <div class="bar-fill${x.v?'':' zero'}" style="height:${h}%"></div>
+      <div class="bar-x">${label}</div>
+    </div>`;
+  }).join('');
+
+  const lab=document.getElementById('barRangeLabel');
+  if(lab){
+    const fmtD=d=>`${d.getMonth()+1}/${d.getDate()}`;
+    lab.textContent=`${fmtD(start)} — ${fmtD(end)}（共 ${days.length} 天）`;
+  }
+  // 天数多、横向溢出时，默认把最新的一天滚到可视区
+  const sig=win+':'+BAR_OFFSET;
+  if(sig!==BAR_SCROLL_SIG){
+    BAR_SCROLL_SIG=sig;
+    if(el.scrollWidth>el.clientWidth) el.scrollLeft=el.scrollWidth;
+  }
+}
+
+function onDailyKeyChange(){
+  const sel=document.getElementById('dailyKey');
+  DAILY_KEY=sel?sel.value:'';
+  BAR_OFFSET=0;
+  renderBars();
+}
+function syncDailyKey(s){
+  const sel=document.getElementById('dailyKey');
+  if(!sel) return;
+  const dhost=document.getElementById('sel-dailyKey');
+  if(dhost && dhost.classList.contains('open')) return;  // 菜单展开时不重建，避免打断
+  // 只列出仍然存在的 Key（已删除的 Key 不出现在下拉里，也不计入「全部 Key」）
+  const names={};
+  (s.keys||[]).forEach(k=>{names[k.id]=k.name;});
+  KEY_NAMES=names;
+  if(DAILY_KEY && !(DAILY_KEY in names)) DAILY_KEY='';
+  const want=['<option value="">全部 Key</option>']
+    .concat(Object.entries(names).map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`))
+    .join('');
+  const cur=[...sel.options].map(o=>o.value+'|'+o.textContent).join('\n');
+  const next=new DOMParser().parseFromString('<select>'+want+'</select>','text/html')
+    .querySelectorAll('option');
+  const wantStr=[...next].map(o=>o.value+'|'+o.textContent).join('\n');
+  if(cur!==wantStr){ sel.innerHTML=want; selBuild('dailyKey'); }
+  sel.value=DAILY_KEY;
+  selSync('dailyKey');
+}
+function renderHeatmap(s){
+  BAR_DATA=(s.usage&&s.usage.daily)||[];
+  KEY_DAILY={};
+  ((s.usage&&s.usage.daily_by_key)||[]).forEach(r=>{
+    const id=r.api_key_id||'';
+    if(!id) return;
+    (KEY_DAILY[id]=KEY_DAILY[id]||[]).push({d:r.d, t:Number(r.t)||0, n:Number(r.n)||0});
+  });
+  syncDailyKey(s);
+  renderBars();
+}
+
+
+/* ── 供应商列表 + 详情（同 tab 子视图，2026-11-29 五 tab 改版）──
+   数据源 /state.providers；旧后端/测试桩缺失时按内置平台表 + s.accounts
+   聚合推导（deriveProviders），面板不白屏。 */
+let DETAIL_PROV='';
+let LAST_PROVIDER_NAMES={};
+const BUILTIN_PROVS=[
+  {id:'deepseek',name:'DeepSeek',url:'https://chat.deepseek.com'},
+  {id:'chatglm',name:'智谱清言',url:'https://chatglm.cn'},
+  {id:'kimi',name:'Kimi',url:'https://www.kimi.com'},
+  {id:'qwen',name:'通义千问',url:'https://chat.qwen.ai'},
+  {id:'cantrust',name:'CanTrustAI',url:'https://www.cantrustai.xyz'},
+];
+/* 品牌图标（@lobehub/icons-static-svg 单色 currentColor，kimi 用前景色
+   token 自适应明暗主题）；cantrust/自定义站点回退字母牌（显示名首字母）。 */
+const PROV_ICON_SVG={"deepseek": {"c": "#4D6BFE", "d": "<path d=\"M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z\"></path>"}, "chatglm": {"c": "#3859FF", "d": "<path d=\"M11.991 23.503a.24.24 0 00-.244.248.24.24 0 00.244.249.24.24 0 00.245-.249.24.24 0 00-.22-.247l-.025-.001zM9.671 5.365a1.697 1.697 0 011.099 2.132l-.071.172-.016.04-.018.054c-.07.16-.104.32-.104.498-.035.71.47 1.279 1.186 1.314h.366c1.309.053 2.338 1.173 2.286 2.523-.052 1.332-1.152 2.38-2.478 2.327h-.174c-.715.018-1.274.64-1.239 1.368 0 .124.018.23.053.337.209.373.54.658.96.8.75.23 1.517-.125 1.9-.782l.018-.035c.402-.64 1.17-.96 1.92-.711.854.284 1.378 1.226 1.099 2.167a1.661 1.661 0 01-2.077 1.102 1.711 1.711 0 01-.907-.711l-.017-.035c-.2-.323-.463-.58-.851-.711l-.056-.018a1.646 1.646 0 00-1.954.746 1.66 1.66 0 01-1.065.764 1.677 1.677 0 01-1.989-1.279c-.209-.906.332-1.83 1.257-2.043a1.51 1.51 0 01.296-.035h.018c.68-.071 1.151-.622 1.116-1.333a1.307 1.307 0 00-.227-.693 2.515 2.515 0 01-.366-1.403 2.39 2.39 0 01.366-1.208c.14-.195.21-.444.227-.693.018-.71-.506-1.261-1.186-1.332l-.07-.018a1.43 1.43 0 01-.299-.07l-.05-.019a1.7 1.7 0 01-1.047-2.114 1.68 1.68 0 012.094-1.101zm-5.575 10.11c.26-.264.639-.367.994-.27.355.096.633.379.728.74.095.362-.007.748-.267 1.013-.402.41-1.053.41-1.455 0a1.062 1.062 0 010-1.482zm14.845-.294c.359-.09.738.024.992.297.254.274.344.665.237 1.025-.107.36-.396.634-.756.718-.551.128-1.1-.22-1.23-.781a1.05 1.05 0 01.757-1.26zm-.064-4.39c.314.32.49.753.49 1.206 0 .452-.176.886-.49 1.206-.315.32-.74.5-1.185.5-.444 0-.87-.18-1.184-.5a1.727 1.727 0 010-2.412 1.654 1.654 0 012.369 0zm-11.243.163c.364.484.447 1.128.218 1.691a1.665 1.665 0 01-2.188.923c-.855-.36-1.26-1.358-.907-2.228a1.68 1.68 0 011.33-1.038c.593-.08 1.183.169 1.547.652zm11.545-4.221c.368 0 .708.2.892.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.892.524c-.568 0-1.03-.47-1.03-1.048 0-.579.462-1.048 1.03-1.048zm-14.358 0c.368 0 .707.2.891.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.891.524c-.569 0-1.03-.47-1.03-1.048 0-.579.461-1.048 1.03-1.048zm10.031-1.475c.925 0 1.675.764 1.675 1.706s-.75 1.705-1.675 1.705-1.674-.763-1.674-1.705c0-.942.75-1.706 1.674-1.706zm-2.626-.684c.362-.082.653-.356.761-.718a1.062 1.062 0 00-.238-1.028 1.017 1.017 0 00-.996-.294c-.547.14-.881.7-.752 1.257.13.558.675.907 1.225.783zm0 16.876c.359-.087.644-.36.75-.72a1.062 1.062 0 00-.237-1.019 1.018 1.018 0 00-.985-.301 1.037 1.037 0 00-.762.717c-.108.361-.017.754.239 1.028.245.263.606.377.953.305l.043-.01zM17.19 3.5a.631.631 0 00.628-.64c0-.355-.279-.64-.628-.64a.631.631 0 00-.628.64c0 .355.28.64.628.64zm-10.38 0a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64a.631.631 0 00-.628.64c0 .355.279.64.628.64zm-5.182 7.852a.631.631 0 00-.628.64c0 .354.28.639.628.639a.63.63 0 00.627-.606l.001-.034a.62.62 0 00-.628-.64zm5.182 9.13a.631.631 0 00-.628.64c0 .355.279.64.628.64a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64zm10.38.018a.631.631 0 00-.628.64c0 .355.28.64.628.64a.631.631 0 00.628-.64c0-.355-.279-.64-.628-.64zm5.182-9.148a.631.631 0 00-.628.64c0 .354.279.639.628.639a.63.63 0 00.627-.606l.001-.034a.62.62 0 00-.628-.64zm-.384-4.992a.24.24 0 00.244-.249.24.24 0 00-.244-.249.24.24 0 00-.244.249c0 .142.122.249.244.249zM11.991.497a.24.24 0 00.245-.248A.24.24 0 0011.99 0a.24.24 0 00-.244.249c0 .133.108.236.223.247l.021.001zM2.011 6.36a.24.24 0 00.245-.249.24.24 0 00-.244-.249.24.24 0 00-.244.249.24.24 0 00.244.249zm0 11.263a.24.24 0 00-.243.248.24.24 0 00.244.249.24.24 0 00.244-.249.252.252 0 00-.244-.248zm19.995-.018a.24.24 0 00-.245.248.24.24 0 00.245.25.24.24 0 00.244-.25.252.252 0 00-.244-.248z\"></path>"}, "kimi": {"c": "var(--text)", "d": "<path d=\"M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z\"></path><path d=\"M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z\"></path>"}, "qwen": {"c": "#6236FF", "d": "<path d=\"M19.713 2.825h-5.907c0-.251-.066-.503-.196-.728L12.819.728A1.46 1.46 0 0 0 11.559 0h-1.58c-.52 0-1 .275-1.26.728l-2.42 4.19a1.45 1.45 0 0 0 0 1.453l.791 1.37c.26.448.74.727 1.26.727h11.36c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-.79-1.37a1.46 1.46 0 0 0-1.26-.728zM.195 9.905l2.951 5.115a1.46 1.46 0 0 0-.531.531l-.791 1.37a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h4.84c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451L5.086 7.083a1.46 1.46 0 0 0-1.26-.728h-1.58c-.52 0-1 .276-1.26.728l-.79 1.37a1.45 1.45 0 0 0 0 1.452m15.888 13.367 2.951-5.115c.217.125.469.196.728.196h1.582c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-2.42-4.191a1.46 1.46 0 0 0-1.259-.728h-1.582c-.52 0-1 .276-1.259.728l-5.678 9.838a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h1.582c.52 0 1-.275 1.26-.728z\"></path>"}};
+function provIcon(pid){
+  const ic=PROV_ICON_SVG[pid];
+  if(ic) return `<span class="prov-ic" style="color:${ic.c}"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${ic.d}</svg></span>`;
+  const name=(LAST_PROVIDER_NAMES&&LAST_PROVIDER_NAMES[pid])||pid;
+  return `<span class="prov-ic prov-ic-fallback" title="${esc(pid)}">${esc((String(name)[0]||'?').toUpperCase())}</span>`;
+}
+function displayHost(u){
+  let v=String(u||'').trim();
+  if(!v) return '';
+  // 局部变量刻意不叫 s：契约测试会把「s 点字段」提取为 /state 字段解引用
+  return v.replace(/^https?:\/\//i,'').replace(/\/+$/,'');
+}
+/* 兜底聚合：s.providers 缺失时按内置表 + s.accounts 推导。
+   custom 平台从 accounts 里实际出现的 provider 收集；models 数拿不到记 0。 */
+function deriveProviders(s){
+  const accs=s.accounts||[];
+  const by={};
+  accs.forEach(a=>{
+    const p=a.provider||'other';
+    by[p]=by[p]||{total:0,ok:0};
+    by[p].total++;
+    if(a.enabled&&a.health==='ok') by[p].ok++;
+  });
+  const list=BUILTIN_PROVS.map(b=>{
+    const c=by[b.id]||{total:0,ok:0};
+    return {id:b.id,name:b.name,url:b.url,custom:false,enabled:true,
+      accounts_total:c.total,accounts_ok:c.ok,models:0};
+  });
+  const builtin=new Set(BUILTIN_PROVS.map(b=>b.id));
+  Object.keys(by).forEach(p=>{
+    if(builtin.has(p)) return;
+    const a=accs.find(x=>(x.provider||'other')===p)||{};
+    list.push({id:p,name:a.provider||p,url:a.base_url||'',custom:true,enabled:true,
+      accounts_total:by[p].total,accounts_ok:by[p].ok,models:0});
+  });
+  return list;
+}
+/* 详情头用的平台元数据：优先 s.providers，其次内置表，最后从 accounts 猜 */
+function provMeta(pid){
+  const s=LAST_STATE||{};
+  if(Array.isArray(s.providers)){
+    const p=s.providers.find(x=>x&&x.id===pid);
+    if(p) return {name:p.name||pid,url:p.url||'',custom:!!p.custom,enabled:p.enabled!==false};
+  }
+  const b=BUILTIN_PROVS.find(x=>x.id===pid);
+  if(b) return {name:b.name,url:b.url,custom:false,enabled:true};
+  const a=(s.accounts||[]).find(x=>(x.provider||'other')===pid)||{};
+  return {name:a.provider||pid,url:a.base_url||'',custom:true,enabled:true};
+}
+function swTitle(en){ return en?'点击停用':'点击启用'; }
+function renderProviders(s){
+  const box=document.getElementById('provList');
+  if(!box) return;
+  let list=Array.isArray(s.providers)?s.providers:null;
+  if(!list||!list.length) list=deriveProviders(s);
+  LAST_PROVIDER_NAMES={};
+  list.forEach(p=>{ if(p&&p.id) LAST_PROVIDER_NAMES[p.id]=p.name||p.id; });
+  let __sig='';let __rows='';
+  /* 状态点依据：绿=有可用账号；红=有账号确认失效/检查失败；灰=无账号或仅未检查。
+     不能拿「total>0 且 ok==0」当红——未检查的新账号会被误报（2026-11-29 QA）。 */
+  const BAD_ACC_BY_PROV={};
+  (s.accounts||[]).forEach(a=>{ if(a&&(a.health==='expired'||a.health==='error')) BAD_ACC_BY_PROV[a.provider]=(BAD_ACC_BY_PROV[a.provider]||0)+1; });
+  list.forEach(p=>{
+    const total=Number(p.accounts_total)||0, ok=Number(p.accounts_ok)||0;
+    const models=Number(p.models)||0;
+    const bad=BAD_ACC_BY_PROV[p.id]||0;
+    const dot=ok>0?'ok':(bad>0?'bad':'none');
+    const host=displayHost(p.url)||p.id;
+    const en=p.enabled!==false;
+    // 录制式接入徽标：仅 p.recorded===true 时出现，其余（含无该键）不加
+    const recBadge=(p.recorded===true)?'<span class="prov-badge" title="录制式接入" aria-label="录制式接入">🎥</span>':'';
+    __sig+=`${p.id}|${p.name}|${host}|${total}|${ok}|${models}|${dot}|${en?1:0}|${p.recorded===true?1:0};`;
+    __rows+=`<div class="prov-row" data-prov="${esc(p.id)}" onclick="openProvDetail('${jsq(p.id)}')">
+      ${provIcon(p.id)}
+      <div class="prov-info"><b>${esc(p.name||p.id)}${recBadge}</b>
+        <span class="prov-sub">${esc(host)} · ${total} 个账号 · ${models} 个模型</span></div>
+      <span class="pdot ${dot}" title="${ok>0?('可用 '+ok+'/'+total):(bad>0?'有账号异常':(total>0?'账号待检查':'暂无账号'))}"></span>
+      <label class="switch" onclick="event.stopPropagation()" title="${swTitle(en)}">
+        <input type="checkbox" ${en?'checked':''} aria-label="启用或停用供应商" onchange="toggleProv('${jsq(p.id)}',this.checked)"><span class="knob"></span></label>
+      <span class="prov-arrow">›</span>
+    </div>`;
+  });
+  const same=box.dataset.sig===__sig;
+  box.dataset.sig=__sig;
+  box.innerHTML=__rows;
+  box.classList.toggle('no-anim',same);
+  if(!__rows) box.innerHTML='<div class="muted" style="padding:10px 4px">暂无供应商</div>';
+  // 详情开着时头部（开关态/站点链接）随轮询一起刷新
+  if(DETAIL_PROV) renderProvDetailHead();
+}
+function renderProvDetailHead(){
+  const head=document.getElementById('provDetailHead');
+  if(!head||!DETAIL_PROV) return;
+  const m=provMeta(DETAIL_PROV);
+  const host=displayHost(m.url);
+  const en=m.enabled;
+  const site=host?'<a class="prov-site" href="'+esc(m.url)+'" target="_blank" rel="noopener" title="打开官网">'+esc(host)+' ↗</a>':'';
+  head.innerHTML='<button class="btn gray sm" onclick="closeProvDetail()">← 返回</button>'
+    +provIcon(DETAIL_PROV)
+    +'<div class="prov-head-info"><div class="prov-head-title"><b>'+esc(m.name||DETAIL_PROV)+'</b>'+site+'</div>'
+    +'<span class="prov-sub">模型前缀 <code class="endpoint">'+esc(DETAIL_PROV)+'/…</code>，Agent 里按前缀选它的模型</span></div>'
+    +'<div class="sp" style="flex:1"></div>'
+    +'<label class="switch" title="'+swTitle(en)+'"><input type="checkbox" '+(en?'checked':'')
+    +' onchange="toggleProv(\''+jsq(DETAIL_PROV)+'\',this.checked)"><span class="knob"></span></label>';
+  // 自定义站点开着时，工具协议选择随轮询对齐后端生效值
+  const cs=document.getElementById('customToolSettings');
+  if(cs&&cs.style.display!=='none') syncToolProto();
+}
+/* 平台专属设置块：随详情显隐（ID 不变，saveXxxSettings 零改动）；
+   cantrust/内置平台 tool_proto=None 维持现状（隐藏）；
+   自定义站点额外显示一行「工具协议」（/state.providers[].tool_proto） */
+const PROV_SET_BLOCKS={deepseek:'dsSettings',chatglm:'glmSettings',kimi:'kimiSettings',qwen:'qwenSettings'};
+function provCardOf(pid){
+  const st=LAST_STATE||{};
+  if(!Array.isArray(st.providers)) return null;
+  return st.providers.find(x=>x&&x.id===pid)||null;
+}
+function applyProvSettingsBlock(){
+  Object.entries(PROV_SET_BLOCKS).forEach(([k,id])=>{
+    const el=document.getElementById(id);
+    if(el) el.style.display=(k===DETAIL_PROV)?'':'none';
+  });
+  const cs=document.getElementById('customToolSettings');
+  if(cs){
+    const m=provMeta(DETAIL_PROV);
+    // 录制式接入（card.recorded===true）固定伪桥接 tool_proto=pseudo，
+    // 不暴露协议选择；无该键（旧后端/内置平台）按现状：custom 站照常显示
+    const card=provCardOf(DETAIL_PROV);
+    const rec=!!(card&&card.recorded===true);
+    cs.style.display=(DETAIL_PROV&&m.custom&&!rec)?'':'none';
+    if(DETAIL_PROV&&m.custom&&!rec) syncToolProto();
+  }
+}
+/* 工具协议：值取 card.tool_proto，缺省/旧桩按 auto 显示（不白屏） */
+function toolProtoValue(){
+  const card=provCardOf(DETAIL_PROV);
+  const tp=card&&card.tool_proto?String(card.tool_proto):'auto';
+  return ['auto','pseudo','native'].indexOf(tp)>=0?tp:'auto';
+}
+function syncToolProto(){
+  const sel=document.getElementById('toolProto');
+  if(!sel) return;
+  const host=selEl('toolProto');
+  if(host&&host.classList.contains('open')) return;  // 菜单展开时不回写
+  sel.value=toolProtoValue();
+  selSync('toolProto');
+}
+async function onToolProtoChange(){
+  const sel=document.getElementById('toolProto');
+  const want=sel?sel.value:'auto';
+  try{
+    const j=await api('/providers/toolproto','POST',{provider:DETAIL_PROV,proto:want});
+    if(apiOk(j,'工具协议已保存')){ refresh(); return; }
+    syncToolProto();   // 旧桩/失败：选择回退为当前生效值
+  }catch(e){ syncToolProto(); }
+}
+function openProvDetail(pid){
+  DETAIL_PROV=pid;
+  const list=document.getElementById('provList');
+  const det=document.getElementById('provDetail');
+  if(!list||!det){ DETAIL_PROV=''; return; }
+  renderProvDetailHead();
+  applyProvSettingsBlock();
+  renderProvModels();   // MODEL_CFG 未加载时自动留空，loadModelsConfig 回来再填
+  det.style.display='';
+  list.style.display='none';
+  loadModelsConfig();
+  if(LAST_STATE) renderAccounts(LAST_STATE);
+}
+function closeProvDetail(){
+  DETAIL_PROV='';
+  const det=document.getElementById('provDetail');
+  const list=document.getElementById('provList');
+  if(det) det.style.display='none';
+  if(list) list.style.display='';
+}
+/* ── 录制式接入向导（三步态）：导入 HAR → 确认候选/文本路径 → 命名创建 ──
+   后端契约：POST /admin/api/recorded/inspect {har,prompt_sample}
+     → {ok,candidates:[{index,url,method,parser,body_masked,text_candidates,headers_masked}]} 或 {ok:false,error}
+     POST /admin/api/recorded/create {har,prompt_sample,index,text_path,provider,models}
+     → {ok,provider,models} 或 {ok:false,error}
+   har 与 prompt_sample 存 REC 局部状态；create 前端只做小写校验提示，
+   重名/内置名等由后端拒绝并透传人话 error。 */
+let REC={step:1,har:null,promptSample:'',candidates:[],candIdx:-1,textPath:'',busy:false};
+function openRecordModal(){
+  REC={step:1,har:null,promptSample:'',candidates:[],candIdx:-1,textPath:'',busy:false};
+  const f=document.getElementById('recFile'); if(f) f.value='';
+  const pr=document.getElementById('recPrompt'); if(pr) pr.value='';
+  const pv=document.getElementById('recProvId'); if(pv) pv.value='';
+  const md=document.getElementById('recModels'); if(md) md.value='web';
+  document.getElementById('recStep1').style.display='';
+  document.getElementById('recStep2').style.display='none';
+  document.getElementById('recStep3').style.display='none';
+  recSyncChrome();
+  openModal('recordModal');
+}
+function recSetFile(el){
+  const f=el.files&&el.files[0];
+  if(!f){ REC.har=null; return; }
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const j=JSON.parse(String(rd.result));
+      if(!j||typeof j!=='object'||Array.isArray(j)) throw new Error('不是 JSON 对象');
+      REC.har=j;
+      toast('HAR 已导入');
+    }catch(e){
+      REC.har=null; el.value='';
+      toast('HAR 解析失败：请确认是浏览器导出的 .har 文件');
+    }
+  };
+  rd.onerror=()=>{ REC.har=null; toast('读取文件失败，请重试'); };
+  rd.readAsText(f);
+}
+function recGoto(n){
+  REC.step=n;
+  document.getElementById('recStep1').style.display=n===1?'':'none';
+  document.getElementById('recStep2').style.display=n===2?'':'none';
+  document.getElementById('recStep3').style.display=n===3?'':'none';
+  recSyncChrome();
+}
+function recSyncChrome(){
+  document.querySelectorAll('#recSteps .rec-step').forEach(el=>{
+    const n=Number(el.dataset.s)||0;
+    el.classList.toggle('on',n===REC.step);
+    el.classList.toggle('done',n<REC.step);
+  });
+  const back=document.getElementById('recBackBtn');
+  if(back) back.style.display=REC.step>1?'':'none';
+  const next=document.getElementById('recNextBtn');
+  if(next){
+    // 防重入：分析/创建进行中 disabled + 文案变化
+    next.disabled=REC.busy;
+    next.textContent=REC.busy?(REC.step===3?'创建中…':'分析中…')
+      :(REC.step===1?'分析':(REC.step===2?'下一步':'创建供应商'));
+  }
+}
+async function recNext(){
+  if(REC.busy) return;
+  if(REC.step===1){
+    const ps=(document.getElementById('recPrompt').value||'').trim();
+    if(!REC.har){ toast('请先选择并成功导入 HAR 文件'); return; }
+    if(!ps){ toast('请填写提示词样例'); return; }
+    REC.promptSample=ps;
+    await recInspect();
+    return;
+  }
+  if(REC.step===2){
+    if(REC.candIdx<0){ toast('请选择一个聊天请求候选'); return; }
+    if(!REC.textPath){ toast('请选择回复文本路径'); return; }
+    recGoto(3);
+    return;
+  }
+  await recCreate();
+}
+function recPrev(){
+  if(REC.busy) return;
+  if(REC.step===2) recGoto(1);
+  else if(REC.step===3) recGoto(2);
+}
+function recFirstTextPath(i){
+  const c=REC.candidates[i]||{};
+  const tcs=Array.isArray(c.text_candidates)?c.text_candidates:[];
+  return (tcs[0]&&tcs[0].path)?String(tcs[0].path):'';
+}
+async function recInspect(){
+  REC.busy=true; recSyncChrome();
+  try{
+    const j=await api('/recorded/inspect','POST',{har:REC.har,prompt_sample:REC.promptSample});
+    if(j&&j.ok&&Array.isArray(j.candidates)&&j.candidates.length){
+      REC.candidates=j.candidates;
+      REC.candIdx=0;                 // 默认选中首个（后端已按体长降序）
+      REC.textPath=recFirstTextPath(0);
+      recRenderCandidates();
+      recRenderTextPaths();
+      recGoto(2);
+    } else {
+      toast((j&&j.error)||'没找到包含该提示词的请求，确认 HAR 来自这次对话');
+    }
+  }catch(e){ toast((e&&e.message)||'分析失败，请重试'); }
+  REC.busy=false; recSyncChrome();
+}
+function recRenderCandidates(){
+  const box=document.getElementById('recCandList'); if(!box) return;
+  const rows=REC.candidates.map((c,i)=>{
+    const sel=i===REC.candIdx?' sel':'';
+    const parser=String(c.parser||'').toUpperCase();
+    const body=String(c.body_masked==null?'':c.body_masked);
+    const det=body?('<details><summary>请求体预览（已脱敏）</summary><pre class="rec-body-pre">'+esc(body)+'</pre></details>'):'';
+    return '<label class="rec-cand'+sel+'">'
+      +'<input type="radio" name="recCand" '+(sel?'checked':'')+' onchange="recPickCand('+i+')">'
+      +'<span class="rec-cand-main">'
+      +'<span class="rec-cand-meta"><b>'+esc(c.method||'')+'</b>'
+      +'<span class="rec-badge-parser">'+esc(parser)+'</span></span>'
+      +'<span class="rec-cand-url">'+esc(c.url||'')+'</span>'
+      +det
+      +'</span></label>';
+  }).join('');
+  box.innerHTML=rows||'<div class="muted">没有候选请求</div>';
+}
+function recPickCand(i){
+  REC.candIdx=i;
+  REC.textPath=recFirstTextPath(i);
+  document.querySelectorAll('#recCandList .rec-cand').forEach((el,idx)=>{
+    el.classList.toggle('sel',idx===i);
+    const inp=el.querySelector('input');
+    if(inp) inp.checked=(idx===i);
+  });
+  recRenderTextPaths();
+}
+function recRenderTextPaths(){
+  const box=document.getElementById('recTextList'); if(!box) return;
+  const c=REC.candidates[REC.candIdx]||{};
+  const tcs=Array.isArray(c.text_candidates)?c.text_candidates:[];
+  if(!tcs.length){
+    box.innerHTML='<div class="muted">未找到可用文本路径，该站暂不支持；换一个候选试试</div>';
+    return;
+  }
+  box.innerHTML=tcs.map(tc=>{
+    const path=String(tc.path||'');
+    const sel=path===REC.textPath?' sel':'';
+    const sample=String(tc.sample==null?'':tc.sample);
+    return '<label class="rec-tcand'+sel+'" data-path="'+esc(path)+'">'
+      +'<input type="radio" name="recText" '+(sel?'checked':'')
+      +' onchange="recPickText(\''+jsq(path)+'\')">'
+      +'<code>'+esc(path)+'</code>'
+      +'<span class="rec-hits">命中 '+esc(Number(tc.hits)||0)+'</span>'
+      +(sample?'<span class="rec-sample" title="'+esc(sample)+'">示例：'+esc(sample)+'</span>':'')
+      +'</label>';
+  }).join('');
+}
+function recPickText(p){
+  REC.textPath=String(p||'');
+  document.querySelectorAll('#recTextList .rec-tcand').forEach(el=>{
+    el.classList.toggle('sel',(el.dataset.path||'')===REC.textPath);
+    const inp=el.querySelector('input');
+    if(inp) inp.checked=((el.dataset.path||'')===REC.textPath);
+  });
+}
+async function recCreate(){
+  if(REC.busy) return;
+  const idEl=document.getElementById('recProvId');
+  const pid=(idEl.value||'').trim().toLowerCase();
+  // 与后端同款规则 [a-z][a-z0-9_-]{1,23}：前端先挡一道，人话提示
+  if(!/^[a-z][a-z0-9_-]{1,23}$/.test(pid)){
+    toast('站点 ID 需小写字母开头，2-24 位小写字母/数字/-/_');
+    idEl.focus();
+    return;
+  }
+  const models=document.getElementById('recModels').value.split(',')
+    .map(x=>x.trim()).filter(Boolean);
+  if(!models.length) models.push('web');   // 清空则回落默认 web
+  const c=REC.candidates[REC.candIdx]||{};
+  REC.busy=true; recSyncChrome();
+  try{
+    const j=await api('/recorded/create','POST',{
+      har:REC.har,prompt_sample:REC.promptSample,
+      index:(typeof c.index==='number')?c.index:REC.candIdx,
+      text_path:REC.textPath,provider:pid,models});
+    if(j&&j.ok){
+      toast('已接入录制站点');
+      closeModal('recordModal');
+      refresh();
+    } else {
+      toast((j&&j.error)||'创建失败，请重试');
+    }
+  }catch(e){ toast((e&&e.message)||'创建失败，请重试'); }
+  REC.busy=false; recSyncChrome();
+}
+async function toggleProv(pid,en){
+  try{
+    const j=await api('/providers/toggle','POST',{provider:pid,enabled:!!en});
+    if(apiOk(j)) refresh();
+  }catch(e){ toast((e&&e.message)||'操作失败'); }
+}
+/* 总览平台 chips 跳转：直达该供应商详情（此前跳过去还要再点一次平台筛选） */
+function jumpAccounts(pr){
+  switchTab('accounts');
+  openProvDetail(pr);
+}
+function renderAccounts(s){
+  const tb=document.querySelector('#accTable tbody');
+  const cd=s.cooldowns||{};
+  let __rows='';let __sig='';
+  // 五 tab 改版：账号表固定在供应商详情里，只渲染当前详情平台（DETAIL_PROV）
+  const accs=(s.accounts||[]).filter(a=>!DETAIL_PROV||a.provider===DETAIL_PROV);
+  const cntEl=document.getElementById('provAccCount');
+  if(cntEl) cntEl.textContent='（'+accs.length+'）';
+  // 排序：启用且正常在前，未检查/未使用居中，验证不通过与停用沉底
+  const usedIds=new Set(((s.usage&&s.usage.by_account)||[]).map(x=>x.account_id));
+  const rank=a=>{
+    if(!a.enabled) return 10;
+    if(a.health==='expired'||a.health==='error') return 9;
+    if(a.health!=='ok') return 2;
+    if(!usedIds.has(a.id)) return 3;
+    return 0;
+  };
+  accs.sort((a,b)=>rank(a)-rank(b)||String(a.name).localeCompare(String(b.name))).forEach(a=>{
+    const credEmpty=!(a.has_token||a.has_device||a.has_settings||a.has_cookie);
+    const pr=a.profile||{};
+    const who=pr.email||pr.phone||pr.nickname||'';
+    let healthBadge='';
+    if(a.health==='ok') healthBadge='<span class="tag on">正常</span>';
+    else if(a.health==='expired') healthBadge='<span class="tag err">凭证失效</span>';
+    else if(a.health==='error') healthBadge='<span class="tag err">检查失败</span>';
+    else healthBadge='<span class="tag off">未检查</span>';
+    const left=Number(cd[a.id])||0;
+    const cdBadge=left>0?`<span class="tag off">冷却 ${left>=60?Math.ceil(left/60)+' 分':left+' 秒'}</span>`:'';
+    const lg = (s.login&&s.login[a.id])||{};
+    let loginBadge='';
+    if(lg.status==='opening') loginBadge='<span class="tag off">正在打开…</span>';
+    else if(lg.status==='waiting') loginBadge='<span class="tag off">等待登录…</span>';
+    else if(lg.status==='success') loginBadge='<span class="tag on">登录成功</span>';
+    else if(lg.status==='error') loginBadge='<span class="tag err">'+esc(lg.message||'失败')+'</span>';
+    __sig+=`${a.id}|${a.name}|${a.enabled}|${a.health}|${a.provider}|${a.has_token}${a.has_device}${a.has_settings}${a.has_cookie}|${a.egress};`;
+    // 账号最近一次失败摘要（/state.account_recent_errors，7 天窗口；
+    // 此前账号页看不出哪个号在报什么错，要去用量页翻——2026-11-01 增强）。
+    // code 进 sig：错误码变化要触发重渲染
+    const le=(s.account_recent_errors||{})[a.id];
+    if(le) __sig+=`err:${le.code};`;
+    const errLine=le?`<div class="muted" style="font-size:12px;margin-top:2px"><span class="tag err" title="${esc(errHint(le.code))}">${esc(le.code||'失败')}</span> <span>最近失败 ${relTime(le.ts)}</span></div>`:'';
+    __rows+=`<tr data-acc="${a.id}"><td><b>${esc(a.name)}</b>${who?`<div class="muted" style="font-size:12px;margin-top:3px">${esc(who)}</div>`:''}${errLine}</td>
+      <td class="muted mono">${credEmpty?'<span class="tag off">未填写凭证</span> ':''}${loginBadge} ${healthBadge} ${egressTag(a.egress)}</td>
+      <td><label class="switch" title="${a.enabled?'点击停用':'点击启用'}"><input type="checkbox" ${a.enabled?'checked':''} aria-label="启用或停用账号" onchange="toggleAcc('${jsq(a.id)}',${a.enabled?0:1})"><span class="knob"></span></label>${cdBadge}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn sm" onclick="browserLogin('${jsq(a.id)}')">浏览器登录</button>
+        <span class="row-menu-wrap">
+          <button class="btn gray sm" onclick="toggleAccMenu(this,event)">⋯</button>
+          <div class="row-menu" data-menu-id="acc:${a.id}">
+            <button onclick="checkAcc('${jsq(a.id)}')">检查凭证</button>
+            <button onclick="editAcc('${jsq(a.id)}')">编辑账号</button>
+            <button class="danger" onclick="delAcc('${jsq(a.id)}')">删除账号</button>
+          </div>
+        </span></td></tr>`;});
+  if(!__rows)__rows=empty(DETAIL_PROV?'该平台还没有账号，点右上角添加':'还没有账号，点右上角添加',4);
+  const same = tb.dataset.sig === __sig;
+  tb.dataset.sig = __sig;
+  // 打开中的 ⋯ 菜单是 body 级浮层（openRowMenu 会把它挂到 body）：
+  // 按 data-menu-id 全局捕获，重渲染前先 closeRowMenus 归位清理——
+  // 否则旧菜单成为 body 下的孤儿浮层（登录页上还悬着、id 已失联）
+  // （2026-11-01 审计 UI-3；原 tb 级查询是永远查不到的死代码）
+  const openAcc = (document.querySelector('.row-menu.open')?.dataset.menuId) || '';
+  closeRowMenus();
+  tb.innerHTML = __rows;
+  tb.classList.toggle('no-anim', same);
+  if(openAcc){
+    const m = tb.querySelector(`.row-menu[data-menu-id="${openAcc}"]`);
+    const b = m && m.parentElement.querySelector('.row-menu-wrap > button');
+    if(b) openRowMenu(b,true);
+  }
+}
+async function browserLogin(id){
+  const r = await api('/accounts/'+id+'/login','POST');
+  if(r&&r.ok){ toast('已打开浏览器，请在弹出的窗口里登录'); refresh(); }
+  else toast((r&&r.error)||'启动失败');
+}
+async function cleanupBrowserResidue(btn){
+  if(!(await uiConfirm('清除本机残留的浏览器登录痕迹？\n（一次性登录目录 + 旧版默认浏览器存储；不影响账号凭证）',{title:'清除痕迹',danger:true})))return;
+  const r=await api('/browser/cleanup','POST');
+  if(r&&r.ok){ toast('已清除'+(r.removed&&r.removed.length?('，移除 '+r.removed.length+' 项'):'，没有发现残留')); }
+  else toast((r&&r.error)||'清理失败');
+}
+function renderKeys(s){
+  const tb=document.querySelector('#keyTable tbody');
+  let __krows='';let __ksig='';
+  s.keys.forEach(k=>{
+    const accN=(k.accounts||[]).length, modN=(k.models||[]).length;
+    // 今日用量（后端 key_usage 随 /state 下发，此前前端从未消费）
+    const kt=((s.key_usage||{})[k.id]||{}).today;
+    const scope=`<div class="muted" style="font-size:12px;margin-top:3px">${
+      accN?('账号 '+accN+' 个'):'全部账号'} · ${modN?('模型 '+modN+' 个'):'全部模型'}${
+      kt?(' · 今日 '+fmtTok(kt)):''}</div>`;
+    __ksig+=`${k.id}|${k.name}|${k.enabled}|${k.accounts.length}|${k.models.length};`;
+    __krows+=`<tr><td><a href="javascript:void(0)" onclick="openKeyDetail('${jsq(k.id)}')" style="color:inherit;text-decoration:none"><b>${esc(k.name)}</b></a>${scope}</td>
+      <td class="muted">${fmtTime(k.created_at)}</td>
+      <td><span class="tag ${k.enabled?'on':'off'}">${k.enabled?'启用':'停用'}</span></td>
+      <td class="muted">${fmtTime(k.last_used_at)}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn sm" onclick="openKeyView('${jsq(k.id)}')">查看</button>
+        <button class="btn gray sm" onclick="openKeyEdit('${jsq(k.id)}')">编辑</button>
+        <span class="row-menu-wrap">
+          <button class="btn gray sm" onclick="toggleAccMenu(this,event)">⋯</button>
+          <div class="row-menu" data-menu-id="key:${k.id}">
+            <button onclick="toggleKey('${jsq(k.id)}',${k.enabled?0:1})">${k.enabled?'停用':'启用'}</button>
+            <button onclick="ocConnect('${jsq(k.id)}')">接入</button>
+            <button onclick="ocDisconnect('${jsq(k.id)}')">断开接入</button>
+            <button class="danger" onclick="delKey('${jsq(k.id)}')">删除</button>
+          </div>
+        </span></td></tr>`;});
+  const ksame = tb.dataset.sig === __ksig;
+  tb.dataset.sig = __ksig;
+  const openKey = (document.querySelector('.row-menu.open')?.dataset.menuId) || '';
+  closeRowMenus();
+  tb.innerHTML = __krows;
+  tb.classList.toggle('no-anim', ksame);
+  if(!s.keys.length)tb.innerHTML=empty('还没有 Key，点右上角生成',5);
+  // 轮询重渲染同样会销毁已打开的 Key 行菜单：按 data-menu-id 回填
+  if(openKey && tb.querySelector(`.row-menu[data-menu-id="${openKey}"]`)){
+    const b = tb.querySelector(`.row-menu[data-menu-id="${openKey}"]`).parentElement.querySelector('.row-menu-wrap > button');
+    if(b) openRowMenu(b,true);
+  }
+  if(typeof rebuildOcSel==='function') rebuildOcSel();
+}
+function renderUsage(s){
+  syncRecentFilters(s);
+  const ec=document.getElementById('errChips');
+  if(ec){
+    const errs=s.usage.errors||[];
+    ec.style.display=errs.length?'':'none';
+    ec.innerHTML=errs.map(e=>
+      `<button type="button" class="err-chip${RECENT_STATUS==='error'?' on':''}" onclick="toggleRecentStatus()" title="${esc(errHint(e.code))}（点击只看失败请求）"><span class="tag err">${esc(e.code)}</span><b>${fmt(e.n)}</b></button>`).join('');
+  }
+  const kids=new Set((s.keys||[]).map(k=>k.id));
+  const accIds=new Set((s.accounts||[]).map(a=>a.id));
+  const keyName=(id,name)=>keyNameHTML(id,name,kids);
+  // 未变化不重建：15s 轮询热路径上反复 innerHTML 会让悬停态每轮闪掉
+  // （2026-11-01 审计 UI-10；与账号/Key 表的 __sig 机制同款）
+  const setTbody=(tb,html,sig)=>{ if(tb.dataset.sig!==sig){ tb.dataset.sig=sig; tb.innerHTML=html; } };
+  let tb=document.querySelector('#keyUsageTable tbody');
+  // 已删除的 Key/账号不再出现在用量明细与最近请求里（统计卡总量仍含其历史用量）
+  const byKeyAlive=(s.usage.by_key||[]).filter(k=>kids.has(k.api_key_id));
+  setTbody(tb,byKeyAlive.map(k=>`<tr><td>${keyName(k.api_key_id,k.api_key_name)}</td>
+      <td class="num-t">${fmt(k.n)}</td><td class="num-t"><b>${fmtTok(k.t)}</b></td></tr>`).join(''),
+    byKeyAlive.map(k=>`${k.api_key_id}|${k.n}|${k.t}`).join(';'));
+  if(!byKeyAlive.length)setTbody(tb,'<tr><td colspan="3" class="empty">暂无数据</td></tr>','__empty__');
+  tb=document.querySelector('#accUsageTable tbody');
+  const byAccAlive=(s.usage.by_account||[]).filter(a=>accIds.has(a.account_id));
+  setTbody(tb,byAccAlive.map(a=>`<tr><td><b>${esc(a.account_name||'–')}</b></td>
+    <td class="muted">${esc(a.provider||'')}</td><td class="num-t">${fmt(a.n)}</td><td class="num-t"><b>${fmtTok(a.t)}</b></td></tr>`).join(''),
+    byAccAlive.map(a=>`${a.account_id}|${a.n}|${a.t}`).join(';'));
+  if(!byAccAlive.length)setTbody(tb,empty('暂无数据',4),'__empty__');
+  tb=document.querySelector('#recentTable tbody');
+  const recentAlive=(s.recent||[]).filter(r=>
+    !(r.api_key_id&&!kids.has(r.api_key_id)) && !(r.account_id&&!accIds.has(r.account_id))
+    &&!(RECENT_STATUS==='error'&&r.status==='ok'));
+  setTbody(tb,recentAlive.map(r=>`<tr><td class="muted">${fmtTime(r.ts)}</td>
+    <td>${keyName(r.api_key_id,r.api_key_name)}</td><td>${esc(r.account_name||'–')}</td>
+    <td class="mono">${esc(r.model)}</td><td class="num-t">${fmtTok(r.prompt_tokens)}</td>
+    <td class="num-t">${fmtTok(r.completion_tokens)}</td><td class="num-t"><b>${fmtTok(r.total_tokens)}</b></td>
+    <td class="num-t">${r.latency_ms?((r.latency_ms/1000).toFixed(1)+'s'):'–'}</td>
+    <td>${r.status==='ok'?'<span class="tag on">成功</span>':`<span class="tag err" title="${esc(errHint(r.error_code||r.status))}">${esc(r.error_code||r.status)}</span>`}</td></tr>`).join(''),
+    recentAlive.map(r=>`${r.id}|${r.status}|${r.total_tokens}`).join(';'));
+  if(!recentAlive.length)setTbody(tb,empty('暂无记录'),'__empty__');
+  const info=document.getElementById('recentInfo');
+  if(info){
+    const total=Number(s.recent_total)||0;
+    const lim=Number(s.recent_limit)||50;
+    const off=Math.min(Number(s.recent_offset)||0, Math.max(0,total-1));
+    // 双侧 clamp：数据被清理后 offset 可能越界，不再显示「101–100」
+    info.textContent = total
+      ? `${Math.min(off+1,total)}–${Math.min(off+lim,total)} / 共 ${total} 条`
+      : '';
+  }
+}
+let RECENT_LIMIT=50, RECENT_OFFSET=0;
+let RECENT_KEY='', RECENT_ACC='', RECENT_STATUS='';
+/* 错误码→可能原因悬停解释（基于本机 usage_log 实际出现过的 code 盘点，2026-10-28） */
+const ERR_HINTS=[
+  [/^cancelled$/i,'请求已取消：客户端中断或自动换号，不是故障'],
+  [/^auth$/i,'凭证失效或登录态过期：到「供应商」页重新「浏览器登录」'],
+  [/GlmError/i,'智谱上游报错：多为网页版临时波动，稍后重试'],
+  [/QwenError/i,'千问上游报错：auth 表示需重新登录千问，其余多为临时波动'],
+  [/UpstreamAPIError|AttributeError|Error/i,'上游异常：多为网页版临时波动或代理问题，重试或换账号'],
+  [/^429/,'触发限流：账号已自动冷却，稍后自动恢复'],
+  [/^40[13]/,'被上游拒绝：凭证失效或触发风控，重新登录该账号'],
+  [/^5\d\d/,'上游服务错误：网页版临时波动或代理问题'],
+];
+function errHint(code){
+  const s=String(code||'');
+  for(const [re,h] of ERR_HINTS){ if(re.test(s)) return h; }
+  return '请求失败：详情见「设置 → 查看日志」';
+}
+function toggleRecentStatus(){
+  RECENT_STATUS=RECENT_STATUS==='error'?'':'error';
+  RECENT_OFFSET=0;
+  refresh();
+}
+function onRecentFilter(){
+  RECENT_KEY=document.getElementById('recentKey').value;
+  RECENT_ACC=document.getElementById('recentAcc').value;
+  RECENT_OFFSET=0;
+  refresh();
+}
+function syncRecentFilters(s){
+  const keySel=document.getElementById('recentKey');
+  if(!keySel) return;
+  const kids=new Set((s.keys||[]).map(k=>k.id));
+  const accIds=new Set((s.accounts||[]).map(a=>a.id));
+  const byKey=s.usage.by_key||[];
+  if(RECENT_KEY && !kids.has(RECENT_KEY)) RECENT_KEY='';
+  let opts='<option value="">全部 Key</option>';
+  // 只列仍存在的 Key（已删除的不再出现）
+  byKey.forEach(k=>{
+    if(!k.api_key_id||!kids.has(k.api_key_id)) return;
+    opts+=`<option value="${esc(k.api_key_id)}">${esc(k.api_key_name||'–')}</option>`;
+  });
+  const keyHost=document.getElementById('sel-recentKey');
+  if(!keyHost.classList.contains('open')){
+    const cur=[...keySel.options].map(x=>x.value+'|'+x.textContent).join('\n');
+    const want=[...new DOMParser().parseFromString('<select>'+opts+'</select>','text/html').querySelectorAll('option')]
+      .map(x=>x.value+'|'+x.textContent).join('\n');
+    if(cur!==want){keySel.innerHTML=opts;keySel.value=RECENT_KEY;selBuild('recentKey');}
+    else keySel.value=RECENT_KEY;
+  }
+
+  const accSel=document.getElementById('recentAcc');
+  const byAcc=s.usage.by_account||[];
+  if(RECENT_ACC && !accIds.has(RECENT_ACC)) RECENT_ACC='';
+  const nameCount={};
+  byAcc.forEach(a=>{const n=a.account_name||'–';nameCount[n]=(nameCount[n]||0)+1;});
+  let aopts='<option value="">全部账号</option>';
+  // 只列仍存在的账号（已删除的不再出现）
+  byAcc.forEach(a=>{
+    if(!a.account_id||!accIds.has(a.account_id)) return;
+    const n=a.account_name||'–';
+    const dup=nameCount[n]>1?' · '+a.account_id.slice(-4):'';
+    aopts+=`<option value="${esc(a.account_id)}">${esc(n)}${esc(dup)}</option>`;
+  });
+  const accHost=document.getElementById('sel-recentAcc');
+  if(!accHost.classList.contains('open')){
+    const cur=[...accSel.options].map(x=>x.value+'|'+x.textContent).join('\n');
+    const want=[...new DOMParser().parseFromString('<select>'+aopts+'</select>','text/html').querySelectorAll('option')]
+      .map(x=>x.value+'|'+x.textContent).join('\n');
+    if(cur!==want){accSel.innerHTML=aopts;accSel.value=RECENT_ACC;selBuild('recentAcc');}
+    else accSel.value=RECENT_ACC;
+  }
+}
+function recentPage(dir){
+  if(dir>0 && LAST_STATE){
+    const total=Number(LAST_STATE.recent_total||0);
+    if(total && RECENT_OFFSET+RECENT_LIMIT>=total) return;
+  }
+  RECENT_OFFSET=Math.max(0, RECENT_OFFSET + dir*RECENT_LIMIT);
+  refreshData(true);
+}
+function renderSettings(s){
+  const av=document.getElementById('aboutVer');
+  if(av) av.textContent=s.version?('v'+s.version):'—';
+  const gb=document.getElementById('guideBase');
+  if(gb) gb.textContent=location.origin+'/v1';
+  // 轮询回填时跳过用户正在编辑的控件，避免打字被重置
+  const ae=document.activeElement;
+  const sv=(el,v)=>{ if(!el||(ae&&ae===el)) return; el.value=v; };
+  const sb=(el,v)=>{ if(!el||(ae&&ae===el)) return; el.checked=v; };
+  const $=id=>document.getElementById(id);
+  sb($('setTray'),(s.settings.tray_enabled||'true')!=='false');
+  sv($('setWasm'),s.settings.deepseek_wasm_path||'');
+  sb($('setCache'),(s.settings.deepseek_session_cache||'true')!=='false');
+  sb($('setSearch'),(s.settings.deepseek_search||'false')==='true');
+  sv($('setAntiMin'),s.settings.deepseek_anti_min||'1.5');
+  sv($('setAntiMax'),s.settings.deepseek_anti_max||'3.0');
+  sv($('setRetain'),s.settings.usage_retain_days||'0');
+  sv($('setDsContext'),s.settings.deepseek_context_limit||'1000000');
+  sv($('setDsOutput'),s.settings.deepseek_output_limit||'384000');
+  sv($('setGlmContext'),s.settings.glm_context_limit||'1000000');
+  sv($('setGlmOutput'),s.settings.glm_output_limit||'128000');
+  sv($('setGlmAntiMin'),s.settings.glm_anti_min||'1.5');
+  sv($('setGlmAntiMax'),s.settings.glm_anti_max||'3.0');
+  sb($('setGlmSearch'),(s.settings.glm_search||'false')==='true');
+  sb($('setGlmCache'),(s.settings.glm_session_cache||'true')!=='false');
+  sv($('setKimiContext'),s.settings.kimi_context_limit||'262144');
+  sv($('setKimiOutput'),s.settings.kimi_output_limit||'32768');
+  sv($('setKimiAntiMin'),s.settings.kimi_anti_min||'1.5');
+  sv($('setKimiAntiMax'),s.settings.kimi_anti_max||'3.0');
+  sb($('setKimiSearch'),(s.settings.kimi_search||'false')==='true');
+  sb($('setKimiCache'),(s.settings.kimi_session_cache||'true')!=='false');
+  sv($('setQwenContext'),s.settings.qwen_context_limit||'262144');
+  sv($('setQwenOutput'),s.settings.qwen_output_limit||'65536');
+  sv($('setQwenAntiMin'),s.settings.qwen_anti_min||'1.5');
+  sv($('setQwenAntiMax'),s.settings.qwen_anti_max||'3.0');
+  sb($('setQwenSearch'),(s.settings.qwen_search||'false')==='true');
+  sb($('setQwenCache'),(s.settings.qwen_session_cache||'true')!=='false');
+}
+
+/* 恢复默认：只改表单，点保存才真正写入 */
+const DEEPSEEK_DEFAULTS={
+  session_cache:true, search:false,
+  anti_min:'1.5', anti_max:'3.0',
+  context:'1000000', output:'384000'
+};
+const GLM_DEFAULTS={
+  context:'1000000', output:'128000',
+  anti_min:'1.5', anti_max:'3.0',
+  search:false, cache:true
+};
+const KIMI_DEFAULTS={
+  context:'262144', output:'32768',
+  anti_min:'1.5', anti_max:'3.0',
+  search:false, cache:true
+};
+const QWEN_DEFAULTS={
+  context:'262144', output:'65536',
+  anti_min:'1.5', anti_max:'3.0',
+  search:false, cache:true
+};
+function resetDeepSeekSettings(){
+  document.getElementById('setCache').checked=DEEPSEEK_DEFAULTS.session_cache;
+  document.getElementById('setSearch').checked=DEEPSEEK_DEFAULTS.search;
+  document.getElementById('setAntiMin').value=DEEPSEEK_DEFAULTS.anti_min;
+  document.getElementById('setAntiMax').value=DEEPSEEK_DEFAULTS.anti_max;
+  document.getElementById('setDsContext').value=DEEPSEEK_DEFAULTS.context;
+  document.getElementById('setDsOutput').value=DEEPSEEK_DEFAULTS.output;
+  toast('已还原为默认值，点「保存」生效');
+}
+function resetGlmSettings(){
+  document.getElementById('setGlmContext').value=GLM_DEFAULTS.context;
+  document.getElementById('setGlmOutput').value=GLM_DEFAULTS.output;
+  document.getElementById('setGlmAntiMin').value=GLM_DEFAULTS.anti_min;
+  document.getElementById('setGlmAntiMax').value=GLM_DEFAULTS.anti_max;
+  document.getElementById('setGlmSearch').checked=GLM_DEFAULTS.search;
+  document.getElementById('setGlmCache').checked=GLM_DEFAULTS.cache;
+  toast('已还原为默认值，点「保存」生效');
+}
+function resetKimiSettings(){
+  document.getElementById('setKimiContext').value=KIMI_DEFAULTS.context;
+  document.getElementById('setKimiOutput').value=KIMI_DEFAULTS.output;
+  document.getElementById('setKimiAntiMin').value=KIMI_DEFAULTS.anti_min;
+  document.getElementById('setKimiAntiMax').value=KIMI_DEFAULTS.anti_max;
+  document.getElementById('setKimiSearch').checked=KIMI_DEFAULTS.search;
+  document.getElementById('setKimiCache').checked=KIMI_DEFAULTS.cache;
+  toast('已还原为默认值，点「保存」生效');
+}
+function resetQwenSettings(){
+  document.getElementById('setQwenContext').value=QWEN_DEFAULTS.context;
+  document.getElementById('setQwenOutput').value=QWEN_DEFAULTS.output;
+  document.getElementById('setQwenAntiMin').value=QWEN_DEFAULTS.anti_min;
+  document.getElementById('setQwenAntiMax').value=QWEN_DEFAULTS.anti_max;
+  document.getElementById('setQwenSearch').checked=QWEN_DEFAULTS.search;
+  document.getElementById('setQwenCache').checked=QWEN_DEFAULTS.cache;
+  toast('已还原为默认值，点「保存」生效');
+}
+
+async function saveGlmSettings(){
+  const body={
+    glm_anti_min:document.getElementById('setGlmAntiMin').value.trim(),
+    glm_anti_max:document.getElementById('setGlmAntiMax').value.trim(),
+    glm_context_limit:document.getElementById('setGlmContext').value.trim()||'1000000',
+    glm_output_limit:document.getElementById('setGlmOutput').value.trim()||'128000',
+    glm_search:document.getElementById('setGlmSearch').checked,
+    glm_session_cache:document.getElementById('setGlmCache').checked};
+  const j=await api('/settings','POST',body);
+  if(!apiOk(j))return;
+  toast('已保存并应用');refresh();
+}
+
+async function saveKimiSettings(){
+  const body={
+    kimi_anti_min:document.getElementById('setKimiAntiMin').value.trim(),
+    kimi_anti_max:document.getElementById('setKimiAntiMax').value.trim(),
+    kimi_context_limit:document.getElementById('setKimiContext').value.trim()||'262144',
+    kimi_output_limit:document.getElementById('setKimiOutput').value.trim()||'32768',
+    kimi_search:document.getElementById('setKimiSearch').checked,
+    kimi_session_cache:document.getElementById('setKimiCache').checked};
+  const j=await api('/settings','POST',body);
+  if(!apiOk(j))return;
+  toast('已保存并应用');refresh();
+}
+
+async function saveQwenSettings(){
+  const body={
+    qwen_anti_min:document.getElementById('setQwenAntiMin').value.trim(),
+    qwen_anti_max:document.getElementById('setQwenAntiMax').value.trim(),
+    qwen_context_limit:document.getElementById('setQwenContext').value.trim()||'262144',
+    qwen_output_limit:document.getElementById('setQwenOutput').value.trim()||'65536',
+    qwen_search:document.getElementById('setQwenSearch').checked,
+    qwen_session_cache:document.getElementById('setQwenCache').checked};
+  const j=await api('/settings','POST',body);
+  if(!apiOk(j))return;
+  toast('已保存并应用');refresh();
+}
+
+async function testProxy(){
+  const el=document.getElementById('accProxy');
+  const out=document.getElementById('proxyTestResult');
+  const px=(el&&el.value||'').trim();
+  if(!px){ out.textContent='请先填写代理地址'; return; }
+  if(testProxy._busy) return;   // 防重入：连点两次旧慢响应会覆盖新结果
+  testProxy._busy=true;
+  out.textContent='测试中…';
+  try{
+    const j=await api('/proxy/test','POST',{proxy:px});
+    if(!j){ out.textContent='测试失败'; return; }
+    if(j.ok){
+      out.innerHTML=`<span class="tag on">可用</span> 出口 IP <b>${esc(j.exit_ip||'')}</b>（${j.elapsed_ms||0}ms）`+
+        (j.warning?` <span class="tag off">${esc(j.warning)}</span>`:'');
+    }else{
+      out.innerHTML=`<span class="tag err">不可用</span> ${esc(j.error||'')}`;
+    }
+  }catch(e){
+    out.innerHTML=`<span class="tag err">不可用</span> ${esc(String(e.message||e))}`;
+  }finally{
+    testProxy._busy=false;
+  }
+}
+function openAccModal(acc,presetProv){
+  document.getElementById('accModalTitle').textContent=acc?'编辑账号':'添加账号';
+  document.getElementById('accId').value=acc?acc.id:'';
+  document.getElementById('accName').value=acc?acc.name:'';
+  const provSel=document.getElementById('accProvider');
+  // 新增时可由供应商详情预设平台；select 里没有的 id（自定义站点）落到 __custom__
+  const hasOpt=presetProv?[...provSel.options].some(o=>o.value===presetProv):false;
+  provSel.value=acc?acc.provider
+    :(presetProv&&presetProv!=='__custom__'?(hasOpt?presetProv:'__custom__'):'deepseek');
+  const provHost=document.getElementById('sel-accProvider');
+  provSel.disabled=!!acc;
+  provHost.classList.toggle('disabled',!!acc);
+  const provLabel=document.getElementById('accProviderLabel');
+  if(provLabel) provLabel.textContent=acc?'平台（创建后不可修改）':'平台';
+  selOpen('accProvider',false);
+  selSync('accProvider');
+  ['accToken','accDevice','accSettings','accCookie'].forEach(i=>document.getElementById(i).value='');
+  ['accSiteId','accBaseUrl','accApiKey','accModels'].forEach(i=>{
+    const el=document.getElementById(i); if(el) el.value='';
+  });
+  const tp=document.getElementById('accToolProto');
+  if(tp){ tp.value='auto'; selSync('accToolProto'); }
+  ACC_TOOL_DIRTY=false;
+  const pxEl=document.getElementById('accProxy');
+  if(pxEl) pxEl.value=acc?(acc.proxy||''):'';
+  const eg=acc?(acc.egress||'system'):'system';
+  document.getElementById('accEgress').value=eg;
+  selSync('accEgress');
+  onEgressChange();
+  const adv=document.getElementById('accAdv'); if(adv) adv.open=false;
+  onProviderChange();
+  openModal('accModal');
+  setTimeout(()=>document.getElementById('accName').focus(),30);
+}
+function editAcc(id){
+  const a=((LAST_STATE&&LAST_STATE.accounts)||[]).find(x=>x.id===id);
+  if(a) openAccModal(a);
+}
+function onEgressChange(){
+  const mode=document.getElementById('accEgress').value;
+  const wrap=document.getElementById('accProxyWrap');
+  if(wrap) wrap.style.display = mode==='custom' ? 'block' : 'none';
+  const cp=document.getElementById('clashPreset');
+  if(cp) cp.style.display = (mode==='custom' && window.__clashProxy) ? '' : 'none';
+  const hint=document.getElementById('accEgressHint');
+  if(hint){
+    if(mode==='direct') hint.textContent='直连：强制忽略系统代理。若 Clash 是 TUN+规则模式，国内站（DeepSeek/Kimi/千问）出口仍是家宽 IP；仅当 Clash 切「全局模式」时直连才会走节点。';
+    else if(mode==='custom') hint.textContent='自定义代理：登录、健康检查、聊天请求都走这个代理，出口保持一致。本机开着 Clash 时可点「交给 Clash 分流」按它的规则走。';
+    else hint.textContent='跟随系统代理：Clash 开系统代理时走代理，关闭时直连。';
+  }
+}
+function useClash(){
+  const px=window.__clashProxy||'http://127.0.0.1:7897';
+  const el=document.getElementById('accProxy');
+  if(el) el.value=px;
+  const out=document.getElementById('proxyTestResult');
+  if(out) out.textContent='已填入 '+px+'（点击「测试代理」验证出口）';
+}
+function onProviderChange(){
+  const p=document.getElementById('accProvider').value;
+  const t=document.getElementById('accCredHint');
+  const hints={
+    chatglm:'智谱清言：浏览器登录后会自动抓取 refresh_token（也可在下面手动粘贴）。',
+    kimi:'Kimi：浏览器登录后会自动抓取 accessToken（Authorization Bearer；也可手动粘贴）。',
+    qwen:'通义千问：浏览器登录后会自动抓取 access_token（OpenWebUI；也可手动粘贴）。',
+    cantrust:'CanTrustAI：把 /dashboard/keys 创建的 ctai_ 开头的 API Key 粘贴到下面的「凭证」框。',
+    __custom__:'自定义站点：填接口地址与 API Key，保存时自动探测该站模型并登记前缀。'
+  };
+  if(t) t.textContent = hints[p] || 'DeepSeek：浏览器登录后会自动抓取，下面的凭证可以留空。';
+  const cw=document.getElementById('accCustomWrap');
+  if(cw) cw.style.display = p==='__custom__' ? '' : 'none';
+}
+/* 自定义站点的工具协议下拉：默认自动；用户手动改过记为显式选择
+   （创建响应 tool_support=false 时只在「没显式选过」才切强制伪桥接） */
+let ACC_TOOL_DIRTY=false;
+function onAccToolProtoPick(){ ACC_TOOL_DIRTY=true; }
+/* ── 主题化确认弹窗：替代原生 confirm()，Promise 风格 ── */
+let _confirmResolve=null,_confirmYes=false;
+let _disclaimerResolve=null;
+function uiConfirm(msg,opts){
+  opts=opts||{};
+  return new Promise(resolve=>{
+    if(_confirmResolve){ const prev=_confirmResolve; _confirmResolve=null; _confirmYes=false; prev(false); }
+    _confirmResolve=resolve;_confirmYes=false;
+    const t=document.getElementById('confirmTitle');
+    if(t) t.textContent=opts.title||'确认操作';
+    document.getElementById('confirmMsg').textContent=msg;
+    const yes=document.getElementById('confirmYes');
+    yes.textContent=opts.yes||'确定';
+    yes.classList.toggle('danger',!!opts.danger);
+    openModal('confirmModal');
+  });
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('show');
+  if(!document.querySelector('.modal-bg.show')){
+    document.body.classList.remove('modal-open');
+    document.documentElement.classList.remove('modal-open');
+  }
+  if(id==='confirmModal'&&_confirmResolve){
+    const r=_confirmResolve;_confirmResolve=null;r(_confirmYes);
+  }
+  if(id==='disclaimerModal'&&_disclaimerResolve){
+    // Escape 等途径关掉免责弹窗：必须 resolve（false=未同意，不写
+    // localStorage、下次刷新会再弹），否则 init 永远卡在 await——软锁
+    // 整个面板（2026-11-01 审计 UI-1）
+    const r=_disclaimerResolve;_disclaimerResolve=null;r(false);
+  }
+}
+function openModal(id){
+  document.body.classList.add('modal-open');
+  document.documentElement.classList.add('modal-open');
+  document.getElementById(id).classList.add('show');
+  // 焦点移入弹窗（键盘 Esc 关闭后 Tab 起点不可预期的问题，轻量版）：
+  // 程序化 focus 不触发 ：focus-visible，鼠标用户看不到焦点环；
+  // accModal/keyModal 自带的定点 focus 注册得更晚，会覆盖这里的兜底
+  try{
+    const m=document.getElementById(id);
+    const f=m.querySelector('input:not([type=hidden]),button,select,textarea');
+    if(f) setTimeout(()=>{ try{f.focus({preventScroll:true});}catch(e){} },30);
+  }catch(e){}
+}
+
+/* 首次启动的使用声明弹窗：同意后写入 localStorage 留痕，此后不再弹。
+   Escape 关闭按「未同意」处理（放行进入面板、不写留痕，下次再弹），
+   Promise 绝不悬挂——closeModal 里的 disclaimer 分支兜底 resolve。
+   弹窗失败不阻塞面板（完整声明仍可见于仓库根目录 DISCLAIMER.md）。 */
+async function ensureDisclaimer(){
+  try{
+    /* 2026-11-28 用户拍板：首次使用不弹任何东西，直接进总览页。
+       声明文本保留在仓库 DISCLAIMER.md；这里静默记下「已读」。 */
+    if(localStorage.getItem('wapi_disclaimer_agreed')) return;
+    localStorage.setItem('wapi_disclaimer_agreed','1');
+  }catch(e){ /* 不阻塞面板 */ }
+}
+
+/* ── 苹果风下拉：包装原生 select，保留原有取值/onchange 逻辑 ── */
+function selEl(id){ return document.getElementById('sel-'+id); }
+function selBuild(id){
+  const host=selEl(id); if(!host) return;
+  const native=document.getElementById(id);
+  const menu=document.getElementById('menu-'+id);
+  if(!native||!menu) return;
+  menu.innerHTML='';
+  Array.from(native.options).forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='sel-opt';
+    b.setAttribute('aria-selected', String(i===native.selectedIndex));
+    b.innerHTML='<svg class="tick" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg><span></span>';
+    b.querySelector('span').textContent=opt.textContent;
+    b.onclick=()=>selPick(id,i);
+    menu.appendChild(b);
+  });
+  selSync(id);
+}
+function selSync(id){
+  const native=document.getElementById(id);
+  const lbl=document.getElementById('lbl-'+id);
+  const menu=document.getElementById('menu-'+id);
+  if(!native) return;
+  if(lbl) lbl.textContent=native.selectedIndex>=0?native.options[native.selectedIndex].textContent:'';
+  if(menu) Array.from(menu.children).forEach((b,i)=>b.setAttribute('aria-selected',String(i===native.selectedIndex)));
+}
+function selPick(id,i){
+  const native=document.getElementById(id);
+  if(!native) return;
+  native.selectedIndex=i;
+  selSync(id);
+  selOpen(id,false);
+  native.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function selOpen(id,open){
+  const host=selEl(id); if(!host) return;
+  document.querySelectorAll('.sel.open').forEach(other=>{ if(other!==host) other.classList.remove('open'); });
+  host.classList.toggle('open',open);
+  if(open) selSync(id);
+}
+function selToggle(id){
+  const host=selEl(id); if(!host) return;
+  selOpen(id,!host.classList.contains('open'));
+}
+document.addEventListener('mousedown',e=>{
+  document.querySelectorAll('.sel.open').forEach(host=>{
+    if(!host.contains(e.target)) host.classList.remove('open');
+  });
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const open=document.querySelectorAll('.sel.open');
+  if(open.length){ open.forEach(host=>host.classList.remove('open')); return; }
+  document.querySelectorAll('.modal-bg.show').forEach(el=>{ if(el.id) closeModal(el.id); });
+});
+async function saveAccount(){
+  const id=document.getElementById('accId').value;
+  const body={name:document.getElementById('accName').value.trim()||'未命名账号',
+    provider:document.getElementById('accProvider').value,note:''};
+  const t=document.getElementById('accToken').value.trim();
+  const d=document.getElementById('accDevice').value.trim();
+  const st=document.getElementById('accSettings').value.trim();
+  const c=document.getElementById('accCookie').value.trim();
+  const px=document.getElementById('accProxy').value.trim();
+  const eg=document.getElementById('accEgress').value;
+  // 自定义站点走专用接口：保存时自动探测模型、登记前缀、建池
+  if(!id && body.provider==='__custom__'){
+    const site=document.getElementById('accSiteId').value.trim().toLowerCase();
+    const base=document.getElementById('accBaseUrl').value.trim();
+    const key=document.getElementById('accApiKey').value.trim();
+    const models=document.getElementById('accModels').value.split(',').map(s=>s.trim()).filter(Boolean);
+    if(!site||!base){ toast('请填写站点标识与接口地址'); return; }
+    const tpEl=document.getElementById('accToolProto');
+    // 工具协议仅在用户显式选过时才随请求发送（后端约定：字段缺省 + 探测到
+    // 上游不认 tools 时由后端自动落 pseudo）；没动过就不传，留给后端探测
+    const customBody={name:site,account_name:body.name,
+      base_url:base,api_key:key,models};
+    if(ACC_TOOL_DIRTY&&tpEl&&tpEl.value) customBody.tool_proto=tpEl.value;
+    toast('正在探测该站模型…');
+    const j=await api('/providers/custom','POST',customBody);
+    if(!apiOk(j))return;
+    closeModal('accModal');refresh();
+    // 契约兜底：后端探测后报告该站不支持工具调用——用户没显式选过协议时
+    // 自动切到强制伪桥接并提示；显式选了别的则尊重用户
+    if(j.tool_support===false && !ACC_TOOL_DIRTY){
+      const tp2=document.getElementById('accToolProto');
+      if(tp2) tp2.value='pseudo';
+      if(typeof selSync==='function') selSync('accToolProto');
+      toast('该站不支持工具调用，已选强制伪桥接');
+      return;
+    }
+    toast(j.probed?`已接入，识别到 ${(j.models||[]).length} 个模型`:'已接入（模型清单来自手填）');
+    return;
+  }
+  if(t)body.auth_token=t;if(d)body.device_id=d;if(st)body.settings_token=st;if(c)body.cookie=c;
+  body.egress=eg;
+  if(eg==='custom'&&px)body.proxy=px;
+  if(eg!=='custom')body.proxy='';
+  const j = id ? await api('/accounts/'+id,'PUT',body) : await api('/accounts','POST',body);
+  if(!apiOk(j))return;   // 失败保留弹窗与输入，错误已 toast
+  closeModal('accModal');refresh();toast('已保存');
+}
+async function toggleAcc(id,en){const j=await api('/accounts/'+id,'PUT',{enabled:en});if(apiOk(j))refresh();}
+async function checkAcc(id){
+  toast('正在检查账号…');
+  const j=await api('/accounts/'+id+'/check','POST',{});
+  if(j&&j.ok){toast('账号正常');refresh();}
+  else toast((j&&j.error)||'凭证已失效，请重新登录');
+}
+let CHECKING_ALL=false;
+async function checkAllAcc(){
+  if(CHECKING_ALL) return;
+  const accs=((LAST_STATE&&LAST_STATE.accounts)||[]);
+  if(!accs.length){ toast('还没有账号'); return; }
+  CHECKING_ALL=true;
+  const btn=document.getElementById('checkAllBtn');
+  const orig=btn?btn.textContent:'';
+  const bad=[];   // 单账号失败不再静默吞掉（2026-11-01 审计）
+  // 串行逐个检查：避免并发打上游触发风控
+  for(let i=0;i<accs.length;i++){
+    if(btn) btn.textContent=`检查中 ${i+1}/${accs.length}`;
+    try{
+      const j=await api('/accounts/'+accs[i].id+'/check','POST',{});
+      if(!j||!j.ok) bad.push(accs[i].name||accs[i].id);
+    }catch(e){ bad.push(accs[i].name||accs[i].id); }
+  }
+  CHECKING_ALL=false;
+  if(btn) btn.textContent=orig;
+  if(bad.length) toast(`${accs.length-bad.length}/${accs.length} 正常，失效：${bad.join('、')}（请重新登录）`);
+  else toast(`${accs.length} 个账号凭证全部正常`);
+  refresh();
+}
+async function delAcc(id){if(await uiConfirm('确定删除该账号？',{title:'删除账号',danger:true})){const j=await api('/accounts/'+id,'DELETE');if(apiOk(j)){refresh();toast('已删除');}}}
+function openKeyModal(){document.getElementById('keyName').value='';
+  document.getElementById('keyResult').style.display='none';
+  const btn=document.getElementById('keyGenBtn');btn.disabled=false;btn.textContent='生成';
+  openModal('keyModal');
+  setTimeout(()=>document.getElementById('keyName').focus(),30);}
+let KEY_CREATING=false;
+async function createKey(){
+  if(KEY_CREATING)return;
+  const name=document.getElementById('keyName').value.trim()||'未命名 Key';
+  const btn=document.getElementById('keyGenBtn');
+  KEY_CREATING=true;
+  if(btn){btn.disabled=true;btn.textContent='生成中…';}
+  let j;
+  try{j=await api('/keys','POST',{name});}
+  catch(e){j={ok:false,error:(e&&e.message)||'生成失败'};}
+  finally{KEY_CREATING=false;}
+  if(j&&j.ok){document.getElementById('keyResult').style.display='block';
+    document.getElementById('keyValue').textContent=j.key.key;refresh();
+    if(btn)btn.textContent='已生成';
+  }else{
+    if(btn){btn.disabled=false;btn.textContent='生成';}
+    toast((j&&j.error)||'生成失败');
+  }
+}
+async function toggleKey(id,en){const j=await api('/keys/'+id,'PUT',{enabled:en});if(apiOk(j))refresh();}
+let EDIT_KEY_ID='';
+let EDIT_KEY_MODELS=[];
+function openKeyView(id){
+  const s=LAST_STATE; if(!s) return;
+  const k=(s.keys||[]).find(x=>x.id===id); if(!k) return;
+  document.getElementById('keyViewMeta').textContent =
+    `${k.name} · 创建于 ${fmtTime(k.created_at)}${k.note?(' · '+k.note):''}`;
+  document.getElementById('keyViewValue').textContent = k.key;
+  openModal('keyViewModal');
+}
+function openKeyEdit(id){
+  const s=LAST_STATE; if(!s) return;
+  const k=(s.keys||[]).find(x=>x.id===id); if(!k) return;
+  EDIT_KEY_ID=id; EDIT_KEY_MODELS=(k.models||[]).slice();
+  document.getElementById('editKeyName').value=k.name||'';
+  document.getElementById('editKeyNote').value=k.note||'';
+  const accSel=new Set(k.accounts||[]);
+  document.getElementById('editKeyAcc').innerHTML=(s.accounts||[]).map(a=>
+    `<label class="pick-item" data-provider="${esc(a.provider)}"><input type="checkbox" value="${esc(a.id)}" ${accSel.has(a.id)?'checked':''} onchange="renderKeyModelPicker()"><span>${esc(a.name)}</span><em>${esc(a.provider)}</em></label>`
+  ).join('')||'<div class="muted" style="padding:8px">还没有账号</div>';
+  renderKeyModelPicker();
+  openModal('keyEditModal');
+}
+function renderKeyModelPicker(){
+  const s=LAST_STATE||{};
+  const box=document.getElementById('editKeyModel');
+  if(box.querySelector('input')){
+    EDIT_KEY_MODELS=[...box.querySelectorAll('input:checked')].map(x=>x.value);
+  }
+  const provs=new Set([...document.querySelectorAll('#editKeyAcc input:checked')]
+    .map(x=>x.closest('.pick-item').dataset.provider));
+  const provMap=s.model_providers||{};
+  const provOf=m=>provMap[m]||(()=>{const t=String(m||'').toLowerCase();
+    if(t.startsWith('glm'))return'chatglm'; if(t.startsWith('kimi')||t.startsWith('moonshot'))return'kimi';
+    if(t.startsWith('qwen'))return'qwen'; return'deepseek';})();
+  const visible=(s.models||[]).filter(m=>provs.size===0||provs.has(provOf(m)));
+  const sel=new Set(EDIT_KEY_MODELS);
+  box.innerHTML=visible.map(m=>
+    `<label class="pick-item"><input type="checkbox" value="${esc(m)}" ${sel.has(m)?'checked':''}><span>${esc(m)}</span></label>`
+  ).join('')||'<div class="muted" style="padding:8px">所选账号没有可用模型</div>';
+}
+async function saveKeyEdit(){
+  const name=document.getElementById('editKeyName').value.trim()||'未命名 Key';
+  const accounts=[...document.querySelectorAll('#editKeyAcc input:checked')].map(x=>x.value);
+  const models=[...document.querySelectorAll('#editKeyModel input:checked')].map(x=>x.value);
+  const note=document.getElementById('editKeyNote').value.trim();
+  // 归属人/到期/额度四字段已退役，不再提交
+  const j=await api('/keys/'+EDIT_KEY_ID,'PUT',{name,accounts,models,note});
+  if(j.ok){closeModal('keyEditModal');toast('已保存');refresh();}
+  else toast(j.error||'保存失败');
+}
+async function openKeyDetail(id){
+  const s=LAST_STATE; if(!s) return;
+  const k=(s.keys||[]).find(x=>x.id===id); if(!k) return;
+  document.getElementById('kdTitle').textContent='Key 详情 · '+k.name;
+  const qs=RANGE==='all'?'':('?range='+encodeURIComponent(RANGE)
+    +'&start='+encodeURIComponent(RANGE_START)+'&end='+encodeURIComponent(RANGE_END));
+  const j=await api('/keys/'+id+'/detail'+qs);
+  const t=(j&&j.total)||{n:0,t:0,ok:0};
+  document.getElementById('kdTotals').innerHTML=`
+    <div class="today-item"><span>请求数</span><b>${fmt(t.n)}</b></div>
+    <div class="today-item"><span>Token</span><b>${fmtTok(t.t)}</b></div>
+    <div class="today-item"><span>成功率</span><b>${t.n?((t.ok/t.n*100).toFixed(1)+'%'):'–'}</b></div>`;
+  const daily=(j&&j.daily)||[];
+  const models=(j&&j.by_model)||[];
+  document.getElementById('kdModels').innerHTML=models.length?models.map(m=>
+    `<div class="err-row"><span>${esc(m.model||'–')}</span><b>${fmt(m.n)} 次 · ${fmtTok(m.t)}</b></div>`).join(''):'<div class="muted">暂无数据</div>';
+  const more=document.getElementById('kdMore');
+  if(more) more.innerHTML=`<button class="btn gray sm" onclick="showKeyDaily('${id}')">在图表中查看每日消耗</button>`;
+  openModal('keyDetailModal');
+}
+function showKeyDaily(id){
+  closeModal('keyDetailModal');
+  switchTab('overview');
+  DAILY_KEY=id;
+  BAR_OFFSET=0;
+  if(LAST_STATE) syncDailyKey(LAST_STATE);
+  renderBars();
+}
+async function exportCsv(){
+  const p=new URLSearchParams();
+  if(RANGE!=='all'){p.set('range',RANGE);p.set('start',RANGE_START);p.set('end',RANGE_END);}
+  // 导出跟随界面所见：最近请求区的筛选同步进导出（2026-11-01 审计 UI-15）
+  if(RECENT_STATUS) p.set('status',RECENT_STATUS);
+  if(RECENT_KEY) p.set('key_id',RECENT_KEY);
+  if(RECENT_ACC) p.set('account_id',RECENT_ACC);
+  const qs=p.toString()?('?'+p.toString()):'';
+  try{
+    const r=await fetch('/admin/api/usage/export'+qs,{headers:{'X-Admin-Token':TOKEN}});
+    if(!r.ok){toast('导出失败');return;}
+    const blob=await r.blob();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='webai2api-usage.csv';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    toast('已导出');
+  }catch(e){toast('导出失败');}
+}
+async function delKey(id){if(await uiConfirm('确定删除该 Key？',{title:'删除 Key',danger:true})){const j=await api('/keys/'+id,'DELETE');if(apiOk(j)){refresh();toast('已删除');}}}
+async function saveTray(){
+  const on=document.getElementById('setTray').checked;
+  const j=await api('/settings','POST',{tray_enabled:on?'true':'false'});
+  if(apiOk(j)) toast(on?'已开启托盘（重启后生效）':'已关闭托盘（重启后生效）');
+}
+async function loadSystem(){
+  try{
+    const j=await api('/system');
+    if(!j||!j.ok) return;
+    const a=document.getElementById('setAutostart'); if(a) a.checked=!!j.autostart;
+    const tr=document.getElementById('setTray');
+    if(tr && LAST_STATE) tr.checked=(LAST_STATE.settings.tray_enabled||'true')!=='false';
+    const h=document.getElementById('sysHint');
+    if(h) h.textContent='数据目录：'+j.data_dir+(j.backups&&j.backups.length?(' · 最近备份：'+j.backups[0].name):'');
+    const u=j.usage_db;
+    const uh=document.getElementById('usageDbHint');
+    if(uh && u){
+      const mb=(Number(u.bytes)||0)/1048576;
+      const size=mb>=1?(mb.toFixed(1)+' MB'):(Math.max(1,Math.round((Number(u.bytes)||0)/1024))+' KB');
+      let span='';
+      if(u.oldest){
+        const d0=new Date(Number(u.oldest)*1000), d1=new Date(Number(u.newest||u.oldest)*1000);
+        const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
+        span=` · 数据范围 ${fmt(d0)}–${fmt(d1)}`;
+      }
+      uh.textContent=`当前 ${fmt(u.rows)} 条${span} · 数据库 ${size}`;
+    }
+  }catch(e){}
+}
+async function cleanUsageNow(){
+  const days=Number((document.getElementById('setRetain').value||'0').trim())||0;
+  if(days<=0){ toast('请先把保留天数设为大于 0 的值'); return; }
+  if(!(await uiConfirm(`将删除 ${days} 天前的历史用量记录，确定继续？`,{title:'清理历史用量',danger:true}))) return;
+  const j=await api('/system/usage/clean','POST',{days});
+  if(j&&j.ok){
+    toast(j.removed?`已清理 ${j.removed} 条`:'没有需要清理的记录');
+    loadSystem();
+  }else toast((j&&j.error)||'清理失败');
+}
+async function saveAutostart(){
+  const on=document.getElementById('setAutostart').checked;
+  const j=await api('/system/autostart','POST',{enabled:on});
+  if(j&&(j.ok===undefined||j.ok)) toast(j.autostart?'已设置开机启动':'已取消开机启动');
+  else toast((j&&j.error)||'设置失败');
+}
+async function doBackup(){
+  const j=await api('/system/backup','POST',{});
+  toast(j&&j.ok?('已备份：'+j.file):'备份失败');
+  loadSystem();
+}
+async function showLogs(){
+  const j=await api('/system/logs?lines=300');
+  const el=document.getElementById('logText');
+  el.textContent=(j&&j.lines&&j.lines.length)?j.lines.join('\n'):'暂无日志';
+  openModal('logModal');
+}
+let _POLL_TIMER=null;
+async function doShutdown(){
+  if(!(await uiConfirm('确定退出 webai2api？退出后接口将不可用。',{title:'退出程序',danger:true}))) return;
+  try{
+    const j=await api('/system/shutdown','POST',{});
+    if(j&&!j.ok){ toast(j.error||'退出失败'); return; }
+  }catch(e){ /* 服务已在退出途中，网络错误属预期 */ }
+  // 停轮询 + 静态遮罩：否则每 15s 一次「网络错误」toast 循环（2026-11-01 审计）
+  if(_POLL_TIMER){ clearInterval(_POLL_TIMER); _POLL_TIMER=null; }
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px';
+  ov.innerHTML='<div style="font-size:17px;font-weight:600">服务已退出</div><div class="muted">网关已停止，接口不可用。可安全关闭此页面。</div>';
+  document.body.appendChild(ov);
+  document.title='webai2api · 已退出';
+}
+async function saveDeepSeekSettings(){
+  const body={deepseek_wasm_path:document.getElementById('setWasm').value.trim(),
+    deepseek_session_cache:document.getElementById('setCache').checked,
+    deepseek_search:document.getElementById('setSearch').checked,
+    deepseek_anti_min:document.getElementById('setAntiMin').value.trim(),
+    deepseek_anti_max:document.getElementById('setAntiMax').value.trim(),
+    deepseek_context_limit:document.getElementById('setDsContext').value.trim()||'1000000',
+    deepseek_output_limit:document.getElementById('setDsOutput').value.trim()||'384000'};
+  const j=await api('/settings','POST',body);
+  if(!apiOk(j))return;
+  toast('DeepSeek 设置已保存');refresh();
+}
+async function saveGeneralSettings(){
+  const body={usage_retain_days:(document.getElementById('setRetain').value||'0').trim()};
+  const j=await api('/settings','POST',body);
+  if(!apiOk(j))return;
+  toast('已保存');refresh();
+}
+function clampLimit(el){
+  const cap=Number(el.dataset.cap||0);
+  if(!cap) return;
+  let v=Number(el.value);
+  if(!Number.isFinite(v) || v<1){ el.value=String(cap); return; }
+  if(v>cap){ el.value=String(cap); toast('已按该模型上限收敛为 '+cap.toLocaleString()); }
+}
+function bindLimitInputs(){
+  ['setDsContext','setDsOutput','setGlmContext','setGlmOutput',
+   'setKimiContext','setKimiOutput','setQwenContext','setQwenOutput'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el && !el.dataset.bound){
+      el.dataset.bound='1';
+      el.addEventListener('change',()=>clampLimit(el));
+      el.addEventListener('blur',()=>clampLimit(el));
+    }
+  });
+}
+
+/* ── 主题：黑白两套（背景纹理/自定义底色/强调色已全部下线） ── */
+document.addEventListener("DOMContentLoaded",()=>{if(window.renderThemeChips)renderThemeChips();});
+function openRowMenu(btn,force){
+  // 单例浮层：把 .row-menu 挂到 body 并按 ⋯ 按钮位置 fixed 定位。
+  // 留在原地会被 .tbl-scroll 的 overflow:auto 裁剪成一条窄缝（之前踩过的坑），
+  // 且会被邻近行按钮压住，故整块菜单移出表格。
+  const menu = btn.parentElement.querySelector('.row-menu');
+  if(!menu) return null;
+  const wasOpen = menu.classList.contains('open');
+  closeRowMenus();
+  if(wasOpen && !force) return null;
+  // 先测尺寸再挂载：.row-menu 是 display:none，直接挂上去量出来是 0，
+  // 定位会算成左上角。这里临时挂到 body（视觉隐藏）量一次。
+  menu.style.visibility = 'hidden';
+  menu.style.display = 'block';
+  document.body.appendChild(menu);
+  const mr = menu.getBoundingClientRect();
+  menu.style.visibility = '';
+  menu.style.display = '';
+  const br = btn.getBoundingClientRect();
+  const gap = 6, pad = 8;
+  const h = mr.height || 0, w = mr.width || 140;
+  let top = br.bottom + gap;
+  if(top + h > window.innerHeight - pad){
+    const up = br.top - gap - h;
+    top = up >= pad ? up : Math.max(pad, window.innerHeight - pad - h);
+  }
+  let left = br.right - w;
+  left = Math.min(Math.max(pad, left), window.innerWidth - pad - w);
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+  menu.classList.add('open');
+  // 记住来源按钮，便于关闭时归位
+  menu._anchor = btn;
+  btn.classList.add('menu-anchor');
+  return menu;
+}
+function closeRowMenus(){
+  document.querySelectorAll('.row-menu.open').forEach(m=>{
+    m.classList.remove('open');
+    const a = m._anchor;
+    if(a){
+      a.classList.remove('menu-anchor');
+      const wrap = a.parentElement;
+      if(wrap && wrap.classList.contains('row-menu-wrap')) wrap.appendChild(m);
+      m._anchor = null;
+    }
+  });
+  document.querySelectorAll('.menu-anchor').forEach(b=>b.classList.remove('menu-anchor'));
+}
+function toggleAccMenu(btn,ev){
+  // document 上的 click 监听负责「点别处收起」。这里不能再 stopPropagation：
+  // 冒泡被掐断后，点按钮并不会触发收起，但打开态靠 _guardClick 标记保护本次事件。
+  openRowMenu(btn);
+  _guardClick = true;
+  if(ev) ev.preventDefault();
+}
+let _guardClick = false;
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeRowMenus();
+});
+document.addEventListener('click',()=>{
+  if(_guardClick){ _guardClick = false; return; }
+  closeRowMenus();
+});
+// 菜单挂在 body 上，页面滚动/改窗口大小后与按钮脱位 → 直接收起
+window.addEventListener('scroll',()=>closeRowMenus(),true);
+window.addEventListener('resize',()=>closeRowMenus());
+
+
+/* ── 主题系统：只保留白 / 黑两套 ── */
+const THEMES=[
+  {id:'light',name:'白色', sw:'#ffffff', dark:false},
+  {id:'dark', name:'黑色', sw:'#050505', dark:true},
+];
+function isDarkTheme(t){ const th=THEMES.find(x=>x.id===t); return th?th.dark:false; }
+function currentTheme(){
+  const t=document.documentElement.getAttribute('data-theme');
+  return THEMES.some(x=>x.id===t)?t:'light';
+}
+function applyTheme(t){
+  if(!THEMES.some(x=>x.id===t)) t='light';
+  const root=document.documentElement;
+  root.setAttribute('data-theme',t);
+  try{ localStorage.setItem('wapi_theme',t); }catch(e){}
+  tuneGlass(isDarkTheme(t));
+  renderThemeChips();
+  document.body.classList.add('theme-fade');
+  clearTimeout(applyTheme._t);
+  applyTheme._t=setTimeout(()=>document.body.classList.remove('theme-fade'),460);
+}
+function renderThemeChips(){
+  const host=document.getElementById('themeChips');
+  if(!host) return;
+  const cur=currentTheme();
+  host.innerHTML=THEMES.map(x=>{
+    const on=x.id===cur;
+    return `<button type="button" class="theme-opt${on?' on':''}" onclick="applyTheme('${x.id}')" aria-pressed="${on}">`
+      +`<span class="to-swatch" style="background:${x.sw}"></span><span class="to-name">${x.name}</span>`
+      +`<span class="to-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>`
+      +`</button>`;
+  }).join('');
+}
+/* ── 液玻璃（hyalite）：悬浮表面的边缘折射 ── */
+function glassOpts(dark){
+  return {
+    bevel:22, thickness:30, slope:1.25, shape:'squircle',
+    blur:6, dispersion:.6,
+    shade: dark?.6:.30, rim: dark?1.9:1.35,
+    edgeW:6, sat:.92, edge: dark?.42:.26,
+    light:-140, settle:160
+  };
+}
+function tuneGlass(dark){
+  try{
+    if(!window.Hyalite || !Hyalite.supported()) return;
+    Hyalite.setOpts(glassOpts(dark));
+  }catch(e){}
+}
+(function initGlass(){
+  try{
+    if(!window.Hyalite || !Hyalite.supported()) return;
+    Hyalite.watch(document.body,'.hyalite',glassOpts(isDarkTheme(currentTheme())));
+  }catch(e){}
+})();
+
+(async function init(){
+  const loc=location.origin;
+  document.getElementById('baseHint').textContent=loc+'/v1';
+  document.getElementById('baseHint2').textContent=loc+'/v1';
+  let OC_SNIP='';
+  let LIMITS={deepseek:{context:1000000,output:384000},chatglm:{context:1000000,output:128000},kimi:{context:262144,output:32768},qwen:{context:262144,output:65536}};
+  const provOf=m=>{const s=String(m||'').toLowerCase();
+    if(s.startsWith('glm'))return'chatglm'; if(s.startsWith('kimi')||s.startsWith('moonshot'))return'kimi';
+    if(s.startsWith('qwen'))return'qwen'; return'deepseek';};
+  function buildSnippet(models,keyVal){
+    const lines=[];
+    for(const m of models){
+      const low=m.toLowerCase();
+      const prov=provOf(m);
+      const lim=LIMITS[prov]||LIMITS.deepseek;
+      const reason=!(low==='deepseek-chat'||low==='deepseek-v4-flash');
+      // V2 variants 是数组（每项 {id, settings}），对象 map 过不了 schema，
+      // 整个 provider 会被 opencode 静默丢弃
+      const tiers = prov==='chatglm' ? [["快速","low"],["深度","medium"],["极致","max"]]
+        : prov==='kimi' ? (low.includes('k2.6')
+          ? [["标准","low"],["进阶","high"]]
+          : [["标准","low"],["进阶","high"],["极致","max"]])
+        : prov==='qwen' ? (low.includes('flash')
+          ? [["思考","high"],["快速","low"]]
+          : [["自动","medium"],["思考","high"],["快速","low"]])
+        : null;
+      const variants = tiers
+        ? `,
+      "variants": [${tiers.map(([id,eff])=>`{ "id": ${JSON.stringify(id)}, "settings": { "reasoningEffort": "${eff}" } }`).join(", ")}]`
+        : '';
+      // 图片输入按真实能力声明（与后端 _build_opencode_snippet 同口径）：
+      // 只有 deepseek/chatglm 支持上行图片，kimi/qwen 是纯文本——此前
+      // 前端片段全写 image，客户端向 kimi/qwen 发图会被静默丢弃
+      // （2026-11-01 审计 UI-5）
+      const caps = (prov==='deepseek'||prov==='chatglm')
+        ? '"input": ["image","text"]' : '"input": ["text"]';
+      lines.push(`    ${JSON.stringify(m)}: { "name": ${JSON.stringify(m)},\n`
+        +`      "capabilities": { ${caps}, "output": ["text"],\n`
+        +`        "reasoning": { "supported": ${reason} } },\n`
+        +`      "limit": { "context": ${lim.context}, "output": ${lim.output} }${variants} }`);
+    }
+    return `"webai2api": {
+  "package": "@opencode/ai/providers/openai-compatible",
+  "name": "webai2api 多账号网关",
+  "settings": {
+    "baseURL": "${loc}/v1",
+    "apiKey": ${JSON.stringify(keyVal||'')},
+    "maxRetries": 0
+  },
+  "compatibility": { "streamUsage": true },
+  "models": {
+${lines.join(',\n')}
+  }
+}`;
+  }
+  window.__setLimits=function(settings){
+    const n=(v,d)=>{const x=Number(v);return Number.isFinite(x)&&x>0?x:d;};
+    LIMITS={deepseek:{context:n(settings.deepseek_context_limit,1000000),output:n(settings.deepseek_output_limit,384000)},
+            chatglm:{context:n(settings.glm_context_limit,1000000),output:n(settings.glm_output_limit,128000)},
+            kimi:{context:n(settings.kimi_context_limit,262144),output:n(settings.kimi_output_limit,32768)},
+            qwen:{context:n(settings.qwen_context_limit,262144),output:n(settings.qwen_output_limit,65536)}};
+    if(window.__lastModels) window.__setSnippet(window.__lastModels);
+  };
+  let OC_SELECTED_KEY='';
+  function getOcKeyOptions(){
+    const keys=(LAST_STATE&&LAST_STATE.keys)||[];
+    return keys.filter(k=>k.enabled);
+  }
+  function maskKey(k){ const v=String((k&&k.key)||''); if(v.length<=12) return v; return v.slice(0,8)+'…'+v.slice(-4); }
+  // sel.value 始终是 Key 的 id；明文 key 仅通过 LAST_STATE.keys 按 id 查找
+  function selectedKeyObj(){
+    const sel=document.getElementById('ocKeySel');
+    const id=sel?sel.value:'';
+    return getOcKeyOptions().find(k=>k.id===id)||null;
+  }
+  function rebuildOcSel(){
+    const sel=document.getElementById('ocKeySel'); if(!sel) return;
+    const opts=getOcKeyOptions();
+    const prev=sel.value;
+    sel.innerHTML=opts.length?opts.map((k,i)=>`<option value="${esc(k.id)}" ${(prev?k.id===prev:i===0)?'selected':''}>${esc(k.name)}</option>`).join(''):'<option value="">无可用 Key</option>';
+    OC_SELECTED_KEY=sel.value;
+    if(typeof selBuild==='function') selBuild('ocKeySel');
+    const gh=document.getElementById('guideKeyHint');
+    if(gh){ const ok=sel.value?(opts.find(k=>k.id===sel.value)||opts[0]):opts[0]; gh.textContent=ok?maskKey(ok):'在上方列表中选择或生成'; }
+    rebuildSnippet();
+  }
+  function rebuildSnippet(){
+    const models=window.__lastModels||['deepseek-chat','deepseek-reasoner','GLM-5.3','GLM-5.3-Flash','kimi-k3','kimi-k2.8','kimi-k2.6','qwen3.7-plus','qwen3.8-max','qwen3.8-omni-flash'];
+    const k=selectedKeyObj();
+    OC_SNIP=buildSnippet(models, k?k.key:'');
+    const el=document.getElementById('ocSnippet'); if(el) el.textContent=OC_SNIP;
+    const cEl=document.getElementById('claudeSnippet');
+    if(cEl) cEl.textContent=buildClaudeSnippet(k?k.key:'');
+    const zEl=document.getElementById('zcodeSnippet');
+    if(zEl) zEl.textContent=buildZCodeSnippet(k?k.key:'');
+    // 通用兼容卡：模型列表按本机可用模型动态生成
+    const gm=document.getElementById('guideModels');
+    if(gm) gm.innerHTML=models.map(m=>
+      `<div class="guide-model"><code>${esc(m)}</code><button class="btn gray sm" onclick="copyText('${jsq(m)}')">复制 ID</button></div>`).join('');
+    // WorkBuddy 卡：接口地址是完整 chat/completions 路径，模型逐条添加
+    const wbB=document.getElementById('wbBase');
+    if(wbB) wbB.textContent=location.origin+'/v1/chat/completions';
+    const wbK=document.getElementById('wbKeyHint');
+    if(wbK) wbK.textContent=k?maskKey(k):'在上方列表中选择或生成';
+    window.__wbKey=k?k.key:'';
+    const wm=document.getElementById('wbModels');
+    if(wm) wm.innerHTML=models.map(m=>
+      `<div class="guide-model"><code>${esc(m)}</code><span class="muted" style="font-size:12px">单独添加</span><button class="btn gray sm" onclick="copyText('${jsq(m)}')">复制</button></div>`).join('');
+  }
+  function buildClaudeSnippet(keyVal){
+    const base=location.origin;
+    const k=keyVal||'sk-你的Key';
+    return `# 写进 ~/.claude/settings.json（或设为系统环境变量）
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "`+base+`",
+    "ANTHROPIC_AUTH_TOKEN": "`+k+`"
+  }
+}`;
+  }
+  function buildZCodeSnippet(keyVal){
+    const base=location.origin;
+    const k=keyVal||'sk-你的Key';
+    return `# ZCode —— 自定义模型模板选 anthropic-messages 协议：
+#   baseUrl: `+base+`
+#   apiKey: `+k+`
+# 模型任选四平台：deepseek-chat / GLM-5.3-Flash / kimi-k2.8 / qwen3.7-plus …
+# （完整清单见「通用 OpenAI 兼容客户端」）`;
+  }
+  window.onOcKeyChange=function(){
+    const sel=document.getElementById('ocKeySel');
+    OC_SELECTED_KEY=sel?sel.value:'';
+    const gh=document.getElementById('guideKeyHint');
+    if(gh){ const ok=selectedKeyObj(); gh.textContent=ok?maskKey(ok):'在上方列表中选择或生成'; }
+    rebuildSnippet();
+  };
+  async function ocConnect(id){
+    if(!id){ toast('请先创建并启用一个 Key'); return; }
+    if(!(await uiConfirm('确定将该 Key 写入 opencode 配置？',{title:'接入 opencode'}))) return;
+    try{
+      const r=await api('/keys/'+id+'/opencode/connect','POST');
+      if(r&&r.ok){ toast('已写入 opencode 配置，重启 opencode 生效'); }
+      else if(r&&r.snippet){ openOcResultModal(r.error||'写入失败，可手动复制', r.snippet); }
+      else { toast((r&&r.error)||'接入失败'); }
+    }catch(e){ toast('接入失败: '+e.message); }
+    loadOcStatus();
+  }
+  async function ocDisconnect(id){
+    if(!id){ toast('请先创建并启用一个 Key'); return; }
+    try{
+      const r=await api('/keys/'+id+'/opencode/disconnect','POST');
+      if(r&&r.ok){ toast('已移除 opencode 配置'); }
+      else { toast((r&&r.error)||'移除失败'); }
+    }catch(e){ toast('移除失败: '+e.message); }
+    loadOcStatus();
+  }
+  function ocConnectCurrent(){ const sel=document.getElementById('ocKeySel'); if(!sel||!sel.value){ toast('请先选择或创建一个启用中的 Key'); return; } ocConnect(sel.value); }
+  function ocDisconnectCurrent(){ const sel=document.getElementById('ocKeySel'); if(!sel||!sel.value){ toast('请先选择 Key'); return; } ocDisconnect(sel.value); }
+  // 供全局函数（renderKeys）与 inline onclick 使用
+  window.rebuildOcSel=rebuildOcSel;
+  window.rebuildSnippet=rebuildSnippet;
+  window.ocConnect=ocConnect;
+  window.ocDisconnect=ocDisconnect;
+  window.ocConnectCurrent=ocConnectCurrent;
+  window.ocDisconnectCurrent=ocDisconnectCurrent;
+  function openOcResultModal(title,snippet){
+    let m=document.getElementById('ocResultModal');
+    if(!m){
+      m=document.createElement('div'); m.id='ocResultModal'; m.className='modal-bg';
+      m.innerHTML=`<div class="modal"><div class="modal-head"><h3 id="ocResultTitle"></h3><button class="modal-x" onclick="closeModal('ocResultModal')" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><pre id="ocResultPre" class="code-pre" style="max-height:60vh"></pre><div class="modal-foot"><button class="btn" onclick="copyText(document.getElementById('ocResultPre').textContent);closeModal('ocResultModal')">复制并关闭</button></div></div>`;
+      document.body.appendChild(m);
+    }
+    document.getElementById('ocResultTitle').textContent=title||'结果';
+    document.getElementById('ocResultPre').textContent=snippet||'';
+    openModal('ocResultModal');
+  }
+  OC_SNIP=buildSnippet(['deepseek-chat','deepseek-reasoner','GLM-5.3','GLM-5.3-Flash','kimi-k3','kimi-k2.8','kimi-k2.6','qwen3.7-plus','qwen3.8-max','qwen3.8-omni-flash']);
+  const cEl0=document.getElementById('claudeSnippet'); if(cEl0) cEl0.textContent=buildClaudeSnippet('');
+  const zEl0=document.getElementById('zcodeSnippet'); if(zEl0) zEl0.textContent=buildZCodeSnippet('');
+  const el = document.getElementById('ocSnippet');
+  if(el) el.textContent = OC_SNIP;
+  window.__setSnippet=function(models){
+    if(!models||!models.length) return;
+    window.__lastModels=models;
+    rebuildSnippet();
+    const mh=document.getElementById('modelHint');
+    if(mh) mh.textContent=models.length;
+  };
+  // 应用段选记忆：激活态在首次数据加载前同步，避免“数字与选中对不上”
+  document.querySelectorAll('#rangeSeg button').forEach(b=>b.classList.toggle('active',b.dataset.range===RANGE));
+  document.querySelectorAll('#modelSortSeg button').forEach(b=>b.classList.toggle('active',b.dataset.sort===MODEL_SORT));
+  document.querySelectorAll('#barWinSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.win)===BAR_WIN));
+  const tab0=segGet('tabs','overview');
+  if(tab0!=='overview'){
+    document.querySelectorAll('.seg button[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab0));
+    document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab0));
+  }
+  requestAnimationFrame(()=>document.querySelectorAll('.seg').forEach(segSlide));
+  ['accProvider','accEgress','toolProto','accToolProto'].forEach(selBuild);
+  await ensureDisclaimer();
+  // 2026-11-28：面板无密码——启动直接进主界面，不再有登录分支
+  document.body.classList.add('loading');try{await api('/state');showMain();refresh();loadOcStatus();}catch(e){showLogin();}
+  _POLL_TIMER=setInterval(()=>{
+    if(document.hidden) return;
+    if(document.getElementById('mainView').style.display==='none') return;
+    if(document.body.classList.contains('modal-open')) return;
+    refreshData(false);
+  },15000);
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+

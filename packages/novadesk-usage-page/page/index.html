@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>用量看板</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+
+<!-- 顶部常驻胶囊：当前区间的速览 -->
+<div class="capsule rim" id="capsule">
+  <span class="live" aria-hidden="true"></span>
+  <span class="live-tag mono" id="cap-state">LIVE</span>
+  <span class="cap-item"><b id="cap-cost">—</b><em id="cap-period">今天</em></span>
+  <span class="cap-sep" aria-hidden="true"></span>
+  <span class="cap-item"><b id="cap-tokens">—</b><em class="cap-unit">tokens</em></span>
+  <span class="cap-sep sep-hit" aria-hidden="true"></span>
+  <span class="cap-item cap-hit"><b id="cap-hit">—</b><em>命中</em></span>
+  <span class="cap-sep sep-calls" aria-hidden="true"></span>
+  <span class="cap-item mono" id="cap-calls">— 次请求</span>
+</div>
+
+<main class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>用量看板</h1>
+      <p class="mono kicker">NOVADESK GATEWAY · 本地 AI 用量</p>
+      <p class="status-line">
+        <span id="updated" aria-live="polite">正在读取…</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span id="cadence">每 60 秒自动刷新</span>
+        <span id="preview-badge" class="badge" hidden>示例数据</span>
+      </p>
+    </div>
+    <div class="controls">
+      <div class="tabs seg" role="tablist" aria-label="时间范围">
+        <button class="tab" type="button" role="tab" data-period="today" aria-selected="true">今天</button>
+        <button class="tab" type="button" role="tab" data-period="7d" aria-selected="false">近 7 天</button>
+        <button class="tab" type="button" role="tab" data-period="30d" aria-selected="false">近 30 天</button>
+        <button class="tab" type="button" role="tab" data-period="all" aria-selected="false">全部</button>
+      </div>
+      <button id="refresh" class="icon-btn" type="button" title="立即刷新" aria-label="立即刷新">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <section class="grid">
+    <!-- 缓存命中率 -->
+    <article class="card rim span4 ring-card" style="--d:-2s">
+      <div class="card-head"><h2>缓存命中率</h2><span class="mono dim">CACHE HIT</span></div>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 300 300" id="ring" role="img" aria-label="缓存命中率">
+          <defs>
+            <linearGradient id="gArc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="s-peach"/><stop offset=".35" class="s-pink"/><stop offset=".7" class="s-violet"/><stop offset="1" class="s-blue"/></linearGradient>
+            <filter id="fRingGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+          </defs>
+          <g id="ticks"></g>
+          <circle cx="150" cy="150" r="104" class="track"/>
+          <circle cx="150" cy="150" r="104" class="arc-glow" id="arc-glow" stroke="url(#gArc)"/>
+          <circle cx="150" cy="150" r="104" class="arc" id="arc" stroke="url(#gArc)"/>
+          <g id="head"><circle r="11" class="head-halo" filter="url(#fRingGlow)"/><circle r="5.5" class="head-core"/></g>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-num" id="ring-num">—</div>
+          <div class="mono dim ring-cap">读取 ÷ 全部输入</div>
+        </div>
+      </div>
+      <div class="mono dim ring-foot" id="ring-foot">&nbsp;</div>
+    </article>
+
+    <!-- 总量 + 光弧曲线 + 构成 -->
+    <article class="card rim span8 hero" style="--d:-6s">
+      <div class="card-head">
+        <h2 id="hero-title">今天 Tokens</h2>
+        <span class="mono dim" id="hero-meta">—</span>
+      </div>
+      <div class="hero-num"><span id="hero-big">—</span><span class="mono dim exact" id="hero-exact"></span></div>
+      <div class="curve-box">
+        <svg id="curve" preserveAspectRatio="none" tabindex="0" role="group" aria-label="每日 tokens 走势，可用左右方向键逐日查看"></svg>
+        <p class="curve-note mono" id="curve-note" hidden></p>
+        <p class="curve-empty dim" id="curve-empty" hidden></p>
+        <div class="curve-axis mono dim" id="curve-axis"></div>
+      </div>
+      <div class="mix-bar" id="mix-bar" aria-hidden="true"></div>
+      <div class="breakdown" id="breakdown"></div>
+    </article>
+
+    <!-- Agent 排行 -->
+    <article class="card rim span5 agents" style="--d:-9s">
+      <div class="card-head"><h2>Agent 排行</h2><span class="mono dim" id="agents-count"></span></div>
+      <div class="rows">
+        <ol id="agent-list" class="agent-list" aria-live="off"></ol>
+        <div id="agents-skeleton" class="skeleton-list" aria-hidden="true"></div>
+        <div id="agents-empty" class="empty" hidden>
+          <p class="empty-line"><strong id="agents-empty-title">今天还没有请求</strong><span class="sep" aria-hidden="true">·</span><span id="agents-empty-hint">让 agent 走 novadesk 才会统计</span></p>
+        </div>
+      </div>
+      <p id="agents-more" class="panel-note" hidden></p>
+    </article>
+
+    <!-- 请求 -->
+    <article class="card rim span3 requests" style="--d:-3s">
+      <div class="card-head"><h2>请求</h2><span class="mono dim" id="req-tag">—</span></div>
+      <div class="tps"><span id="value-calls">—</span><em class="mono">次请求</em></div>
+      <div class="gens" id="calls-bars" role="group" aria-label="每日请求数"></div>
+      <dl class="kv">
+        <dt>错误数</dt><dd id="value-errors">—</dd>
+        <dt>失败率</dt><dd id="sub-errors">—</dd>
+        <dt>平均每次</dt><dd id="req-avg">—</dd>
+        <dt>无价格</dt><dd id="req-unpriced">—</dd>
+      </dl>
+      <p class="mono dim tiny" id="req-foot">&nbsp;</p>
+    </article>
+
+    <!-- 预估费用 -->
+    <article class="card rim span4 money" style="--d:-12s">
+      <div class="card-head"><h2 id="label-cost">预估费用</h2><span class="mono dim" id="cost-tag">USD</span></div>
+      <div class="money-big" id="value-cost">—</div>
+      <div class="mono dim" id="money-sub">&nbsp;</div>
+      <div class="cost14">
+        <div class="c14" id="cost-bars" role="group" aria-label="每日费用"></div>
+        <div class="curve-axis mono dim" id="cost-axis"></div>
+      </div>
+      <div class="saved">
+        <div><span class="dim">费用最高的 agent</span><b id="top-cost">—</b></div>
+        <div class="saved-bar"><i id="top-cost-bar"></i></div>
+        <p class="tiny dim" id="cost-note">&nbsp;</p>
+      </div>
+    </article>
+
+    <!-- 洞察 -->
+    <article class="card rim span7 insights" style="--d:-5s">
+      <div class="card-head"><h2>洞察</h2><span class="mono dim">INSIGHTS</span></div>
+      <div class="ins" id="insights"></div>
+    </article>
+
+    <!-- 数据窗口 -->
+    <article class="card rim span5 facts" style="--d:-11s">
+      <div class="card-head"><h2>数据窗口</h2><span class="mono dim">WINDOW</span></div>
+      <dl class="kv">
+        <dt>当前区间</dt><dd id="fact-period">今天</dd>
+        <dt>统计区间</dt><dd id="fact-range">—</dd>
+        <dt>活跃天数</dt><dd id="fact-active">—</dd>
+        <dt>无价格请求</dt><dd id="fact-unpriced">—</dd>
+        <dt>数据来源</dt><dd>novadesk 网关用量日志</dd>
+        <dt>费用口径</dt><dd id="fact-cost">按模型价格估算</dd>
+        <dt>自动刷新</dt><dd>60 秒</dd>
+        <dt>上次读取</dt><dd id="fact-read">—</dd>
+      </dl>
+    </article>
+
+    <!-- Token 活动 -->
+    <article class="card rim span12 activity" style="--d:-7s">
+      <div class="card-head">
+        <h2>Token 活动 <span class="dim mono small" id="first-day"></span></h2>
+        <div class="seg small" id="act-seg" role="tablist" aria-label="活动视图">
+          <button type="button" role="tab" data-view="heat" aria-selected="true">52 周热力图</button>
+          <button type="button" role="tab" data-view="wave" aria-selected="false">近 60 天</button>
+          <button type="button" role="tab" data-view="models" aria-selected="false">模型费用构成</button>
+        </div>
+      </div>
+      <div id="act-heat" class="heat-box" role="tabpanel">
+        <div class="heat-inner">
+          <div class="months mono dim" id="months"></div>
+          <div class="heat" id="heat" role="group" aria-label="近 52 周每日 tokens，可用方向键逐日查看"></div>
+        <p class="empty" id="heat-empty" hidden></p>
+        </div>
+        <div class="legend mono dim" aria-hidden="true"><span>少</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i><span>多</span></div>
+      </div>
+      <div id="act-wave" class="wave-box" role="tabpanel" hidden>
+        <div class="wave" id="wave" role="group" aria-label="近 60 天每日 tokens，可用左右方向键逐日查看"></div>
+        <p class="empty" id="wave-empty" hidden></p>
+        <div class="curve-axis mono dim" id="wave-axis"></div>
+      </div>
+      <div id="act-models" class="models-box" role="tabpanel" hidden></div>
+    </article>
+
+    <!-- 模型排行 -->
+    <article class="card rim span12 models" style="--d:-8s">
+      <div class="card-head"><h2>模型排行</h2><span class="mono dim" id="models-count"></span></div>
+      <div class="sess">
+        <div class="sh" aria-hidden="true"><span>#</span><span></span><span>模型</span><span>TOKENS</span><span>费用</span><span>占比</span></div>
+        <ol id="model-list" class="model-list" aria-live="off"></ol>
+        <div id="models-skeleton" class="skeleton-list" aria-hidden="true"></div>
+        <div id="models-empty" class="empty" hidden>
+          <p class="empty-line"><strong id="empty-title">今天还没有请求</strong><span class="sep" aria-hidden="true">·</span><span id="empty-hint">让 agent 走 novadesk 才会统计</span></p>
+        </div>
+      </div>
+      <p id="models-note" class="panel-note" hidden></p>
+    </article>
+
+    <!-- 四个档位合计 -->
+    <article class="card rim span3 period" data-period="today" role="button" tabindex="0" style="--d:-4s">
+      <div class="card-head"><h2>今天合计</h2><span class="mono dim" data-p="today-meta"></span></div>
+      <div class="period-num" data-p="today">—</div>
+      <p class="mono dim tiny" data-p="today-sub"></p>
+    </article>
+    <article class="card rim span3 period" data-period="7d" role="button" tabindex="0" style="--d:-10s">
+      <div class="card-head"><h2>近 7 天合计</h2><span class="mono dim" data-p="7d-meta"></span></div>
+      <div class="period-num" data-p="7d">—</div>
+      <p class="mono dim tiny" data-p="7d-sub"></p>
+    </article>
+    <article class="card rim span3 period" data-period="30d" role="button" tabindex="0" style="--d:-1s">
+      <div class="card-head"><h2>近 30 天合计</h2><span class="mono dim" data-p="30d-meta"></span></div>
+      <div class="period-num" data-p="30d">—</div>
+      <p class="mono dim tiny" data-p="30d-sub"></p>
+    </article>
+    <article class="card rim span3 period" data-period="all" role="button" tabindex="0" style="--d:-7s">
+      <div class="card-head"><h2>全部合计</h2><span class="mono dim" data-p="all-meta"></span></div>
+      <div class="period-num" data-p="all">—</div>
+      <p class="mono dim tiny" data-p="all-sub"></p>
+    </article>
+
+    <!-- 分享海报 -->
+    <article class="card rim span12 poster" style="--d:-3s">
+      <div class="card-head">
+        <h2>分享海报</h2>
+        <div class="seg small" id="poster-seg" role="tablist" aria-label="海报模板">
+          <button type="button" role="tab" data-template="wide" aria-selected="true">横版</button>
+          <button type="button" role="tab" data-template="square" aria-selected="false">方形</button>
+          <button type="button" role="tab" data-template="tall" aria-selected="false">竖版</button>
+          <button type="button" role="tab" data-template="compact" aria-selected="false">精简</button>
+        </div>
+      </div>
+      <div class="poster-layout">
+        <div class="poster-preview">
+          <canvas id="poster-canvas" class="poster-canvas" role="img" aria-label="当前区间的用量海报预览"></canvas>
+        </div>
+        <div class="poster-side">
+          <p class="poster-copy">把当前区间画成一张卡片：总量、费用、请求数、缓存命中率、最常用的 agent 和近 52 周热力图。选一种模板，保存或复制的就是它。图片只在本机绘制，不上传任何数据。</p>
+          <div class="poster-actions">
+            <button id="poster-copy" class="ghost-btn" type="button" disabled>复制图片</button>
+            <button id="poster-save" class="primary slim" type="button" disabled>保存 PNG</button>
+          </div>
+          <p id="poster-hint" class="tiny dim">正在准备海报…</p>
+          <p id="poster-note" class="tiny poster-note" role="status"></p>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <footer class="mono dim foot">Tokens 总量 = 输入 + 输出 + 缓存读写 · 费用按 novadesk 的模型价格估算，仅供参考</footer>
+</main>
+
+<div class="tip rim" id="tip" hidden><h4></h4><div class="tip-rows"></div></div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+
+<noscript><p class="noscript">需要启用 JavaScript 才能查看看板。</p></noscript>
+
+<script src="_novadesk/bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

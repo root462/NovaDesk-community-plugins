@@ -1,0 +1,63 @@
+body {
+  margin: 0;
+  font: inherit;
+  color: var(--novadesk-fg, inherit);
+}
+
+.card {
+  margin: 0;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.switch-row {
+  cursor: pointer;
+}
+
+.switch-row input[type="checkbox"] {
+  margin: 2px 0 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--novadesk-accent, currentColor);
+  flex: none;
+}
+
+.texts {
+  display: grid;
+  gap: 4px;
+}
+
+.texts strong {
+  font-weight: 600;
+}
+
+.texts small {
+  color: var(--novadesk-fg-muted, inherit);
+  opacity: 0.85;
+  line-height: 1.5;
+}
+
+.state {
+  margin: 0;
+  font-size: 13px;
+  color: var(--novadesk-success, inherit);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--novadesk-error, #c0392b);
+}

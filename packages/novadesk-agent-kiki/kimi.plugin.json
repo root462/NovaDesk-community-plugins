@@ -1,0 +1,19 @@
+{
+  "name": "novadesk-bridge",
+  "version": "0.2.2",
+  "description": "Optional fallback: apply NovaDesk's model catalog and choice at Kiki session start, even when NovaDesk is closed.",
+  "license": "MIT",
+  "interface": {
+    "displayName": "NovaDesk Bridge",
+    "shortDescription": "使用 NovaDesk 为 Kiki 选择的模型",
+    "longDescription": "会话启动时读取 ~/.kiki/novadesk.json（由 NovaDesk 的 Kiki agent 插件写入），并向本机 NovaDesk 网关读取当前勾选的模型目录，把全部模型、网关地址和密钥同步到 ~/.kiki/config.toml 与 credentials.toml。NovaDesk 取消选择后，这项配置会被撤回，原来的 default_model 会恢复。"
+  },
+  "icon": "./icon.svg",
+  "hooks": [
+    {
+      "event": "SessionStart",
+      "command": "node ./hooks/sync.mjs",
+      "timeout": 20
+    }
+  ]
+}

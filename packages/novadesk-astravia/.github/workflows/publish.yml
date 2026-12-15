@@ -1,0 +1,78 @@
+# Publishes novadesk-astravia to npm when a version tag (v0.3.2, …) is pushed.
+#
+# Two paths, tried in order:
+# 1. trusted publishing (OIDC): no token stored, npm attaches a provenance
+#    statement tying the tarball to this repository and commit. Set once on the
+#    npm package page: Settings → Trusted publishing → GitHub Actions, repo
+#    maomaochong-ai/novadesk-astravia, workflow publish.yml.
+# 2. repository secret NPM_TOKEN: a granular token with read/write access to this
+#    package. Used only when the OIDC path is not configured yet, so a release
+#    never has to wait for a manual publish again.
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm's OIDC exchange and provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # npm 11.5+, which speaks trusted publishing
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:ci
+      - name: tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME but package.json is $version"
+            exit 1
+          fi
+      - name: committed dist is current
+        # NovaDesk's GitHub discovery reads dist/ from the repository, so the
+        # committed build must be the one npm gets.
+        run: git diff --exit-code -- dist
+      - name: publish (trusted publishing)
+        id: publish-oidc
+        continue-on-error: true
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "$name@$version is on npm already"
+            exit 0
+          fi
+          npm publish --access public --provenance
+
+      # Trusted publishing may not be set up on the npm side yet. A token that
+      # already has publish rights keeps tag-driven releases working meanwhile;
+      # once OIDC succeeds this step is skipped and can be dropped with the
+      # secret.
+      - name: publish (token fallback)
+        if: steps.publish-oidc.outcome == 'failure'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "$name@$version is on npm already"
+            exit 0
+          fi
+          npm publish --access public

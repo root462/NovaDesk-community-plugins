@@ -1,0 +1,61 @@
+{
+  "name": "novadesk-quota-floor",
+  "version": "0.3.1",
+  "description": "novadesk 路由策略 + 页面：给每个席位留一点余量（默认留 1%），用满的那个排到最后。A novadesk routing that keeps a floor of every seat's allowance, with a page that shows who would be picked and why.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "novadesk": {
+    "name": "额度下限 Quota floor",
+    "gateway": "./quota-floor.gateway.js",
+    "page": {
+      "title": "额度下限 Quota floor",
+      "titles": {
+        "zh": "额度下限 Quota floor",
+        "en": "Quota floor"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 4396,
+        "option": "port"
+      }
+    },
+    "options": {
+      "floor": 1,
+      "softCap": 95,
+      "unknownLast": true,
+      "port": 4396
+    },
+    "summary": {
+      "en": "A novadesk routing policy (quota-floor/keep) that keeps a floor of every seat's allowance and sends the used-up ones last, plus a read-only page: who would be picked, why, and how much each seat has left.",
+      "zh": "novadesk 路由策略（quota-floor/keep）：给每个账号留一点额度余量，用满的排到最后；配一个只读页面，看谁会被选中、为什么、各自还剩多少。"
+    }
+  },
+  "main": "./index.mjs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/InvisibleGuardian007/novadesk-quota-floor"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "routing",
+    "quota",
+    "codex",
+    "rate-limit",
+    "load-balancing"
+  ],
+  "files": [
+    "index.mjs",
+    "quota-floor.gateway.js",
+    "lib/",
+    "ui/",
+    "page/",
+    "README.md"
+  ],
+  "homepage": "https://github.com/InvisibleGuardian007/novadesk-quota-floor#readme",
+  "bugs": {
+    "url": "https://github.com/InvisibleGuardian007/novadesk-quota-floor/issues"
+  }
+}

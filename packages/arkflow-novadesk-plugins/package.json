@@ -1,0 +1,81 @@
+{
+  "name": "arkflow-novadesk-plugins",
+  "version": "2.0.21",
+  "description": "ArkFlow account, native provider synchronization and company skills for NovaDesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "page",
+    "bundled",
+    "docs/NOVADESK-LICENSE",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "check": "node --check index.mjs && node --check src/install-identity.mjs && node --check src/config.mjs && node --check src/api-client.mjs && node --check src/accounts.mjs && node --check src/credentials.mjs && node --check src/host-adapter.mjs && node --check src/manual-initialization.mjs && node --check src/install-defaults.mjs && node --check src/native-auth.mjs && node --check src/native-control.mjs && node --check src/page-service.mjs && node --check src/native-providers.mjs && node --check src/provider.mjs && node --check src/runtime.mjs && node --check src/session.mjs && node --check src/skill-packages.mjs && node --check src/skills.mjs && node --check src/state-store.mjs && node --check src/sync-engine.mjs && node --check page/request.js && node --check page/app.js && node --check page/bootstrap.js && node --check page/connection.js && node --check page/store-model.mjs && node --check page/theme.js && node --check src/skill-metadata.mjs",
+    "pack:verify": "npm pack --dry-run",
+    "hooks:install": "git config --local core.hooksPath .githooks",
+    "build": "node scripts/build-production.mjs",
+    "build:production": "node scripts/build-production.mjs",
+    "build:dev": "node scripts/build-local-dev.mjs"
+  },
+  "keywords": [
+    "arkflow",
+    "arkflow-novadesk",
+    "novadesk",
+    "novadesk-plugin",
+    "novaflow",
+    "sub2api",
+    "provider",
+    "opencode",
+    "opencode-plugin"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPjx0aXRsZT5BcmtGbG93IOm7keW6leW6lOeUqOWbvuaghzwvdGl0bGU+PHBhdGggZD0iTTMwMCAwSDcyNEM4MjAgMCA4NjYgMCA5MTcgMjdDOTUxIDQ1IDk3OSA3MyA5OTcgMTA3QzEwMjQgMTU4IDEwMjQgMjA0IDEwMjQgMzAwVjcyNEMxMDI0IDgyMCAxMDI0IDg2NiA5OTcgOTE3Qzk3OSA5NTEgOTUxIDk3OSA5MTcgOTk3Qzg2NiAxMDI0IDgyMCAxMDI0IDcyNCAxMDI0SDMwMEMyMDQgMTAyNCAxNTggMTAyNCAxMDcgOTk3QzczIDk3OSA0NSA5NTEgMjcgOTE3QzAgODY2IDAgODIwIDAgNzI0VjMwMEMwIDIwNCAwIDE1OCAyNyAxMDdDNDUgNzMgNzMgNDUgMTA3IDI3QzE1OCAwIDIwNCAwIDMwMCAwWiIgZmlsbD0iIzAwMDAwMCIvPjxnIGZpbGw9IiNGRkZGRkYiIHRyYW5zZm9ybT0ibWF0cml4KDEuMDk0ODY3ODEgMCAwIDEuMDk0ODY3ODEgLTc5LjQ5OTIyMiAtODcuMTYzMjk3KSI+PHBhdGggaWQ9InVwcGVyLXNhaWwiIGQ9Ik0gNTYwLjIyODM3MDA3IDQ3My4wNjYzNjk3NCBDIDYzNS40NjE2NDM2NSA0MDguODk5MDc2OTEgNzMwLjgxNTE2NjA0IDMzNC4xMzA5NDA3MiA4MjAuODYzNjE5NDMgMjcyLjk3ODE5NDU4IEMgODI0LjExNzIxMTAzIDI3MC43Njg2NTAxMiA4MjguMzI1NTA3MTYgMjcwLjUzODExNDgzIDgzMS44MDA5ODc3NSAyNzIuMzc5MDMzMDEgQyA4MzUuMjc2NDY4MzMgMjc0LjIxOTk1MTE5IDgzNy40NTAwMDAwMCAyNzcuODMwODYwMDYgODM3LjQ1MDAwMDAwIDI4MS43NjM3OTA5MSBMIDgzNy40NTAwMDAwMCAzNzYuNTg2NTM1NDQgQyA4MzcuNDUwMDAwMDAgMzgxLjg3NTgyNjYyIDgzMy41NTc3NDcwMCAzODYuMzU4ODY0ODIgODI4LjMyMDgzMTcwIDM4Ny4xMDEzNzM1NyBDIDc0MC4yNTYwNjEzNiAzOTkuNTg3NTE0NTggNjQ1LjEzNzA0NzQ2IDQzMC41Njk1MTc1NSA1NjMuNzY1NTIwNjcgNDc4LjA1MDUxNDM0IEMgNTYyLjM5MzI5OTY2IDQ3OC44NTEyMTcyOCA1NjAuNjM2ODEwNDYgNDc4LjQ3MTg3NjMwIDU1OS43MTczMjU0MSA0NzcuMTc2MjQ0MDQgQyA1NTguNzk3ODQwMzYgNDc1Ljg4MDYxMTc4IDU1OS4wMTk1Nzk3NyA0NzQuMDk3MzYwMzkgNTYwLjIyODM3MDA3IDQ3My4wNjYzNjk3NCBaIi8+CjxwYXRoIGlkPSJtaWRkbGUtc2FpbCIgZD0iTSAzNDcuMjkxNjE1MjMgNjI1LjAwNDkxNDQ5IEMgNDA3LjMxODk2MTQ4IDU5Mi40ODkxMjc2MCA0NDQuMDA1NzY1NTYgNTYxLjYxMjMxNzI0IDUxNC41MzQ2NTUzMyA1MjIuOTMyMzg0MzAgQyA1MjQuNjEwMjExMDEgNTE3LjQwNjY3OTU5IDUzNS4zMjY0MzM0MSA1MTEuNjIxNzA3MTkgNTQ3LjAwMDAwMDAwIDUwNS44NTAwMDAwMCBDIDU1Ni4zOTEwODg1OSA1MDEuMjA2ODA3NzkgNTY2LjExNTY4NzM5IDQ5Ni43ODA4OTY4OSA1NzYuMDU3ODAxNzEgNDkyLjM0NzgwODkxIEMgNjQ1LjY1MjYwMTk2IDQ2MS4zMTYxOTMwNSA3MjcuODQyMjI5NjggNDMzLjg5MjM5OTg2IDgyMy41MDg0MTM1NSA0MTYuMjM2Njk0ODMgQyA4MjYuOTU0NjU2MzIgNDE1LjYwMDY3MjMzIDgzMC41MDUzMDQ3NSA0MTYuNTI5MzU3MjQgODMzLjE5ODgxNzEyIDQxOC43NzEyNTQ4NiBDIDgzNS44OTIzMjk1MCA0MjEuMDEzMTUyNDggODM3LjQ1MDAwMDAwIDQyNC4zMzYyODY5MiA4MzcuNDUwMDAwMDAgNDI3Ljg0MDcyODk0IEwgODM3LjQ1MDAwMDAwIDUzNi4wODgxNDk0OSBDIDgzNy40NTAwMDAwMCA1NDIuNTI0NjY4NjEgODMyLjI5MTg3ODAxIDU0Ny43NzM3OTE3NCA4MjUuODU2MzQzMDYgNTQ3Ljg4NjM0NTIyIEMgNzM3LjY5NzgxOTA4IDU0OS40MjgxODI2OCA2NjEuMTYxNzA0MzkgNTU3LjE2MDQ1MTc3IDU4MS40MTYzMjAxNyA1NzEuNDcyMzU2ODQgQyA1NzAuMDI0MTIyNDMgNTczLjUxNjkxNDcwIDU1OC41NzYwNTgyMyA1NzUuNzQ0NDA2NTQgNTQ3LjAwMDAwMDAwIDU3OC4wMTAwMDAwMCBDIDU0NS45ODQwMDg3MyA1NzguMjA4ODQzNDMgNTQzLjMzMDMzODI4IDU3OC43NTgzOTAzNiA1MzkuMzE1OTI4OTUgNTc5LjYyNzIxNTc4IEMgNTExLjIxNTA2MzY3IDU4NS43MDg5OTM3MCA0MTYuMzk3NDY0MTkgNjA3LjIyNTk5ODc4IDM0OS4wMDI1Mzk1NyA2MjkuMDAxNjU3MDQgQyAzNDcuOTI5MjA4MTggNjI5LjM0ODQ1NjA5IDM0Ni43Njg0MTE5NSA2MjguODIwNDM3NzUgMzQ2LjMyNDUxNDc0IDYyNy43ODM0ODc4MyBDIDM0NS44ODA2MTc1NCA2MjYuNzQ2NTM3OTIgMzQ2LjI5OTgwOTU0IDYyNS41NDIxNTg3MCAzNDcuMjkxNjE1MjMgNjI1LjAwNDkxNDQ5IFoiLz4KPHBhdGggaWQ9Imh1bGwiIGQ9Ik0gMjAxLjA5NjI3NjI0IDY3MS4wNTIwNDc5MCBDIDI1NS42ODM5OTI2MyA2NjYuMzc5OTY4MjIgMzU4Ljg4ODYwMjU4IDY0My4wNDc4Mzg2NiA0OTAuMTA3OTkyNDggNjE2LjYyMDI0OTY3IEMgNTA4Ljg1MzYxOTYxIDYxMi44NDQ4Nzk4MiA1MjguMTM0MDE3NzEgNjA4LjgxMTE4MDI2IDU0OC4wMDAwMDAwMCA2MDUuMTUwMDAwMDAgQyA1NTcuMzQzNTIwNDEgNjAzLjQyODA0NTc2IDU2Ni4zNzI4MTI1MCA2MDEuOTkwNjI1MDAgNTc1LjAzNDU3MDMxIDYwMC41NTYyNTAwMCBDIDYyNy4wMDUxMTcxOSA1OTEuOTUwMDAwMDAgNjY2LjMzNzY5NTMxIDU4Ni43NjM3NTAwMCA2OTIuMTk2OTkyMTkgNTgzLjc4MjUwMDAwIEMgNjk2LjUwNjg3NTAwIDU4My4yODU2MjUwMCA3MDAuNDQxMDA3MjcgNTgyLjgzNTc1NTM0IDcwNC4wMDAwMDAwMCA1ODIuNDcwMDAwMDAgQyA3MDkuMzI2MDI3OTQgNTgxLjkyMjY0NzYyIDcxNC4zNDkxMDg4MCA1ODEuNDUzNzE5MjkgNzE5LjE2MDYyNjc2IDU4MC45OTYxODczMiBDIDc1Mi44NDEyNTI0NyA1NzcuNzkzNDYzNTQgNzc2LjI2MDU3MzU0IDU3Ni4xOTQxMjk4OCA4MjIuOTc0MTkyMjEgNTc1LjE1MjAyNTcxIEMgODI2Ljc4MzQ2MjE4IDU3NS4wNjcwNDcxNSA4MzAuNDY2MjM3OTQgNTc2LjUyMDgxNTQzIDgzMy4xOTAzNDc1MSA1NzkuMTg0ODMyMzQgQyA4MzUuOTE0NDU3MDggNTgxLjg0ODg0OTI2IDgzNy40NTAwMDAwMCA1ODUuNDk4Mjg1ODUgODM3LjQ1MDAwMDAwIDU4OS4zMDg1MDM1NyBMIDgzNy40NTAwMDAwMCA3NDIuOTk4NzkyMjUgQyA4MzcuNDUwMDAwMDAgNzQ5Ljg5MjAxMjY1IDgzMi40ODYxMTQxMyA3NTUuNzgzNjg4NTEgODI1LjY5Mjg2NzUyIDc1Ni45NTM0MjY4OSBDIDc3NC4wMTc1MzU5NSA3NjUuODUxNDcyNTIgNzI5LjE3OTA2MzQ2IDc2OS4wODk5NDA4MyA3MTAuMzk3NzU4MTggNzcwLjQ3MDgzMzQ1IEMgNzA3LjcxNDcxNDU3IDc3MC42NjgxMDM4MiA3MDUuNTY0Mzc2MDMgNzcwLjgzODg4NTAyIDcwNC4wMDAwMDAwMCA3NzAuOTYwMDAwMDAgQyA2OTUuODcwNjI5MjYgNzcxLjU4OTM4MTAyIDY4Ny40MjU5Mzc1MCA3NzIuMDMwNzgxMjUgNjc4Ljg3MDYwNTQ3IDc3Mi40NzA1ODU5NCBDIDYyNy41Mzg2MTMyOCA3NzUuMTA5NDE0MDYgNTcyLjA2NTkxNzk3IDc3NS41NTMwODU5NCA1NTMuODI1ODAwNzggNzc1LjU4MTkxNDA2IEMgNTUwLjc4NTc4MTI1IDc3NS41ODY3MTg3NSA1NDguNzgwMDEzMDIgNzc1LjU3ODkyNzA2IDU0OC4wMDAwMDAwMCA3NzUuNTcwMDAwMDAgQyA1MzEuMzUxMjExNjcgNzc1LjM3OTQ1ODY2IDUxNS4wMDA0NTQ2OCA3NzUuMDU3MDY4MzMgNDk4LjkzMjc3NTUzIDc3NC40MjcxNjEwMyBDIDM4Ni40NTkwMjE0NCA3NzAuMDE3ODA5OTMgMjg3Ljg0NDAwOTc2IDc1MS42NjIyOTkyMCAxOTcuNzA1MTg4NzggNjgyLjY3MjExOTc2IEMgMTk1LjU3Njc3OTA0IDY4MS4wNDMwODM5MiAxOTQuNjY4NzMwNjYgNjc4LjI3MzIyMTA5IDE5NS40MTk1OTU5NSA2NzUuNzAwMjY4MTAgQyAxOTYuMTcwNDYxMjQgNjczLjEyNzMxNTExIDE5OC40MjU3NjI0OSA2NzEuMjgwNjEzMTIgMjAxLjA5NjI3NjI0IDY3MS4wNTIwNDc5MCBaIi8+PC9nPjwvc3ZnPg==",
+    "hostMinVersion": "0.1.2058",
+    "permissions": [],
+    "options": {
+      "servicePort": 3488
+    },
+    "page": {
+      "title": "ArkFlow",
+      "file": "page/index.html",
+      "icon": "icon.svg",
+      "service": {
+        "port": 3488,
+        "option": "servicePort"
+      },
+      "keepAlive": false
+    },
+    "actions": [
+      {
+        "id": "manage",
+        "menu": "provider",
+        "title": "ArkFlow 管理与技能商店"
+      },
+      {
+        "id": "agent-manage",
+        "menu": "agent",
+        "title": "ArkFlow 配置与技能"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Azheyc/arkflow-novadesk-plugins.git"
+  },
+  "homepage": "https://www.ycnovaflow.vip",
+  "bugs": {
+    "url": "https://github.com/Azheyc/arkflow-novadesk-plugins/issues"
+  },
+  "author": "ArkFlow"
+}

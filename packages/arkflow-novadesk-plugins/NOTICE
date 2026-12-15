@@ -1,0 +1,17 @@
+ArkFlow NovaDesk plugin
+
+This project is a derivative of sub2api-novadesk-plugin, distributed under the
+MIT License. The original MIT copyright notice is retained in LICENSE.
+
+Upstream project and protocol inspiration:
+- Sub2API: https://github.com/Wei-Shaw/sub2api
+- sub2api-novadesk-plugin: https://github.com/FischelChern/sub2api-novadesk-plugin
+
+NovaDesk is a separate project: https://github.com/yetone/novadesk
+
+The bundled page/novadesk-components.css contains CSS excerpts from NovaDesk
+0.1.2058, commit 2d11cde056d6307f74b2b4318430d80bb394517d:
+internal/gui/assets/plugins.css and internal/gui/assets/app.css.
+Copyright (c) 2026 yetone. MIT License, retained in docs/NOVADESK-LICENSE.
+The theme-only page adapter follows NovaDesk's public plugin-page hello/theme
+message protocol. No NovaDesk host patches or private UI APIs are required.

@@ -1,0 +1,68 @@
+{
+  "name": "novadesk-advanced-provider",
+  "version": "1.0.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/originalFactor/novadesk-advanced-provider.git"
+  },
+  "description": "Advanced provider management with conversation compaction, balance queries and check-in for the NovaDesk gateway",
+  "type": "module",
+  "main": "./autocompact.provider.js",
+  "types": "./autocompact.provider.d.ts",
+  "exports": {
+    ".": "./autocompact.provider.js",
+    "./server": "./autocompact.provider.js"
+  },
+  "files": [
+    "autocompact.provider.js",
+    "autocompact.provider.d.ts",
+    "lib",
+    "presets",
+    "page/*.js",
+    "page/index.html",
+    "page/style.css",
+    "logo.svg",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "generate:presets": "node --experimental-strip-types tools/generate-presets.mts",
+    "build": "npm run generate:presets && tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.test.json tsconfig.tools.json --clean && npm run generate:presets -- --clean",
+    "typecheck": "npm run build && tsc -p tsconfig.tools.json && tsc -p tsconfig.test.json --noEmit",
+    "prepack": "npm run build",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --experimental-strip-types --test tools/*.test.mts test/*.test.js",
+    "test:integration": "npm run build && node scripts/integration.js",
+    "update:catalog": "npm run build && node scripts/update-catalog.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-provider",
+    "context",
+    "compaction"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "name": "高级供应商",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSJub25lIj4KCiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTQiIGZpbGw9IiMwRjE3MkEiIC8+CiAgPHJlY3QgeD0iNC43NSIgeT0iNC43NSIgd2lkdGg9IjU0LjUiIGhlaWdodD0iNTQuNSIgcng9IjEzLjI1IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMS41IiAvPgoKCiAgPHBhdGggZD0iTTE0IDQ4TDI4IDM0TDMyIDM4TDE4IDUwQzE2LjUgNTEuMiAxNC4yIDUwLjUgMTQgNDhaIiBmaWxsPSIjMEVBNUU5IiAvPgogIDxwYXRoIGQ9Ik0xNyA1MUwzMCAzN0wzMyA0MEwyMSA1MkMxOS41IDUzIDE3LjUgNTIuNSAxNyA1MVoiIGZpbGw9IiMyREQ0QkYiIG9wYWNpdHk9IjAuODUiIC8+CgoKICA8cGF0aCBkPSJNMjQgMzhDMjQgMjggMzEgMjAgNDEgMThMNDcgMTZMNDUgMjFDNDcgMjMgNDcgMjcgNDQgMzFDNDAgMzYgMzMgNDAgMjQgMzhaIiBmaWxsPSIjRjhGQUZDIiAvPgoKCiAgPHBhdGggZD0iTTM1IDIwQzM3LjUgMTYuNSA0MS41IDE1IDQ1LjUgMTYuNUw1MSAxOC41TDQ2LjUgMjFDNDUuNSAyNCA0Mi41IDI2IDM5IDI2QzM2LjUgMjYgMzQuNSAyMy41IDM1IDIwWiIgZmlsbD0iIzFFMjkzQiIgc3Ryb2tlPSIjRjhGQUZDIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgLz4KCgogIDxwYXRoIGQ9Ik0yNSAzN0MyNyAyOSAzMyAyNCA0MCAyNEMzOCAyOSAzMyAzNSAyNSAzN1oiIGZpbGw9IiMzMzQxNTUiIC8+CgoKICA8Y2lyY2xlIGN4PSI0My41IiBjeT0iMTkiIHI9IjEuMiIgZmlsbD0iIzM4QkRGOCIgLz4KCgogIDxjaXJjbGUgY3g9IjE3IiBjeT0iMTciIHI9IjYiIGZpbGw9IiMwMjg0QzciIC8+CiAgPHBhdGggZD0iTTE3IDEzLjVMMTcuOSAxNi4xTDIwLjUgMTdMMTcuOSAxNy45TDE3IDIwLjVMMTYuMSAxNy45TDEzLjUgMTdMMTYuMSAxNi4xTDE3IDEzLjVaIiBmaWxsPSIjRkZGRkZGIiAvPgo8L3N2Zz4=",
+    "options": {
+      "providers": {}
+    },
+    "page": {
+      "title": "高级供应商",
+      "titles": {
+        "zh": "高级供应商",
+        "en": "Advanced Provider"
+      },
+      "file": "page/index.html"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "~5.9.3"
+  }
+}

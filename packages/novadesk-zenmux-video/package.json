@@ -1,0 +1,20 @@
+{
+  "name": "novadesk-zenmux-video",
+  "version": "0.2.0",
+  "description": "Use ZenMux video models in NovaDesk Image with your existing ZenMux provider.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "lib", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "keywords": ["novadesk-plugin", "novadesk", "zenmux", "video-generation"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/zghstart/novadesk-zenmux-video.git" },
+  "novadesk": {
+    "name": "ZenMux Video",
+    "summary": {
+      "zh": "用 NovaDesk 里已有的 ZenMux 供应商生成视频，支持文本、首帧图片及模型允许的参考素材。",
+      "en": "Generate videos through your existing ZenMux provider in NovaDesk Image."
+    }
+  }
+}

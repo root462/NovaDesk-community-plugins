@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "maxPerProxy": 3,
+  "probe": {
+    "model": "codex/gpt-6.1-sol",
+    "prompt": "不要联网，不要调用工具。\n日本现任首相是谁？\n只回答姓名。",
+    "answer": "高市早苗",
+    "intervalMs": 300000,
+    "idleMs": 900000
+  },
+  "relay": null,
+  "presetProxies": [],
+  "frontModes": null,
+  "frontOptions": [],
+  "frontLabels": {},
+  "poolDialer": "",
+  "clashScripts": [],
+  "builtInHosts": [],
+  "profilePriority": {},
+  "subscriptionSync": null
+}

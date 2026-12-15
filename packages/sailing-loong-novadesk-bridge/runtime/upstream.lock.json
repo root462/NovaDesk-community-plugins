@@ -1,0 +1,514 @@
+{
+  "schema": 1,
+  "localFiles": [
+    "launcher.mjs",
+    "bridge/package.json",
+    "bridge/index.mjs",
+    "bridge/routing.mjs",
+    "patches/plugin-identity.patch",
+    "patches/usage-precision.patch",
+    "patches/host-usage.patch",
+    "patches/host-api-identity.patch",
+    "patches/checkin-status.patch",
+    "patches/zcode-binding.patch",
+    "patches/workbuddy-desktop-identity.patch",
+    "patches/host-auth-snapshot.patch",
+    "patches/host-account-catalog.patch",
+    "patches/zcode-response.patch",
+    "patches/workbuddy-usage.patch",
+    "patches/loomy-models.patch",
+    "patches/model-quota-expiry.patch",
+    "patches/host-claim-receipt.patch",
+    "patches/zcode-account-limit.patch",
+    "patches/trae-enterprise-billing.patch",
+    "patches/workbuddy-renewal.patch",
+    "patches/zcode-desktop-owner.patch",
+    "patches/zcode-empty-activity-balance.patch",
+    "patches/zcode-gift-units.patch",
+    "patches/zcode-installed-device.patch",
+    "patches/zcode-device-ownership.patch",
+    "patches/plan-wallet-scope.patch",
+    "patches/credit-ledger.patch",
+    "patches/account-profile.patch",
+    "patches/personal-plan-hours.patch",
+    "patches/workers-ai-allowance.patch",
+    "patches/inkstone-chat.patch",
+    "patches/workbuddy-local-ledger.patch"
+  ],
+  "sources": {
+    "novadesk": {
+      "url": "https://github.com/yetone/novadesk",
+      "commit": "7062cab3c9d22e5bc9884b0334afad9021c2309f"
+    },
+    "plugins": {
+      "url": "https://github.com/novadesk-community/plugins",
+      "commit": "3e921b61d4547715a3a64508b16ec87db6cbf40d"
+    }
+  },
+  "bun": {
+    "version": "1.4.5",
+    "archives": {
+      "bun-darwin-aarch64.zip": "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10",
+      "bun-darwin-x64.zip": "a4972e778cce4b6a194d7d289f326aa61576d71d80b7a53e9da2f3739566e5fd",
+      "bun-windows-aarch64.zip": "41f57d49c3c6811888d9633c569e40b4eb1f7e92b5e5336e3abd3af03187d77a",
+      "bun-windows-x64-baseline.zip": "3c081c73865e7a3453a9d514cc2ba3d699880621bcf67bb17241ff5194cb1d4b"
+    }
+  },
+  "packages": [
+    {
+      "name": "workbuddy",
+      "spec": "@novadesk-community/opencode-workbuddy-auth@0.2.70",
+      "target": "vendor/plugins/workbuddy"
+    },
+    {
+      "name": "minimax",
+      "spec": "@novadesk-community/opencode-minimax-auth@0.2.20",
+      "target": "vendor/plugins/minimax"
+    },
+    {
+      "name": "loomy",
+      "spec": "@novadesk-community/opencode-loomy-auth@0.1.18",
+      "target": "vendor/plugins/loomy"
+    },
+    {
+      "name": "trae",
+      "spec": "@novadesk-community/opencode-trae-auth@0.2.73",
+      "target": "vendor/plugins/trae"
+    },
+    {
+      "name": "zcode",
+      "spec": "@novadesk-community/opencode-zcode-auth@0.1.84",
+      "target": "vendor/plugins/zcode"
+    },
+    {
+      "name": "cloudflare-workers-ai",
+      "spec": "@novadesk-community/opencode-cloudflare-workers-ai-auth@0.0.8",
+      "target": "vendor/plugins/cloudflare-workers-ai"
+    },
+    {
+      "name": "inkstone",
+      "spec": "@novadesk-community/opencode-inkstone-auth@0.1.18",
+      "target": "vendor/plugins/inkstone"
+    }
+  ],
+  "files": [
+    {
+      "source": "novadesk",
+      "path": "internal/plugin/host.js",
+      "target": "vendor/novadesk/host.js",
+      "sha256": "ba1e0358e5e6a4913b588cd3563da075b012b18cec9566b8dfc6f0bd0f469b9b",
+      "upstreamSha256": "e39fcefc2e505523b0d20d4f799a4b7c0daed7a70d3f3b98447289c0f02a184e"
+    },
+    {
+      "source": "novadesk",
+      "path": "LICENSE",
+      "target": "vendor/novadesk/LICENSE",
+      "sha256": "79d2c8444715d4bc453ec4f8a0aaf2051a4c1ee5ac08f5bd2e5848aef87c7572"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/workbuddy/README.md",
+      "target": "vendor/plugins/workbuddy/README.md",
+      "sha256": "ff9d2e1c55985b23579b307d202465b60393407612e08f27cf8cc34d059971ca"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/workbuddy/index.mjs",
+      "target": "vendor/plugins/workbuddy/index.mjs",
+      "sha256": "ce4788b8836d9b6c3f94bc393bd955d904d3e09a54195a24bc18f718d74a89bc",
+      "upstreamSha256": "d26420bddb32ffbfafa326485906b01cb558793afdb4a5deba091072f4f0266e"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/workbuddy/opencode.mjs",
+      "target": "vendor/plugins/workbuddy/opencode.mjs",
+      "sha256": "2219195390e62ca907145a12d442a1605f42a9f84320d6a6173167201e29eaa6"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/workbuddy/opencode2.mjs",
+      "target": "vendor/plugins/workbuddy/opencode2.mjs",
+      "sha256": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/workbuddy/package.json",
+      "target": "vendor/plugins/workbuddy/package.json",
+      "sha256": "9f7bdd3804969dff71a89ec57381e3599a683c4d6b4da4fc2666f56aeb6f7266"
+    },
+    {
+      "source": "plugins",
+      "path": "LICENSE",
+      "target": "vendor/plugins/workbuddy/LICENSE",
+      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/README.md",
+      "target": "vendor/plugins/minimax/README.md",
+      "sha256": "336ea823c8b983496a7ab80273a5206b702dcef5ba5498d21ffcce4c3edcb9d0"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/connector-tools.mjs",
+      "target": "vendor/plugins/minimax/connector-tools.mjs",
+      "sha256": "18460bc35304421729791ef35991932dc1fa76440c69293957aa6eba8600bf03"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/index.mjs",
+      "target": "vendor/plugins/minimax/index.mjs",
+      "sha256": "bba9ce4cf3c40c691383f6b9e3403740656c0182c57944c4962e8e765ebd6682",
+      "upstreamSha256": "f136bb19bcb5b89afb8b73939dc4fda5d16dc026594e0d8cb14e8dfd9d15d621"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/novadesk.mjs",
+      "target": "vendor/plugins/minimax/novadesk.mjs",
+      "sha256": "c157e5647db120cf4da0f4b375a9915d38be2d574da3d976ca263b12341100ce"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/matrix-tools.json",
+      "target": "vendor/plugins/minimax/matrix-tools.json",
+      "sha256": "1650b31dcd168343c89a0455d3766d0fc10a4bb75e5a035d35a2ae539d366bfd"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/opencode.mjs",
+      "target": "vendor/plugins/minimax/opencode.mjs",
+      "sha256": "c9f7d75bb28465213dfb908fc3d721b7739db1c174a3924a6172f80d1d727fbc"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/opencode2.mjs",
+      "target": "vendor/plugins/minimax/opencode2.mjs",
+      "sha256": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/package.json",
+      "target": "vendor/plugins/minimax/package.json",
+      "sha256": "08b8e210d1f86b38e85cd162c223f7a163a1cbf1a178241571d4cbdf518a1222"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/web-tools.mjs",
+      "target": "vendor/plugins/minimax/web-tools.mjs",
+      "sha256": "552428499b1d96ab71d4e62846280b13c781faac58a526329112439e87892a52"
+    },
+    {
+      "source": "plugins",
+      "path": "LICENSE",
+      "target": "vendor/plugins/minimax/LICENSE",
+      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/loomy/README.md",
+      "target": "vendor/plugins/loomy/README.md",
+      "sha256": "fb9bb5d6a6643f14ca66c16f5b49c943891e12888981b0aaec2c54fa366aec22"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/loomy/index.mjs",
+      "target": "vendor/plugins/loomy/index.mjs",
+      "sha256": "2f390f361d4adbb089bb358c1d2fb5cae23685c781ff6ccfe93b8dddadd11867",
+      "upstreamSha256": "f79b7f5bf3155db21fea80967d39ec69467f9287930f23b189691918fcaa6ef9"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/loomy/opencode.mjs",
+      "target": "vendor/plugins/loomy/opencode.mjs",
+      "sha256": "d11ee0a7699410bb1d8275b4c2810b6e3dceddf97c5e0784c847b33c0fdb3253"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/loomy/opencode2.mjs",
+      "target": "vendor/plugins/loomy/opencode2.mjs",
+      "sha256": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/loomy/package.json",
+      "target": "vendor/plugins/loomy/package.json",
+      "sha256": "00c297201f41ff56beeab6ef888b9fe814289393954c740a6c617299fc69d211"
+    },
+    {
+      "source": "plugins",
+      "path": "LICENSE",
+      "target": "vendor/plugins/loomy/LICENSE",
+      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/trae/README.md",
+      "target": "vendor/plugins/trae/README.md",
+      "sha256": "88211c6e0007441a6573593c4bd308f552df1549ec12193d9c1ed15baadfb5af"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/trae/index.mjs",
+      "target": "vendor/plugins/trae/index.mjs",
+      "sha256": "a9f327dd833a11a18c39723204dea007408f3457af8b15b9e8ba48910d13f849",
+      "upstreamSha256": "221ed405e33fed18544b244086f410e5fe8053dea971a20eaa3d43e563ce98c3"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/trae/opencode.mjs",
+      "target": "vendor/plugins/trae/opencode.mjs",
+      "sha256": "afc7a5187ec252759691d35dfe5abfcfe1ac210ec59d94ffe9f574b55891972c"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/trae/opencode2.mjs",
+      "target": "vendor/plugins/trae/opencode2.mjs",
+      "sha256": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/trae/package.json",
+      "target": "vendor/plugins/trae/package.json",
+      "sha256": "94fced8960f716ac176070bfb36aed2ef43826299dbc5b389cbc91f7d71256cd"
+    },
+    {
+      "source": "plugins",
+      "path": "LICENSE",
+      "target": "vendor/plugins/trae/LICENSE",
+      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/zcode/README.md",
+      "target": "vendor/plugins/zcode/README.md",
+      "sha256": "e3de37e96796a298c7965ed543c9aba194a62c571cb25f9a279974e3a3a08501",
+      "upstreamSha256": "0f46fe75da7b960b673bf4f0a9c4e0c0790cfe39253fb76bda1d21c3dee5222b"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/zcode/index.mjs",
+      "target": "vendor/plugins/zcode/index.mjs",
+      "sha256": "fa7661434819a4578b1d63256cba1f6f8a8c4d745c8f77cb01a52eb92368a9b1",
+      "upstreamSha256": "127ead6d332c998bd0eb5ac94d16a7fb5a83e58057740af26916e86fea42f4a2"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/zcode/opencode.mjs",
+      "target": "vendor/plugins/zcode/opencode.mjs",
+      "sha256": "c4649d4330b96a0a128b1b3eab19b5740e86d1640c300348e24e03f3b8e2f193"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/zcode/opencode2.mjs",
+      "target": "vendor/plugins/zcode/opencode2.mjs",
+      "sha256": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/zcode/package.json",
+      "target": "vendor/plugins/zcode/package.json",
+      "sha256": "bcd113a0d70d990f30aa717ebfb9fb87608092042956d7341e6dc9acf862e951",
+      "upstreamSha256": "ee18aa7b98b0843a501080fcfe25cdb80cbbd9fb060e6d2fb1df396e5c3e4ba5"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/zcode/prompt.mjs",
+      "target": "vendor/plugins/zcode/prompt.mjs",
+      "sha256": "b5424ae45cec6efa7b65cc96380c8d1312ee24454b060e416db8442903e86942"
+    },
+    {
+      "source": "plugins",
+      "path": "LICENSE",
+      "target": "vendor/plugins/zcode/LICENSE",
+      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/minimax/native.mjs",
+      "target": "vendor/plugins/minimax/native.mjs",
+      "sha256": "571aabba7bc4559229bcab09dc53494696406b993ccabaedb07e4a72fd98419e"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/package.json",
+      "target": "vendor/plugins/cloudflare-workers-ai/package.json",
+      "sha256": "cfc4517f3518ec2e652ec17a7a680acc12eb4a9bea798cf571b7ad5f56d7f1bb"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/index.mjs",
+      "target": "vendor/plugins/cloudflare-workers-ai/index.mjs",
+      "sha256": "214ab4817349376408a45b0d1ab7ebf23d1baac7bd86977befc267385e55ca11"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/opencode.mjs",
+      "target": "vendor/plugins/cloudflare-workers-ai/opencode.mjs",
+      "sha256": "44c5bc3835c6b460abd850ec8246cf23d2de8ff47c5736c2625ab6affa0ebb34"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/opencode2.mjs",
+      "target": "vendor/plugins/cloudflare-workers-ai/opencode2.mjs",
+      "sha256": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/src/index.mjs",
+      "target": "vendor/plugins/cloudflare-workers-ai/src/index.mjs",
+      "sha256": "4ba6d350df46536d9e399c5df661b1dc315c787a91ed7c1c714f5364b6f9a999",
+      "upstreamSha256": "d7912700b43d0fc5f502f2cf0c8dc66bd1edbcea100a7bf0c9c560ed05eba1fc"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/README.md",
+      "target": "vendor/plugins/cloudflare-workers-ai/README.md",
+      "sha256": "b9540d77e0dcf79557029e307973bf5e43a519cdf39a33422e8faae7339fbb72"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/README.zh-CN.md",
+      "target": "vendor/plugins/cloudflare-workers-ai/README.zh-CN.md",
+      "sha256": "ba91328004be1d4996dce825f1c1ce3dfae5dcd276fc383ab74fb23188d279f4"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/README.ja.md",
+      "target": "vendor/plugins/cloudflare-workers-ai/README.ja.md",
+      "sha256": "2389309139fd5c41d928df372d9c1b9cbeae91252b1fa53d575728fbfb6af4b2"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/cloudflare-workers-ai/LICENSE",
+      "target": "vendor/plugins/cloudflare-workers-ai/LICENSE",
+      "sha256": "b2e20d6ef6e952b2f45558717556481d3cd1a9b399f214680d063d3325d831a4"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/package.json",
+      "target": "vendor/plugins/inkstone/package.json",
+      "sha256": "0ff8aede5de8f0cf50780a1086739ce786a0682247e285a842750b6948d0cfbc"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/index.mjs",
+      "target": "vendor/plugins/inkstone/index.mjs",
+      "sha256": "7f41cdb28150cbb3456a041eeae8c41d9c23d790af5018ee623bf8367a493db6",
+      "upstreamSha256": "46d03446075e722913f6b85e03924b222cd33be7e48089a866d666e78858933c"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/opencode.mjs",
+      "target": "vendor/plugins/inkstone/opencode.mjs",
+      "sha256": "9b5244416f079f8fdbea9c8e30d8971d56c359a07b1ce46294b7d4a3884e3acc"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/opencode2.mjs",
+      "target": "vendor/plugins/inkstone/opencode2.mjs",
+      "sha256": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/browser.mjs",
+      "target": "vendor/plugins/inkstone/lib/browser.mjs",
+      "sha256": "01478c6c027661bb360055e9515ea0c83399359cd370b4f05abc790edfe2f9f2"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/cookieProbe.mjs",
+      "target": "vendor/plugins/inkstone/lib/cookieProbe.mjs",
+      "sha256": "6739a2c338f7a9abea0225f9cde6a0639800ef1c26491d5d1a910cf5e237af77"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/decision.mjs",
+      "target": "vendor/plugins/inkstone/lib/decision.mjs",
+      "sha256": "ebeb4fac1adbf855049df6c23023a36ff4ce1ab8b5a67e9c0f66a449bc9bb00d",
+      "upstreamSha256": "64d5a02a74ce173eb46494f349e9438a41e9d59b52d836c95d681899c3675d48"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/keys.mjs",
+      "target": "vendor/plugins/inkstone/lib/keys.mjs",
+      "sha256": "00a5410c3309e3138dda2b27b6fc7fedec4d298ce5c44e6b5bd83d399a9c1735"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/models.mjs",
+      "target": "vendor/plugins/inkstone/lib/models.mjs",
+      "sha256": "91c9d73e836977eb92e96886a83bb0dcaa090b866daa80389bbba0d3a8982aa8",
+      "upstreamSha256": "406bea0c581cbc556affb2d5fcc96eeaefe69723ad2474eacccb64c5e6785ac1"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/preflight.mjs",
+      "target": "vendor/plugins/inkstone/lib/preflight.mjs",
+      "sha256": "7a6ee22c9f48d4071511797a53ef60aa583bd673264a4c0e484c27155b4e2056"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/protocol.mjs",
+      "target": "vendor/plugins/inkstone/lib/protocol.mjs",
+      "sha256": "3ecd27e495b999a90a947d0d4f6d31eea0418ad64f7a4895d82a9f0b7ed90d96"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/lib/quota.mjs",
+      "target": "vendor/plugins/inkstone/lib/quota.mjs",
+      "sha256": "ff5af2e04e18eb0a574225ee86867a74bde83b0f481d73ed8ef243f677772f43"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/icon.svg",
+      "target": "vendor/plugins/inkstone/icon.svg",
+      "sha256": "944ddd9a0eb9f006fcf686032fa9343a4a6237ac9919b987cd5d2a487868ffce"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/LICENSE",
+      "target": "vendor/plugins/inkstone/LICENSE",
+      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+    },
+    {
+      "source": "plugins",
+      "path": "packages/inkstone/README.md",
+      "target": "vendor/plugins/inkstone/README.md",
+      "sha256": "59c963b4df71469565b687aeac1f94fc915cb4fda1689e852e5bce798b1cd530"
+    }
+  ],
+  "patches": [
+    "patches/plugin-identity.patch",
+    "patches/usage-precision.patch",
+    "patches/host-usage.patch",
+    "patches/host-api-identity.patch",
+    "patches/checkin-status.patch",
+    "patches/zcode-binding.patch",
+    "patches/workbuddy-desktop-identity.patch",
+    "patches/host-auth-snapshot.patch",
+    "patches/host-account-catalog.patch",
+    "patches/zcode-response.patch",
+    "patches/workbuddy-usage.patch",
+    "patches/loomy-models.patch",
+    "patches/model-quota-expiry.patch",
+    "patches/host-claim-receipt.patch",
+    "patches/zcode-account-limit.patch",
+    "patches/trae-enterprise-billing.patch",
+    "patches/workbuddy-renewal.patch",
+    "patches/zcode-desktop-owner.patch",
+    "patches/zcode-empty-activity-balance.patch",
+    "patches/zcode-gift-units.patch",
+    "patches/zcode-installed-device.patch",
+    "patches/zcode-device-ownership.patch",
+    "patches/plan-wallet-scope.patch",
+    "patches/credit-ledger.patch",
+    "source-patches/zcode-browser-authorization.patch",
+    "patches/account-profile.patch",
+    "patches/app-model-plan-availability.patch",
+    "source-patches/browser-authorization-timeout.patch",
+    "patches/personal-plan-hours.patch",
+    "patches/workers-ai-allowance.patch",
+    "patches/inkstone-chat.patch",
+    "patches/workbuddy-local-ledger.patch"
+  ]
+}

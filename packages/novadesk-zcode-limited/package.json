@@ -1,0 +1,38 @@
+{
+  "name": "novadesk-zcode-limited",
+  "version": "0.1.1",
+  "description": "novadesk gateway middleware: keep ZCode off during its peak double-billing window (Mon-Fri 14:00-18:00, UTC+8), behind an opt-in switch",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "novadesk",
+    "zcode",
+    "middleware",
+    "gateway",
+    "peak-hours"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/junerver/zcode-limited.git"
+  },
+  "novadesk": {
+    "icon": "./icon.svg",
+    "middleware": "./mw.middleware.js",
+    "options": {
+      "peakEnabled": false
+    },
+    "panels": [
+      {
+        "slot": "settings",
+        "file": "panel/index.html",
+        "title": "ZCode 高峰期禁用",
+        "titles": {
+          "en": "ZCode peak-hours off"
+        }
+      }
+    ]
+  }
+}

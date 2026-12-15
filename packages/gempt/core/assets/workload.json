@@ -1,0 +1,116 @@
+{
+  "profiles": {
+    "gemini": {
+      "label": "关闭 GemPT",
+      "target_gpt_share": 0,
+      "target_band": [0, 0],
+      "orchestrator": "gemini",
+      "native_subagents": "allow",
+      "workspace_budget": { "workspace_reads": null, "non_metadata_commands": null, "source_writes": null, "workspace_writes": null, "inspect_runs": 0 },
+      "subtitle": "0% · 纯 Gemini",
+      "detail": "彻底关闭 GemPT，硬拦截所有新的 GPT 咨询与派单（仅保留旧任务查看与中止），全部任务由 Gemini 完成。"
+    },
+    "assist": {
+      "label": "轻量协助",
+      "target_gpt_share": 15,
+      "target_band": [10, 20],
+      "orchestrator": "gemini",
+      "native_subagents": "allow",
+      "workspace_budget": { "workspace_reads": null, "non_metadata_commands": null, "source_writes": null, "workspace_writes": null, "inspect_runs": 1 },
+      "subtitle": "~15% · 咨询与只读检查",
+      "detail": "Gemini 自由读写和运行命令。GPT 可提供咨询，每个用户回合还可在原工作区执行一次只读检查。"
+    },
+    "copilot": {
+      "label": "双写协编",
+      "target_gpt_share": 35,
+      "target_band": [25, 40],
+      "orchestrator": "gemini",
+      "native_subagents": "allow",
+      "workspace_budget": { "workspace_reads": 8, "non_metadata_commands": 4, "source_writes": null, "workspace_writes": null, "inspect_runs": null },
+      "subtitle": "~35% · 双方可写",
+      "detail": "Gemini 编排并保留写入和原生子代理，可将重探索、大块改动或验证交给 GPT 单工位。"
+    },
+    "balanced": {
+      "label": "协同分工",
+      "target_gpt_share": 50,
+      "target_band": [45, 55],
+      "orchestrator": "shared",
+      "native_subagents": "quota",
+      "native_subagent_limit": 1,
+      "workspace_budget": { "workspace_reads": 2, "non_metadata_commands": 1, "source_writes": 0, "workspace_writes": 0, "inspect_runs": null },
+      "subtitle": "~50% · 协同调查与实施",
+      "detail": "Gemini 与 GPT 共享编排。Gemini 每轮有两次定点读取、一条非元数据命令和一次通用子代理额度，GPT 负责写入与验证。"
+    },
+    "delegate": {
+      "label": "执行托管",
+      "target_gpt_share": 80,
+      "target_band": [75, 85],
+      "orchestrator": "shared",
+      "native_subagents": "host_only",
+      "workspace_budget": { "workspace_reads": 0, "non_metadata_commands": 0, "source_writes": 0, "workspace_writes": 0, "inspect_runs": null },
+      "subtitle": "~80% · GPT 执行",
+      "detail": "Gemini 保留多工位编排与宿主工具。GPT 负责工作区调查、写入、命令和工位间交接。"
+    },
+    "autopilot": {
+      "label": "四层全权",
+      "target_gpt_share": 92,
+      "target_band": [90, 100],
+      "orchestrator": "gpt_lead",
+      "native_subagents": "host_only",
+      "workspace_budget": { "workspace_reads": 0, "non_metadata_commands": 0, "source_writes": 0, "workspace_writes": 0, "inspect_runs": null },
+      "subtitle": "~92% · GPT 老大编排",
+      "detail": "人类与 Gemini 对话，Gemini 单点对接 GPT 老大。老大按需派手下、等齐并验收。"
+    }
+  },
+  "profile_aliases": {
+    "gemini_first": "assist",
+    "gpt": "delegate",
+    "gpt_first": "delegate"
+  },
+  "concurrency_profiles": {
+    "solo": {
+      "label": "单工位省流",
+      "max_active_workers": 1,
+      "max_depth": 0,
+      "detail": "最多 1 个活跃 GPT 工位，省总 token，适合不赶时间。"
+    },
+    "auto": {
+      "label": "按需并发",
+      "max_active_workers": 3,
+      "max_depth": 1,
+      "detail": "小改单工位，多模块或高风险改动开 2–3 工位（优先 fork 复用缓存）。"
+    },
+    "parallel": {
+      "label": "多路提速",
+      "max_active_workers": 6,
+      "max_depth": 1,
+      "detail": "积极开 2–4 工位（上限 6）并行实现与独立验收，提速但总 token 约 2×。"
+    }
+  },
+  "pairings": {
+    "hydrogen": "default",
+    "neon": "default",
+    "carbon": "default"
+  },
+  "schema": {
+    "properties": {
+      "gemini_family": {
+        "type": "string",
+        "enum": [
+          "hydrogen",
+          "neon",
+          "carbon"
+        ],
+        "description": "Current native Gemini family, or the coordinator family from the Swarm brief. Omit when unknown. An explicit tier overrides pairing."
+      },
+      "title": {
+        "type": "string",
+        "description": "Optional short task name, ideally 6–20 characters. Omit for an automatic title."
+      },
+      "host_conversation_id": {
+        "type": "string",
+        "description": "Optional ID of the parent Antigravity conversation."
+      }
+    }
+  }
+}

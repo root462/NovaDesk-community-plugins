@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="quota-token" content="{{QUOTA_TOKEN}}">
+  <title>额度通知 · 设置</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="controls.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+    <main>
+      <header class="topbar">
+        <nav aria-label="额度通知页面导航">
+          <a href="#overview" class="active" aria-current="location">概览</a>
+          <a href="#settings">提醒设置</a>
+          <a href="#channels">推送渠道</a>
+          <a href="#history">运行记录</a>
+        </nav>
+        <span id="connection" class="badge" role="status">正在连接</span>
+      </header>
+      <div id="demo" class="demo" hidden>本机演示 · 额度和推送均为模拟数据，不会发送到手机。</div>
+      <div id="page-error" class="error" role="alert" hidden></div>
+      <section id="overview">
+        <div class="heading"><h1>额度概览</h1><button id="refresh" class="secondary" type="button">刷新状态</button></div>
+        <div class="summary-grid">
+          <article class="stat"><span>监控状态</span><strong id="monitor-state">—</strong><small id="monitor-detail">等待后台状态</small></article>
+          <article class="stat"><span>额度窗口</span><strong id="window-count">—</strong><small>当前跟踪的窗口</small></article>
+          <article class="stat"><span>下次检查</span><strong id="next-poll">—</strong><small id="last-poll">尚未检查</small></article>
+          <article class="stat"><span>待发送</span><strong id="pending-count">—</strong><small>包括等待重试的消息</small></article>
+        </div>
+        <div class="section-title"><h2>额度快照</h2><span id="snapshot-mode" class="muted"></span></div>
+        <div id="quota-cards" class="quota-grid"><p class="empty">等待首次读取额度。</p></div>
+      </section>
+      <form id="settings-form">
+        <section id="settings" class="panel">
+          <div class="section-title"><h2>全局通知规则</h2><label class="switch-label"><input id="enabled" type="checkbox">启用通知</label></div>
+          <div id="notification-rules" class="notification-rules"></div>
+          <div class="setting-row"><span class="row-title">检查间隔</span><div><div class="segments" data-option="pollSeconds" aria-label="检查间隔"><button type="button" data-value="60">1 分钟</button><button type="button" data-value="300">5 分钟</button><button type="button" data-value="600">10 分钟</button><button type="button" data-value="1800">30 分钟</button><button type="button" data-value="custom">自定义</button></div><label id="custom-poll" class="custom-poll" hidden>每 <input id="poll-minutes" type="number" min="1" max="60" step="any" required> 分钟检查</label></div></div>
+          <div class="setting-row"><span class="row-title">读取方式</span><div class="segments" data-option="readMode" aria-label="读取方式"><button type="button" data-value="refresh">主动刷新</button><button type="button" data-value="live">使用缓存</button></div><span class="row-help">只查询额度，不发送模型请求。</span></div>
+          <div class="setting-row threshold-row"><label class="row-title"><input id="notify-low" type="checkbox">提醒阈值</label><div><div class="thresholds"><label>剩余 ≤ <input id="threshold-0" aria-label="第一档剩余额度" type="number" min="0.1" max="99" step="0.1"> %</label><label>剩余 ≤ <input id="threshold-1" aria-label="第二档剩余额度" type="number" min="0.1" max="99" step="0.1"> %</label><label>剩余 ≤ <input id="threshold-2" aria-label="第三档剩余额度" type="number" min="0.1" max="99" step="0.1"> %</label></div><div class="preset-links"><button type="button" id="threshold-standard" class="text-button">50 / 20 / 10%</button><button type="button" id="threshold-single" class="text-button">仅 10%</button><span class="muted">可留空后两档。单次跨多档合并提醒，耗尽时优先提醒。</span></div></div></div>
+          <div class="reminder-matrix">
+            <div class="matrix-label"></div><div class="matrix-heading">5 小时</div><div class="matrix-heading">7 天</div>
+            <span class="matrix-label">额度恢复时通知</span>
+            <div class="segments" data-option="recoveryModes.fiveHour" aria-label="5 小时恢复通知"><button type="button" data-value="off">关闭</button><button type="button" data-value="all">每次</button><button type="button" data-value="exhausted">用完后</button></div>
+            <div class="segments" data-option="recoveryModes.weekly" aria-label="7 天恢复通知"><button type="button" data-value="off">关闭</button><button type="button" data-value="all">每次</button><button type="button" data-value="exhausted">用完后</button></div>
+            <span class="matrix-label">重置前提醒</span>
+            <div class="segments" data-option="resetReminders.fiveHour" aria-label="5 小时重置前提醒"><button type="button" data-value="off">关闭</button><button type="button" data-value="all">每次</button><button type="button" data-value="remaining">有余量</button><button type="button" data-value="exhausted">用完后</button></div>
+            <div class="segments" data-option="resetReminders.weekly" aria-label="7 天重置前提醒"><button type="button" data-value="off">关闭</button><button type="button" data-value="all">每次</button><button type="button" data-value="remaining">有余量</button><button type="button" data-value="exhausted">用完后</button></div>
+            <span class="matrix-label">提前多久</span>
+            <div class="segments" data-option="resetLeadMinutes.fiveHour" aria-label="5 小时提醒提前时间"><button type="button" data-value="30">30 分钟</button><button type="button" data-value="60">1 小时</button><button type="button" data-value="120">2 小时</button></div>
+            <div class="segments" data-option="resetLeadMinutes.weekly" aria-label="7 天提醒提前时间"><button type="button" data-value="360">6 小时</button><button type="button" data-value="720">12 小时</button><button type="button" data-value="1440">1 天</button></div>
+          </div>
+          <p class="settings-note">“每次”：确认新周期且上一周期有使用时通知；“用完后”：用完额度后才通知恢复。重置前“有余量”仅在剩余高于最后一档时提醒，“用完后”用于预计即将恢复的提醒。未识别周期的窗口仅提供耗尽后恢复通知。</p>
+          <p class="settings-note">恢复以新读数确认，消息注明上次有效读数与时间。重置前提醒按检查间隔触发，每周期一次。</p>
+          <fieldset class="checks"><legend>其他通知</legend><label><input id="notify-exhausted" type="checkbox">额度耗尽</label><label><input id="notify-recovered" type="checkbox">其他窗口耗尽后恢复</label><label><input id="notify-start" type="checkbox">首次读数也触发提醒</label></fieldset>
+          <div class="setting-row"><label class="row-title"><input id="merge-polling" type="checkbox">同轮消息合并</label><span class="row-help">同一次额度检查的提醒合为一条，按账号列出并发送到所有启用渠道。</span></div>
+          <div class="feed-settings"><div class="section-title"><div><h3>外部重置消息</h3><p class="muted">转发 Did Codex Reset 的预告与新完成记录。</p></div><label class="switch-label"><input id="reset-feed-enabled" type="checkbox">启用转发</label></div><label class="inline"><input id="reset-feed-current" type="checkbox">首次开启时，推送当前尚未到期的预告</label><p id="feed-status" class="settings-note">未启用转发。</p><div id="feed-pending" class="feed-pending"></div><p class="settings-note">每 5 分钟检查一次，已转发的消息自动去重。</p></div>
+          <div class="overview-settings"><div class="section-title"><div><h3>定时概览</h3><p class="muted">汇总选定账号的额度、重置时间和最近读数。</p></div><label class="switch-label"><input id="overview-enabled" type="checkbox">启用概览</label></div>
+            <fieldset id="overview-fields"><legend class="sr-only">概览时间</legend><div class="setting-row"><span class="row-title">发送频率</span><div class="segments" data-option="overview.frequency" aria-label="概览频率"><button type="button" data-value="daily">每日</button><button type="button" data-value="weekly">每周</button></div></div>
+            <div id="overview-weekdays" class="choice-grid weekdays"><label class="choice"><input type="checkbox" value="1">周一</label><label class="choice"><input type="checkbox" value="2">周二</label><label class="choice"><input type="checkbox" value="3">周三</label><label class="choice"><input type="checkbox" value="4">周四</label><label class="choice"><input type="checkbox" value="5">周五</label><label class="choice"><input type="checkbox" value="6">周六</label><label class="choice"><input type="checkbox" value="7">周日</label></div>
+            <label class="overview-time">发送时间<input id="overview-time" type="time" required></label></fieldset><p id="overview-status" class="settings-note"></p>
+          </div>
+          <details><summary>更多设置</summary><div class="form-grid details-grid">
+            <label>有效读数时间 <span class="hint">分钟</span><input id="max-age" type="number" min="5" max="1440" required><small>超过此时间的读数不触发额度通知。</small></label>
+            <label>监控供应商<input id="providers" placeholder="留空表示全部；多个名称用逗号分隔"><small>例如 codex, workbuddy。</small></label>
+            <label>通知时区<input id="timezone" required placeholder="Asia/Shanghai"></label>
+            <label>通知跳转地址<input id="dashboard-url" type="url" placeholder="可选：NovaDesk 网页地址"></label>
+            <label>额度接口地址<input id="gateway-url" type="url" required></label>
+            <label>额度接口密钥<input id="gateway-key" type="password" autocomplete="new-password" placeholder="留空保留已保存的密钥"><span class="inline"><input id="clear-gateway" type="checkbox">清除已保存密钥</span></label>
+          </div></details><p id="time-zone-note" class="settings-note"></p>
+        </section>
+        <section id="channels" class="panel">
+          <div class="section-title"><h2>推送渠道</h2><div class="channel-actions add-channels"><button type="button" class="secondary" data-add-channel="meow">＋ MeoW</button><button type="button" class="secondary" data-add-channel="bark">＋ Bark</button><button type="button" class="secondary" data-add-channel="pushplus">＋ PushPlus</button><button type="button" class="secondary" data-add-channel="serverchan">＋ Server酱</button><button type="button" class="secondary" data-add-channel="telegram">＋ Telegram</button><button type="button" class="secondary" data-add-channel="webhook">＋ Webhook</button></div></div>
+          <p class="muted">支持多个渠道。密钥留空会保留原值；删除请求头行会删除对应请求头。</p>
+          <div id="channel-list"></div>
+          <div class="test-box"><div><strong>发送一条测试通知</strong><p id="test-help">使用已保存的渠道发送，请在手机端确认接收。</p></div><button id="test-push" type="button" class="secondary">测试推送</button></div>
+          <p id="test-result" role="status" class="muted"></p>
+        </section>
+        <div class="savebar"><div><strong id="save-state">正在读取设置…</strong><small id="applied-detail">保存后无需重启插件</small></div><div><button id="revert" class="secondary" type="button">撤销修改</button><button id="save" type="button" class="primary">保存并应用</button></div></div>
+      </form>
+      <section id="history" class="panel">
+        <div class="section-title"><h2>运行记录</h2><span class="muted">最近 100 条</span></div>
+        <div class="table-wrap"><table><thead><tr><th>时间</th><th>事件 / 渠道</th><th>结果</th><th>说明</th></tr></thead><tbody id="event-list"></tbody></table></div>
+      </section>
+    </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,680 @@
+import path from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import {
+  PLATFORMS,
+  PLATFORM_ORDER,
+  COMBINED_ID,
+  combinedConfigEntry,
+  combinedModels,
+  combinedFallbacks,
+  platformForModel,
+  staticModelEntry,
+} from "./src/providers.mjs";
+import { sidecarFetch } from "./src/http.mjs";
+import { ensureSidecar } from "./src/sidecar.mjs";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isPlainObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+// 连不上本地 sidecar（未启动/正在拉起/被 kill）：界面只能看到人话，别把
+// Node 的 ECONNREFUSED 原文透给用户。
+const isSidecarDown = (err) =>
+  /ECONNREFUSED|Connection refused|fetch failed|Unable to connect|socket hang up/i.test(
+    String(err?.message || err)
+  );
+const SIDECAR_DOWN_TEXT = "本地服务正在启动，请稍后重试（无需操作）";
+const isConnectionRefused = (err) =>
+  err?.code === "ECONNREFUSED" || err?.cause?.code === "ECONNREFUSED" ||
+  /ECONNREFUSED|Connection refused/i.test(String(err?.message || err));
+
+// 一个 sidecar 服务全部平台：模块级 promise，避免并发启动多个进程。
+const sharedSidecars = new Map();
+
+function sharedSidecar(key, factory) {
+  let p = sharedSidecars.get(key);
+  if (!p) {
+    p = factory();
+    sharedSidecars.set(key, p);
+    p.catch(() => sharedSidecars.delete(key));
+  }
+  return p;
+}
+
+function makeRuntime(input, options = {}) {
+  // NovaDesk 插件选项：第二参数 + input.novadesk.options + novadesk.option(provider, key)。
+  const novadeskOpts = isPlainObject(input?.novadesk?.options) ? input.novadesk.options : {};
+  const opt = (key, fallback) => {
+    const fromHook = input?.novadesk?.option?.(COMBINED_ID, key);
+    return fromHook ?? options[key] ?? novadeskOpts[key] ?? fallback;
+  };
+  const clampInt = (value, fallbackValue, min, max) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallbackValue;
+  };
+
+  const log = (msg) => {
+    try {
+      input?.client?.app?.log?.({ service: "webai2api", level: "info", message: msg });
+    } catch {
+      // 日志失败不影响请求
+    }
+  };
+
+  // 启动程序的优先级统一交给 sidecar 解析，显式配置优先于内置程序。
+  const sidecarOptions = { ...options, ...novadeskOpts };
+  for (const k of ["port", "baseUrl", "token", "command", "bin", "download", "pollIntervalMs", "loginTimeoutMs", "poolMode"]) {
+    const v = opt(k, undefined);
+    if (v !== undefined) sidecarOptions[k] = v;
+  }
+  // 用最终生效的端口做键：NovaDesk 选项里改了 port 也不会和默认端口串实例。
+  const sidecarKey = [
+    input?.directory || process.cwd(),
+    options.baseUrl || "",
+    sidecarOptions.port || options.port || 18321,
+  ].join("|");
+
+  const getSidecar = () => {
+    if (options.baseUrl && options.token) {
+      return sharedSidecar(`fixed:${sidecarKey}`, () =>
+        Promise.resolve({
+          baseUrl: options.baseUrl.replace(/\/$/, ""),
+          token: options.token,
+        })
+      );
+    }
+    return sharedSidecar(sidecarKey, () =>
+      ensureSidecar({
+        $: input?.$,
+        directory: input?.directory || process.cwd(),
+        options: sidecarOptions,
+        log,
+      })
+    );
+  };
+  // 插件宿主启动就把 sidecar 拉起来（只开 NovaDesk 即可用）。
+  getSidecar().catch(() => {});
+
+  // sidecar 掉线（被外部 kill / 崩溃）后丢掉缓存的实例，下次调用重新拉起。
+  const resetSidecar = () => {
+    if (!options.baseUrl) sharedSidecars.delete(sidecarKey);
+    return getSidecar();
+  };
+
+  return {
+    input,
+    options,
+    opt,
+    log,
+    getSidecar,
+    resetSidecar,
+    pollIntervalMs: clampInt(opt("pollIntervalMs", 1500), 1500, 0, 60000),
+    // 插件等待登录的上限；sidecar 的登录窗能独立存活 30 分钟，超时也不会被杀。
+    loginTimeoutMs: clampInt(opt("loginTimeoutMs", 600000), 600000, 10000, 600000),
+  };
+}
+
+function makeHooks(input, options = {}) {
+  const rt = makeRuntime(input, options);
+  const { opt, log, getSidecar, resetSidecar, pollIntervalMs, loginTimeoutMs } = rt;
+  const poolMode = Boolean(opt("poolMode", false));
+  const fallbackChain = combinedFallbacks();
+  const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+
+  // ── 与 NovaDesk 的账号对账 ──────────────────────────────────────────
+  // NovaDesk 删账号只删 plugin-auth.json（host 的 signOut 不通知插件），
+  // sidecar 里的副本会留下继续被选号。这里读 NovaDesk 的认证文件，把已经没有
+  // 对应 NovaDesk 账号的 sidecar 账号删掉；文件读不到就整轮跳过，绝不误删。
+  // 刚入库（10 分钟内）的账号跳过：登录成功到 NovaDesk 落盘之间有窗口期。
+  const RECONCILE_INTERVAL_MS = 60000;
+  const RECONCILE_FRESH_MS = 10 * 60 * 1000;
+  let lastReconcileAt = 0;
+  let reconcileInflight = null;
+
+  const novadeskLiveAccounts = () => {
+    const dir = String(input?.directory || "");
+    if (!dir) return null;
+    const file = path.join(dir, "plugin-auth.json");
+    if (!existsSync(file)) return null;
+    let data;
+    try {
+      data = JSON.parse(readFileSync(file, "utf8"));
+    } catch {
+      return null;
+    }
+    if (!isPlainObject(data)) return null;
+    const ids = new Set(); // oauth 账号在 sidecar 的 id（metadata.account）
+    const apiKeys = new Set(); // NovaDesk 侧的 auth key（note 对账）
+    const apiHints = new Set(); // API Key 末四位（老账号兜底）
+    for (const [key, entry] of Object.entries(data)) {
+      if (String(key).split("#")[0] !== COMBINED_ID) continue;
+      if (!isPlainObject(entry)) continue;
+      const account = String(entry?.metadata?.account || "").trim();
+      if (account) ids.add(account);
+      if (entry.type === "api" && typeof entry.key === "string") {
+        const k = entry.key.trim();
+        if (k) {
+          apiKeys.add(key);
+          if (k.length >= 4) apiHints.add(k.slice(-4));
+        }
+      }
+    }
+    return { ids, apiKeys, apiHints };
+  };
+
+  const reconcileAccounts = async (sc) => {
+    if (!sc) return;
+    if (reconcileInflight) return reconcileInflight;
+    const now = Date.now();
+    if (now - lastReconcileAt < RECONCILE_INTERVAL_MS) return;
+    lastReconcileAt = now;
+    reconcileInflight = (async () => {
+      const live = novadeskLiveAccounts();
+      if (!live) return;
+      const res = await sidecarFetch({
+        baseUrl: sc.baseUrl,
+        token: sc.token,
+        path: "/internal/accounts",
+        fetchImpl: options.fetchImpl,
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      for (const a of data.accounts || []) {
+        const id = String(a.id || "");
+        if (!id || live.ids.has(id) || a.login_pending) continue;
+        // 刚创建的账号留给正在进行的登录认领。
+        const born = Number(a.created_at || 0);
+        if (born && now - born * 1000 < RECONCILE_FRESH_MS) continue;
+        if (String(a.provider || "") === "cantrust") {
+          const note = String(a.note || "");
+          const hint = String(a.hint || "");
+          if (note && live.apiKeys.has(note)) continue;
+          if (!note && hint && live.apiHints.has(hint)) continue;
+          if (!note && !hint) continue; // 老账号无从判断，保留
+        }
+        const del = await sidecarFetch({
+          baseUrl: sc.baseUrl,
+          token: sc.token,
+          path: `/internal/accounts/${encodeURIComponent(id)}`,
+          method: "DELETE",
+          fetchImpl: options.fetchImpl,
+        });
+        if (del.ok) log(`[webai2api] 已清理 NovaDesk 侧不存在的账号 ${id}`);
+      }
+    })()
+      .catch((err) => log(`[webai2api] 账号对账失败: ${err?.message || err}`))
+      .finally(() => {
+        reconcileInflight = null;
+      });
+    return reconcileInflight;
+  };
+
+  const pollLogin = async (sc, session, platform, signal) => {
+    const deadline = Date.now() + loginTimeoutMs;
+    let result = null;
+    let message = "";
+    let aborted = false;
+    let downStreak = 0;
+    // sidecar 重启检测：重启后内存里的登录会话没了，状态文件会永远停在
+    // opening/waiting（没人再写它），轮询 status 只能干等到超时。发现
+    // started_at 变了就改走「认领已完成登录」（登录助手是独立进程，凭证
+    // 照样会入库），这样用户登录完不用再点一次重试。
+    let baselineStart = 0;
+    let claimMode = false;
+
+    const successResult = (accountId) => {
+      // 面板上直接显示可读名称：平台 + 账号 id 尾四位（同平台多号也能区分）。
+      const label = `${PLATFORMS[platform].name} · ${accountId.replace(/^acc-/, "").slice(-4)}`;
+      return {
+        type: "success",
+        access: accountId,
+        accountId: label,
+        expires: 0,
+        metadata: { platform, account: accountId, label },
+      };
+    };
+
+    const tryClaim = async () => {
+      const claimRes = await sidecarFetch({
+        baseUrl: sc.baseUrl,
+        token: sc.token,
+        path: `/internal/login/pending/${encodeURIComponent(platform)}`,
+        fetchImpl: options.fetchImpl,
+        signal,
+      });
+      const claim = await claimRes.json().catch(() => ({}));
+      return claimRes.ok && claim?.ok ? String(claim.account_id || "") : "";
+    };
+
+    while (!result && Date.now() < deadline) {
+      if (signal?.aborted) {
+        aborted = true;
+        message = "登录已取消（NovaDesk 关闭了等待窗口）";
+        break;
+      }
+      try {
+        if (claimMode) {
+          const accountId = await tryClaim();
+          if (accountId) {
+            result = successResult(accountId);
+            break;
+          }
+          // 登录助手可能还在跑：下一轮再看
+          await sleep(pollIntervalMs);
+          continue;
+        }
+        const res = await sidecarFetch({
+          baseUrl: sc.baseUrl,
+          token: sc.token,
+          path: `/internal/login/status/${encodeURIComponent(session)}`,
+          fetchImpl: options.fetchImpl,
+          signal,
+        });
+        downStreak = 0;
+        const data = await res.json().catch(() => ({}));
+        const startedAt = Number(data?.started_at || 0);
+        if (startedAt) {
+          if (!baselineStart) baselineStart = startedAt;
+          else if (startedAt !== baselineStart) {
+            log("[webai2api] sidecar 重启过，改走登录结果认领");
+            claimMode = true;
+            await sleep(0);
+            continue;
+          }
+        }
+        const status = data?.state?.status;
+        if (status === "success") {
+          const account = String(data?.account?.id || session);
+          const claimRes = await sidecarFetch({
+            baseUrl: sc.baseUrl,
+            token: sc.token,
+            path: `/internal/login/claim/${encodeURIComponent(account)}`,
+            method: "POST",
+            fetchImpl: options.fetchImpl,
+            signal,
+          });
+          const claim = await claimRes.json();
+          if (!claimRes.ok || !claim.ok) {
+            message = claim.error || "登录结果确认失败，请重新点一次登录";
+            break;
+          }
+          result = successResult(account);
+          break;
+        }
+        if (status === "error" || status === "failed") {
+          message = data?.state?.message || "登录失败";
+          break;
+        }
+      } catch (err) {
+        if (signal?.aborted) {
+          aborted = true;
+          message = "登录已取消（NovaDesk 关闭了等待窗口）";
+          break;
+        }
+        log(`[webai2api] login poll error: ${err?.message || err}`);
+        // sidecar 掉线（重启/崩溃）：登录会话已随进程丢失，再等也没意义。
+        // 连续 3 次连不上就直接给可读结论，别让用户对着 10 分钟超时。
+        if (isSidecarDown(err) && ++downStreak >= 3) {
+          message = "登录会话已失效（本地服务重启），请重新点一次登录";
+          break;
+        }
+      }
+      await sleep(pollIntervalMs);
+    }
+
+    if (!result) {
+      log(`[webai2api] login ended: ${message || "登录超时"}`);
+      // 任何时候都不杀登录窗：sidecar 的窗口能独立存活 30 分钟，
+      // 完成后用户再点一次登录就会直接认领（见 sidecar 的 pending 逻辑）。
+      return {
+        type: "failed",
+        error: aborted
+          ? "登录窗口仍开着：完成登录后，再点一次登录即可把账号加进来"
+          : message || "还在等登录：完成登录后，再点一次登录即可把账号加进来",
+      };
+    }
+    return result;
+  };
+
+  // 登录窗口由 sidecar 自己打开（内嵌 WebView2），opened:true 告诉 NovaDesk 不要再开浏览器标签页。
+  const startLogin = async (platform, signal) => {
+    let sc;
+    try {
+      sc = await getSidecar();
+    } catch (err) {
+      log(`[webai2api] 登录失败（sidecar 未就绪）: ${err?.message || err}`);
+      return { type: "failed", error: SIDECAR_DOWN_TEXT };
+    }
+    let res;
+    try {
+      res = await sidecarFetch({
+        baseUrl: sc.baseUrl,
+        token: sc.token,
+        path: "/internal/login/start",
+        method: "POST",
+        body: { platform, name: PLATFORMS[platform].name },
+        fetchImpl: options.fetchImpl,
+        signal,
+      });
+    } catch (err) {
+      // 登录窗口还没开出来就连不上：重启一次 sidecar 再试，仍失败给可读提示。
+      if (!isSidecarDown(err)) throw err;
+      log(`[webai2api] sidecar 掉线，重启后重试登录：${err?.message || err}`);
+      try {
+        sc = await resetSidecar();
+        res = await sidecarFetch({
+          baseUrl: sc.baseUrl,
+          token: sc.token,
+          path: "/internal/login/start",
+          method: "POST",
+          body: { platform, name: PLATFORMS[platform].name },
+          fetchImpl: options.fetchImpl,
+          signal,
+        });
+      } catch (retryErr) {
+        log(`[webai2api] 登录启动失败: ${retryErr?.message || retryErr}`);
+        return { type: "failed", error: SIDECAR_DOWN_TEXT };
+      }
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      return { type: "failed", error: data.error || SIDECAR_DOWN_TEXT };
+    }
+    const session = String(data.session);
+    return {
+      // 给 NovaDesk 一个可展示的地址，让它保留等待窗口；opened:true 表示
+      // 页面已由 sidecar 的内嵌 WebView2 打开，宿主不要再开浏览器标签页。
+      url: `${sc.baseUrl}/internal/login/${encodeURIComponent(session)}`,
+      instructions: `已打开「${PLATFORMS[platform].name}」登录窗口，完成登录后回到 NovaDesk。`,
+      method: "auto",
+      opened: true,
+      async callback(_code, { signal: cbSignal } = {}) {
+        return pollLogin(sc, session, platform, cbSignal);
+      },
+    };
+  };
+
+  // NovaDesk 账号 → sidecar 账号。返回 { account, platform }：
+  // - 账号池模式：都不固定，交给 sidecar 按模型选池；
+  // - oauth 登录：metadata.platform 记录这是哪个平台的账号；
+  // - api key（CanTrustAI）：首次使用时在 sidecar 建账号（同 key 幂等）。
+  const ensureAccount = async (auth) => {
+    const platform = String(auth?.metadata?.platform || "").toLowerCase();
+    // API Key 账号（CanTrustAI）必须先落到 sidecar，否则账号池模式下列表里没有它。
+    if (auth?.type === "api" && auth.key) {
+      const sc = await getSidecar();
+      // note 记 NovaDesk 的 auth key：NovaDesk 删掉这个 Key 后，对账能认出这个副本。
+      let note = "";
+      try {
+        const k = String(input?.novadesk?.account?.(COMBINED_ID) || "");
+        if (k.split("#")[0] === COMBINED_ID) note = k;
+      } catch {
+        // 拿不到 scope 也不影响建号
+      }
+      const res = await sidecarFetch({
+        baseUrl: sc.baseUrl,
+        token: sc.token,
+        path: "/internal/accounts",
+        method: "POST",
+        body: { platform: "cantrust", name: PLATFORMS.cantrust.name, key: auth.key, note },
+        fetchImpl: options.fetchImpl,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `sidecar ${res.status}`);
+      }
+      return { account: String(data.account.id), platform: "cantrust" };
+    }
+    if (poolMode) return { account: "", platform: "" };
+    if (auth?.metadata?.account) {
+      return { account: String(auth.metadata.account), platform };
+    }
+    if (auth?.access) return { account: String(auth.access), platform };
+    return { account: "", platform };
+  };
+
+  const methods = [
+    ...PLATFORM_ORDER.filter((p) => p !== "cantrust").map((platform) => ({
+      type: "oauth",
+      label: `登录 ${PLATFORMS[platform].name}`,
+      authorize: (_inputs, { signal } = {}) => startLogin(platform, signal),
+    })),
+    {
+      type: "api",
+      label: "CanTrustAI API Key",
+      placeholder: "sk-…",
+    },
+  ];
+
+  return {
+    config: async (cfg) => {
+      cfg.provider ??= {};
+      cfg.provider[COMBINED_ID] ??= combinedConfigEntry();
+    },
+
+    auth: {
+      provider: COMBINED_ID,
+      options: [
+        {
+          key: "poolMode",
+          label: "共享账号池 / Shared account pool",
+          description:
+            "Leave one NovaDesk account enabled and let the sidecar rotate between all signed-in accounts for this website (session sticky, cooldown on 429, daily cap).",
+          default: false,
+        },
+      ],
+      methods,
+      async loader(getAuth) {
+        let sc = null;
+        try {
+          sc = await getSidecar();
+        } catch (err) {
+          log(`[webai2api] sidecar unavailable: ${err?.message || err}`);
+        }
+        const auth = await getAuth();
+        let binding = { account: "", platform: "" };
+        try {
+          binding = await ensureAccount(auth);
+        } catch (err) {
+          log(`[webai2api] account bind failed: ${err?.message || err}`);
+        }
+        return {
+          baseURL: sc ? `${sc.baseUrl}/v1` : "http://127.0.0.1:18321/v1",
+          async fetch(url, init) {
+            if (!sc) throw new Error("webai2api sidecar 未就绪");
+            // 没登录、且没开账号池：直接说清楚，别悄悄用 sidecar 里的旧账号
+            //（NovaDesk 里移除账号后，sidecar 里的记录还在）。
+            if (!poolMode && !binding.account) {
+              throw new Error("webai2api: 还没有登录账号，请在 NovaDesk 里点登录");
+            }
+            const u = new URL(url);
+
+            // 解析请求体里的模型：既要按模型判平台，也要做平台内降级。
+            let payload = null;
+            try {
+              let raw = init?.body;
+              if (raw instanceof ArrayBuffer) raw = new TextDecoder().decode(raw);
+              else if (ArrayBuffer.isView(raw)) {
+                raw = new TextDecoder().decode(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+              }
+              if (typeof raw === "string") payload = JSON.parse(raw);
+            } catch {
+              payload = null;
+            }
+            const rawModel = String(payload?.model || "");
+            // 兼容 <provider>/<model> 形式（NovaDesk 有时会把前缀带上）。
+            const model = rawModel.replace(/^[^/]+\//, "");
+            const modelPlatform = platformForModel(model);
+
+            // 账号固定只在「这个账号的平台 == 请求模型的平台」时生效；
+            // 换平台模型时交给 sidecar 的对应账号池，避免拿一个平台的号去跑另一个平台。
+            const account =
+              binding.account && modelPlatform && binding.platform === modelPlatform
+                ? binding.account
+                : "";
+
+            const send = (body) =>
+              sidecarFetch({
+                baseUrl: sc.baseUrl,
+                token: sc.token,
+                path: `${u.pathname}${u.search}`,
+                method: init?.method || "GET",
+                body,
+                headers: init?.headers,
+                account,
+                fetchImpl: options.fetchImpl,
+                signal: init?.signal,
+              });
+
+            let res;
+            try {
+              res = await send(init?.body);
+            } catch (err) {
+              // 仅在连接明确未建立时重试；模糊断线可能已触发生成，不能重放。
+              if (init?.signal?.aborted || !isConnectionRefused(err)) {
+                throw err;
+              }
+              log(`[webai2api] sidecar 掉线，重启中：${err?.message || err}`);
+              sc = await resetSidecar();
+              res = await send(init?.body);
+            }
+
+            // Kimi / Qwen：429/5xx 时按平台内降级链换模型重试。
+            const chain = model ? fallbackChain[model] : null;
+            if (!RETRYABLE.has(res.status) || !chain?.length) return res;
+
+            for (const alt of chain) {
+              try { await res.body?.cancel?.(); } catch { /* ignore */ }
+              log(`[webai2api] ${model} → ${alt}（上游 ${res.status}）`);
+              const altRes = await send(JSON.stringify({ ...payload, model: alt }));
+              if (!RETRYABLE.has(altRes.status)) {
+                try {
+                  const headers = new Headers(altRes.headers);
+                  headers.set("x-webai2api-fallback", `${model}->${alt}`);
+                  return new Response(altRes.body, {
+                    status: altRes.status,
+                    statusText: altRes.statusText,
+                    headers,
+                  });
+                } catch {
+                  return altRes;
+                }
+              }
+              res = altRes;
+            }
+            return res;
+          },
+        };
+      },
+
+      async usage(getAuth) {
+        try {
+          const sc = await getSidecar();
+          await reconcileAccounts(sc).catch(() => {});
+          const auth = await getAuth();
+          const binding = await ensureAccount(auth).catch(() => ({ account: "", platform: "" }));
+          const q = binding.account
+            ? `account=${encodeURIComponent(binding.account)}`
+            : binding.platform
+              ? `platform=${encodeURIComponent(binding.platform)}`
+              : "";
+          const res = await sidecarFetch({
+            baseUrl: sc.baseUrl,
+            token: sc.token,
+            path: q ? `/internal/usage?${q}` : "/internal/usage",
+            fetchImpl: options.fetchImpl,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            return { error: data.error || SIDECAR_DOWN_TEXT, windows: [] };
+          }
+          const usage = data.usage || {};
+          if (!Array.isArray(usage.windows)) usage.windows = [];
+          return usage;
+        } catch (err) {
+          log(`[webai2api] usage 获取失败: ${err?.message || err}`);
+          // 额度取不到不算致命错误，也不该把 ECONNREFUSED 原文摆到面板上；
+          // 顺手把 sidecar 重新拉起来，下一轮刷新就正常了。
+          if (isSidecarDown(err)) resetSidecar().catch(() => {});
+          return {
+            error: isSidecarDown(err) ? SIDECAR_DOWN_TEXT : "额度暂时无法获取，稍后自动重试",
+            windows: [],
+          };
+        }
+      },
+    },
+
+    provider: {
+      id: COMBINED_ID,
+      async models(provider, { auth } = {}) {
+        const fallback = () => {
+          // 宿主靠对象同一性或符号识别「模型列表刷新失败」，避免覆盖用户配置。
+          if (provider?.models && Object.keys(provider.models).length) return provider.models;
+          const out = combinedModels();
+          Object.defineProperty(out, Symbol.for("novadesk.fellBack"), { value: true });
+          return out;
+        };
+        try {
+          const sc = await getSidecar();
+          await reconcileAccounts(sc).catch(() => {});
+          const binding = await ensureAccount(auth).catch(() => ({ account: "", platform: "" }));
+          const res = await sidecarFetch({
+            baseUrl: sc.baseUrl,
+            token: sc.token,
+            path: "/v1/models",
+            account: binding.account,
+            fetchImpl: options.fetchImpl,
+          });
+          if (!res.ok) {
+            try { await res.body?.cancel?.(); } catch { /* ignore */ }
+            return fallback();
+          }
+          const data = await res.json();
+          // 只列 sidecar 真正能服务的模型（没有可用账号的平台 sidecar 不会返回；
+          // 模型条数以前是「静态全量预置」，导致面板上摆着一堆选了必报错的死模型）。
+          const out = {};
+          for (const m of data?.data || []) {
+            const id = String(m?.id || "").trim();
+            if (!id) continue;
+            // 只收五个内置平台的模型，别把自定义站点混进这个供应商。
+            if (!platformForModel(id)) continue;
+            // 以 sidecar 元数据为准；静态定义只用来补显示名/档位。
+            const known = staticModelEntry(id) || {};
+            const entry = {
+              name: id,
+              limit: { context: 131072, output: 32768 },
+              tool_call: true,
+              ...known,
+              api: {
+                id,
+                npm: provider?.npm || "@ai-sdk/openai-compatible",
+                url: `${sc.baseUrl}/v1`,
+                ...provider?.models?.[id]?.api,
+              },
+              ...(m.limit ? { limit: m.limit } : {}),
+              ...(m.capabilities?.reasoning ? { reasoning: true } : {}),
+            };
+            out[id] = entry;
+            // 档位/标签由 sidecar 的模型元数据驱动（data/models.json 的 meta）。
+            if (Array.isArray(m.variants) && m.variants.length) {
+              entry.reasoning = true;
+              entry.variants = Object.fromEntries(m.variants.map((v) => [String(v), {}]));
+            }
+            if (m.tag) entry.tag = String(m.tag);
+            if (typeof m.free === "boolean") entry.free = m.free;
+            if (typeof m.rate === "number") entry.rate = m.rate;
+          }
+          // 空清单（全部平台停用）交给宿主保留原配置，别把模型全清掉。
+          if (!Object.keys(out).length) return fallback();
+          return out;
+        } catch {
+          return fallback();
+        }
+      },
+    },
+  };
+}
+
+// 单一供应商：一个 webai2api 条目，登录时选平台。
+export const WebAI2API = (input, options) => makeHooks(input, options);
+
+export const _internal = { makeHooks, makeRuntime, PLATFORMS, PLATFORM_ORDER };

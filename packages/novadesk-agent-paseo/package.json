@@ -1,0 +1,33 @@
+{
+  "name": "novadesk-agent-paseo",
+  "version": "0.1.6",
+  "description": "Use NovaDesk models in Paseo",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anyaoqi/novadesk-agent-paseo.git"
+  },
+  "homepage": "https://github.com/anyaoqi/novadesk-agent-paseo#readme",
+  "bugs": {
+    "url": "https://github.com/anyaoqi/novadesk-agent-paseo/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "paseo"
+  ],
+  "files": [
+    "paseo.agent.js",
+    "icon.svg"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "novadesk": {
+    "agent": "./paseo.agent.js",
+    "icon": "./icon.svg"
+  }
+}

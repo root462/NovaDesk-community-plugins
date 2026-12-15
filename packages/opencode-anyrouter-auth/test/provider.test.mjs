@@ -1,0 +1,427 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import plugin from "../index.mjs";
+import { createProvider } from "../lib/provider.mjs";
+import { PLACEHOLDER_KEY, readAccount, saveAccount } from "../lib/accounts.mjs";
+import { DECLARED_MODEL_IDS } from "../lib/declared-models.mjs";
+
+const json = (data, headers = {}) => new Response(JSON.stringify({ success: true, data }), {
+  headers: { "content-type": "application/json", ...headers }
+});
+const rawJson = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "content-type": "application/json", ...headers }
+});
+const status = (extra = {}) => json({ turnstile_check: false, quota_per_unit: 500000, ...extra });
+const key = { id: 7, status: 1, key: "found-model-key", expired_time: -1, unlimited_quota: true };
+
+const pat = `nap_${"SyntheticProvider".padEnd(43, "x")}`;
+const account = (extra = {}) => ({
+  mode: "access-token",
+  site: "top",
+  siteURL: "https://anyrouter.top",
+  apiBase: "https://anyrouter.top/v1",
+  key: "model-key",
+  keyId: "",
+  userId: "123",
+  username: "alice",
+  browserAccessToken: pat,
+  loginGeneration: "synthetic-stable-login",
+  ...extra
+});
+const stored = extra => saveAccount(account(extra));
+const asAuth = ({ type, ...rest }) => ({ type: "oauth", ...rest });
+
+function harness(steps) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const next = steps.shift();
+    assert.ok(next, `unexpected extra request: ${new URL(String(url)).pathname}`);
+    return typeof next === "function" ? next(url, init) : next;
+  };
+  return { calls, fetchImpl };
+}
+
+// All five methods finish through callback(): four OAuth-shaped site methods
+// and the host-owned native API key.
+const start = async (hooks, index, inputs = {}) => {
+  const flow = await hooks.auth.methods[index].authorize(inputs);
+  assert.equal(typeof flow.callback, "function", `method ${index} must provide callback()`);
+  return flow.callback();
+};
+
+test("default login exposes one PAT method", async () => {
+  const hooks = await createProvider();
+  assert.deepEqual(hooks.auth.methods.map(method => method.type), ["oauth"]);
+  assert.deepEqual(hooks.auth.methods.map(method => method.label), ["PAT 连接"]);
+  const patMethod = hooks.auth.methods[0];
+  assert.deepEqual(patMethod.prompts.map(prompt => prompt.key), ["accessToken", "importModelKey", "modelKey", "keyId"]);
+  const scoped = { accessToken: `nap_${"SyntheticPrompt".padEnd(43, "x")}` };
+  const id = patMethod.prompts.find(prompt => prompt.key === "keyId");
+  assert.equal(id.condition({ ...scoped, importModelKey: "yes" }), false);
+  assert.equal(id.condition({ ...scoped, importModelKey: "by-id" }), true);
+});
+
+test("provider defaults to the AnyRouter Anthropic base with 18 declared models and no fcapp endpoint", async () => {
+  const hooks = await createProvider();
+  const cfg = {};
+  await hooks.config(cfg);
+  const provider = cfg.provider.anyrouter;
+  assert.equal(provider.name, "AnyRouter");
+  assert.equal(provider.npm, "@ai-sdk/anthropic");
+  assert.equal(provider.api, "https://anyrouter.top/v1");
+  assert.equal(Object.keys(provider.models).length, 18);
+  assert.deepEqual(Object.keys(provider.models), DECLARED_MODEL_IDS);
+  assert.equal(provider.models["claude-opus-4-6"].api, undefined, "Claude inherits the provider's Anthropic SDK");
+  assert.equal(provider.models["gpt-6-astra-cc-format"].api, undefined, "cc-format speaks Anthropic Messages");
+  assert.deepEqual(provider.models["gpt-5-codex"].provider, { npm: "@ai-sdk/openai", api: "https://anyrouter.top/v1" });
+  assert.deepEqual(provider.models["gemini-2.5-pro"].provider, { npm: "@ai-sdk/google", api: "https://anyrouter.top/v1beta" });
+  assert.deepEqual(provider.models["claude-opus-4-6"].provider, { npm: "@ai-sdk/anthropic", api: "https://anyrouter.top/v1" });
+  assert.equal(provider.models["gpt-5-codex"].api, undefined, "config must not contain runtime API objects");
+  assert.equal(provider.models["gpt-5-codex"].capabilities, undefined, "config must use top-level capabilities/modalities");
+});
+
+test("an existing provider configuration is preserved, not overwritten", async () => {
+  const hooks = await createProvider();
+  const existing = { name: "Mine", npm: "@ai-sdk/openai-compatible", api: "https://custom.example/v1", models: { custom: { id: "remote" } } };
+  const cfg = { provider: { anyrouter: existing, other: { name: "Other" } } };
+  await hooks.config(cfg);
+  assert.equal(cfg.provider.anyrouter, existing);
+  assert.deepEqual(Object.keys(cfg.provider).sort(), ["anyrouter", "other"]);
+});
+
+test("the plugin exposes separate daily-spend defaults without a legacy retry filter switch", async () => {
+  const hooks = await createProvider();
+  assert.deepEqual(hooks.auth.options.map(option => option.key), [
+    "site-pat-today-spend",
+    "site-external-usage",
+    "send-codex-headers",
+    "send-antigravity-headers",
+    "claude-code-compat",
+    "portable-responses",
+    "text-filter",
+    "codex-session-repair",
+    "request-diagnostics"
+  ]);
+  assert.equal(hooks.auth.options.find(option => option.key === "codex-session-repair").default, false);
+  assert.equal(hooks.auth.options.find(option => option.key === "codex-session-repair").confirm !== undefined, true);
+  assert.equal(hooks.auth.options.some(option => option.key === "conditional-history-filter"), false);
+});
+
+test("PAT login verifies the UID read-only and leaves check-in to the host", async () => {
+  const pat = `nap_${"SyntheticProvider".padEnd(43, "x")}`;
+  const h = harness([
+    json({ id: 123, username: "alice", email: "alice@example.test" })
+  ]);
+  const hooks = await createProvider({}, {}, { fetchImpl: h.fetchImpl });
+  const result = await start(hooks, 0, { accessToken: pat, modelKey: "" });
+  assert.equal(result.type, "success", result.error);
+  const saved = readAccount(asAuth(result));
+  assert.equal(saved.mode, "access-token");
+    assert.equal(saved.accessToken, undefined);
+  assert.equal(saved.browserAccessToken, pat);
+  assert.equal(saved.key, "");
+  assert.ok(h.calls.every(call => call.init.method === "GET"));
+  assert.equal(h.calls[0].init.headers.get("authorization"), `Bearer ${pat}`);
+  assert.equal(h.calls[0].init.headers.get("new-api-user"), null);
+});
+
+test("loader rejects a site-only account locally with 400 anyrouter_missing_api_key", async () => {
+  const auth = stored({ key: "", session: "session=site" });
+  let upstream = 0;
+  const hooks = await createProvider({}, {}, { fetchImpl: async () => { upstream++; return Response.json({}); } });
+  const loaded = await hooks.auth.loader(async () => auth, { models: {} });
+  assert.equal(loaded.apiKey, PLACEHOLDER_KEY);
+  const response = await loaded.fetch("https://anyrouter.top/v1/messages", { method: "POST", body: "{}" });
+  assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.equal(body.error.code, "anyrouter_missing_api_key");
+  assert.match(body.error.message, /模型 API Key/);
+  assert.equal(upstream, 0);
+});
+
+test("loader blocks a request whose account changed mid-flight with 409 anyrouter_account_changed", async () => {
+  let auth = stored();
+  let upstream = 0;
+  const hooks = await createProvider({}, {}, {
+    fetchImpl: async () => { upstream++; return Response.json({ ok: true }); }
+  });
+  const loaded = await hooks.auth.loader(async () => auth, { models: {} });
+  auth = stored({ userId: "456", username: "bob", key: "other-key" });
+  const response = await loaded.fetch("https://anyrouter.top/v1/messages", { method: "POST", body: "{}" });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error.code, "anyrouter_account_changed");
+  assert.equal(upstream, 0);
+});
+
+test("loader sends the model key per protocol and never forwards site credentials", async () => {
+  for (const [protocol, url, expected] of [
+    ["anthropic", "https://anyrouter.top/v1/messages", { authorization: "Bearer model-key" }],
+    ["responses", "https://anyrouter.top/v1/responses", { authorization: "Bearer model-key" }],
+    ["chat", "https://anyrouter.top/v1/chat/completions", { authorization: "Bearer model-key" }]
+  ]) {
+    const calls = [];
+    const hooks = await createProvider({ novadesk: { option: () => false } }, {}, {
+      fetchImpl: async (target, init) => {
+        calls.push({ target, init });
+        return Response.json({ ok: true });
+      }
+    });
+    const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+    await loaded.fetch(url, {
+      method: "POST",
+      body: JSON.stringify({ model: "gpt-5-codex", input: "hello" }),
+      headers: { cookie: "session=never", "new-api-user": "123", "x-account": "kept" }
+    });
+    assert.equal(calls.length, 1);
+    const headers = calls[0].init.headers;
+    for (const [name, value] of Object.entries(expected)) assert.equal(headers.get(name), value, protocol);
+    assert.equal(headers.get("cookie"), null, protocol);
+    assert.equal(headers.get("new-api-user"), null, protocol);
+    assert.equal(headers.get("x-account"), "kept", protocol);
+  }
+});
+
+test("loader blocks unknown Gemini actions before transmitting any key", async () => {
+  let calls = 0;
+  const hooks = await createProvider({}, {}, { fetchImpl: async () => { calls++; return Response.json({}); } });
+  const auth = stored();
+  const loaded = await hooks.auth.loader(async () => auth);
+  const result = await loaded.fetch("https://anyrouter.top/v1beta/models/gemini-2.5-pro:delete", { method: "POST", body: "{}" });
+  assert.equal(result.status, 400);
+  assert.equal((await result.json()).error.code, "anyrouter_untrusted_destination");
+  assert.equal(calls, 0);
+});
+
+test("loader maps a model's declared Responses base and adds beta only when Claude compatibility is enabled", async () => {
+  const calls = [];
+  const hooks = await createProvider({ novadesk: { option: (_provider, key) => key === "claude-code-compat" } }, {}, {
+    fetchImpl: async (target, init) => { calls.push({ target: String(target), init }); return Response.json({ ok: true }); }
+  });
+  const provider = {
+    models: {
+      claude: { api: { id: "claude-opus-4-6", url: "https://anyrouter.top/v1", npm: "@ai-sdk/anthropic" } },
+      gpt: { api: { id: "gpt-5-codex", url: "https://anyrouter.top/v1", npm: "@ai-sdk/openai" } }
+    }
+  };
+  const loaded = await hooks.auth.loader(async () => stored(), provider);
+  await loaded.fetch("https://anyrouter.top/v1/messages", {
+    method: "POST",
+    body: JSON.stringify({ model: "claude-opus-4-6", max_tokens: 16 }),
+    headers: { "x-anyrouter-account-model": "claude" }
+  });
+  assert.equal(calls[0].target, "https://anyrouter.top/v1/messages?beta=true");
+  await loaded.fetch("https://anyrouter.top/v1/responses", {
+    method: "POST",
+    body: JSON.stringify({ model: "gpt-5-codex", input: "hi" }),
+    headers: { "x-anyrouter-account-model": "gpt" }
+  });
+  assert.equal(calls[1].target, "https://anyrouter.top/v1/responses");
+});
+
+test("loader performs exactly one upstream fetch and never retries internally", async () => {
+  let upstream = 0;
+  const hooks = await createProvider({ novadesk: { option: () => false } }, {}, {
+    fetchImpl: async () => { upstream++; return rawJson({ error: { code: "server_error", message: "busy" } }, 500); }
+  });
+  const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+  const response = await loaded.fetch("https://anyrouter.top/v1/messages", { method: "POST", body: "{}" });
+  assert.equal(response.status, 500);
+  assert.equal(upstream, 1, "no internal retry: one host fetch is one upstream fetch");
+});
+
+test("request diagnostics can be switched off and pass the upstream answer through", async () => {
+  const answer = rawJson({ error: { code: "rate_limit_exceeded", message: "slow down" } }, 429, { "retry-after": "7" });
+  const hooks = await createProvider({ novadesk: { option: (provider, key) => key !== "request-diagnostics" } }, {}, {
+    fetchImpl: async () => answer.clone()
+  });
+  const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+  const response = await loaded.fetch("https://anyrouter.top/v1/messages", { method: "POST", body: "{}" });
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("retry-after"), "7");
+});
+
+test("chat.headers adds the model hint and a Claude session id only for Anthropic models", async () => {
+  const hooks = await createProvider();
+  const output = { headers: {} };
+  await hooks["chat.headers"]({ model: { id: "claude-opus-4-6", providerID: "anyrouter", api: { npm: "@ai-sdk/anthropic" } }, sessionID: "s1" }, output);
+  assert.equal(output.headers["x-anyrouter-account-model"], "claude-opus-4-6");
+  assert.equal(output.headers["x-session-id"], "s1");
+  assert.equal(output.headers["x-claude-code-session-id"], "s1");
+
+  const other = { headers: {} };
+  await hooks["chat.headers"]({ model: { id: "gpt-5-codex", providerID: "anyrouter", api: { npm: "@ai-sdk/openai" } }, sessionID: "s2" }, other);
+  assert.equal(other.headers["x-session-id"], "s2");
+  assert.equal(other.headers["x-claude-code-session-id"], undefined);
+
+  const foreign = { headers: {} };
+  await hooks["chat.headers"]({ model: { id: "x", providerID: "other" } }, foreign);
+  assert.deepEqual(foreign.headers, {});
+});
+
+test("the published plugin entry builds the same provider without an internal retry filter", async () => {
+  const hooks = await plugin.server({ novadesk: { option: () => true } }, {});
+  assert.equal(hooks.auth.provider, "anyrouter");
+  assert.equal(hooks.auth.methods.length, 1);
+  assert.deepEqual(hooks.auth.options.map(option => option.key), [
+    "site-pat-today-spend",
+    "site-external-usage",
+    "send-codex-headers",
+    "send-antigravity-headers",
+    "claude-code-compat",
+    "portable-responses",
+    "text-filter",
+    "codex-session-repair",
+    "request-diagnostics"
+  ]);
+  let upstream = 0;
+  const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { upstream++; return rawJson({ error: { code: "server_error" } }, 503); };
+  try {
+    const response = await loaded.fetch("https://anyrouter.top/v1/messages", { method: "POST", body: "{}" });
+    assert.equal(response.status, 503);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(upstream, 1, "the entry must not install a retrying fetch wrapper");
+});
+
+test("send-codex-headers controls the Codex client identity and body adaptation", async () => {
+  const body = { model: "gpt-5-codex", input: [{ type: "message", id: "msg_1", role: "user", content: "hi" }] };
+  const run = async enabled => {
+    const calls = [];
+    const hooks = await createProvider({ novadesk: { option: (provider, key) => key !== "send-codex-headers" || enabled } }, {}, {
+      fetchImpl: async (target, init) => { calls.push({ target, init }); return Response.json({ ok: true }); }
+    });
+    const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+    await loaded.fetch("https://anyrouter.top/v1/responses", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "x-session-id": "sess-1" }
+    });
+    return calls[0];
+  };
+
+  const on = await run(true);
+  assert.match(on.init.headers.get("user-agent"), /^codex_exec\//);
+  assert.equal(on.init.headers.get("originator"), "codex_exec");
+  assert.equal(on.init.headers.get("x-openai-internal-codex-responses-lite"), "true");
+  assert.equal(on.init.headers.get("session-id"), "sess-1");
+  assert.equal(on.init.headers.get("thread-id"), "sess-1");
+  const onBody = JSON.parse(on.init.body);
+  assert.equal(onBody.store, false);
+  assert.ok(onBody.client_metadata.session_id);
+  assert.equal(onBody.prompt_cache_key, "sess-1");
+
+  const off = await run(false);
+  assert.equal(off.init.headers.get("user-agent"), null);
+  assert.equal(off.init.headers.get("originator"), null);
+  assert.equal(off.init.headers.get("x-openai-internal-codex-responses-lite"), null);
+  const offBody = JSON.parse(off.init.body);
+  assert.equal(offBody.client_metadata, undefined);
+  assert.equal(offBody.prompt_cache_key, undefined);
+  assert.equal(offBody.reasoning, undefined);
+  assert.equal(offBody.text, undefined);
+  assert.equal(offBody.include, undefined);
+});
+
+test("claude-code-compat controls the Anthropic system, metadata and context-management shape", async () => {
+  const body = { model: "claude-opus-4-6", system: "S", max_tokens: 8, messages: [] };
+  const run = async enabled => {
+    const calls = [];
+    const hooks = await createProvider({ novadesk: { option: (provider, key) => key !== "claude-code-compat" || enabled } }, {}, {
+      fetchImpl: async (target, init) => { calls.push({ target, init }); return Response.json({ ok: true }); }
+    });
+    const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+    await loaded.fetch("https://anyrouter.top/v1/messages", { method: "POST", body: JSON.stringify(body) });
+    return calls[0];
+  };
+
+  const on = JSON.parse((await run(true)).init.body);
+  assert.equal(Array.isArray(on.system), true);
+  assert.match(on.system[0].text, /Claude Code/);
+  assert.ok(on.context_management.edits.length);
+  assert.ok(on.metadata.user_id);
+
+  const off = JSON.parse((await run(false)).init.body);
+  assert.equal(off.system, "S");
+  assert.equal(off.metadata, undefined);
+  assert.equal(off.context_management, undefined);
+});
+
+test("portable-responses inlines portable history and preserves opaque references", async () => {
+  const run = async (portable, input) => {
+    const calls = [];
+    const hooks = await createProvider({ novadesk: { option: (provider, key) => key === "portable-responses" ? portable : false } }, {}, {
+      fetchImpl: async (target, init) => { calls.push({ target, init }); return Response.json({ ok: true }); }
+    });
+    const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+    const response = await loaded.fetch("https://anyrouter.top/v1/responses", {
+      method: "POST",
+      body: JSON.stringify({ model: "gpt-5-codex", input })
+    });
+    return { response, body: calls.length ? JSON.parse(calls[0].init.body) : null };
+  };
+  const portable = [{ type: "message", id: "msg_1", role: "user", content: "hi" }];
+  const on = await run(true, portable);
+  assert.equal(on.body.input[0].id, undefined);
+  assert.equal(on.body.store, false);
+  const off = await run(false, portable);
+  assert.equal(off.body.input[0].id, "msg_1", "the original body is preserved when inlining is off");
+  const reference = [{ type: "item_reference", id: "item_1" }];
+  const kept = await run(true, reference);
+  assert.equal(kept.body.input[0].type, "item_reference", "references are preserved, not silently dropped");
+});
+
+test("codex-session-repair only strips resource bindings when explicitly enabled", async () => {
+  const input = [{ type: "message", id: "msg_1", role: "user", content: "hi" }];
+  const run = async repair => {
+    const calls = [];
+    const hooks = await createProvider({ novadesk: { option: (provider, key) => key === "codex-session-repair" ? repair : true } }, {}, {
+      fetchImpl: async (target, init) => { calls.push({ target, init }); return Response.json({ ok: true }); }
+    });
+    const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+    const response = await loaded.fetch("https://anyrouter.top/v1/responses", {
+      method: "POST",
+      body: JSON.stringify({ model: "gpt-5-codex", input, previous_response_id: "resp_old" })
+    });
+    return { response, body: calls.length ? JSON.parse(calls[0].init.body) : null };
+  };
+  const off = await run(false);
+  assert.equal(off.body.previous_response_id, "resp_old");
+  assert.equal(off.body.input[0].id, "msg_1", "no inlining while a server reference is present");
+  const on = await run(true);
+  assert.equal(on.body.previous_response_id, undefined);
+  assert.equal(on.body.store, false);
+
+  const opaque = await (async () => {
+    const calls = [];
+    const hooks = await createProvider({ novadesk: { option: (provider, key) => key === "codex-session-repair" } }, {}, {
+      fetchImpl: async (target, init) => { calls.push({ target, init }); return Response.json({ ok: true }); }
+    });
+    const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+    const response = await loaded.fetch("https://anyrouter.top/v1/responses", {
+      method: "POST",
+      body: JSON.stringify({ model: "gpt-5-codex", input: [{ type: "item_reference", id: "item_1" }] })
+    });
+    return { response, calls };
+  })();
+  assert.equal(opaque.response.status, 400);
+  assert.equal((await opaque.response.json()).error.code, "anyrouter_session_repair_empty_input");
+  assert.equal(opaque.calls.length, 0, "an unrecoverable repair fails locally instead of sending a truncated body");
+});
+
+test("text-filter stays inert without a local word list and never rewrites ordinary prose", async () => {
+  const calls = [];
+  const hooks = await createProvider({ novadesk: { option: () => true } }, {}, {
+    fetchImpl: async (target, init) => { calls.push({ target, init }); return Response.json({ ok: true }); }
+  });
+  const loaded = await hooks.auth.loader(async () => stored(), { models: {} });
+  const body = { model: "gpt-5-codex", input: [{ type: "message", role: "user", content: "keep this text" }] };
+  await loaded.fetch("https://anyrouter.top/v1/responses", { method: "POST", body: JSON.stringify(body) });
+  const sent = JSON.parse(calls[0].init.body);
+  assert.equal(JSON.stringify(sent).includes("keep this text"), true);
+  assert.equal(JSON.stringify(sent).includes("content-filter.local.json"), false);
+});

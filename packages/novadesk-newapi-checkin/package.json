@@ -1,0 +1,36 @@
+{
+  "name": "novadesk-newapi-checkin",
+  "version": "1.1.0",
+  "description": "NovaDesk plugin: a NewAPI multi-site management hub with one native provider per site, check-in, balances, temporary quota, notices and safe key sync.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "core.mjs",
+    "hub.mjs",
+    "manager.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "newapi",
+    "site-management",
+    "checkin",
+    "provider"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "name": "NewAPI 站点管理",
+    "summary": {
+      "en": "Manage multiple NewAPI sites as separate native providers, with check-ins, balances, temporary quotas and notices.",
+      "zh": "统一管理多个 NewAPI 站点；每站独立原生 provider，并提供签到、余额、临时额度、公告和安全 key 同步。"
+    }
+  }
+}

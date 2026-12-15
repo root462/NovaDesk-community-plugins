@@ -1,0 +1,298 @@
+
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index d24a947..b44af93 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -3298,6 +3298,7 @@ function rowOf(id, a, keys, stored, p, own) {
+     checkin: typeof a.auth.checkin === "function",
+     calls: typeof a.auth.calls === "function",
+     actions: typeof a.auth.action === "function",
++    checkinStatus: typeof a.auth.checkinStatus === "function",
+     // its sign-ins are renewed in the background as they come due, so
+     // long before expires (keepSignedIn)
+     renews: keepsAlive(a.auth),
+@@ -4318,13 +4319,47 @@ async function actionOf(provider, account, id, signal) {
+ // a failure. An action_required stands for the day, as a captcha does,
+ // until the user presses Check in now after acting.
+ // Run in the account's scope, a token it renews is saved to that account.
+-async function checkin({ provider, account, proxy }) {
+-  return via.run(proxy ?? "", () => checkinOf(provider, account))
++async function checkin({ provider, account, proxy, expectedScope }) {
++  return via.run(proxy ?? "", () => checkinOf(provider, account, expectedScope))
++}
++
++// Optional read-only reward evidence. Never fall back to the mutating hook.
++// scope is an opaque, provider-owned cycle/campaign identity, not a host date.
++// A hook returning scope must enforce context.expectedScope before its claim.
++async function checkinStatus({ provider, account, proxy }) {
++  return via.run(proxy ?? "", async () => {
++    const a = auths().get(provider)?.auth
++    if (typeof a?.checkinStatus !== "function") return { outcome: "unknown" }
++    const key = accountKey(provider, account)
++    if (!readAuth()[key]) throw new Error("not signed in")
++    try {
++      await fresh(provider, key)
++      const p = await infoOf(provider, key)
++      const r = (await inScope(provider, key, () => a.checkinStatus(async () => authCopy(key), JSON.parse(JSON.stringify(p))))) ?? {}
++      const outcome = r.outcome === "claimed" ? "done" : r.outcome
++      const t = typeof r.until === "number" ? r.until : typeof r.until === "string" ? Date.parse(r.until) : NaN
++      const boundary = Number.isFinite(t) && t > 0 ? { until: new Date(t).toISOString() } : {}
++      if (!["claimable", "done", "ineligible", "inactive", "captcha"].includes(outcome)) return { outcome: "unknown", ...boundary }
++      const quantity = v => typeof v === "number" && Number.isFinite(v) && v >= 0
++      return {
++        outcome,
++        ...(quantity(r.credit) ? { credit: r.credit } : {}),
++        ...(quantity(r.streak) ? { streak: r.streak } : {}),
++        ...(typeof r.message === "string" ? { message: r.message } : {}),
++        ...(typeof r.scope === "string" && r.scope.trim() ? { scope: r.scope } : {}),
++        ...boundary,
++      }
++    } catch {
++      // Read failures are retryable observations, never reward intents. Error
++      // text may contain credentials, so the public RPC does not echo it.
++      return { outcome: "unknown" }
++    }
++  })
+ }
+ 
+ const checkinOutcomes = ["claimed", "done", "ineligible", "inactive", "captcha", "action_required", "failed"]
+ 
+-async function checkinOf(provider, account) {
++async function checkinOf(provider, account, expectedScope) {
+   const a = auths().get(provider)?.auth
+   if (typeof a?.checkin !== "function") throw new Error(`${provider}'s plugin doesn't check in`)
+   const key = accountKey(provider, account)
+@@ -4333,13 +4368,15 @@ async function checkinOf(provider, account) {
+   const p = await infoOf(provider, key)
+   let r
+   try {
+-    r = (await inScope(provider, key, () => a.checkin(async () => authCopy(key), JSON.parse(JSON.stringify(p))))) ?? {}
++    r = (await inScope(provider, key, () => a.checkin(async () => authCopy(key), JSON.parse(JSON.stringify(p)), { expectedScope }))) ?? {}
+   } catch (e) {
+     if (["expired", "kept", "renewed"].includes(e?.signIn)) send({ event: "signIn", provider, account: key, said: e.signIn })
+     throw e
+   }
+   if (["expired", "kept", "renewed"].includes(r.signIn)) send({ event: "signIn", provider, account: key, said: r.signIn })
+   const num = (v) => (typeof v === "number" && isFinite(v) ? Math.max(0, v) : 0)
++  // An absent or invalid receipt amount is unknown, never zero credits.
++  const credit = typeof r.credit === "number" && Number.isFinite(r.credit) && r.credit >= 0 ? { credit: r.credit } : {}
+   // shown to the user as plain text beside the outcome (a captcha's says
+   // where to answer it, plugins#2220), so held to an action's 300
+   const message = typeof r.message === "string" ? r.message.slice(0, 300) : ""
+@@ -4348,9 +4385,9 @@ async function checkinOf(provider, account) {
+   const until = Number.isFinite(t) && t > 0 ? new Date(t).toISOString() : ""
+   if (!checkinOutcomes.includes(r.outcome)) {
+     const said = r.outcome === undefined || r.outcome === null ? "no outcome" : JSON.stringify(r.outcome)
+-    return { outcome: "failed", credit: 0, streak: 0, message: message ? `the plugin answered ${said}: ${message}` : `the plugin answered ${said}`, until }
++    return { outcome: "failed", ...credit, streak: 0, message: message ? `the plugin answered ${said}: ${message}` : `the plugin answered ${said}`, until }
+   }
+-  return { outcome: r.outcome, credit: num(r.credit), streak: Math.round(num(r.streak)), message, until }
++  return { outcome: r.outcome, ...credit, streak: Math.round(num(r.streak)), message, until, ...(typeof r.scope === "string" && r.scope.trim() ? { scope: r.scope } : {}) }
+ }
+ 
+ // ---- calls made outside novadesk -------------------------------------------------
+@@ -4640,6 +4677,7 @@ const handlers = {
+   checkin,
+   calls,
+   action,
++  checkinStatus,
+   keepSignedIn,
+   // setOptions takes the user's option values over, as init did: the
+   // plugin reads them when it next asks (#2038)
+diff --git a/runtime/vendor/plugins/minimax/index.mjs b/runtime/vendor/plugins/minimax/index.mjs
+index 6f48ae8..35b41fc 100644
+--- a/runtime/vendor/plugins/minimax/index.mjs
++++ b/runtime/vendor/plugins/minimax/index.mjs
+@@ -1076,7 +1076,7 @@ async function checkinCall(site, access, userID, path, body, what) {
+ // hasn't started, or the panel has none), ineligible (the day isn't
+ // available); a throw is failed. streak counts the claimed days up to and
+ // including today.
+-async function checkinOf(site, access, userID) {
++async function checkinOf(site, access, userID, readOnly = false) {
+   if (!String(userID ?? "").trim()) userID = (await identity(site, access)).realUserID
+   const panel = await checkinCall(site, access, userID, "/minimax-cloud/api/v1/signin/status", undefined, "check-in status")
+   const days = Array.isArray(panel?.data?.days) ? panel.data.days : null
+@@ -1087,6 +1087,7 @@ async function checkinOf(site, access, userID) {
+   const claimable = sorted.filter((d) => d?.status === 2)
+   if (todays.length > 1 || claimable.length > 1) throw new Error("check-in status: malformed panel")
+   const today = todays[0]
++  if (readOnly && sorted.some(d => typeof d.is_today !== "boolean" || ![1, 2, 3, 4].includes(d.status))) return { outcome: "unknown" }
+   if (!today) return { outcome: "inactive" }
+   const streakFrom = (i) => {
+     let n = 0
+@@ -1098,6 +1099,7 @@ async function checkinOf(site, access, userID) {
+     return { outcome: "done", ...(points ? { credit: points } : {}), streak: streakFrom(sorted.indexOf(today)) }
+   }
+   if (today.status === 2) {
++    if (readOnly) return { outcome: "claimable" }
+     const claim = await checkinCall(site, access, userID, "/minimax-cloud/api/v1/signin/claim", {}, "check-in claim")
+     const r = pos(claim?.data, "claim_result")
+     const credit = pos(claim?.data, "points")
+@@ -1395,6 +1397,34 @@ function makePlugin(site) {
+     const fresh = accountSession(site, client)
+     // novadesk's host (OpenCode has no novadesk): see inputsOf
+     const host = Boolean(novadesk)
++    // Read-only status uses the same authentication and native panel path.
++    const checkin = async (getAuth, readOnly = false) => {
++      const auth = await getAuth()
++      if (auth?.type !== "oauth" || !auth.access) return { outcome: "failed", message: "not signed in" }
++      let a
++      try {
++        ;({ a } = await fresh(getAuth))
++      } catch (e) {
++        return { outcome: "failed", message: e?.message ?? String(e), ...(e?.signIn ? { signIn: e.signIn } : {}) }
++      }
++      const failed = (e) => ({ outcome: "failed", message: e?.message ?? String(e), ...(e?.signIn ? { signIn: e.signIn } : {}) })
++      try {
++        return await checkinOf(site, a.access, a.realUserID, readOnly)
++      } catch (e) {
++        if (!(e instanceof AccountRefused && e.status === 401)) return failed(e)
++        // MiniMax Code's /checkin on a 401: renewed, and asked once more
++        try {
++          ;({ a } = await fresh(getAuth, a.access))
++        } catch (e2) {
++          return e2 instanceof SignInExpired ? failed(e2) : failed(e)
++        }
++        try {
++          return await checkinOf(site, a.access, undefined, readOnly)
++        } catch (e2) {
++          return failed(e2)
++        }
++      }
++    }
+ 
+     // one conversation id for requests that come with none of their own
+     const session = randomUUID()
+@@ -1591,33 +1621,8 @@ function makePlugin(site) {
+         // the daily check-in (每日签到): novadesk runs it once a day per
+         // account, and its Check in now button asks right away; the
+         // outcome lands on the account's Usage card.
+-        async checkin(getAuth) {
+-          const auth = await getAuth()
+-          if (auth?.type !== "oauth" || !auth.access) return { outcome: "failed", message: "not signed in" }
+-          let a
+-          try {
+-            ;({ a } = await fresh(getAuth))
+-          } catch (e) {
+-            return { outcome: "failed", message: e?.message ?? String(e), ...(e?.signIn ? { signIn: e.signIn } : {}) }
+-          }
+-          const failed = (e) => ({ outcome: "failed", message: e?.message ?? String(e), ...(e?.signIn ? { signIn: e.signIn } : {}) })
+-          try {
+-            return await checkinOf(site, a.access, a.realUserID)
+-          } catch (e) {
+-            if (!(e instanceof AccountRefused && e.status === 401)) return failed(e)
+-            // MiniMax Code's /checkin on a 401: renewed, and asked once more
+-            try {
+-              ;({ a } = await fresh(getAuth, a.access))
+-            } catch (e2) {
+-              return e2 instanceof SignInExpired ? failed(e2) : failed(e)
+-            }
+-            try {
+-              return await checkinOf(site, a.access, undefined)
+-            } catch (e2) {
+-              return failed(e2)
+-            }
+-          }
+-        },
++        checkin: (getAuth) => checkin(getAuth),
++        checkinStatus: (getAuth) => checkin(getAuth, true),
+         methods: [
+           {
+             type: "oauth",
+diff --git a/runtime/vendor/plugins/trae/index.mjs b/runtime/vendor/plugins/trae/index.mjs
+index 10d0987..1a01d7e 100644
+--- a/runtime/vendor/plugins/trae/index.mjs
++++ b/runtime/vendor/plugins/trae/index.mjs
+@@ -5095,15 +5095,18 @@ const makePlugin = (site) => async ({ client }) => {
+     return { body }
+   }
+ 
+-  const checkin = async (getAuth) => {
++  const checkin = async (getAuth, readOnly = false) => {
+     if (!site.checkin) return { outcome: "inactive", message: `${site.realm} has no daily check-in` }
+     const a0 = fromAuth(await getAuth(), site)
+     if (!a0) return { outcome: "failed", message: "not signed in" }
+     const first = await checkinStatus(getAuth, a0)
+     if (first.outcome) return first.outcome
+     const body = first.body
++    if (readOnly && typeof body.checked_in !== "boolean") return { outcome: "unknown" }
+     if (body.checked_in) return { outcome: "done", ...(Number(body.credits) > 0 ? { credit: Number(body.credits) } : {}) }
++    if (readOnly && typeof body.enable !== "boolean") return { outcome: "unknown" }
+     if (!body.enable) return { outcome: "inactive" }
++    if (readOnly) return { outcome: "claimable" }
+     const read = async (res) => {
+       const text = await res.text()
+       let v
+@@ -5627,7 +5630,8 @@ const makePlugin = (site) => async ({ client }) => {
+     auth: {
+       provider: site.id,
+       usage,
+-      checkin,
++      checkin: (getAuth) => checkin(getAuth),
++      ...(site.checkin ? { checkinStatus: (getAuth) => checkin(getAuth, true) } : {}),
+       // novadesk renews the token LEAD_MS before its end, once, before its
+       // requests, models and usage ask; the check before each request
+       // stays for OpenCode, which doesn't call this
+diff --git a/runtime/vendor/plugins/workbuddy/index.mjs b/runtime/vendor/plugins/workbuddy/index.mjs
+index b9e9598..536ba75 100644
+--- a/runtime/vendor/plugins/workbuddy/index.mjs
++++ b/runtime/vendor/plugins/workbuddy/index.mjs
+@@ -3880,7 +3880,7 @@ const vendorSaid = (e) => typeof e?.status === "number"
+ // upstream failures are asked again twice (the bounded retry quota-hub
+ // observed on the billing endpoint; callers may shorten the waits for a
+ // test).
+-async function checkinOf(site, a, { waits = [0, 0] } = {}) {
++async function checkinOf(site, a, { waits = [0, 0], readOnly = false } = {}) {
+   let status
+   try {
+     status = await meter(site, a, "/v2/billing/meter/checkin-activity-status")
+@@ -3891,13 +3891,16 @@ async function checkinOf(site, a, { waits = [0, 0] } = {}) {
+     if (vendorSaid(e)) return { outcome: "failed", message: e.message }
+     throw e
+   }
++  if (readOnly && typeof status?.active !== "boolean") return { outcome: "unknown" }
+   if (!status?.active) return { outcome: "inactive" }
++  if (readOnly && typeof (status.today_checked_in ?? status.todayCheckedIn) !== "boolean") return { outcome: "unknown" }
+   if (status.today_checked_in ?? status.todayCheckedIn) {
+     // today_credit is what today actually gave, the built-in's word for a
+     // day already in; daily_credit is the day's grant
+     const credit = Number(status.today_credit ?? status.daily_credit)
+     return { outcome: "done", ...(Number.isFinite(credit) && credit > 0 ? { credit } : {}) }
+   }
++  if (readOnly) return { outcome: "claimable" }
+   const paths = ["/v2/billing/meter/daily-checkin"]
+   for (let attempt = 0; ; attempt++) {
+     let i = 0
+@@ -6380,6 +6383,15 @@ function makePlugin(site) {
+   // each is the run's and the next's: kept in STATE_FILE (keep), as digests
+   // for the system prompts (digestOf)
+   return async ({ client, novadesk }) => {
++  // Both public hooks share the native preflight; only checkin may claim.
++  const checkin = async (getAuth, readOnly = false) => {
++    const auth = await getAuth()
++    // an API key reads no credits (see usage), so it has no day to claim
++    if (auth?.type === "api") return { outcome: "ineligible", message: "check-in needs a signed-in account, not an API key" }
++    if (auth?.type !== "oauth" || !(auth.access || auth.source)) return { outcome: "failed", message: "not signed in" }
++    const a = await current(site, client, auth)
++    return await checkinOf(site, a, { waits: [2000, 4000], readOnly })
++  }
+   // each account's list as last read, for FREE_ONLY: {at, list}
+   const lists = new Map()
+   const listKey = (a) => `${a.uid ?? ""}|${a.enterpriseId ?? ""}|${a.source === "key" ? a.key : ""}`
+@@ -6577,14 +6589,8 @@ function makePlugin(site) {
+       // full 30 minutes (novadesk-community/plugins#149). checkinOf returns
+       // an outcome only for answers it read and classified.
+       ...(site.ai ? {} : {
+-        async checkin(getAuth) {
+-          const auth = await getAuth()
+-          // an API key reads no credits (see usage), so it has no day to claim
+-          if (auth?.type === "api") return { outcome: "ineligible", message: "check-in needs a signed-in account, not an API key" }
+-          if (auth?.type !== "oauth" || !(auth.access || auth.source)) return { outcome: "failed", message: "not signed in" }
+-          const a = await current(site, client, auth)
+-          return await checkinOf(site, a, { waits: [2000, 4000] })
+-        },
++        checkin: (getAuth) => checkin(getAuth),
++        checkinStatus: (getAuth) => checkin(getAuth, true),
+       }),
+       options: [
+         {

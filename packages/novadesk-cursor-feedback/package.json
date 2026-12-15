@@ -1,0 +1,58 @@
+{
+  "name": "novadesk-cursor-feedback",
+  "version": "0.5.2",
+  "private": true,
+  "description": "Cursor provider with automatic model feedback and retained native Runs",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "feedback.mjs",
+    "vendor/index.mjs",
+    "vendor/native-session.mjs",
+    "vendor/UPSTREAM.md",
+    "vendor/LICENSE",
+    "README.md",
+    "LICENSE",
+    "dashboard.mjs",
+    "page/",
+    "billing.mjs"
+  ],
+  "novadesk": {
+    "options": {
+      "feedback": {
+        "baseURL": "http://127.0.0.1:3425/v1",
+        "model": "REPLACE_WITH_YOUR_GATEWAY_MODEL_ID",
+        "apiKeyEnv": "NOVADESK_FEEDBACK_API_KEY",
+        "timeoutSeconds": 60,
+        "maxRounds": 64
+      },
+      "maxRunSeconds": 0,
+      "toolWaitSeconds": 1800,
+      "allowRebuild": false
+    },
+    "panels": [
+      {
+        "slot": "settings",
+        "title": "Cursor 自动反馈",
+        "file": "page/index.html"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "bun test ."
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/louiseliu/novadesk-cursor-feedback.git"
+  },
+  "homepage": "https://github.com/louiseliu/novadesk-cursor-feedback",
+  "keywords": [
+    "novadesk-plugin",
+    "cursor",
+    "mcp",
+    "automatic-feedback"
+  ]
+}

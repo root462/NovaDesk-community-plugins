@@ -1,0 +1,25 @@
+{
+  "name": "opencode-novadesk-doubao-translate",
+  "version": "1.1.1",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "repository": { "type": "git", "url": "https://github.com/GoldenMan-Zia/novadesk-doubao-seed-translate.git" },
+  "homepage": "https://github.com/GoldenMan-Zia/novadesk-doubao-seed-translate#readme",
+  "bugs": { "url": "https://github.com/GoldenMan-Zia/novadesk-doubao-seed-translate/issues" },
+  "type": "module",
+  "main": "./index.mjs",
+  "description": "Translation-only NovaDesk provider for Read Frog and Doubao Seed Translation",
+  "engines": { "node": ">=22.12", "bun": ">=1.2" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:coverage": "node --experimental-test-coverage --test test/*.test.mjs",
+    "test:gateway": "node scripts/test-gateway.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "doubao", "translation"],
+  "files": ["index.mjs", "src", "assets", "templates", "scripts", "test", "README.md", "TEST-REPORT.md", "LICENSE", "NOTICE.md", "CHANGELOG.md"],
+  "novadesk": {
+    "maxConcurrency": 2,
+    "icon": "https://cdn.jsdelivr.net/gh/GoldenMan-Zia/novadesk-doubao-seed-translate@6ffcd79791e565c052294696458a9727706db1d2/assets/icon.svg"
+  }
+}

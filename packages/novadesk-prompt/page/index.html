@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <!-- Top Bar with Master Switch -->
+    <header class="topbar">
+      <div class="topbar-main">
+        <div class="brand-row">
+          <span class="brand-badge" aria-hidden="true">
+            <svg viewBox="2 3 20 18" fill="none">
+              <rect x="2.5" y="3.5" width="19" height="4.5" rx="2.25" fill="#0ea5e9"/>
+              <rect x="2.5" y="9.75" width="13.5" height="4.5" rx="2.25" fill="#10b981"/>
+              <circle cx="19.25" cy="12" r="2.25" fill="#10b981" opacity="0.65"/>
+              <circle cx="4.75" cy="18.25" r="2.25" fill="#f59e0b" opacity="0.65"/>
+              <rect x="8" y="16" width="13.5" height="4.5" rx="2.25" fill="#f59e0b"/>
+            </svg>
+          </span>
+          <div class="brand-copy">
+            <h1 data-i18n="Prompt Studio">Prompt Studio</h1>
+            <p class="subtitle" id="summaryLine"></p>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="mode-pill" id="envBadge" hidden></span>
+        <label class="master-switch-pill" id="masterSwitchPill">
+          <span class="master-dot" aria-hidden="true"></span>
+          <span class="master-switch-label" id="masterSwitchLabel" data-i18n="Plugin enabled">Plugin enabled</span>
+          <input type="checkbox" id="masterEnabledToggle" class="switch-input">
+        </label>
+        <button type="button" class="btn-outline btn-sm" id="previewToggleBtn" data-i18n="Show preview">Show preview</button>
+      </div>
+    </header>
+
+    <!-- Paused Notice when Master Switch is Off -->
+    <div id="pausedBanner" class="paused-banner" hidden>
+      <span class="paused-dot" aria-hidden="true"></span>
+      <span data-i18n="Master switch is off. Requests and responses pass through unchanged; you can still edit and manage presets.">Master switch is off. Requests and responses pass through unchanged; you can still edit and manage presets.</span>
+    </div>
+
+    <!-- Preset Selector Bar -->
+    <section class="card preset-bar-card" aria-label="Preset">
+      <div class="preset-bar-row">
+        <div class="preset-select-group">
+          <label class="preset-bar-label" for="presetSelect" data-i18n="Active preset">Active preset</label>
+          <select id="presetSelect" class="preset-select" aria-label="Active preset"></select>
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="btn-outline btn-sm" id="addPresetBtn">
+            <span aria-hidden="true">+</span>
+            <span data-i18n="New">New</span>
+          </button>
+          <button type="button" class="btn-ghost btn-sm" id="renamePresetBtn" data-i18n="Rename">Rename</button>
+          <button type="button" class="btn-ghost btn-sm" id="dupPresetBtn" data-i18n="Duplicate">Duplicate</button>
+          <span class="toolbar-sep" aria-hidden="true"></span>
+          <button type="button" class="btn-outline btn-sm" id="importPresetBtn" data-i18n="Import">Import</button>
+          <button type="button" class="btn-outline btn-sm" id="exportPresetBtn" data-i18n="Export">Export</button>
+          <button type="button" class="btn-ghost btn-sm btn-danger-text" id="delPresetBtn" data-i18n="Delete">Delete</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Preset Workspace -->
+    <div id="editorRoot" class="editor-stack">
+      <!-- Section 1: Targeting Scope (Global / Custom) -->
+      <section class="card scope-card">
+        <div class="card-head scope-head">
+          <div class="card-head-copy">
+            <div class="card-title-row">
+              <h2 data-i18n="Targeting Scope">Targeting Scope</h2>
+              <span class="count-pill" id="scopeCountBadge" hidden></span>
+            </div>
+            <p class="hint" id="scopeSummaryHint"></p>
+          </div>
+          <div class="segmented" id="scopeModeSegmented" role="radiogroup" aria-label="Targeting Scope">
+            <button type="button" class="seg-btn active" data-scope="global" role="radio" aria-checked="true" data-i18n="Global">Global</button>
+            <button type="button" class="seg-btn" data-scope="custom" role="radio" aria-checked="false" data-i18n="Custom">Custom</button>
+          </div>
+        </div>
+
+        <div id="customScopeBody" class="scope-body" hidden>
+          <div class="scope-grid">
+            <!-- Provider IDs -->
+            <div class="scope-box">
+              <label class="field-label" for="providerInput" data-i18n="Provider IDs (optional)">Provider IDs (optional)</label>
+              <div class="tag-input-row">
+                <input type="text" id="providerInput" autocomplete="off"
+                  data-i18n-placeholder="Add provider ID (supports * wildcard) and press Enter…"
+                  placeholder="Add provider ID (supports * wildcard) and press Enter…">
+                <button type="button" class="btn-outline btn-sm" id="addProviderBtn" data-i18n="Add">Add</button>
+              </div>
+              <div class="tag-list" id="providerTags"></div>
+              <div class="quick-pick-wrap" id="knownProvidersWrap" hidden>
+                <span class="quick-pick-label" data-i18n="Configured in novadesk:">Configured in novadesk:</span>
+                <div class="quick-pick-list" id="knownProvidersList"></div>
+              </div>
+              <p class="field-note" data-i18n="Leave empty to match all providers. Supports * wildcard.">Leave empty to match all providers. Supports * wildcard.</p>
+            </div>
+
+            <!-- Models -->
+            <div class="scope-box">
+              <label class="field-label" for="modelInput" data-i18n="Models (optional)">Models (optional)</label>
+              <div class="tag-input-row">
+                <input type="text" id="modelInput" autocomplete="off"
+                  data-i18n-placeholder="Add model prefix (e.g. gemini-2.5, google/gemini) and press Enter…"
+                  placeholder="Add model prefix (e.g. gemini-2.5, google/gemini) and press Enter…">
+                <button type="button" class="btn-outline btn-sm" id="addModelBtn" data-i18n="Add">Add</button>
+              </div>
+              <div class="tag-list" id="modelTags"></div>
+            </div>
+
+            <!-- Agents -->
+            <div class="scope-box">
+              <label class="field-label" for="agentInput" data-i18n="Agents (optional)">Agents (optional)</label>
+              <div class="tag-input-row">
+                <input type="text" id="agentInput" autocomplete="off"
+                  data-i18n-placeholder="Add agent ID (e.g. claude, codex, pi, opencode) and press Enter…"
+                  placeholder="Add agent ID (e.g. claude, codex, pi, opencode) and press Enter…">
+                <button type="button" class="btn-outline btn-sm" id="addAgentBtn" data-i18n="Add">Add</button>
+              </div>
+              <div class="tag-list" id="agentTags"></div>
+              <div class="quick-pick-wrap">
+                <span class="quick-pick-label" data-i18n="Quick pick:">Quick pick:</span>
+                <div class="quick-pick-list" id="quickAgentsList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Prompt Configuration -->
+      <section class="card">
+        <div class="card-head prompt-head">
+          <div class="card-head-copy">
+            <div class="card-title-row">
+              <h2 data-i18n="Prompt Configuration">Prompt Configuration</h2>
+              <span class="count-pill" id="promptCountBadge" hidden></span>
+            </div>
+            <p class="hint" id="modeHint"></p>
+          </div>
+          <label class="advanced-toggle-box">
+            <div class="advanced-toggle-copy">
+              <strong data-i18n="Advanced Orchestration">Advanced Orchestration</strong>
+              <span data-i18n="Arrange system, user, assistant prompts & markers">Arrange system, user, assistant prompts & markers</span>
+            </div>
+            <input type="checkbox" id="advancedToggle" class="switch-input switch-lg">
+          </label>
+        </div>
+
+        <!-- Simple Mode Pane (Compact Row + Edit Button) -->
+        <div id="simplePane" class="mode-pane">
+          <div class="compact-row simple-prompt-row row-clickable" data-role="system" id="simplePromptRow">
+            <span class="role-badge system" data-i18n="System">System</span>
+            <div class="row-text-stack">
+              <div class="row-title-line">
+                <span class="row-title" id="simplePromptTitle"></span>
+                <span class="row-meta-pill" id="simplePromptMeta"></span>
+              </div>
+              <span class="row-preview" id="simplePromptSnippet"></span>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn-outline row-edit-btn" id="editSimplePromptBtn" data-i18n="Edit">Edit</button>
+            </div>
+          </div>
+
+          <div class="strategy-row">
+            <label class="field-label" for="simpleStrategySelect" data-i18n="When request already has a system prompt">When request already has a system prompt</label>
+            <select id="simpleStrategySelect">
+              <option value="append" data-i18n="Append after original (keeps prompt cache)">Append after original (keeps prompt cache)</option>
+              <option value="prepend" data-i18n="Prepend before original (New API style)">Prepend before original (New API style)</option>
+              <option value="keep" data-i18n="Keep original only (do not override)">Keep original only (do not override)</option>
+              <option value="replace" data-i18n="Replace original system prompt completely (not recommended)">Replace original system prompt completely (not recommended)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Advanced Orchestration Pane (Compact Rows) -->
+        <div id="advancedPane" class="mode-pane" hidden>
+          <div class="seq-toolbar">
+            <div class="seq-add-group">
+              <button type="button" class="btn-role btn-role-system" id="addSysBlockBtn" data-i18n="+ System">+ System</button>
+              <button type="button" class="btn-role btn-role-user" id="addUserBlockBtn" data-i18n="+ User">+ User</button>
+              <button type="button" class="btn-role btn-role-assistant" id="addAssistantBlockBtn" data-i18n="+ Assistant">+ Assistant</button>
+            </div>
+            <div class="seq-preset-group">
+              <span class="quick-pick-label" data-i18n="Templates:">Templates:</span>
+              <button type="button" class="btn-ghost btn-xs" id="presetAckBtn" data-i18n="Few-shot / Ack before original">Few-shot / Ack before original</button>
+            </div>
+          </div>
+
+          <p class="field-note seq-hint" data-i18n="Drag rows or use arrows to reorder. Click Edit to open the prompt editor with search & replace.">Drag rows or use arrows to reorder. Click Edit to open the prompt editor with search & replace.</p>
+
+          <div id="blockList" class="compact-list" role="list"></div>
+
+          <p class="field-note protocol-note" data-i18n="Anthropic & Gemini note: all enabled System blocks are combined into the top-level system field in their relative order; Chat & Responses keep mid-conversation System blocks in place.">Protocol note.</p>
+        </div>
+      </section>
+
+      <!-- Section 3: Regex Replacements (Compact Rows) -->
+      <section class="card" id="regexSection">
+        <div class="card-head regex-head">
+          <div class="card-head-copy">
+            <div class="card-title-row">
+              <h2 data-i18n="Regex Replacements">Regex Replacements</h2>
+              <span class="count-pill" id="regexCountBadge" hidden></span>
+            </div>
+            <p class="hint" data-i18n="Find and replace text with regular expressions before sending upstream or when returning to the client.">Find and replace text with regular expressions.</p>
+          </div>
+          <button type="button" class="btn-outline btn-sm" id="addRegexBtn">
+            <span aria-hidden="true">+</span>
+            <span data-i18n="Add regex">Add regex</span>
+          </button>
+        </div>
+
+        <div id="regexEmptyState" class="empty-state" data-i18n="No regex rules yet. Click &quot;+ Add regex&quot; to rewrite outgoing requests or incoming responses.">No regex rules yet.</div>
+        <div id="regexList" class="compact-list" role="list"></div>
+        <p class="field-note regex-stream-note" id="regexStreamNote" hidden data-i18n="Response streaming note: non-streaming replies apply regex to the full response; streaming replies (SSE) apply regex per chunk in real time.">Response streaming note.</p>
+      </section>
+
+      <!-- Section 4: Live Preview & Raw JSON -->
+      <section class="card preview-card" id="previewSection" hidden>
+        <div class="card-head preview-head">
+          <h2 data-i18n="Live Preview & Raw JSON">Live Preview & Raw JSON</h2>
+          <div class="segmented" role="tablist">
+            <button type="button" class="seg-btn active" id="tabPreviewBtn" data-i18n="Protocol preview">Protocol preview</button>
+            <button type="button" class="seg-btn" id="tabRawBtn" data-i18n="Raw options JSON">Raw options JSON</button>
+          </div>
+        </div>
+
+        <div id="previewTabPane">
+          <div class="preview-controls">
+            <div class="preview-toolbar">
+              <div class="segmented" id="protoSegmented">
+                <button type="button" class="seg-btn active" data-proto="chat">Chat</button>
+                <button type="button" class="seg-btn" data-proto="anthropic">Anthropic</button>
+                <button type="button" class="seg-btn" data-proto="responses">Responses</button>
+                <button type="button" class="seg-btn" data-proto="gemini">Gemini</button>
+              </div>
+              <div class="segmented" id="previewDirSegmented">
+                <button type="button" class="seg-btn active" data-dir="request" data-i18n="Preview request">Preview request</button>
+                <button type="button" class="seg-btn" data-dir="response" data-i18n="Preview response">Preview response</button>
+              </div>
+            </div>
+            <div class="preview-samples" id="previewRequestSamples">
+              <label class="sample-field">
+                <span data-i18n="Sample original system prompt">Sample original system prompt</span>
+                <input type="text" id="sampleSysInput" value="You are a helpful coding agent.">
+              </label>
+              <label class="sample-field">
+                <span data-i18n="Sample original user message">Sample original user message</span>
+                <input type="text" id="sampleUserInput" value="Help me refactor this function.">
+              </label>
+            </div>
+            <div class="preview-samples" id="previewResponseSamples" hidden>
+              <label class="sample-field">
+                <span data-i18n="Sample model response">Sample model response</span>
+                <input type="text" id="sampleReplyInput" value="Sure! Here is the refactored function.">
+              </label>
+              <label class="sample-field">
+                <span data-i18n="Sample thinking content (optional)">Sample thinking content (optional)</span>
+                <input type="text" id="sampleThinkingInput" value="Let me analyze the code structure first.">
+              </label>
+            </div>
+          </div>
+          <p class="field-note" id="previewStatusNote"></p>
+          <pre class="code-box" id="previewOutput"></pre>
+        </div>
+
+        <div id="rawTabPane" hidden>
+          <textarea id="rawJsonTextarea" class="code-textarea" rows="12" spellcheck="false"></textarea>
+          <div class="raw-actions">
+            <span class="field-note error-text" id="rawJsonError"></span>
+            <div class="raw-btns">
+              <button type="button" class="btn-outline btn-sm" id="copyJsonBtn" data-i18n="Copy JSON">Copy JSON</button>
+              <button type="button" class="btn-primary btn-sm" id="applyJsonBtn" data-i18n="Apply JSON">Apply JSON</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sticky Save Footer -->
+    <footer class="save-bar">
+      <div class="save-status-group">
+        <p id="statusMessage" class="status-text" role="status" aria-live="polite">Reading settings…</p>
+        <span id="payloadSizeBadge" class="size-pill" hidden></span>
+      </div>
+      <div class="save-actions">
+        <button type="button" class="btn-ghost" id="discardBtn" disabled data-i18n="Discard changes">Discard changes</button>
+        <button type="button" class="btn-primary" id="saveBtn" disabled data-i18n="Save changes">Save changes</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Modal 1: Prompt Editor Modal -->
+  <div id="promptEditorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="promptModalTitle" hidden>
+    <div class="modal-dialog modal-lg modal-resizable" id="promptModalDialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="role-badge system" id="promptModalBadge"></span>
+          <h3 id="promptModalTitle" data-i18n="Edit prompt">Edit prompt</h3>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="icon-btn modal-max-btn" id="promptModalMaxBtn" title="Maximize" aria-label="Maximize">⛶</button>
+          <button type="button" class="icon-btn modal-close-btn" id="promptModalCloseBtn" aria-label="Close">×</button>
+        </div>
+      </div>
+
+      <div class="modal-body modal-editor-body">
+        <div class="modal-meta-row" id="promptModalMetaRow">
+          <label class="modal-field flex-1">
+            <span class="regex-field-label" data-i18n="Name">Name</span>
+            <input type="text" id="promptModalNameInput" autocomplete="off" maxlength="80"
+              data-i18n-placeholder="Prompt name (optional)…" placeholder="Prompt name (optional)…">
+          </label>
+          <label class="modal-field role-field" id="promptModalRoleWrap">
+            <span class="regex-field-label" data-i18n="Role">Role</span>
+            <select id="promptModalRoleSelect">
+              <option value="system" data-i18n="System">System</option>
+              <option value="user" data-i18n="User">User</option>
+              <option value="assistant" data-i18n="Assistant">Assistant</option>
+            </select>
+          </label>
+          <div class="modal-field switch-field" id="promptModalEnabledWrap">
+            <span class="regex-field-label" data-i18n="Status">Status</span>
+            <label class="switch-label">
+              <input type="checkbox" id="promptModalEnabledToggle" class="switch-input">
+              <span class="switch-text" data-i18n="Active">Active</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Basic Editing Toolbar -->
+        <div class="editor-toolbar">
+          <div class="editor-tool-group">
+            <button type="button" class="btn-ghost btn-xs" id="promptUndoBtn" title="Ctrl+Z" data-i18n="Undo">Undo</button>
+            <button type="button" class="btn-ghost btn-xs" id="promptRedoBtn" title="Ctrl+Y" data-i18n="Redo">Redo</button>
+            <span class="toolbar-sep" aria-hidden="true"></span>
+            <button type="button" class="btn-outline btn-xs" id="promptFindToggleBtn" title="Ctrl+F / Ctrl+H" data-i18n="Find & Replace">Find & Replace</button>
+          </div>
+          <div class="editor-tool-group">
+            <button type="button" class="btn-ghost btn-xs" id="promptSelectAllBtn" data-i18n="Select all">Select all</button>
+            <button type="button" class="btn-ghost btn-xs" id="promptCopyBtn" data-i18n="Copy">Copy</button>
+            <button type="button" class="btn-ghost btn-xs" id="promptTrimBtn" data-i18n="Trim spaces">Trim spaces</button>
+            <button type="button" class="btn-ghost btn-xs btn-danger-text" id="promptClearBtn" data-i18n="Clear">Clear</button>
+          </div>
+        </div>
+
+        <!-- Integrated Find & Replace Bar -->
+        <div id="promptFindBar" class="find-replace-bar" hidden>
+          <div class="find-row">
+            <input type="text" id="promptFindInput" autocomplete="off" spellcheck="false"
+              data-i18n-placeholder="Find text…" placeholder="Find text…">
+            <span class="find-count" id="promptFindCount">0 / 0</span>
+            <button type="button" class="flag-btn" id="promptFindCaseBtn" aria-pressed="false" title="Match case">Aa</button>
+            <button type="button" class="flag-btn" id="promptFindRegexBtn" aria-pressed="false" title="Use RegExp">.*</button>
+            <button type="button" class="icon-btn" id="promptFindPrevBtn" title="Previous">↑</button>
+            <button type="button" class="icon-btn" id="promptFindNextBtn" title="Next">↓</button>
+            <button type="button" class="icon-btn" id="promptFindCloseBtn" title="Close">×</button>
+          </div>
+          <div class="find-row">
+            <input type="text" id="promptReplaceInput" autocomplete="off" spellcheck="false"
+              data-i18n-placeholder="Replace with…" placeholder="Replace with…">
+            <button type="button" class="btn-outline btn-xs" id="promptReplaceOneBtn" data-i18n="Replace">Replace</button>
+            <button type="button" class="btn-outline btn-xs" id="promptReplaceAllBtn" data-i18n="Replace all">Replace all</button>
+          </div>
+          <p class="field-note error-text" id="promptFindError" hidden></p>
+        </div>
+
+        <textarea id="promptEditorTextarea" class="modal-textarea" rows="13" spellcheck="false"
+          data-i18n-placeholder="Write prompt content…" placeholder="Write prompt content…"></textarea>
+
+        <div class="editor-statusbar">
+          <span id="promptEditorCursor">Ln 1, Col 1</span>
+          <span id="promptEditorStats"></span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="field-note modal-shortcut-hint" data-i18n="Ctrl+F Find · Ctrl+Enter Apply">Ctrl+F Find · Ctrl+Enter Apply</span>
+        <div class="modal-footer-btns">
+          <button type="button" class="btn-ghost" id="promptModalCancelBtn" data-i18n="Cancel">Cancel</button>
+          <button type="button" class="btn-primary" id="promptModalApplyBtn" data-i18n="Apply">Apply</button>
+        </div>
+      </div>
+      <div class="modal-resize-handle" id="promptModalResizeHandle" title="Drag to resize" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Regex Editor Modal -->
+  <div id="regexEditorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="regexModalTitle" hidden>
+    <div class="modal-dialog modal-lg modal-resizable" id="regexModalDialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="dir-badge request" id="regexModalBadge"></span>
+          <h3 id="regexModalTitle" data-i18n="Edit regex rule">Edit regex rule</h3>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="icon-btn modal-max-btn" id="regexModalMaxBtn" title="Maximize" aria-label="Maximize">⛶</button>
+          <button type="button" class="icon-btn modal-close-btn" id="regexModalCloseBtn" aria-label="Close">×</button>
+        </div>
+      </div>
+
+      <div class="modal-body modal-scroll-body">
+        <div class="modal-meta-row">
+          <label class="modal-field flex-1">
+            <span class="regex-field-label" data-i18n="Name">Name</span>
+            <input type="text" id="regexModalNameInput" autocomplete="off" maxlength="80"
+              data-i18n-placeholder="Rule name (optional)…" placeholder="Rule name (optional)…">
+          </label>
+          <div class="modal-field switch-field">
+            <span class="regex-field-label" data-i18n="Status">Status</span>
+            <label class="switch-label">
+              <input type="checkbox" id="regexModalEnabledToggle" class="switch-input">
+              <span class="switch-text" data-i18n="Active">Active</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="regex-controls-grid">
+          <label class="regex-field">
+            <span class="regex-field-label" data-i18n="Direction">Direction</span>
+            <select id="regexModalDirSelect">
+              <option value="request" data-i18n="Outgoing to upstream (Request)">Outgoing to upstream (Request)</option>
+              <option value="response" data-i18n="Returning to client (Response)">Returning to client (Response)</option>
+              <option value="both" data-i18n="Both (Request + Response)">Both (Request + Response)</option>
+            </select>
+          </label>
+          <label class="regex-field">
+            <span class="regex-field-label" data-i18n="Apply scope">Apply scope</span>
+            <select id="regexModalScopeSelect"></select>
+          </label>
+        </div>
+
+        <div id="regexModalTargetsWrap" hidden></div>
+
+        <div class="regex-field">
+          <span class="regex-field-label" data-i18n="Find pattern (RegExp)">Find pattern (RegExp)</span>
+          <div class="regex-pattern-row">
+            <div class="regex-input-wrap" id="regexModalPatternWrap">
+              <span class="regex-slash">/</span>
+              <input type="text" id="regexModalPatternInput" class="regex-pattern-input" autocomplete="off" spellcheck="false"
+                data-i18n-placeholder="Enter regular expression pattern…" placeholder="Enter regular expression pattern…">
+              <span class="regex-slash">/</span>
+            </div>
+            <div class="regex-flags" id="regexModalFlags"></div>
+          </div>
+          <p class="field-note error-text" id="regexModalSyntaxErr" hidden></p>
+        </div>
+
+        <div class="regex-field">
+          <div class="regex-replace-head">
+            <span class="regex-field-label" data-i18n="Replace with">Replace with</span>
+            <div class="editor-tool-group">
+              <button type="button" class="btn-ghost btn-xs" id="regexRepUndoBtn" data-i18n="Undo">Undo</button>
+              <button type="button" class="btn-ghost btn-xs" id="regexRepRedoBtn" data-i18n="Redo">Redo</button>
+              <button type="button" class="btn-outline btn-xs" id="regexRepFindToggleBtn" data-i18n="Find & Replace">Find & Replace</button>
+              <button type="button" class="btn-ghost btn-xs" id="regexRepCopyBtn" data-i18n="Copy">Copy</button>
+              <button type="button" class="btn-ghost btn-xs btn-danger-text" id="regexRepClearBtn" data-i18n="Clear">Clear</button>
+            </div>
+          </div>
+          <div id="regexRepFindBar" class="find-replace-bar compact-find-bar" hidden>
+            <div class="find-row">
+              <input type="text" id="regexRepFindInput" autocomplete="off" spellcheck="false"
+                data-i18n-placeholder="Find text…" placeholder="Find text…">
+              <span class="find-count" id="regexRepFindCount">0 / 0</span>
+              <button type="button" class="flag-btn" id="regexRepFindCaseBtn" aria-pressed="false" title="Match case">Aa</button>
+              <button type="button" class="flag-btn" id="regexRepFindRegexBtn" aria-pressed="false" title="Use RegExp">.*</button>
+              <button type="button" class="icon-btn" id="regexRepFindPrevBtn" title="Previous">↑</button>
+              <button type="button" class="icon-btn" id="regexRepFindNextBtn" title="Next">↓</button>
+              <button type="button" class="icon-btn" id="regexRepFindCloseBtn" title="Close">×</button>
+            </div>
+            <div class="find-row">
+              <input type="text" id="regexRepReplaceInput" autocomplete="off" spellcheck="false"
+                data-i18n-placeholder="Replace with…" placeholder="Replace with…">
+              <button type="button" class="btn-outline btn-xs" id="regexRepReplaceOneBtn" data-i18n="Replace">Replace</button>
+              <button type="button" class="btn-outline btn-xs" id="regexRepReplaceAllBtn" data-i18n="Replace all">Replace all</button>
+            </div>
+            <p class="field-note error-text" id="regexRepFindError" hidden></p>
+          </div>
+          <textarea id="regexModalReplaceTextarea" class="regex-replace-textarea" rows="4" spellcheck="false"
+            data-i18n-placeholder="Replacement text (supports $1, $2, $& capture groups; leave empty to delete matches)…"
+            placeholder="Replacement text (supports $1, $2, $& capture groups; leave empty to delete matches)…"></textarea>
+        </div>
+
+        <!-- Live Regex Tester -->
+        <div class="regex-tester-box">
+          <div class="regex-tester-head">
+            <span class="regex-field-label" data-i18n="Live regex tester">Live regex tester</span>
+            <span class="count-pill" id="regexTestMatchBadge">0</span>
+          </div>
+          <div class="regex-tester-grid">
+            <label class="sample-field">
+              <span data-i18n="Test input">Test input</span>
+              <textarea id="regexTestInput" class="tester-textarea" rows="3" spellcheck="false"
+                data-i18n-placeholder="Type sample text to test this regex…" placeholder="Type sample text to test this regex…"></textarea>
+            </label>
+            <label class="sample-field">
+              <span data-i18n="Result">Result</span>
+              <textarea id="regexTestOutput" class="tester-textarea tester-output" rows="3" readonly spellcheck="false"></textarea>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="field-note modal-shortcut-hint" data-i18n="Ctrl+Enter Apply">Ctrl+Enter Apply</span>
+        <div class="modal-footer-btns">
+          <button type="button" class="btn-ghost" id="regexModalCancelBtn" data-i18n="Cancel">Cancel</button>
+          <button type="button" class="btn-primary" id="regexModalApplyBtn" data-i18n="Apply">Apply</button>
+        </div>
+      </div>
+      <div class="modal-resize-handle" id="regexModalResizeHandle" title="Drag to resize" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Import / Export Preset Modal -->
+  <div id="ioModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ioModalTitle" hidden>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 id="ioModalTitle">Import / Export</h3>
+        </div>
+        <button type="button" class="icon-btn modal-close-btn" id="ioModalCloseBtn" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-body modal-scroll-body">
+        <!-- Export Pane -->
+        <div id="ioExportPane" hidden>
+          <div class="io-mode-row">
+            <div class="segmented" id="exportModeSegmented">
+              <button type="button" class="seg-btn active" data-export="current" data-i18n="Current preset">Current preset</button>
+              <button type="button" class="seg-btn" data-export="all" data-i18n="All presets">All presets</button>
+            </div>
+            <span class="size-pill" id="exportSizeBadge"></span>
+          </div>
+          <textarea id="ioExportTextarea" class="code-textarea io-textarea" rows="12" readonly spellcheck="false"></textarea>
+          <p class="field-note" id="ioExportFeedback" data-i18n="Tip: you can download the .json file or copy the JSON directly.">Tip: you can download the .json file or copy the JSON directly.</p>
+        </div>
+
+        <!-- Import Pane -->
+        <div id="ioImportPane" hidden>
+          <div class="dropzone" id="ioDropzone">
+            <input type="file" id="ioFileInput" accept=".json,application/json" hidden>
+            <button type="button" class="btn-outline btn-sm" id="ioPickFileBtn" data-i18n="Choose .json file">Choose .json file</button>
+            <span class="field-note" data-i18n="or drag & drop a .json file here, or paste JSON below">or drag & drop a .json file here, or paste JSON below</span>
+          </div>
+          <p class="field-note" data-i18n="Supports Prompt Studio presets/bundles and standard chat-completion preset JSON.">Supports Prompt Studio presets/bundles and standard chat-completion preset JSON.</p>
+          <textarea id="ioImportTextarea" class="code-textarea io-textarea" rows="10" spellcheck="false"
+            data-i18n-placeholder="Paste preset JSON here…" placeholder="Paste preset JSON here…"></textarea>
+          <div id="ioImportSummary" class="io-summary" hidden></div>
+          <p class="field-note error-text" id="ioImportError" hidden></p>
+          <div id="ioImportBundleModeWrap" class="io-mode-row" hidden>
+            <span class="regex-field-label" data-i18n="Import mode">Import mode</span>
+            <div class="segmented" id="importBundleModeSegmented">
+              <button type="button" class="seg-btn active" data-mode="append" data-i18n="Append presets">Append presets</button>
+              <button type="button" class="seg-btn" data-mode="replace" data-i18n="Replace all presets">Replace all presets</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-footer-left"></div>
+        <div class="modal-footer-btns" id="ioExportFooter" hidden>
+          <button type="button" class="btn-outline" id="ioCopyExportBtn" data-i18n="Copy JSON">Copy JSON</button>
+          <button type="button" class="btn-primary" id="ioDownloadExportBtn" data-i18n="Download .json">Download .json</button>
+          <button type="button" class="btn-ghost" id="ioExportDoneBtn" data-i18n="Close">Close</button>
+        </div>
+        <div class="modal-footer-btns" id="ioImportFooter" hidden>
+          <button type="button" class="btn-ghost" id="ioImportCancelBtn" data-i18n="Cancel">Cancel</button>
+          <button type="button" class="btn-primary" id="ioConfirmImportBtn" disabled data-i18n="Import">Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Rename / Confirm Dialog (sandbox-safe replacement for prompt/confirm) -->
+  <div id="dialogModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dialogModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 id="dialogModalTitle">Dialog</h3>
+        </div>
+        <button type="button" class="icon-btn modal-close-btn" id="dialogModalCloseBtn" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="dialog-message" id="dialogModalMessage" hidden></p>
+        <input type="text" id="dialogModalInput" autocomplete="off" maxlength="60" hidden>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-left"></div>
+        <div class="modal-footer-btns">
+          <button type="button" class="btn-ghost" id="dialogModalCancelBtn" data-i18n="Cancel">Cancel</button>
+          <button type="button" class="btn-primary" id="dialogModalConfirmBtn" data-i18n="Confirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="_novadesk/bridge.js"></script>
+  <script src="i18n.js"></script>
+  <script src="preview.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "novadesk-turn-guard",
+  "version": "0.2.2",
+  "description": "Provider-specific turn thresholds and opt-in Codex automatic compaction for NovaDesk.",
+  "type": "module",
+  "license": "MIT",
+  "author": "cduyzh",
+  "repository": { "type": "git", "url": "https://github.com/cduyzh/novadesk-turn-guard.git" },
+  "bugs": { "url": "https://github.com/cduyzh/novadesk-turn-guard/issues" },
+  "keywords": ["novadesk-plugin", "novadesk", "middleware", "compaction", "codex"],
+  "files": ["src", "assets", "scripts/codex-bridge.mjs", "scripts/install-codex-bridge.mjs", "options.schema.json", "README.md", "TESTING.md", "LICENSE", "CHANGELOG.md"],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/index.js && node --check scripts/codex-bridge.mjs && node --check scripts/install-codex-bridge.mjs && node --check scripts/publish-from-terminal.mjs && node --test test/*.test.js",
+    "test:novadesk": "node scripts/test-novadesk.mjs",
+    "test:codex": "node scripts/test-codex.mjs",
+    "bridge:install": "node scripts/install-codex-bridge.mjs",
+    "publish:npm": "node scripts/publish-from-terminal.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/cduyzh/novadesk-turn-guard/v0.2.2/assets/icon.png",
+    "middleware": "./src/index.js",
+    "options": {
+      "enabled": true,
+      "language": "zh-CN",
+      "providers": {}
+    }
+  }
+}

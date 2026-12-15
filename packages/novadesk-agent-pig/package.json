@@ -1,0 +1,20 @@
+{
+  "name": "novadesk-agent-pig",
+  "version": "0.1.0",
+  "description": "Add PiG to NovaDesk and sync its models as a NovaDesk provider.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/zxunify/novadesk-agent-pig#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zxunify/novadesk-agent-pig.git"
+  },
+  "bugs": { "url": "https://github.com/zxunify/novadesk-agent-pig/issues" },
+  "files": ["pig.agent.js", "README.md", "LICENSE"],
+  "keywords": ["novadesk-plugin", "agent", "pig", "pi-in-go"],
+  "novadesk": { "agent": "./pig.agent.js" },
+  "scripts": {
+    "test": "node --test pig.test.mjs",
+    "test:integration": "node test/integration.mjs"
+  }
+}

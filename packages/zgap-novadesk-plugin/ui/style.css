@@ -1,0 +1,31 @@
+:root { color-scheme: light; --ink: #0f0f10; --muted: #6b7280; --line: #00000014; --bg: #fafafa; --panel: #fff; --accent: #5e6ad2; }
+:root[data-theme="dark"] { color-scheme: dark; --ink: #ededef; --muted: #8a8f98; --line: #ffffff14; --bg: #0a0a0b; --panel: #141416; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--novadesk-bg,var(--bg)); color: var(--ink); font: 13px/1.5 var(--novadesk-font, system-ui, sans-serif); }
+main { padding: 16px; }
+[hidden] { display: none !important; }
+h2, h3, p { margin: 0; }
+h2 { font-size: 14px; }
+h3 { font-size: 13px; }
+p, .edition { color: var(--muted); }
+.brand, .section-heading, #initializing { display: flex; align-items: center; gap: 8px; }
+.brand { margin-bottom: 12px; }
+.brand img { width: 24px; height: 24px; }
+.setup, .privacy { border: 1px solid var(--line); border-radius: 8px; padding: 16px; background: var(--panel); }
+.section-heading { justify-content: space-between; flex-wrap: wrap; }
+.pill, .path, .step-number { font-size: 12px; }
+.steps { list-style: none; padding: 0; margin: 12px 0 0; }
+.steps li { display: flex; gap: 10px; padding: 8px 0; }
+.step-number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.path, summary { color: var(--ink); }
+.context, .privacy { margin-top: 12px; }
+summary { cursor: pointer; }
+.privacy p { margin-top: 8px; }
+#initializing { padding: 16px; }
+/* The sidebar page sits in novadesk's own page margin and hands over to the console, which starts at
+   the frame's edge. Its loading line is drawn where the console's is, not in the bridge's body padding. */
+body.page { padding: 0; }
+.page #initializing { padding: 20px 0; }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

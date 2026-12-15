@@ -1,0 +1,43 @@
+{
+  "name": "novadesk-agent-deepwrite",
+  "version": "0.2.2",
+  "description": "DeepWrite Agent integration for NovaDesk — 为 DeepWrite 一键接入 NovaDesk 模型",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "deepwrite.agent.js",
+    "lib",
+    "scripts",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "disconnect": "node scripts/disconnect.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "deepwrite",
+    "opencode",
+    "opencode-plugin"
+  ],
+  "author": "CarS (swjybky)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/swjybky/novadesk-agent-deepwrite.git"
+  },
+  "novadesk": {
+    "agent": "./deepwrite.agent.js",
+    "name": "DeepWrite",
+    "summary": {
+      "en": "Connect DeepWrite to a NovaDesk model with one switch. A local bridge preserves existing models and encrypted keys.",
+      "zh": "为 DeepWrite 一键接入 NovaDesk 模型；本地桥接，保留已有模型与加密密钥。"
+    },
+    "icon": "https://raw.githubusercontent.com/swjybky/novadesk-agent-deepwrite/main/icon.svg"
+  }
+}

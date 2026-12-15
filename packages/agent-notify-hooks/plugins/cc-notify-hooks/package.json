@@ -1,0 +1,32 @@
+{
+  "name": "dsh-notify-hooks",
+  "version": "2.6.0",
+  "description": "Tiered push notifications for DeepSeek Harness approvals, questions and task completion",
+  "icon": "./assets/dsh-icon.jpg",
+  "type": "module",
+  "files": [
+    "dsh-plugin/index.js",
+    "dsh-plugin/cordis.patch.yml",
+    "scripts/",
+    "config/",
+    "assets/dsh-icon.jpg",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "author": "MarioZZJ",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MarioZZJ/cc-notify-hooks.git",
+    "directory": "plugins/cc-notify-hooks"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.3"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./dsh-plugin/cordis.patch.yml"
+    }
+  }
+}

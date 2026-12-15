@@ -1,0 +1,148 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_mode:
+        description: '产出方式：仅构建、预发布或正式发布'
+        required: true
+        default: build
+        type: choice
+        options:
+          - build
+          - prerelease
+          - release
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+            artifact: windows
+          # macOS runtime upgrades remain manual; signed business packages are
+          # verified separately and do not modify the application bundle.
+          - os: macos-latest
+            script: dist:mac
+            artifact: macos
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Verify panel pointer input
+        run: node node_modules/electron/cli.js tests/ui/pointer-input.cjs
+      - name: Verify Windows native pointer routing
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/ui/pointer-input.cjs --native
+      - name: Verify Windows fallback pointer routing
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/ui/pointer-input.cjs --native --fallback
+      - name: Verify real Windows mouse input after hiding the card
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/ui/pointer-visibility.cjs
+      - name: Verify Windows drag bounds at 100 percent scaling
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/ui/drag-bounds.cjs --scale=1 --label=ci
+      - name: Verify Windows drag bounds at 175 percent scaling
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/ui/drag-bounds.cjs --scale=1.75 --label=ci
+      - name: Verify Windows bird animation layout
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/ui/routing-animation-bounds.cjs
+      - run: npm run ${{ matrix.script }}
+      - name: Verify Windows business updates and rollback
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $appPath = (Resolve-Path 'dist/win-unpacked').Path
+          node tests/business-update-e2e.cjs --packaged $appPath
+      - name: Verify macOS business updates and rollback
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          APP_PATH="$(node -e "const path=require('node:path');process.stdout.write(path.resolve('dist',process.arch==='arm64'?'mac-arm64':'mac','Busy NovaDesk.app'))")"
+          node tests/business-update-e2e.cjs --packaged "$APP_PATH"
+      - name: Preserve update and pointer test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: business-update-evidence-${{ matrix.artifact }}
+          path: |
+            artifacts/business-update-e2e/**/result.json
+            artifacts/business-update-e2e/**/profile/business-updates/update.log
+            artifacts/business-update-e2e/**/profile/business-updates/journal.json
+            artifacts/business-update-e2e/**/electron.stderr.log
+            artifacts/business-update-e2e/**/lifecycle.ndjson
+            artifacts/pointer-input*/result.json
+            artifacts/pointer-visibility/result.json
+            artifacts/drag-bounds*/**/result.json
+            artifacts/routing-animation-bounds/**/result.json
+          if-no-files-found: ignore
+      - name: Verify and describe release assets
+        run: node tools/release-artifacts.cjs prepare --directory dist --platform ${{ matrix.artifact }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: busy-novadesk-${{ matrix.artifact }}
+          path: |
+            dist/Busy.NovaDesk-*.exe
+            dist/Busy.NovaDesk-*.dmg
+            dist/Busy.NovaDesk-*.zip
+            dist/Busy.NovaDesk-*.blockmap
+            dist/Busy.NovaDesk-*.sha256
+            dist/latest.yml
+            dist/latest-mac.yml
+            dist/release-manifest-*.json
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Verify release bundle and publish selected mode
+    needs: package
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: busy-novadesk-release-publishing
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install release tooling
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: busy-novadesk-*
+          path: download
+      - name: Collect verified platform assets
+        run: node tools/release-artifacts.cjs collect --directory download --output release
+      - name: Verify release plan without publishing
+        run: node tools/publish-release.cjs --directory release --mode build --repository "$GITHUB_REPOSITORY" --source-sha "$GITHUB_SHA"
+      - name: Publish selected release mode
+        if: inputs.release_mode != 'build'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.release_mode }}
+        run: node tools/publish-release.cjs --directory release --mode "$RELEASE_MODE" --repository "$GITHUB_REPOSITORY" --source-sha "$GITHUB_SHA"

@@ -1,0 +1,72 @@
+{
+  "name": "@fish-under-sea/novadesk-dragonapi",
+  "version": "2.1.5",
+  "description": "DragonAPI for novadesk: a provider plugin whose models, groups and prices come from the site's public /api/pricing, with balance and per-call usage from an sk- key, plus a local page that lists the market (read-only), shows usage and can mint new keys for a group.",
+  "type": "module",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./page": "./page/index.html"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none \"tests/*.test.mjs\"",
+    "serve": "node serve.mjs"
+  },
+  "license": "MIT",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui",
+    "serve.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-provider",
+    "novadesk-page",
+    "opencode-plugin",
+    "dragonapi",
+    "new-api",
+    "relay"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fish-under-sea/novadesk-dragonapi.git"
+  },
+  "homepage": "https://github.com/Fish-under-sea/novadesk-dragonapi#readme",
+  "bugs": {
+    "url": "https://github.com/Fish-under-sea/novadesk-dragonapi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "novadesk": {
+    "icon": "page/icon.png",
+    "name": "@fish-under-sea/novadesk-dragonapi",
+    "summary": {
+      "zh": "把 DragonAPI 接进 novadesk：模型目录、余额与用量，外加一个按分组建钥匙的本地控制台。",
+      "en": "DragonAPI for novadesk: model catalog, balance and usage, plus a local console for minting per-group keys."
+    },
+    "page": {
+      "title": "DragonAPI",
+      "titles": {
+        "zh": "DragonAPI",
+        "zh-TW": "DragonAPI",
+        "ja": "DragonAPI",
+        "de": "DragonAPI"
+      },
+      "file": "page/index.html",
+      "icon": "page/star.png",
+      "service": {
+        "port": 3517,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3517,
+      "site": "https://newapi.dragon3api.com"
+    }
+  }
+}

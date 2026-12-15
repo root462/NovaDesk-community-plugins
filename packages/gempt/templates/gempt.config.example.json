@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "novadesk": {
+    "base_url": "http://127.0.0.1:3425",
+    "api_key": "",
+    "api_key_env": "GEMPT_NOVADESK_API_KEY",
+    "cli_path": ""
+  },
+  "codex": {
+    "cli_path": "",
+    "default_sandbox": "workspace-write",
+    "approval_policy": "never",
+    "unrestricted_inspect": false,
+    "network_access": false,
+    "model_provider": "",
+    "extra_args": [],
+    "timeout_sec": null
+  },
+  "execution": {
+    "default_cli": "auto",
+    "cli_paths": {}
+  },
+  "routing_policy": {
+    "work_split": "balanced",
+    "concurrency": "auto",
+    "default_tier": "sonnet",
+    "failover_mode": "subscription_only",
+    "auto_effort": false,
+    "excluded_models": []
+  },
+  "tiers": {
+    "sonnet": {
+      "label": "Sonnet · 日常高频",
+      "when_to_use": "约 75% 日常开发、UI/前端、单测与常规修改",
+      "consult_model": "codex/gpt-6.2-sol",
+      "exec_model": "",
+      "reasoning_effort": "medium",
+      "api_mode": "responses",
+      "max_output_tokens": null,
+      "fallback_models": []
+    },
+    "opus": {
+      "label": "Opus · 复杂工程",
+      "when_to_use": "约 20% 跨文件重构、复杂排查与架构设计（Sol @ high + 疑难 @ xhigh 升 Astra）",
+      "consult_model": "codex/gpt-6.2-sol",
+      "exec_model": "",
+      "escalate_model": "codex/gpt-6.2-astra",
+      "escalate_effort_threshold": "xhigh",
+      "reasoning_effort": "high",
+      "api_mode": "responses",
+      "max_output_tokens": null,
+      "fallback_models": []
+    },
+    "fable": {
+      "label": "Fable · 顶配攻坚",
+      "when_to_use": "约 5% 极难 Bug、核心算法/数学推导、长程架构攻坚",
+      "consult_model": "codex/gpt-6.2-astra",
+      "exec_model": "",
+      "reasoning_effort": "xhigh",
+      "api_mode": "responses",
+      "max_output_tokens": null,
+      "fallback_models": []
+    }
+  },
+  "utility": {
+    "label": "Chore · 免费打杂/压缩/分类",
+    "model": "auto/deepseek-v4.1-flash",
+    "reasoning_effort": "low",
+    "api_mode": "chat",
+    "max_output_tokens": null,
+    "fallback_models": [],
+    "use_as_classifier": false
+  },
+  "economist": {
+    "enabled": true,
+    "mode": "active",
+    "warm_ttl_sec": 300,
+    "compact_threshold_tokens": 60000,
+    "hard_context_limit": 120000,
+    "cache_read_discount": 0.1,
+    "classifier_timeout_ms": 3000
+  },
+  "ui": {
+    "language": "auto"
+  },
+  "limits": {
+    "max_internal_rounds": 3,
+    "max_context_file_bytes": null,
+    "max_total_context_bytes": null,
+    "consult_timeout_sec": null
+  }
+}

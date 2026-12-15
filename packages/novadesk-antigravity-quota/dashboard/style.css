@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f5f6f8, #17191f);
+  --surface: light-dark(#ffffff, #20232b);
+  --text: light-dark(#202632, #eef0f6);
+  --muted: light-dark(#525e70, #aeb7c7);
+  --border: light-dark(#dce0e7, #3a4050);
+  --accent: light-dark(#4a50c2, #a8abff);
+  --on-accent: light-dark(#ffffff, #17183a);
+  --track: light-dark(#e7e9f3, #353b53);
+  --error: light-dark(#ad292f, #ff9c9f);
+  font: 14px/1.5 system-ui, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { max-width: 1160px; margin: 0 auto; padding: clamp(16px, 4vw, 40px); }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(22px, 3vw, 30px); line-height: 1.25; }
+header p { color: var(--muted); margin-top: 5px; }
+
+button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+#status { min-height: 24px; margin: 16px 0 10px; color: var(--muted); }
+#status[data-error] { color: var(--error); }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+article { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+article h2 { color: var(--text); font-size: 16px; overflow-wrap: anywhere; }
+.window { display: grid; gap: 5px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.window-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; overflow-wrap: anywhere; }
+.remaining { font-weight: 650; font-variant-numeric: tabular-nums; }
+.reset { color: var(--muted); font-size: 12px; }
+progress { appearance: none; width: 100%; height: 5px; border: 0; border-radius: 4px; overflow: hidden; background: var(--track); }
+progress::-webkit-progress-bar { background: var(--track); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
+#help-guide { margin-top: 14px; color: var(--muted); font-size: 12px; }

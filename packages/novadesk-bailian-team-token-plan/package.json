@@ -1,0 +1,51 @@
+{
+  "name": "novadesk-bailian-team-token-plan",
+  "version": "0.2.0",
+  "description": "Alibaba Token Plan Team / Enterprise Edition plugin for NovaDesk (阿里云百炼 Token Plan 团队版/企业版): dynamic live model catalog (/v1/models) + captcha-free RAM AccessKey quota tracking (GetSubscriptionStats) + sk-sp API Key inference.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "src",
+    "test",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "bailian",
+    "aliyun",
+    "alibabacloud",
+    "token-plan",
+    "token-plan-team",
+    "team-edition",
+    "enterprise",
+    "enterprise-edition",
+    "alibaba",
+    "alibaba-cloud",
+    "alibaba-token-plan",
+    "quota"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PuddingTower/novadesk-alibaba-token-plan-team-enterprise.git"
+  },
+  "homepage": "https://github.com/PuddingTower/novadesk-alibaba-token-plan-team-enterprise#readme",
+  "bugs": {
+    "url": "https://github.com/PuddingTower/novadesk-alibaba-token-plan-team-enterprise/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

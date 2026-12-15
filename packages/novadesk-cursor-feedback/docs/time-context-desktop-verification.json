@@ -1,0 +1,165 @@
+{
+  "session": "6466ee12-fcbb-48a8-b7e1-52e5d0e8f0d5",
+  "run": {
+    "id": "ba2b8e0b98443c772142b6fc",
+    "conversationId": "",
+    "model": "claude-4.6-opus-high",
+    "maxMode": false,
+    "state": "complete",
+    "openedAt": 1794491375167,
+    "resumptions": 50,
+    "feedback": {
+      "rounds": 12,
+      "action": "complete"
+    },
+    "billing": {
+      "status": "observed",
+      "task": {
+        "requests": 1,
+        "events": 1,
+        "tokenBased": 0
+      },
+      "checkedAt": 1794492243511,
+      "endedAt": 1794492191452
+    }
+  },
+  "durationSeconds": 818.351,
+  "toolCalls": 50,
+  "toolResults": 50,
+  "toolNames": [
+    "bash",
+    "read"
+  ],
+  "uniqueRunIds": [
+    "ba2b8e0b98443c772142b6fc"
+  ],
+  "runOpenedEvents": 1,
+  "timeSnapshotIntervalSeconds": 617.253,
+  "updatedClock": [
+    {
+      "type": "text",
+      "text": "Time sampled while preparing turn 1, step 43: 2026-11-12T21:59:49+08:00[Asia/Shanghai]\nBrowser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone.\nElapsed since the preceding step context: 10m 17s."
+    }
+  ],
+  "timeContextResumeEvents": 1,
+  "compactionCompletedEvents": 2,
+  "toolCallsAfterTimeSnapshot": 8,
+  "toolCallsAfterFirstCompaction": 13,
+  "delegationEvents": [],
+  "pacingResults": [
+    {
+      "step": 0,
+      "elapsedSeconds": 0.0
+    },
+    {
+      "step": 1,
+      "elapsedSeconds": 30.0
+    },
+    {
+      "step": 2,
+      "elapsedSeconds": 60.0
+    },
+    {
+      "step": 3,
+      "elapsedSeconds": 90.0
+    },
+    {
+      "step": 4,
+      "elapsedSeconds": 120.0
+    },
+    {
+      "step": 5,
+      "elapsedSeconds": 151.61
+    },
+    {
+      "step": 6,
+      "elapsedSeconds": 180.0
+    },
+    {
+      "step": 7,
+      "elapsedSeconds": 210.0
+    },
+    {
+      "step": 8,
+      "elapsedSeconds": 240.0
+    },
+    {
+      "step": 9,
+      "elapsedSeconds": 273.38
+    },
+    {
+      "step": 10,
+      "elapsedSeconds": 300.0
+    },
+    {
+      "step": 11,
+      "elapsedSeconds": 330.0
+    },
+    {
+      "step": 12,
+      "elapsedSeconds": 360.0
+    },
+    {
+      "step": 13,
+      "elapsedSeconds": 392.46
+    },
+    {
+      "step": 14,
+      "elapsedSeconds": 420.01
+    },
+    {
+      "step": 15,
+      "elapsedSeconds": 455.87
+    },
+    {
+      "step": 16,
+      "elapsedSeconds": 480.01
+    },
+    {
+      "step": 17,
+      "elapsedSeconds": 513.01
+    },
+    {
+      "step": 18,
+      "elapsedSeconds": 540.0
+    },
+    {
+      "step": 19,
+      "elapsedSeconds": 570.0
+    },
+    {
+      "step": 20,
+      "elapsedSeconds": 600.0
+    },
+    {
+      "step": 21,
+      "elapsedSeconds": 635.79
+    },
+    {
+      "step": 22,
+      "elapsedSeconds": 660.0
+    },
+    {
+      "step": 23,
+      "elapsedSeconds": 701.97
+    },
+    {
+      "step": 24,
+      "elapsedSeconds": 724.22
+    }
+  ],
+  "harnessConfigurationUnchanged": true,
+  "turnEnd": {
+    "turn": 1,
+    "reason": {
+      "kind": "completed"
+    }
+  },
+  "runLog": [
+    "2026/11/12 21:49:35 plugin: [cursor-feedback] {\"event\":\"run-opened\",\"reason\":\"new-turn\",\"count\":1,\"model\":\"claude-4.6-opus-high\",\"maxMode\":false,\"conversationId\":\"\",\"ownerId\":\"ba2b8e0b98443c772142b6fc\"}",
+    "2026/11/12 21:57:03 plugin: [cursor-feedback] {\"event\":\"compaction-queued\",\"ownerId\":\"ba2b8e0b98443c772142b6fc\"}",
+    "2026/11/12 21:58:35 plugin: [cursor-feedback] {\"event\":\"compaction-completed\",\"ownerId\":\"ba2b8e0b98443c772142b6fc\",\"count\":1}",
+    "2026/11/12 21:59:49 plugin: [cursor-feedback] {\"event\":\"time-context-resumed\",\"ownerId\":\"ba2b8e0b98443c772142b6fc\",\"count\":1}",
+    "2026/11/12 22:03:01 plugin: [cursor-feedback] {\"event\":\"compaction-completed\",\"ownerId\":\"ba2b8e0b98443c772142b6fc\",\"count\":2}"
+  ]
+}

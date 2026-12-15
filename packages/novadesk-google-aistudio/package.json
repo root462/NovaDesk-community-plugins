@@ -1,0 +1,17 @@
+{
+  "name": "novadesk-google-aistudio",
+  "version": "0.2.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./index.mjs",
+  "description": "Google AI Studio provider for NovaDesk",
+  "repository": { "type": "git", "url": "https://github.com/MoozIiSP/novadesk-google-aistudio.git" },
+  "keywords": ["novadesk-plugin", "opencode-plugin", "google-ai-studio", "gemini"],
+  "engines": { "node": ">=20" },
+  "novadesk": {
+    "name": "Google AI Studio",
+    "icon": "https://www.gstatic.com/images/branding/productlogos/ai_studio/v1/web-96dp/logo_ai_studio_color_1x_web_96dp.png"
+  },
+  "scripts": { "test": "node --test" }
+}

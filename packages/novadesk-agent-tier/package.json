@@ -1,0 +1,42 @@
+{
+  "name": "novadesk-agent-tier",
+  "version": "0.1.2",
+  "description": "Set the Responses service tier by agent and model in NovaDesk.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PennyVibe/novadesk-agent-tier.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "name": "Agent Service Tier",
+    "summary": {
+      "en": "Set the Responses service tier by agent and model.",
+      "zh": "按 Agent 和模型设置 Responses 请求的服务档位。"
+    },
+    "middleware": "./index.js",
+    "options": {
+      "agents": ["codex", "alma"],
+      "models": {
+        "codex/gpt-6.2-sol": "ultrafast",
+        "codex/gpt-6.2-astra": "fast"
+      },
+      "agentModels": {
+        "alma": {
+          "codex/gpt-6.2-sol": "fast"
+        },
+        "openclaw": {
+          "codex/gpt-6.2-sol": "fast"
+        }
+      }
+    }
+  }
+}

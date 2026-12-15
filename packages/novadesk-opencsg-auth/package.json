@@ -1,0 +1,44 @@
+{
+  "name": "novadesk-opencsg-auth",
+  "version": "0.2.1",
+  "description": "OpenCode and novadesk provider plugin for OpenCSG AI Gateway with chat, Anthropic, Responses, media, System One, API key, OAuth, plan and balance support",
+  "type": "module",
+  "main": "./novadesk.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./novadesk": "./novadesk.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "novadesk.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "opencsg",
+    "csghub",
+    "aigateway",
+    "provider"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CheinTian/novadesk-opencsg-auth.git"
+  },
+  "scripts": {
+    "test": "bun test",
+    "check": "bun scripts/check.mjs",
+    "login-check": "bun scripts/login-check.mjs"
+  },
+  "novadesk": {
+    "icon": "https://opencsg.com/images/favicon.ico",
+    "maxConcurrency": 8
+  },
+  "engines": {
+    "bun": ">=1.0.0"
+  }
+}

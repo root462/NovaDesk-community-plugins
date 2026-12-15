@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- Last resort for windows where this page's own scripts can never load:
+         NovaDesk's WebView2 window serves plugin pages from a virtual host, and a
+         sandboxed frame that runs out of process cannot fetch its subresources,
+         so boot.js never runs and the frame is killed at 10 s with "page didn't
+         answer" (yetone/novadesk#2787, novadesk-fingerprint#2). A meta refresh is
+         the only navigation available without JavaScript. When boot.js loads,
+         it stops the pending navigation and removes this refresh before waiting
+         for NovaDesk. Static HTML cannot read custom ports, so this targets the
+         manifest default and the page explains how to change it manually. -->
+    <meta
+      id="novadesk-static-service-refresh"
+      http-equiv="refresh"
+      content="6;url=http://127.0.0.1:47388/?uiOrigin=http://127.0.0.1:47388"
+    />
+    <title>Model Checker</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        font:
+          14px/1.7 -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          sans-serif;
+        background: var(--novadesk-bg, Canvas);
+        color: var(--novadesk-fg, CanvasText);
+      }
+      main {
+        max-width: 440px;
+        padding: 32px;
+      }
+      p {
+        color: var(--novadesk-muted, GrayText);
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 6px;
+      }
+      button {
+        margin-top: 8px;
+        padding: 6px 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <strong id="title">Model Checker</strong>
+      <p id="status" aria-live="polite">Connecting to Model Checker…</p>
+      <section id="static-fallback" aria-label="Manual recovery">
+        <p id="static-help">
+          If this page stays open, open the service directly in a browser on this computer:
+        </p>
+        <p>
+          <a id="static-service-link" href="http://127.0.0.1:47388/?uiOrigin=http://127.0.0.1:47388">
+            http://127.0.0.1:47388/
+          </a>
+        </p>
+        <p id="static-port-note">
+          This link uses the default port, 47388. If you configured another port, replace 47388 with
+          it.
+        </p>
+      </section>
+      <div id="fallback" hidden>
+        <input id="service-url" readonly aria-label="Model Checker service URL" />
+        <button id="copy-service-url" type="button">Copy address</button>
+      </div>
+    </main>
+    <script src="_novadesk/bridge.js"></script>
+    <script src="boot.js"></script>
+  </body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "sail-research",
+  "version": "1.0.2",
+  "license": "MIT",
+  "type": "module",
+  "main": "./provider.js",
+  "novadesk": {
+    "name": "Sail Research",
+    "summary": {
+      "en": "Use Sail Research models with Flex background requests, per-model service tiers and balance history.",
+      "zh": "调用 Sail Research 模型，支持 Flex 后台请求、固定服务档位和余额走势。"
+    },
+    "middleware": "./storage.middleware.js",
+    "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAACjklEQVRYCe1WXU8TQRQ9+9FPQGkrgkCxlBBrQWqqVEgFJdGyQRPbYsSPovIg0figf8G/5qOPPhgfeDXxT7DrvUuW7u7Mtktt7YNM08z0zvSec8+cmV1lufbFwhCbOkRsG/qcwP+jgGXJvf5PFFAUIDM+AoUHvjZwAlz55cwYtjevQ5UQ0H2E+v6TlTc2i8hl0zAtU8g/UAVM08LcdAr12go0VQ4ljwo8ewtomopd4yauzlD1REbWBkbgmABXCtPY2VqS4Z7G/ooA1xTRNXL3aT57wPs+moxhv1Gx3W8GHEFe3DMBTjqRHoVxj9zt2192Prt+vTyPY1M0nptuTwS48ihV/qZ5B5VSzrO/vNf5uQxa9duIRjQ3lnTcEwFQhTv3l9A0Sp6krHQ8HsHb3bWOxnP/6cwE2Fzl5SwOX1aRiEVg0cdpLL1B0j+oXoMV4HpnrdOfiQDLm5tJ4fPBFqYujdHF0gZnYoWFSRw8XUMsprtoOVDyPjQBBktdTOITgRcXp8hcbXCuPHUhgQ+v7iJ7ZdzjCTlsOxqKAAMk41G8J4CN1QUvAPHQ6cJp1VexfivvIdaGCR51JcAq6+T4180Knjy8Ad+Rt6Wu0b4/e1SWPmyCoU9mOj6MGFxTFexR8n2qkCvlmNPYE4X8JMrFWYwkoh5POGu69YEEGIew0aCjdviiSsYix7vRaZ5/z8+mwVeh25DdQN3zUgJO5Y3tEj62NpCk6vzgThJbEB8xZy5MLyUQp2O097iMd8+rLmn9ux8m/cka3jqV5ZQ0gQBXupibsG+yr9+OAiuX5AoMMfj3n78ol7hEIMDvbT+Oftvf0LeJmFeISLDtNQIBjga9PAhZ+xDoeg/0AaNjinMCQ1fgD9+Gvc7t2AORAAAAAElFTkSuQmCC",
+    "options": {"mode":"flex"},
+    "panels": [{"slot":"provider","title":"Sail service tier","titles":{"zh":"Sail 服务档位"},"file":"ui/provider.html"}]
+  }
+}

@@ -1,0 +1,25 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem without private data.
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach connection.js, tokens, raw diagnostics, private paths, images or conversation content. Use SECURITY.md for vulnerabilities.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / 版本
+      description: Plugin, NovaDesk, Windows, and Codex Store version; installation method (GitHub or ZIP).
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Minimal steps, expected behavior, and actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Redacted error / 已脱敏的错误信息
+      description: Relevant error text or a carefully redacted screenshot. Review diagnostics before sharing.

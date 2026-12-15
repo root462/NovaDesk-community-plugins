@@ -1,0 +1,55 @@
+{
+  "name": "novadesk-prompt-hub",
+  "version": "0.1.0",
+  "description": "在 NovaDesk 侧栏管理本地提示词：分类、标签、收藏、搜索、复制与离线备份。",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "app",
+    "README.md",
+    "LICENSE",
+    "!page/runtime.js"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "prompt",
+    "prompt-manager"
+  ],
+  "license": "MIT",
+  "engines": {
+    "novadesk": ">=0.1.4424"
+  },
+  "scripts": {
+    "start": "node dev.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "novadesk": {
+    "name": "PromptHub",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CiAgPHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0iIzRmNDZlNSIvPgogIDxwYXRoIGQ9Ik0zNCAzNGg2MGE4IDggMCAwIDEgOCA4djM0YTggOCAwIDAgMS04IDhINjZsLTE2IDEzVjg0SDM0YTggOCAwIDAgMS04LThWNDJhOCA4IDAgMCAxIDgtOHoiIGZpbGw9IiNmZmYiLz4KICA8ZyBmaWxsPSIjNGY0NmU1Ij4KICAgIDxyZWN0IHg9IjQwIiB5PSI0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjYiIHJ4PSIzIi8+CiAgICA8cmVjdCB4PSI0MCIgeT0iNjIiIHdpZHRoPSIzNCIgaGVpZ2h0PSI2IiByeD0iMyIvPgogIDwvZz4KPC9zdmc+Cg==",
+    "summary": {
+      "en": "A local prompt library: categories, tags, favorites, search, copy and offline backup.",
+      "zh": "PromptHub 本地提示词管理：分类、标签、收藏、搜索、复制与离线备份。"
+    },
+    "page": {
+      "title": "PromptHub",
+      "titles": {
+        "zh": "PromptHub",
+        "zh-TW": "PromptHub"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3487,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3487
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "novadesk-project-rules",
+  "version": "0.1.6",
+  "description": "A local, single-file project rules workspace for NovaDesk",
+  "private": true,
+  "license": "MIT",
+  "author": {"name": "liangddyy", "url": "https://github.com/liangddyy"},
+  "repository": {"type": "git", "url": "https://github.com/liangddyy/novadesk-project-rules.git"},
+  "homepage": "https://github.com/liangddyy/novadesk-project-rules#readme",
+  "bugs": {"url": "https://github.com/liangddyy/novadesk-project-rules/issues"},
+  "type": "module",
+  "main": "index.mjs",
+  "files": ["index.mjs", "src/", "page/", "README.md", "CONTRIBUTING.md", "THIRD_PARTY_NOTICES.md", "docs/file-safety.md", "docs/references.md", "docs/project-discovery.md", "docs/compatibility.md", "docs/acceptance.md", "docs/performance.md", "docs/test-map.md", "docs/publishing.md", "contracts/"],
+  "keywords": ["novadesk-plugin", "novadesk-page", "novadesk", "agents-md", "claude-md", "gemini-md"],
+  "scripts": {
+    "test": "node --test --test-concurrency=1",
+    "test:coverage": "node --test --test-concurrency=1 --experimental-test-coverage",
+    "check:contract": "node scripts/check-contract.mjs",
+    "check:install": "node --test scripts/check-git-install.mjs",
+    "check:package": "node scripts/check-package.mjs",
+    "test:e2e": "node --test tests/e2e/workspace.test.mjs"
+  },
+  "dependencies": {"marked": "18.3.0", "dompurify": "3.5.0"},
+  "devDependencies": {"@apidevtools/swagger-parser": "12.1.0", "@playwright/test": "1.65.1", "ajv": "8.20.0"},
+  "novadesk": {
+    "name": "项目规则",
+    "summary": {"zh": "自动发现项目，管理规则入口和引用文档。", "en": "Discover projects and edit rules and referenced documents."},
+    "page": {"title": "Project rules", "titles": {"zh": "项目规则"}, "file": "page/index.html", "service": {"port": 3497, "option": "servicePort"}},
+    "options": {"servicePort": 3497, "novadeskPath": ""},
+    "permissions": []
+  }
+}

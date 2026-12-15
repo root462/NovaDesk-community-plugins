@@ -1,0 +1,42 @@
+{
+  "name": "novadesk-model-watch",
+  "version": "0.1.0",
+  "description": "Gateway hooks for NovaDesk: report each real model call's outcome (model, status, latency) to a local observability bridge, with zero extra requests and zero quota spent. Also forwards provider/quota events.",
+  "type": "module",
+  "files": [
+    "model-watch.hooks.js",
+    "README.md",
+    "icon.svg"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-gateway",
+    "novadesk-hooks",
+    "opencode",
+    "opencode-plugin",
+    "observability",
+    "models",
+    "bridge",
+    "monitoring"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cpufreestyle/novadesk-model-watch.git"
+  },
+  "homepage": "https://github.com/cpufreestyle/novadesk-model-watch#readme",
+  "bugs": "https://github.com/cpufreestyle/novadesk-model-watch/issues",
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "novadesk": {
+    "hooks": "./model-watch.hooks.js",
+    "options": {
+      "bridgeUrl": "http://127.0.0.1:8787",
+      "token": "",
+      "reportSuccess": true,
+      "reportErrors": true,
+      "maxPerMinute": 120
+    }
+  }
+}

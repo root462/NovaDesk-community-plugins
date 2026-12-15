@@ -1,0 +1,47 @@
+{
+  "name": "scnet-auth",
+  "version": "0.3.6",
+  "description": "超算互联网 SCNet Token Plan for NovaDesk: 中文配置、账号备注、套餐 Credits 额度查询与流式工具调用。",
+  "type": "module",
+  "main": "./index.mjs",
+  "novadesk": {
+    "icon": "data:image/png;base64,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"
+  },
+  "files": [
+    "index.mjs",
+    "accounts.mjs",
+    "quota.mjs",
+    "browser-login.mjs",
+    "browser-session.mjs",
+    "README.md",
+    "README.en.md",
+    "docs/",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:novadesk": "node scripts/test-novadesk.mjs"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "provider",
+    "auth",
+    "scnet",
+    "token-plan",
+    "deepseek"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bbingz/scnet-auth.git"
+  },
+  "homepage": "https://github.com/bbingz/scnet-auth#readme",
+  "bugs": {
+    "url": "https://github.com/bbingz/scnet-auth/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  }
+}

@@ -1,0 +1,45 @@
+{
+    "name":  "novadesk-rtk-dsh",
+    "version":  "0.2.0",
+    "description":  "RTK for DSH: a NovaDesk gateway middleware that routes DSH pwsh tool calls through local RTK.",
+    "type":  "module",
+    "license":  "MIT",
+    "keywords":  [
+                     "novadesk",
+                     "novadesk-plugin",
+                     "opencode",
+                     "opencode-plugin",
+                     "rtk",
+                     "dsh",
+                     "deepseek-harness",
+                     "middleware",
+                     "powershell",
+                     "token-savings"
+                 ],
+    "files":  [
+                  "index.mjs",
+                  "rtk.middleware.js",
+                  "page",
+                  "bin",
+                  "README.md",
+                  "LICENSE"
+              ],
+    "novadesk":  {
+                   "name":  "RTK for DSH",
+                   "middleware":  "./rtk.middleware.js",
+                   "page":  {
+                                "title":  "RTK for DSH",
+                                "titles":  {
+                                               "zh":  "RTK for DSH"
+                                           },
+                                "file":  "page/index.html",
+                                "icon":  "page/icon.svg"
+                            }
+               },
+    "main":  "./index.mjs",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/z20503740/novadesk-rtk-dsh.git"
+                   },
+    "homepage":  "https://github.com/z20503740/novadesk-rtk-dsh"
+}

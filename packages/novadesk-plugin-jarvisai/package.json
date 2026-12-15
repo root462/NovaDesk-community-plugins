@@ -1,0 +1,52 @@
+{
+  "name": "novadesk-plugin-jarvisai",
+  "version": "0.2.0",
+  "description": "JarvisAI Responses provider for NovaDesk with multiple accounts, allowance, token renewal, daily check-in and existing-key reuse or creation at sign-in.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "icon.png",
+    "lib/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "docs/",
+    "scripts/"
+  ],
+  "scripts": {
+    "test": "node --test test/plugin.test.mjs",
+    "check": "node scripts/check.mjs",
+    "verify:sandbox": "node scripts/verify-sandbox.mjs",
+    "prepublishOnly": "npm run check && npm test && node scripts/release-check.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "provider",
+    "jarvisai",
+    "checkin"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "icon": "https://jarvisai.to/jarvis-brand/logo.png",
+    "name": "JarvisAI 贾维斯公益站",
+    "summary": {
+      "en": "JarvisAI Responses models, multiple accounts, live allowance, token renewal, per-account daily check-in and optional key creation at sign-in.",
+      "zh": "贾维斯 Responses 模型、多账号、账户额度、令牌续期、各账号每日签到及登录时可选创建 Key。"
+    },
+    "maxConcurrency": 4
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sandro1123/novadesk-plugin-jarvisai.git"
+  },
+  "homepage": "https://github.com/sandro1123/novadesk-plugin-jarvisai#readme",
+  "bugs": {
+    "url": "https://github.com/sandro1123/novadesk-plugin-jarvisai/issues"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "novadesk-step5",
+  "version": "0.2.0",
+  "description": "Step Thesis Step 5 for NovaDesk: separate model and quota keys, with real CNY quota and local usage cards.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "usage-log.mjs",
+    "assets/stepfun.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "stepfun",
+    "step-5",
+    "agentrouter",
+    "quota"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sukuangllp/novadesk-step5.git"
+  },
+  "homepage": "https://github.com/sukuangllp/novadesk-step5#readme",
+  "bugs": "https://github.com/sukuangllp/novadesk-step5/issues",
+  "engines": {
+    "node": ">=22"
+  },
+  "novadesk": {
+    "name": "Step Thesis",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiLz4KICA8ZyBmaWxsPSIjZmZmIj4KICAgIDxyZWN0IHg9IjE0IiB5PSI2IiB3aWR0aD0iNiIgaGVpZ2h0PSI2Ii8+CiAgICA8cmVjdCB4PSI4IiB5PSIxMCIgd2lkdGg9IjYiIGhlaWdodD0iNiIvPgogICAgPHJlY3QgeD0iMTQiIHk9IjEwIiB3aWR0aD0iNiIgaGVpZ2h0PSI2Ii8+CiAgICA8cmVjdCB4PSIxNCIgeT0iMTYiIHdpZHRoPSI2IiBoZWlnaHQ9IjYiLz4KICAgIDxyZWN0IHg9IjgiIHk9IjIwIiB3aWR0aD0iNiIgaGVpZ2h0PSI2Ii8+CiAgICA8cmVjdCB4PSIxNCIgeT0iMjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjYiLz4KICA8L2c+Cjwvc3ZnPgo=",
+    "summary": {
+      "en": "Unofficial Step Thesis: Step 5 with separate model and quota keys. Official CNY usage, remaining credit and local API spend.",
+      "zh": "非官方 Step Thesis：模型和用量分别填入专属 Key，官方卡片显示真实人民币额度消耗、剩余及本地 API 估算金额。"
+    }
+  }
+}

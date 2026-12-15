@@ -1,0 +1,81 @@
+{
+  "name": "novadesk-terminal",
+  "version": "0.5.0",
+  "description": "A terminal for SSH hosts inside the novadesk window, with a Chinese-speaking AI command assistant.",
+  "license": "MIT",
+  "author": "novadesk-terminal contributors",
+  "type": "module",
+  "main": "./index.mjs",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "terminal",
+    "xterm",
+    "ai",
+    "ssh",
+    "macos",
+    "linux"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guofengli1214-cmd/novadesk-terminal.git"
+  },
+  "bugs": {
+    "url": "https://github.com/guofengli1214-cmd/novadesk-terminal/issues"
+  },
+  "homepage": "https://github.com/guofengli1214-cmd/novadesk-terminal#readme",
+  "engines": {
+    "node": ">=20",
+    "novadesk": ">=0.1.1340"
+  },
+  "files": [
+    "index.mjs",
+    "page/",
+    "app/",
+    "src/",
+    "scripts/",
+    "docs/architecture.md",
+    "docs/platform-notes.md",
+    "docs/security.md",
+    "docs/roadmap.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.94",
+    "ai": "7.0.179",
+    "ssh2": "1.17.0",
+    "ws": "8.22.0",
+    "zod": "4.6.7"
+  },
+  "novadesk": {
+    "name": "novadesk-terminal",
+    "summary": {
+      "en": "A terminal for your SSH hosts, with an AI command assistant.",
+      "zh": "连 SSH 主机用的终端（AI 助手）"
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iIzExMTMxOCIvPgogIDxwYXRoIGQ9Ik0xNiAyMmwxMCAxMC0xMCAxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGFkZTgwIiBzdHJva2Utd2lkdGg9IjUiCiAgICAgICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHJlY3QgeD0iMzIiIHk9IjQwIiB3aWR0aD0iMTYiIGhlaWdodD0iNSIgcng9IjIuNSIgZmlsbD0iIzRhZGU4MCIvPgo8L3N2Zz4K",
+    "page": {
+      "title": "Terminal",
+      "titles": {
+        "zh": "终端",
+        "zh-TW": "終端",
+        "ja": "ターミナル"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3480,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3480
+    }
+  }
+}

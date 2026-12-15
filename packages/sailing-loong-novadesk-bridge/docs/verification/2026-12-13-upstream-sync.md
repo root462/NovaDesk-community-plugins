@@ -1,0 +1,67 @@
+# Upstream sync, 2026-12-13
+
+This continues the [2026-12-11 sync](2026-12-11-upstream-sync.md), merged as `094f884`, and follows #107 (`7a02430`), which retired the AStudio, BAILU and CodeArts adapters and other unsupported desktop apps: the lock takes 38 files, 29 patches and five packages. `main` is at `736cc636`. This revision moves the source lock to NovaDesk `3e5d6c01` and community plugins `14333e70`. [Host changes since the last revision](https://github.com/yetone/novadesk/compare/d818f697a491a323f8403b2253299b0291b1844c...3e5d6c017baca9132da41f349a7cca3a47e0c835) · [Community changes since the last revision](https://github.com/novadesk-community/plugins/compare/c3c1cab66ce0ad1fa744555497ae1db9f713ed6a...14333e70beaad0eacdb4362d01c4363cdc41ff2e)
+
+The lock lists the same 29 ordered patches. All 29 were replayed from the last revision's sources onto the new ones. Twenty-two differ only in hunk offsets or index lines. Three differ only in the context lines around their own (`checkin-status`, `host-usage`, `usage-precision`), and four also in a line of their own. Six were composed again where a patch and upstream changed the same lines:
+
+| Patch | What changed |
+| --- | --- |
+| `host-account-catalog` | NovaDesk `04648996` adds a `typed` parameter to the host's `providers` listing and wraps the listing in `withTyped`, the option values the editor's form holds for a provider whose list the user fetches, before a Save. The patch's `offAccounts` and `account` parameters stay beside it, and its listing of one account for a scheduled job keeps the patch's `info(…)` line inside upstream's wrapper. |
+| `trae-enterprise-billing` | TRAE `0.2.72` times each account's run of Trae CN's 4011s: `askedAt` before the request loop, `refusals.delete(who)` where a stream is served. The patch rewrites that loop so an enterprise seat stays on the enterprise console, so the timing moved into the rewritten loop. |
+| `zcode-desktop-owner` | ZCode `0.1.84` changes how `familyToken` reads the linked account (`profileId`). That reader of the official client's local state is in the block the patch removes, and stays removed. |
+| `credit-ledger` | MiniMax `0.2.19` exports `saidIn` on the `_internal` line, beside the patch's ledger exports. TRAE `0.2.70` marks the Credits window free and passes the realm's plans into `credits()`; the patch's exact `runsOut` and its dated entitlement ledger stay beside them. |
+| `usage-precision` | MiniMax `0.2.20` sets `free` where a check-in batch has credits left and adds the field to the window. The patch's own lines are unchanged; batches that run out together are still one exact soonest amount. |
+| `checkin-status` | MiniMax `0.2.19` names the claim call in its errors. The patch's own lines are unchanged: a read-only status hook returns before the claim. |
+
+Apart from the lines named above and the removed block of `zcode-desktop-owner`, every line upstream added to the changed files is present in the patched files, and every line upstream removed is gone.
+
+## Upstream changes and the app
+
+| Source | Upstream change | In the app |
+| --- | --- | --- |
+| NovaDesk host (four commits touch `internal/plugin/host.js`) | `04648996`: Fetch models lists by the options in the editor's form, saving none. `a4932b01`: a plugin tool can give the agent image and audio content, and run ten minutes. `832d8c69`: a third party's package never takes a provider id from a community plugin. `56b2cb01`: a usage window may say `free`, and routing counts free credits on a paid plan as free quota. | Composed with `host-account-catalog`. LoongPass passes no `typed` and runs no plugin tool. The host passes `free` on; LoongPass's bridge spreads each window into the JSON an external NovaDesk reads and reads none of `free` itself. No Dart or bridge change. |
+| TRAE `0.2.68` → `0.2.72` | `0.2.69` (#2348): a tool call's piece that is a start of what came before is kept. `0.2.70`: credits given for nothing (charged 0, and no paid plan's pack) mark the Credits window free. `0.2.71` (#2354): a new Trae CN sign-in uses the client's 15-digit, 64-hex device id. `0.2.72` (#2409): 4011 refusals that go on for half an hour, or whose first comes half an hour after the account's last request, are answered 429 with `Retry-After: 1800` and a message saying it isn't a short rate limit. An answer starts the count again. | Taken as it is, except the 4011 timing, which runs in LoongPass's enterprise-console loop. LoongPass's exact credit sums stay beside `free`. |
+| ZCode `0.1.80` → `0.1.84` | `0.1.81` (#2395): with no client installed it asks as ZCode 4.2.0, since zcode.z.ai answers 4.0.0 with an empty 200 envelope. On an explicit `-Trial` model that envelope is the 400 `versionRefused` and no model is blocked; gift-first sidelines the model and answers on the coding plan. `0.1.82` (#2383): a failed check-in read says what the reply's body said. `0.1.83`: an API key whose copy BigModel no longer serves (403, or 404 「接口不存在」) is served by its project access token, and a 404 from that token says the key is gone. `0.1.84`: `profileId`, inside the block `zcode-desktop-owner` removes. | Taken as it is. |
+| MiniMax `0.2.18` → `0.2.20` | `0.2.19` (#2326): a failed assisted check-in says what MiniMax answered and which call, with the account's access token and token-like runs masked. `0.2.20`: the Credits window is free while a check-in batch (`credit_type` 2) has credits left. | Taken as it is. |
+| WorkBuddy `0.2.65` → `0.2.70` | `0.2.66` (#2312): chats carry WorkBuddy 5.12.3 and WorkBuddy AI 5.12.4's client headers (CLI 2.181.0, OpenAI SDK 7.39.0). `0.2.67` (#2313): each model request carries `X-Private-Data: true`. `0.2.68` (#2320): a custom model's chat goes without `X-Agent-Intent` and `X-Private-Data`. `0.2.69` (#2381): DeepSeek's closing tool-call tags are dropped from a reply, and a reply that was only those ends as a 502 cut-short error. `0.2.70` (#2394): a failed check-in read says what the reply body said, with token-like runs and the account's access token masked. | Taken as it is. The three WorkBuddy patches touch sign-in identity, renewal and usage only. |
+| Loomy `0.1.16` → `0.1.18` | `0.1.17` (#2364): a 400 on a request over 3 MiB whose words are 「请求有误，请重试；若多次出现请更新应用版本」 is answered as 413 `request_too_large` (`x-loomy-vendor-status`, `x-loomy-body-bytes`), so the gateway learns the cap and asks the group's other members. `0.1.18` (#2383): a failed read says what the reply's body said. | Taken as it is. |
+| `dsh-providers-hub` `bf4eb335` → `ec190913` | Fifteen commits, among them a Trae device id derived from the uid, sign-in balance refreshes for jet-hub and a `0.3.0-rc.1` compatibility release. | Reference only since #107: no local adapter is packaged. |
+| Bun, `lamp-guide` | Unchanged (Bun 1.4.5). | Unchanged. |
+
+## Tests
+
+- `test/native_usage.test.mjs`: MiniMax's Credits window says `free` while a check-in batch has credits left, with the exact sums; a purchased batch, a spent check-in batch and an ended one carry no `free`. Through TRAE CN's `usage` hook, the Free plan's pack charged nothing marks the window free with exact amounts, and one such pack beside a paid plan's own still does; a paid plan's pack, a charged pack, one without a charge figure, one that ended and one that is used up carry no `free`. Through the real `host.js`, a window's `free` reaches the usage RPC as a flag beside exact credits. The Loomy roundtrip's process plumbing is now a helper that both host cases use; its assertions are the same.
+- `test/native_trae_enterprise_billing.test.mjs`: an enterprise seat's 4011s are counted on the enterprise console. Within the half hour the answer is 429 with Trae's words and no `Retry-After`; at 31 minutes it is 429 with `Retry-After: 1800` and “every request from this account for 31 minutes was answered 4011 … isn't a short rate limit”. An answer starts the count again, and the first refusal 45 minutes after an answer says so at once. All eight requests went to the enterprise console.
+- `test/native_zcode_response.test.mjs`: an empty 200 envelope on an explicit `-Trial` pick answers 400 `invalid_request_error` naming `ZCODE_APP_VERSION`, asks only the gift endpoint and blocks no model. Gift-first sidelines the gift model, answers on the coding plan, asks the gift once only, and still answers 400 on an explicit `-Trial` pick.
+- Removing any one of four ported pieces (MiniMax's `free` line, TRAE's `w.free`, the host's `free` field, the `refusals.delete(who)` of the enterprise loop) fails exactly the case written for it. On `main`'s runtime the six new cases fail and the others pass.
+
+## Review checklist
+
+- LobsterAI stays off. The eight registry entries added upstream since the last revision are not packaged; the lock keeps the same five packages.
+- An assisted check-in (`辅助签到`) or reward claim (`辅助领取`) whose outcome is unknown is not re-sent automatically. A read-only status hook still returns before the claim.
+- Receipts and balances remain separate; `credit-ledger` keeps its ledger and exact `runsOut` beside upstream's `free`.
+- Domestic and international accounts stay isolated (`plugin-identity`, `workbuddy-desktop-identity`, `trae-enterprise-billing`, which keeps every request of an enterprise seat on the enterprise console).
+- User-facing wording remains within the “辅助签到 / assisted check-in” and “辅助领取” boundary; no UI copy changed.
+- No quota, billing or limit computation of LoongPass's own changed. The amounts the new cases hold, by absolute value: MiniMax used `51.5625` of `160.25`, with `100.1875` lost together (1441/16 + 162/16 = 1603/16); TRAE `10.0625` of `100.125`, two packs `20.125` of `200.25`.
+- The packaged changes add no credential store, process launch, disk write or card action (`auth.action`). The upstream reader of the official client's local state that changed (`profileId`, `familyToken`) is inside the block `zcode-desktop-owner` removes.
+- A failed check-in read now carries up to 200 characters of what the vendor replied. MiniMax and WorkBuddy mask the account's access token and JWT-like and bearer runs; ZCode and Loomy drop HTML tags. The host's check-in RPC still sanitizes failures for the client.
+
+## Community registry
+
+Added since the last revision, none packaged, none declaring a check-in or a reward:
+
+- `@novadesk-community/tools-memorysql` (MemorySQL): archives agent conversations in a local SQLite knowledge base, with memory tools and a page.
+- `novadesk-astravia` and `reina-novadesk`: show novadesk's models in the Astravia and Reina desktop agents.
+- `@simular-ai/tools-simular-box`: a cloud Linux computer as tools.
+- `novadesk-aws-quick-native`: native client-tool calls for Amazon Quick, on `novadesk-aws-quick`'s channel and credit pool.
+- `gemini-mcp-bridge` (external repository): an unofficial Gemini web bridge through a real Chrome tab, “account at your own risk”.
+- `@novadesk-community/tools-dots-search`: Xiaohongshu's Dots as a search source and note tools.
+- `novadesk-hud-plugin`: a read-only gateway dashboard page for Windows.
+
+No entry was removed. Among the changed entries, Gemini web (`gemini-web` 0.2.0) now says its signed-in account cards link to Google's instructions for monthly API credits: a link on an unofficial channel LoongPass doesn't package. Agnes AI, InkStone, Sensenova and Gemini web ask which browser opens the sign-in when several are installed. The candidates are as Allen's review of 2026-12-12 left them (InkStone, SCNet Connect and Plus, Cloudflare Workers AI); none was added or read here. Meoo was retired with #107 (`lib/retired_apps.dart`), so its pending real-account item no longer applies.
+
+## Verification scope
+
+Before the commit, on macOS: source lock verification and patch reversal (`tool/plugin_sources.py`, 38 files and 5 packages), the ESM syntax check across the patched JavaScript files and Bun native tests (`190 pass / 0 fail`) passed in the isolated clone using synthetic credentials and responses only. Full `scripts/upstream_sync.py verify` runs on the committed head before the pull request is merged.
+
+自动化验证通过，真实账号验收待办。 Real-account acceptance is pending and was not performed by this unattended sync. Besides pending real-account items from prior syncs that still apply, verify with real accounts: (1) a TRAE CN enterprise seat that Trae answers 4011: within half an hour the answer is Trae's words as a rate limit, after half an hour of them it says so with `Retry-After: 1800`, and every request stays on the enterprise console; (2) a TRAE CN account holding credits from the monthly login grant or from an assisted check-in, and a MiniMax account with a check-in batch that still has credits: the Credits window carries `free` beside the exact amounts, and an external NovaDesk that knows the flag spends that account first in a group set to spend free quota first; (3) a ZCode account used for gifts (`-Trial` or gift-first) on a machine without the ZCode client: requests go out as ZCode 4.2.0 and are answered, and an empty 200 envelope shows as the version error instead of an empty reply; (4) a ZCode API key sign-in whose key BigModel no longer copies: it is served by its project access token; (5) a WorkBuddy model request: the vendor answers the 5.12.3 client headers and `X-Private-Data: true`, and a new Trae CN sign-in completes with the new device id; (6) a Loomy conversation past 3 MiB: the answer is a 413 the gateway treats as a byte cap.

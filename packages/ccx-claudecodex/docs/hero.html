@@ -1,0 +1,195 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Source of docs/hero.png (1280x640 layout rendered at 2x).
+     Preserves the original light three-step layout:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+       --force-device-scale-factor=2 --window-size=1280,640 --screenshot=docs/hero.png docs/hero.html
+     Read top to bottom: the name, what it does, how to use it in three steps, where to find it. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #111113; --ink2: #6E6E73; --claude: #D97757; --codex: #2F6BFF; --agy: #168B78; --red: #E5484D; --green: #1F9D55;
+          --grad: linear-gradient(135deg, #F08A5D 0%, #A55CFF 52%, #3F7BFF 100%); --side: 64px; }
+  body { width: 1280px; height: 640px; overflow: hidden; position: relative; color: var(--ink);
+         font-family: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+         background: #F4F4F1; -webkit-font-smoothing: antialiased; }
+  .glow { position: absolute; inset: 0; background:
+      radial-gradient(560px 340px at 10% 100%, rgba(240, 128, 90, .22), transparent 70%),
+      radial-gradient(560px 340px at 90% 100%, rgba(63, 123, 255, .18), transparent 70%),
+      radial-gradient(700px 280px at 50% 112%, rgba(165, 92, 255, .16), transparent 70%); }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(17,17,19,.10) 1px, transparent 1.1px);
+          background-size: 20px 20px; -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, #000 25%, transparent 80%); }
+
+  /* one centred column: equal space above and below */
+  .page { position: absolute; inset: 0; padding: 0 var(--side); display: flex; flex-direction: column; justify-content: center; }
+
+  .lockup { display: flex; align-items: center; justify-content: center; gap: 24px; }
+  .icon { width: 88px; height: 88px; border-radius: 21px; background: var(--grad); display: grid; place-items: center; position: relative; flex: none;
+          box-shadow: 0 5px 11px rgba(60,30,140,.18), 0 11px 35px rgba(130,80,255,.30), inset 0 1.5px 0 rgba(255,255,255,.5), inset 0 -2px 7px rgba(0,0,0,.14); }
+  .icon::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
+                  background: radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.35), transparent 55%); }
+  .icon svg { width: 55px; height: 55px; color: #fff; position: relative; }
+  h1 { font-size: 80px; font-weight: 800; letter-spacing: -3.2px; line-height: 1; margin-top: -8px; white-space: pre; }
+  h1 .dash { color: #A1A1A6; }
+  h1 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 8px; }
+
+  .slogan { margin-top: 18px; text-align: center; font-size: 30px; font-weight: 600; letter-spacing: -.7px; line-height: 1.15; }
+  .slogan .c1 { color: var(--claude); } .slogan .c2 { color: var(--codex); } .slogan .c3 { color: var(--agy); }
+
+  /* how to use it: three steps, each a pared-down real screen */
+  .steps { margin-top: 40px; display: flex; gap: 36px; position: relative; }
+  .step { flex: 1; min-width: 0; }
+  .win { height: 178px; border-radius: 16px; overflow: hidden; position: relative; border: 1px solid rgba(0,0,0,.09);
+         box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 12px 28px rgba(20,20,45,.09), 0 30px 64px rgba(20,20,45,.12); }
+  .claude { background: #FBFAF7; } .codex { background: #FFFFFF; }
+  .bar { height: 38px; display: flex; align-items: center; padding: 0 14px; gap: 7px; border-bottom: 1px solid rgba(0,0,0,.07); }
+  .claude .bar { background: #F3F1EB; } .codex .bar { background: #F6F6F7; }
+  .tl { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15); }
+  .r { background: #ff5f57; } .y { background: #febc2e; } .g { background: #28c840; }
+  .bar .t { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; margin-right: 52px;
+            font-size: 15px; font-weight: 650; color: #3A3A3C; }
+  .glyph { width: 19px; height: 19px; border-radius: 5px; display: grid; place-items: center; }
+  .glyph svg { width: 13px; height: 13px; color: #fff; }
+  .in { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .me { align-self: flex-end; padding: 7px 13px; border-radius: 13px; background: #EFEBE2; font-size: 15.5px; }
+  .banner { display: flex; gap: 11px; align-items: center; padding: 12px 14px; border-radius: 12px; }
+  .banner > svg { flex: none; width: 24px; height: 24px; }
+  .banner b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.2px; }
+  .banner small { display: block; font-size: 14px; margin-top: 1px; }
+  .warn { background: #FFF0EF; border: 1px solid #F6B9B6; color: #C22F33; box-shadow: 0 6px 18px rgba(229,72,77,.14); }
+  .warn > svg { color: var(--red); } .warn small { color: #B65A5C; }
+  .note { background: #F6F9FF; border: 1px solid rgba(47,107,255,.28); box-shadow: 0 8px 22px rgba(47,107,255,.10); }
+  .note .gi { flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--grad); display: grid; place-items: center; }
+  .note .gi svg { width: 19px; height: 19px; color: #fff; }
+  .note b { color: var(--ink); } .note small { color: #4A63AE; }
+  .done { display: flex; gap: 8px; align-items: center; color: var(--green); font-size: 16px; font-weight: 650; padding-left: 2px; }
+  .done svg { width: 20px; height: 20px; }
+
+  .desk { background:
+      radial-gradient(60% 80% at 10% 30%, #FFD3BF 0%, rgba(255,211,191,0) 65%),
+      radial-gradient(60% 80% at 95% 95%, #BFD4FF 0%, rgba(191,212,255,0) 65%),
+      radial-gradient(55% 65% at 55% 50%, #E4D6FF 0%, rgba(228,214,255,0) 70%), #F5F0EC; }
+  .menubar { height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 14px;
+             background: rgba(255,255,255,.62); border-bottom: 1px solid rgba(0,0,0,.06); color: #1D1D1F; font-size: 14px; font-weight: 500; }
+  .menubar .wifi { width: 17px; height: 14px; }
+  .mbicon { width: 28px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: rgba(0,0,0,.13); }
+  .mbicon svg { width: 17px; height: 17px; color: #1D1D1F; }
+  .menu { position: absolute; top: 38px; right: 12px; width: 232px; padding: 6px; border-radius: 11px; background: rgba(246,246,248,.97);
+          color: #1D1D1F; border: 1px solid rgba(0,0,0,.13); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 14px 36px rgba(40,40,90,.22); font-size: 15px; }
+  .hd { padding: 3px 9px 5px; font-weight: 700; } .hd small { display: block; font-weight: 400; font-size: 12px; color: #8E8E93; margin-top: 1px; }
+  .hd u { text-decoration: none; color: #0A64D8; }
+  .sep { height: 1px; margin: 3px 9px 4px; background: rgba(0,0,0,.1); }
+  .it { display: flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 6px; }
+  .it .chev { margin-left: auto; color: #8E8E93; } .it .up { color: #0A64D8; font-weight: 700; font-size: 14px; }
+  .it.sel { background: #0A64D8; color: #fff; } .it.sel .chev, .it.sel .up { color: #fff; }
+  .cursor { position: absolute; left: 236px; top: 142px; width: 30px; height: 30px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.3)); z-index: 2; }
+
+  .say { margin-top: 18px; display: flex; justify-content: center; align-items: center; gap: 10px; height: 34px;
+         font-size: 25px; font-weight: 700; letter-spacing: -.5px; white-space: nowrap; }
+  .num { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; flex: none;
+         display: grid; place-items: center; font-size: 16px; font-weight: 750; letter-spacing: 0; }
+  .arrow { position: absolute; top: 69px; width: 40px; height: 40px; border-radius: 50%; background: #fff; z-index: 2;
+           border: 1px solid rgba(0,0,0,.07); box-shadow: 0 6px 16px rgba(20,20,45,.10); display: grid; place-items: center; }
+  .arrow svg { width: 20px; height: 20px; color: var(--ink2); }
+
+  /* where to find it: one link on each side */
+  .links { margin-top: 40px; display: flex; justify-content: space-between; align-items: center;
+           font-size: 26px; letter-spacing: -.4px; }
+  .btn { height: 62px; border-radius: 17px; display: flex; align-items: stretch; overflow: hidden; color: var(--ink); text-decoration: none; }
+  .btn.gh { background: #111113; color: #fff;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 0 rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.18), 0 16px 34px rgba(20,20,45,.28); }
+  .gh .url { display: flex; align-items: center; gap: 13px; padding: 0 24px; font-weight: 650; }
+  .gh .url svg { width: 32px; height: 32px; fill: #fff; }
+  .gh .star { display: flex; align-items: center; gap: 10px; padding: 0 26px; font-weight: 700;
+              border-left: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.15); }
+  .gh .star svg { width: 27px; height: 27px; color: #FFC933; }
+  .btn.x { background: #fff; border: 1px solid rgba(0,0,0,.13); align-items: center; gap: 13px; padding: 0 26px; font-weight: 700;
+           box-shadow: inset 0 -2px 0 rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.05), 0 14px 30px rgba(20,20,45,.12); }
+  .btn.x svg { width: 25px; height: 25px; fill: var(--ink); }
+  .btn.x b { font-weight: 700; } .btn.x span { font-weight: 600; color: #3A3A3C; }
+  .hold { position: relative; }
+  .hand { position: absolute; left: 563px; top: 43px; width: 38px; height: 44px; z-index: 2;
+          filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+</style></head>
+<body>
+  <div class="glow"></div>
+  <div class="dots"></div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 8H6M9.5 4.5 6 8l3.5 3.5"/><path d="M6 16h12M14.5 12.5 18 16l-3.5 3.5"/></symbol>
+    <symbol id="term" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.5 10 3 2.5-3 2.5M13 15h3.5"/></symbol>
+    <symbol id="bang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round">
+      <path d="M12 5.5v8.5M12 18.5v.01"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+      <path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z"/></symbol>
+  </svg>
+
+  <div class="page">
+    <div class="lockup">
+      <div class="icon"><svg><use href="#swap"/></svg></div>
+      <h1>ccx <span class="dash">-</span> <span class="grad">claudecodex</span></h1>
+    </div>
+
+    <div class="slogan">Sync task context: <span class="c1">Claude</span> ⇄ <span class="c2">Codex</span> ⇄ <span class="c3">Antigravity</span></div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="win claude">
+          <div class="bar"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+            <span class="t"><span class="glyph" style="background:var(--claude)"><svg><use href="#term"/></svg></span>Claude Code</span></div>
+          <div class="in">
+            <div class="me">Fix the checkout bug</div>
+            <div class="banner warn"><svg><use href="#alert"/></svg><span><b>Usage limit reached</b><small>Resets in 4 h 52 min</small></span></div>
+          </div>
+        </div>
+        <div class="say"><span class="num">1</span>One agent hits its limit</div>
+      </div>
+      <div class="step">
+        <div class="win desk">
+          <div class="menubar">
+            <svg class="wifi" viewBox="0 0 20 16" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round"><path d="M2 5.5a12 12 0 0 1 16 0M5 9a7.5 7.5 0 0 1 10 0M8 12.4a3 3 0 0 1 4 0"/></svg>
+            <span class="mbicon"><svg><use href="#swap"/></svg></span><span>Fri 9:41</span></div>
+          <div class="menu">
+            <div class="hd">ccx - claudecodex<small>Claude · Codex · Antigravity <u>@aaron0x10</u></small></div>
+            <div class="sep"></div>
+            <div class="it">✓ Continue in Codex<span class="chev">›</span></div>
+            <div class="it sel">○ Continue in Antigravity<span class="chev">›</span></div>
+          </div>
+          <svg class="cursor" viewBox="0 0 28 28"><path d="M5 3.5v18.2l4.6-4.4 3 7 3.3-1.4-3-6.9h6.4z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="say"><span class="num">2</span>Choose the next app</div>
+      </div>
+      <div class="step">
+        <div class="win codex">
+          <div class="bar"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+            <span class="t"><span class="glyph" style="background:var(--agy)"><svg><use href="#term"/></svg></span>Antigravity</span></div>
+          <div class="in">
+            <div class="banner note"><span class="gi"><svg><use href="#swap"/></svg></span><span><b>Context from Claude Code</b><small>The plan, the bug, where it stopped</small></span></div>
+            <div class="done"><svg><use href="#check"/></svg>Tests pass · checkout fixed</div>
+          </div>
+        </div>
+        <div class="say"><span class="num">3</span>Gemini picks up the task</div>
+      </div>
+      <span class="arrow" style="left: calc((100% - 72px) / 3 + 18px - 20px)"><svg><use href="#next"/></svg></span>
+      <span class="arrow" style="left: calc((100% - 72px) / 3 * 2 + 54px - 20px)"><svg><use href="#next"/></svg></span>
+    </div>
+
+    <div class="links">
+      <div class="hold"><a class="btn gh">
+        <span class="url"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>github.com/aaronwong1999/ccx</span>
+        <span class="star"><svg><use href="#star"/></svg>Star</span>
+      </a>
+      <svg class="hand" viewBox="0 0 24 28"><path d="M9 1C10.1 1 11 1.9 11 3V10.2C11.3 9.5 12 9 12.8 9C13.8 9 14.6 9.7 14.6 10.7V11.3C14.9 10.7 15.6 10.3 16.4 10.3C17.4 10.3 18.2 11 18.2 12V12.6C18.5 12.1 19.1 11.8 19.8 11.8C20.8 11.8 21.6 12.6 21.6 13.6V19C21.6 23.4 18.6 27 14.4 27H12.6C10.1 27 8.6 26 7.3 24.2L3.2 18.5C2.6 17.7 2.7 16.6 3.5 16C4.3 15.4 5.4 15.5 6 16.3L7 17.6V3C7 1.9 7.9 1 9 1Z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/><path d="M11 10.2V16M14.6 11.3V16M18.2 12.6V16" stroke="#111" stroke-width="1.1" stroke-linecap="round" fill="none"/></svg></div>
+      <a class="btn x"><svg viewBox="0 0 24 24"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43z"/></svg><b>Follow <span>@aaron0x10</span></b></a>
+    </div>
+  </div>
+</body></html>

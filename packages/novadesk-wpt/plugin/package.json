@@ -1,0 +1,33 @@
+{
+  "name": "novadesk-wpt-import",
+  "version": "0.5.0",
+  "description": "在 novadesk 的 WorkBuddy 登录方式里加一个「粘贴凭据登录」（仅供交流学习与逆向研究使用）",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "paste.mjs",
+    "auth-store.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "workbuddy",
+    "codebuddy"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fenyan5312/novadesk-wpt.git",
+    "directory": "plugin"
+  },
+  "homepage": "https://github.com/fenyan5312/novadesk-wpt#readme",
+  "bugs": {
+    "url": "https://github.com/fenyan5312/novadesk-wpt/issues"
+  }
+}

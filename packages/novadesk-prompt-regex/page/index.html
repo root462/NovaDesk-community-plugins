@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提示词正则替换</title>
+<style>
+/* 配合 NovaDesk 插件桥接提供的主题色；页面自身不写背景，交给窗口。 */
+:root {
+  color-scheme: light dark;
+  --accent: var(--novadesk-accent, #6254dc);
+  --line: var(--novadesk-line, #e4e4eb);
+  --card: var(--novadesk-card, #fff);
+  --text: var(--novadesk-text, #242632);
+  --muted: var(--novadesk-muted, #737785);
+  --input: var(--novadesk-input, var(--novadesk-bg, #fff));
+  --danger: #c34449;
+  --warn: #a6762d;
+  --ok: #218261;
+  --code: var(--novadesk-code, ui-monospace, SFMono-Regular, Consolas, monospace);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --line: var(--novadesk-line, #41414c);
+    --card: var(--novadesk-card, #25252d);
+    --text: var(--novadesk-text, #eeeef3);
+    --muted: var(--novadesk-muted, #b8b9c3);
+    --input: var(--novadesk-input, #1d1d24);
+    --danger: #ef8b8e;
+    --warn: #d9a75a;
+    --ok: #6fd0a8;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --line: var(--novadesk-line, #41414c);
+  --card: var(--novadesk-card, #25252d);
+  --text: var(--novadesk-text, #eeeef3);
+  --muted: var(--novadesk-muted, #b8b9c3);
+  --input: var(--novadesk-input, #1d1d24);
+  --danger: #ef8b8e;
+  --warn: #d9a75a;
+  --ok: #6fd0a8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
+.workspace { max-width: 1000px; padding: 34px 32px 56px; }
+.page-header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+.title-mark { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); }
+.title-mark svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 21px; line-height: 1.3; letter-spacing: -.03em; font-weight: 700; }
+.intro { color: var(--muted); margin-top: 4px; }
+.notice { display: flex; gap: 11px; align-items: flex-start; padding: 13px 16px; margin-bottom: 20px; border: 1px solid color-mix(in srgb, #bc8c3f 30%, var(--line)); background: color-mix(in srgb, #e1ad57 8%, var(--card)); border-radius: 10px; }
+.notice-icon { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border: 1.5px solid #a6762d; border-radius: 50%; color: #a6762d; font-size: 11px; font-weight: 800; line-height: 1; margin-top: 1px; }
+.notice strong { font-size: 12.5px; }
+.notice p { color: var(--muted); margin-top: 2px; font-size: 12px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px 16px; border-bottom: 1px solid var(--line); }
+h2 { font-size: 15px; line-height: 1.4; font-weight: 700; }
+.section-heading p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.panel-body { padding: 18px 22px 22px; }
+.field { display: block; margin: 0 0 16px; min-width: 0; }
+.field.compact { margin-bottom: 0; }
+.last-field { margin-bottom: 0; }
+.label { display: block; margin-bottom: 7px; font-size: 12.5px; font-weight: 650; }
+.optional { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 5px; }
+.field input, .field textarea, .field select { display: block; width: 100%; border: 1px solid var(--line); border-radius: 7px; background: var(--input); color: var(--text); font: inherit; outline: none; }
+.field input, .field select { min-height: 38px; padding: 8px 11px; }
+.field textarea { padding: 9px 11px; resize: vertical; line-height: 1.6; }
+.field input.mono, .field textarea.mono, .field textarea, #test-result, #current-body { font-family: var(--code); font-size: 12px; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+::placeholder { color: var(--muted); opacity: .8; }
+.field-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.provider-hint { margin: 0 0 12px; }
+.add-rule { flex: none; min-height: 34px; padding: 6px 13px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 7px; background: color-mix(in srgb, var(--accent) 8%, var(--card)); color: var(--accent); font: inherit; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.add-rule:hover { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.rules { display: grid; gap: 12px; }
+.rule { border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--card) 94%, var(--input)); padding: 13px 14px 14px; }
+.rule.is-off { opacity: .66; }
+.rule.has-error { border-color: color-mix(in srgb, var(--danger) 42%, var(--line)); }
+.rule-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.rule-index { font-size: 12px; font-weight: 700; color: var(--muted); }
+.rule-actions { margin-left: auto; display: flex; gap: 5px; }
+.rule-action { min-height: 27px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); font: inherit; font-size: 11.5px; cursor: pointer; }
+.rule-action:hover { border-color: var(--accent); color: var(--accent); }
+.inline-control { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; cursor: pointer; }
+.inline-control input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.rule-enable { font-weight: 600; }
+.flags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; }
+.flags legend { padding: 0 4px; font-size: 12px; font-weight: 650; }
+.flags .inline-control { font-family: var(--code); font-size: 11.5px; }
+.rule-error { margin: 10px 0 0; font-size: 11.5px; color: var(--danger); }
+.rule-error[data-kind="warn"] { color: var(--warn); }
+.empty { margin: 14px 0 0; padding: 24px 12px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); text-align: center; }
+.test-scope { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-bottom: 16px; }
+.test-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.test-pair .field { margin-bottom: 0; }
+.test-result { min-height: 168px; max-height: 320px; overflow: auto; margin: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--input); white-space: pre-wrap; overflow-wrap: anywhere; }
+.test-result:empty::before { content: "替换结果会显示在这里"; color: var(--muted); }
+.test-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.test-actions button { min-height: 34px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.test-actions button:hover { border-color: var(--accent); }
+#test-status { margin: 0; flex: 1; min-width: 180px; }
+#test-status[data-kind="error"] { color: var(--danger); }
+#test-status[data-kind="warn"] { color: var(--warn); }
+.save-bar { position: sticky; bottom: 12px; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 8px 28px color-mix(in srgb, #000 12%, transparent); }
+.enable-control { display: flex; align-items: center; gap: 11px; cursor: pointer; }
+.enable-control input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.switch { position: relative; display: inline-block; width: 37px; height: 22px; flex: none; background: #afb2bf; border-radius: 20px; transition: background .15s; }
+.switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; transition: transform .15s; }
+.enable-control input:checked + .switch { background: var(--accent); }
+.enable-control input:checked + .switch::after { transform: translateX(15px); }
+.enable-control input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 3px; }
+.enable-control strong, .enable-control small { display: block; }
+.enable-control strong { font-size: 12.5px; }
+.enable-control small { color: var(--muted); font-size: 11px; margin-top: 1px; }
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.actions button { min-height: 36px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.actions button:hover { border-color: var(--accent); }
+.actions button:focus-visible, .rule-action:focus-visible, .add-rule:focus-visible, .test-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.actions button:disabled, .rule-action:disabled, .add-rule:disabled { opacity: .6; cursor: wait; }
+.actions #save { background: var(--accent); border-color: var(--accent); color: #fff; }
+#status { color: var(--muted); font-size: 12px; max-width: 360px; }
+#status[data-kind="ok"] { color: var(--ok); }
+#status[data-kind="error"] { color: var(--danger); }
+#status[data-kind="warn"] { color: var(--warn); }
+.dirty { color: var(--warn); font-size: 11.5px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); border-radius: 5px; padding: 1px 6px; }
+.current { margin-top: 22px; }
+.current pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: 11.5px; }
+[hidden] { display: none !important; }
+/* 脚本没加载成功时，纯 CSS 让提示在 2.5 秒后出现。 */
+.boot-hint { visibility: hidden; animation: boot-hint-in 0s 2.5s forwards; margin: 0 0 16px; padding: 11px 14px; border: 1px solid color-mix(in srgb, #bc8c3f 35%, var(--line)); border-radius: 9px; background: color-mix(in srgb, #e1ad57 10%, var(--card)); color: var(--text); font-size: 12.5px; }
+@keyframes boot-hint-in { to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) {
+  .switch, .switch::after { transition: none; }
+  .boot-hint { animation: none; }
+}
+@media (max-width: 700px) {
+  .workspace { padding: 22px 16px 36px; }
+  .panel-body { padding: 16px; }
+  .section-heading { padding: 16px; }
+  .test-scope, .test-pair { grid-template-columns: 1fr; }
+  .test-pair .field + .field { margin-top: 16px; }
+  .save-bar { align-items: stretch; flex-direction: column; padding: 16px; }
+  .actions { justify-content: flex-end; }
+  #status { flex-basis: 100%; max-width: none; }
+}
+</style>
+<script src="boot.js" defer></script>
+<script src="_novadesk/bridge.js" defer></script>
+<script src="page.js" defer></script>
+</head>
+<body>
+<div id="boot-hint" class="boot-hint" role="alert">页面脚本没有加载成功。刷新一次（Ctrl+R）通常即可恢复。</div>
+<main class="workspace">
+  <header class="page-header">
+    <div class="title-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 6h14M5 12h9M5 18h6"/><path d="M16 11l2 2-2 2M18 13h-4"/></svg></div>
+    <div><h1>提示词正则替换</h1><p class="intro">按供应商配置正则规则，改写发往上游的系统提示词或消息文本。</p></div>
+  </header>
+
+  <div class="notice" role="note">
+    <span class="notice-icon" aria-hidden="true">!</span>
+    <div><strong>只做正则替换</strong><p>规则按顺序执行。正则写错、请求体无法修改或执行超时，这一次请求会原样放行，不会把请求弄失败。改之前先在测试区验证。</p></div>
+  </div>
+
+  <section class="panel" aria-labelledby="rules-title">
+    <div class="section-heading">
+      <div><h2 id="rules-title">替换规则</h2><p>每条规则可以只对一个供应商生效；留空就是所有供应商。</p></div>
+      <button type="button" id="add-rule" class="add-rule">添加规则</button>
+    </div>
+    <div class="panel-body">
+      <datalist id="provider-list"></datalist>
+      <small class="field-hint provider-hint" id="provider-hint">正在读取供应商列表…</small>
+      <div id="rules" class="rules"></div>
+      <p id="empty" class="empty">还没有规则。点右上角「添加规则」开始。</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="test-title">
+    <div class="section-heading"><div><h2 id="test-title">测试</h2><p>在本机按当前规则跑一次，不经过网关，也不会发往任何模型。</p></div></div>
+    <div class="panel-body">
+      <div class="test-scope">
+        <label class="field compact"><span class="label">预览供应商 <span class="optional">可选</span></span><input id="test-provider" type="text" list="provider-list" placeholder="例如 codex" autocomplete="off" spellcheck="false"></label>
+        <label class="field compact"><span class="label">预览模型 <span class="optional">可选</span></span><input id="test-model" type="text" placeholder="例如 gpt-5.2" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="test-pair">
+        <label class="field"><span class="label">示例文本</span><textarea id="sample" rows="7" spellcheck="false" placeholder="粘贴一段系统提示词或消息文本…"></textarea></label>
+        <div class="field"><span class="label">替换结果</span><pre id="test-result" class="test-result" aria-live="polite"></pre></div>
+      </div>
+      <div class="test-actions"><button type="button" id="run-test">运行测试</button><small class="field-hint" id="test-status" role="status"></small></div>
+    </div>
+  </section>
+
+  <div class="save-bar">
+    <label class="enable-control"><input id="enabled" type="checkbox"><span class="switch" aria-hidden="true"></span><span><strong>启用插件</strong><small>保存后，下一个请求开始生效</small></span></label>
+    <div class="actions"><span id="dirty" class="dirty" hidden>未保存</span><span id="status" role="status" aria-live="polite"></span><button type="button" id="reload">重新读取</button><button type="button" id="save">保存设置</button></div>
+  </div>
+  <section id="current" class="current" hidden><h2>当前已保存的设置</h2><pre id="current-body"></pre></section>
+</main>
+</body>
+</html>

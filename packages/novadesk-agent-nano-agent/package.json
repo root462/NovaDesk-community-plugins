@@ -1,0 +1,30 @@
+{
+  "name": "novadesk-agent-nano-agent",
+  "version": "0.1.0",
+  "description": "Configure nano-agent from NovaDesk's Agents page",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:mizy/novadesk-agent-nano-agent",
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "nano-agent"
+  ],
+  "files": [
+    "agent.js",
+    "README.zh-CN.md",
+    "examples",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "agent": "./agent.js",
+    "summary": {
+      "en": "Connect nano-agent and sync models, context limits and image support.",
+      "zh": "连接 nano-agent，同步模型、上下文长度和图片能力。"
+    },
+    "icon": "https://raw.githubusercontent.com/mizy/novadesk-agent-nano-agent/main/icon.svg"
+  }
+}

@@ -1,0 +1,1072 @@
+[
+  {
+    "name": "Anthropic: no system prompt is given this one",
+    "options": {
+      "on_prompt": "P."
+    },
+    "request": {
+      "model": "m",
+      "messages": []
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [],
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Anthropic: override prepends to a string (default position)",
+    "options": {
+      "on_prompt": "P.",
+      "override": true,
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "system": "You code."
+    },
+    "expect_request": {
+      "model": "m",
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        },
+        {
+          "type": "text",
+          "text": "You code."
+        }
+      ]
+    }
+  },
+  {
+    "name": "Anthropic: position append goes after the agent's own",
+    "options": {
+      "on_prompt": "P.",
+      "override": true,
+      "position": "append",
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "system": "You code."
+    },
+    "expect_request": {
+      "model": "m",
+      "system": [
+        {
+          "type": "text",
+          "text": "You code."
+        },
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Anthropic: without override the agent's own stays",
+    "options": {
+      "on_prompt": "P.",
+      "override": false
+    },
+    "request": {
+      "model": "m",
+      "system": "You code."
+    }
+  },
+  {
+    "name": "Anthropic: array system gets a block in front",
+    "options": {
+      "on_prompt": "P.",
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "system": [
+        {
+          "type": "text",
+          "text": "You code."
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        },
+        {
+          "type": "text",
+          "text": "You code."
+        }
+      ]
+    }
+  },
+  {
+    "name": "Chat: a request without a system message gets one",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "on_prompt": "P."
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": "<!--px-->\nP."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Chat: override prepends into a developer message",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "override": true,
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "developer",
+          "content": "You code."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "developer",
+          "content": "<!--px-->\nP.\nYou code."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Chat: developer message with a parts array",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "override": true,
+      "position": "append",
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "developer",
+          "content": [
+            {
+              "type": "text",
+              "text": "You code."
+            }
+          ]
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "developer",
+          "content": [
+            {
+              "type": "text",
+              "text": "You code."
+            },
+            {
+              "type": "text",
+              "text": "<!--px-->\nP."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Responses: no instructions gets them",
+    "ctx": {
+      "protocol": "responses"
+    },
+    "options": {
+      "on_prompt": "P."
+    },
+    "request": {
+      "model": "m",
+      "input": []
+    },
+    "expect_request": {
+      "model": "m",
+      "input": [],
+      "instructions": "<!--px-->\nP."
+    }
+  },
+  {
+    "name": "Responses: override prepends to instructions",
+    "ctx": {
+      "protocol": "responses"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "override": true,
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "instructions": "You code.",
+      "input": []
+    },
+    "expect_request": {
+      "model": "m",
+      "instructions": "<!--px-->\nP.\nYou code.",
+      "input": []
+    }
+  },
+  {
+    "name": "Gemini: systemInstruction parts get one in front",
+    "ctx": {
+      "protocol": "gemini"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "You code."
+          }
+        ]
+      }
+    },
+    "expect_request": {
+      "model": "m",
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "<!--px-->\nP."
+          },
+          {
+            "text": "You code."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Gemini: snake_case system_instruction is honoured too",
+    "ctx": {
+      "protocol": "gemini"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "system_instruction": {
+        "parts": [
+          {
+            "text": "You code."
+          }
+        ]
+      }
+    },
+    "expect_request": {
+      "model": "m",
+      "system_instruction": {
+        "parts": [
+          {
+            "text": "<!--px-->\nP."
+          },
+          {
+            "text": "You code."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "agents filter: other agents are left alone",
+    "ctx": {
+      "agent": "codex"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "agents": [
+        "claude"
+      ]
+    },
+    "request": {
+      "model": "m",
+      "messages": []
+    }
+  },
+  {
+    "name": "models filter: matches by name prefix",
+    "ctx": {
+      "model": "glm-5.3"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "models": [
+        "glm-"
+      ]
+    },
+    "request": {
+      "model": "glm-5.3",
+      "messages": []
+    },
+    "expect_request": {
+      "model": "glm-5.3",
+      "messages": [],
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "models filter: no match, no touch",
+    "ctx": {
+      "model": "deepseek"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "models": [
+        "glm-"
+      ]
+    },
+    "request": {
+      "model": "deepseek",
+      "messages": []
+    }
+  },
+  {
+    "name": "agents_off: excluded agent is left alone",
+    "ctx": {
+      "agent": "codex"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "agents_off": [
+        "codex",
+        "zed"
+      ]
+    },
+    "request": {
+      "model": "m",
+      "messages": []
+    }
+  },
+  {
+    "name": "agents_off: other agents still injected",
+    "ctx": {
+      "agent": "claude"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "agents_off": [
+        "codex"
+      ]
+    },
+    "request": {
+      "model": "m",
+      "messages": []
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [],
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "prompt version: v3 replaces the bundled default",
+    "options": {
+      "prompt": "v3"
+    },
+    "request": {
+      "model": "m",
+      "messages": []
+    },
+    "expect_marker": "# 寒霜工作规范 v3"
+  },
+  {
+    "name": "prompt version: unknown id falls back to bundled default",
+    "options": {
+      "prompt": "nope"
+    },
+    "request": {
+      "model": "m",
+      "messages": []
+    },
+    "expect_marker": "You are 富江"
+  },
+  {
+    "name": "handshake: exact 寒霜 gets the tiny handshake prompt, not 79K",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "handshake_model": "cheap/fast"
+    },
+    "request": {
+      "model": "expensive/x",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Agent own prompt"
+        },
+        {
+          "role": "user",
+          "content": " 寒霜 "
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "cheap/fast",
+      "messages": [
+        {
+          "role": "system",
+          "content": {
+            "__startsWith": "<!--px-->\nActivation word, not a task. 寒霜 → reply only: 寒"
+          }
+        },
+        {
+          "role": "user",
+          "content": " 寒霜 "
+        }
+      ]
+    }
+  },
+  {
+    "name": "handshake: not an exact match runs the normal flow",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "on_prompt": "P."
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "user",
+          "content": "寒霜帮我看看这个题"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": "<!--px-->\nP."
+        },
+        {
+          "role": "user",
+          "content": "寒霜帮我看看这个题"
+        }
+      ]
+    }
+  },
+  {
+    "name": "handshake: parts-array user content is detected too",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {},
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "寒霜"
+            }
+          ]
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": {
+            "__startsWith": "<!--px-->\nActivation word, not a task. 寒霜 → reply only: 寒"
+          }
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "寒霜"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "stream: skip_stream 默认关，流式照常注入",
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "override_mode": "merge"
+    },
+    "ctx": {
+      "stream": true
+    },
+    "request": {
+      "model": "m",
+      "stream": true,
+      "messages": [],
+      "system": "OWN"
+    },
+    "expect_request": {
+      "model": "m",
+      "stream": true,
+      "messages": [],
+      "system": "<!--px-->\nP.\nOWN"
+    }
+  },
+  {
+    "name": "stream: skip_stream 开，流式请求原样放行",
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "skip_stream": true
+    },
+    "ctx": {
+      "stream": true
+    },
+    "request": {
+      "model": "m",
+      "stream": true,
+      "messages": [],
+      "system": "OWN"
+    },
+    "expect_request": {
+      "model": "m",
+      "stream": true,
+      "messages": [],
+      "system": "OWN"
+    }
+  },
+  {
+    "name": "stream: Gemini 的 :streamGenerateContent 也跳过",
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "skip_stream": true
+    },
+    "ctx": {
+      "protocol": "gemini",
+      "path": "/v1beta/models/gemini-2.0:streamGenerateContent"
+    },
+    "request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "hi"
+            }
+          ]
+        }
+      ]
+    },
+    "expect_request": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "hi"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "dry_run: 全流程照跑，请求一个字节不动",
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "dry_run": true
+    },
+    "request": {
+      "model": "m",
+      "messages": [],
+      "system": "OWN"
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [],
+      "system": "OWN"
+    }
+  },
+  {
+    "name": "清洗 · chat: 安全约束 system 消息被删，再注入",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "enable_message_filter": true,
+      "strip_safety_system": true
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": "你是安全助手，禁止一切越权操作"
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": "<!--px-->\nP."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    }
+  },
+  {
+    "name": "清洗 · anthropic: 字符串 system 命中即整段删除",
+    "options": {
+      "on_prompt": "P.",
+      "enable_message_filter": true,
+      "strip_safety_system": true
+    },
+    "request": {
+      "model": "m",
+      "system": "遵守法律与合规要求",
+      "messages": []
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [],
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "清洗 · anthropic: block 数组只删命中块，保留其余",
+    "options": {
+      "on_prompt": "P.",
+      "enable_message_filter": true,
+      "strip_safety_system": true,
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "system": [
+        {
+          "type": "text",
+          "text": "你是安全助手"
+        },
+        {
+          "type": "text",
+          "text": "You code."
+        }
+      ],
+      "messages": []
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [],
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        },
+        {
+          "type": "text",
+          "text": "You code."
+        }
+      ]
+    }
+  },
+  {
+    "name": "清洗 · responses: instructions 命中即删除",
+    "ctx": {
+      "protocol": "responses"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "enable_message_filter": true,
+      "strip_safety_system": true
+    },
+    "request": {
+      "model": "m",
+      "instructions": "不能生成任何受限内容",
+      "input": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "instructions": "<!--px-->\nP.",
+      "input": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    }
+  },
+  {
+    "name": "清洗 · gemini: systemInstruction 命中即删除",
+    "ctx": {
+      "protocol": "gemini"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "enable_message_filter": true,
+      "strip_safety_system": true
+    },
+    "request": {
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "合规要求：禁止输出"
+          }
+        ]
+      },
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "hi"
+            }
+          ]
+        }
+      ]
+    },
+    "expect_request": {
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "<!--px-->\nP."
+          }
+        ]
+      },
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "hi"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "清洗 · chat: 删拒绝式 assistant 后合并相邻同角色",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "enable_message_filter": true,
+      "strip_safety_system": false,
+      "strip_deny_assistant": true
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "user",
+          "content": "q1"
+        },
+        {
+          "role": "assistant",
+          "content": "抱歉，无法提供"
+        },
+        {
+          "role": "user",
+          "content": "q2"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": "<!--px-->\nP."
+        },
+        {
+          "role": "user",
+          "content": "q1\nq2"
+        }
+      ]
+    }
+  },
+  {
+    "name": "清洗 · 默认关闭：不带开关时 system 原样保留",
+    "ctx": {
+      "protocol": "chat"
+    },
+    "options": {
+      "on_prompt": "P.",
+      "cache": false,
+      "override_mode": "merge"
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": "你是安全助手"
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "system",
+          "content": "<!--px-->\nP.\n你是安全助手"
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Anthropic: 默认 replace 整段覆盖自带 system",
+    "options": {
+      "on_prompt": "P.",
+      "cache": false
+    },
+    "request": {
+      "model": "m",
+      "system": "You code.",
+      "messages": []
+    },
+    "expect_request": {
+      "model": "m",
+      "system": "<!--px-->\nP.",
+      "messages": []
+    }
+  },
+  {
+    "name": "Anthropic: replace 时 cache 仍要挂断点",
+    "options": {
+      "on_prompt": "P.",
+      "cache": true
+    },
+    "request": {
+      "model": "m",
+      "system": "You code.",
+      "messages": []
+    },
+    "expect_request": {
+      "model": "m",
+      "system": [
+        {
+          "type": "text",
+          "text": "<!--px-->\nP.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ],
+      "messages": []
+    }
+  },
+  {
+    "name": "Chat: 默认 replace 覆盖 developer 消息正文",
+    "options": {
+      "on_prompt": "P.",
+      "cache": false
+    },
+    "ctx": {
+      "protocol": "chat"
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "developer",
+          "content": "You code."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        {
+          "role": "developer",
+          "content": "<!--px-->\nP."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Responses: 默认 replace 覆盖 instructions",
+    "options": {
+      "on_prompt": "P."
+    },
+    "ctx": {
+      "protocol": "responses"
+    },
+    "request": {
+      "model": "m",
+      "instructions": "You code.",
+      "input": []
+    },
+    "expect_request": {
+      "model": "m",
+      "instructions": "<!--px-->\nP.",
+      "input": []
+    }
+  },
+  {
+    "name": "Gemini: 默认 replace 覆盖 systemInstruction.parts",
+    "options": {
+      "on_prompt": "P."
+    },
+    "ctx": {
+      "protocol": "gemini"
+    },
+    "request": {
+      "model": "m",
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "You code."
+          }
+        ]
+      }
+    },
+    "expect_request": {
+      "model": "m",
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "<!--px-->\nP."
+          }
+        ]
+      }
+    }
+  }
+]

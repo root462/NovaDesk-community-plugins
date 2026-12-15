@@ -1,0 +1,51 @@
+{
+  "name": "novadesk-croli-budy",
+  "version": "0.1.0",
+  "description": "Croli 免费模型接入 novadesk，附带任务与邀请面板：每日签到、首聊奖励、额度与邀请码。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "connection.mjs",
+    "budy.hooks.mjs",
+    "page/index.html",
+    "page/style.css",
+    "page/app.js",
+    "page/icon.png",
+    "README.md",
+    "NOTICE.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lcmlcm-9616/novadesk-croli-budy.git",
+    "directory": "."
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "provider",
+    "croli",
+    "tasks"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "novadesk": {
+    "maxConcurrency": 4,
+    "name": "Croli 任务中心",
+    "description": "通过 Croli 本机代理接入模型，自动领取每日任务，附带任务与邀请面板。",
+    "icon": "data:image/png;base64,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",
+    "page": {
+      "title": "Croli 任务中心",
+      "titles": {
+        "zh": "Croli 任务中心"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.png"
+    },
+    "hooks": "./budy.hooks.mjs"
+  }
+}

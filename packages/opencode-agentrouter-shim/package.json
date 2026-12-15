@@ -1,0 +1,68 @@
+{
+  "name": "opencode-agentrouter-shim",
+  "version": "0.1.0",
+  "description": "AgentRouter provider plugin for novadesk/OpenCode: Responses reasoning cleanup and optional inline WebP compression, without a local proxy",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./hooks.mjs": "./hooks.mjs",
+    "./sanitize": "./src/sanitize.mjs",
+    "./images": "./src/images.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "hooks.mjs",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "author": "xiaoqi0102",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoqi0102/opencode-agentrouter-shim.git"
+  },
+  "homepage": "https://github.com/xiaoqi0102/opencode-agentrouter-shim#readme",
+  "bugs": {
+    "url": "https://github.com/xiaoqi0102/opencode-agentrouter-shim/issues"
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "agentrouter",
+    "novadesk",
+    "responses",
+    "reasoning"
+  ],
+  "optionalDependencies": {
+    "sharp": "0.35.5"
+  },
+  "novadesk": {
+    "name": "AgentRouter Shim",
+    "hooks": "./hooks.mjs",
+    "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f97316'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='13' font-weight='700' text-anchor='middle' fill='white'%3Ear%3C/text%3E%3C/svg%3E",
+    "summary": {
+      "en": "AgentRouter Responses fix: strips reasoning items and inline image weight for the provider you already configured.",
+      "zh": "AgentRouter 的 Responses 修补：清理 reasoning item、压缩内联图片，作用于你已有的供应商，无需另登录。"
+    },
+    "maxConcurrency": 4,
+    "options": {
+      "serverUrl": "https://agentrouter.org/v1",
+      "apiStyle": "responses",
+      "imageMode": "lossy",
+      "imageQuality": 90,
+      "strict": false,
+      "discoverModels": true,
+      "hookProviders": [
+        "agentrouter"
+      ]
+    }
+  }
+}

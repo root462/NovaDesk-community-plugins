@@ -1,0 +1,32 @@
+{
+  "name": "airbrush-image",
+  "version": "0.1.0",
+  "description": "Airbrush image generation for the novadesk gateway: a generate_image MCP tool that draws one image per call on your Airbrush credits (api.airbrush.ai).",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:otaku-say/novadesk-plugins",
+  "homepage": "https://github.com/otaku-say/novadesk-plugins",
+  "bugs": "https://github.com/otaku-say/novadesk-plugins/issues",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "airbrush",
+    "image",
+    "image-generation",
+    "mcp",
+    "text-to-image"
+  ],
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "airbrush.js",
+    "icon.svg"
+  ],
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTQiIGZpbGw9IiMxMTE4MjciLz4KICA8cmVjdCB4PSIxMiIgeT0iMTYiIHdpZHRoPSIyOCIgaGVpZ2h0PSIzNiIgcng9IjYiIGZpbGw9IiMzNzQxNTEiLz4KICA8cmVjdCB4PSIxOCIgeT0iMTAiIHdpZHRoPSIxNiIgaGVpZ2h0PSI4IiByeD0iMyIgZmlsbD0iIzljYTNhZiIvPgogIDxyZWN0IHg9IjI0IiB5PSI0IiB3aWR0aD0iNCIgaGVpZ2h0PSI2IiByeD0iMiIgZmlsbD0iI2QxZDVkYiIvPgogIDxjaXJjbGUgY3g9IjI2IiBjeT0iMzAiIHI9IjgiIGZpbGw9IiNhNzhiZmEiLz4KICA8cGF0aCBkPSJNNDQgNDRjMC02IDQtMTAgMTAtMTIgMCA4LTQgMTItMTAgMTJ6IiBmaWxsPSIjMzRkMzk5Ii8+CiAgPHBhdGggZD0iTTQwIDQ4Yy0yLTQtMS04IDItMTEiIHN0cm9rZT0iIzM0ZDM5OSIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPgo8L3N2Zz4K",
+    "options": {
+      "apiKey": "",
+      "apiUrl": "https://api.airbrush.ai/v1/images"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+process.env.NOVADESK_TRANSLATOR_NO_SPAWN = "1"

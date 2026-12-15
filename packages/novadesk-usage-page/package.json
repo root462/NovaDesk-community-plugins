@@ -1,0 +1,28 @@
+{
+  "name": "novadesk-usage-page",
+  "version": "0.1.1",
+  "type": "module",
+  "description": "novadesk 用量看板：按需读取、Agent / 模型排行与分享海报",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/lyinet/novadesk-usage-page.git" },
+  "files": ["page", "README.md", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-plugin", "usage", "dashboard"],
+  "novadesk": {
+    "name": "用量看板",
+    "icon": "https://raw.githubusercontent.com/lyinet/novadesk-usage-page/main/page/icon.svg",
+    "summary": {
+      "en": "A usage dashboard page for novadesk: tokens, cost, requests, agents and models, with a shareable poster.",
+      "zh": "novadesk 的用量看板页面：tokens、费用、请求数、Agent 与模型排行，可生成分享海报。"
+    },
+    "page": {
+      "title": "用量看板",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "titles": {
+        "zh": "用量看板",
+        "zh-TW": "用量看板"
+      }
+    },
+    "permissions": ["usage:day"]
+  }
+}

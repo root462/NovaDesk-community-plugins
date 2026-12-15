@@ -1,0 +1,46 @@
+{
+  "name": "novadesk-image-models",
+  "version": "0.5.0",
+  "description": "One NovaDesk plugin package for independent image provider accounts and models.",
+  "type": "module",
+  "main": "index.mjs",
+  "files": [
+    "README.md",
+    "MEDIA-CONTRACT.md",
+    "CAPABILITY-VERIFICATION.md",
+    "LICENSE",
+    "index.mjs",
+    "common.mjs",
+    "wavespeed-schema.mjs",
+    "catalog.json",
+    "catalog.mjs",
+    "providers/"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/double2tea/novadesk-image-models.git"
+  },
+  "homepage": "https://github.com/double2tea/novadesk-image-models",
+  "bugs": {
+    "url": "https://github.com/double2tea/novadesk-image-models/issues"
+  },
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "image-generation",
+    "image-editing"
+  ],
+  "novadesk": {
+    "name": "Image Models",
+    "summary": {
+      "en": "Independent image provider accounts through NovaDesk's ordinary image tool.",
+      "zh": "通过 NovaDesk 普通图片工具使用独立图片供应商账户与模型。"
+    }
+  }
+}

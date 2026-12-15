@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录备份</title>
+<link rel="stylesheet" href="style.css">
+<script src="_novadesk/bridge.js"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>登录备份</h1>
+  <p class="sub">把本机插件的登录态备份到一个 GitHub 私有仓库，换机器时再拉回来。</p>
+</header>
+
+<section class="card">
+  <h2>仓库</h2>
+  <p class="hint">novadesk 自己的备份刻意不包含插件登录；这个页面只补这一块。单向上传，不会自动覆盖。</p>
+  <div class="grid">
+    <label>仓库 <span class="muted">owner/repo</span>
+      <input id="repo" type="text" placeholder="me/novadesk-logins" autocomplete="off" spellcheck="false">
+    </label>
+    <label>分支
+      <input id="branch" type="text" placeholder="main" autocomplete="off" spellcheck="false">
+    </label>
+    <label>目录
+      <input id="path" type="text" placeholder="novadesk/logins" autocomplete="off" spellcheck="false">
+    </label>
+    <label>备份内容
+      <input id="what" type="text" value="插件登录态（plugin-auth.json）" disabled>
+    </label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>凭据</h2>
+  <p class="hint">两者都只保存在本机 novadesk 的 <code>plugin-auth.json</code>（权限 600），不会写进 plugins.json，也不会出现在远端。</p>
+  <div class="grid">
+    <label>GitHub token <span class="muted">只需该仓库的 Contents 读写</span>
+      <input id="token" type="password" placeholder="留空 = 保留已保存的" autocomplete="off">
+    </label>
+    <label>同步口令 <span class="muted">至少 12 位，加密用</span>
+      <input id="secret" type="password" placeholder="留空 = 保留已保存的" autocomplete="off">
+    </label>
+  </div>
+  <p class="warn">口令丢了就打不开已上传的备份。请另存一份；不要把它填进 plugins.json 之外的地方。</p>
+</section>
+
+<section class="card">
+  <h2>操作</h2>
+  <div class="row">
+    <button id="save" class="primary">保存设置</button>
+    <button id="analyse">分析远端</button>
+  </div>
+  <div class="row">
+    <button id="push">推送</button>
+    <button id="pull">拉取</button>
+    <select id="mode" title="拉取方式">
+      <option value="add-only">拉取：仅新增（推荐）</option>
+      <option value="newer-wins">拉取：新增 + 远端更新时更新</option>
+      <option value="remote-wins">拉取：远端覆盖同账号</option>
+      <option value="preview">拉取：只预览</option>
+    </select>
+  </div>
+  <p id="pending" class="pending" hidden></p>
+  <p id="result" class="result" hidden></p>
+</section>
+
+<section class="card">
+  <h2>状态</h2>
+  <div class="stats">
+    <div><span class="num" id="local">—</span><span class="cap">本机账号</span></div>
+    <div><span class="num" id="remote">—</span><span class="cap">远端账号</span></div>
+    <div><span class="num" id="at">—</span><span class="cap">上次分析</span></div>
+    <div><span class="num" id="updated">—</span><span class="cap">远端更新</span></div>
+  </div>
+  <p class="hint">这些数字来自本机的同步记录。页面不能读账号、也不能联网；真正的分析请点上面的按钮。</p>
+  <table id="counts" hidden>
+    <thead><tr><th>供应商</th><th>本机</th><th>远端</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<footer>
+  <p>novadesk 重启后会加载新的分析结果。上一次命令会在 providers 卡片里也留一条摘要。</p>
+</footer>
+</body>
+</html>

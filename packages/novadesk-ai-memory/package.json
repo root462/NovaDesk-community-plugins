@@ -1,0 +1,53 @@
+{
+  "name": "novadesk-ai-memory",
+  "version": "0.1.0",
+  "description": "Scoped ai-memory recall for NovaDesk gateway requests",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "novadesk": {
+    "hooks": "./ai-memory.hooks.mjs",
+    "options": {
+      "serverUrl": "http://127.0.0.1:49374",
+      "requestTimeoutMs": 800,
+      "maxBytes": 4000,
+      "limit": 3,
+      "recallRemote": false,
+      "allowUnscoped": false,
+      "allowInsecureRemote": false,
+      "cwd": "",
+      "workspace": "",
+      "project": "",
+      "skipAgents": [],
+      "authTokenEnv": "AI_MEMORY_AUTH_TOKEN",
+      "tokenFile": "",
+      "dataDir": "",
+      "ttlMs": 600000,
+      "maxSessions": 64,
+      "maxTurns": 64
+    }
+  },
+  "scripts": {
+    "check": "node --check ai-memory.hooks.mjs && node --check ai-memory.lib.mjs"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "ai-memory",
+    "coding-agent",
+    "memory"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/evanmaranzano/ai-memory-novadesk.git"
+  },
+  "homepage": "https://github.com/evanmaranzano/ai-memory-novadesk#readme",
+  "files": [
+    "ai-memory.hooks.mjs",
+    "ai-memory.lib.mjs",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ]
+}

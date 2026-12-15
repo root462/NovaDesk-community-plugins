@@ -1,0 +1,25 @@
+{
+  "name": "novadesk-google-ai-plan",
+  "version": "0.2.3",
+  "private": true,
+  "type": "module",
+  "description": "Google AI subscription provider for NovaDesk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baranwang/novadesk-google-ai-plan.git"
+  },
+  "main": "./index.mjs",
+  "keywords": ["novadesk-plugin", "opencode-plugin", "google-ai-plan"],
+  "novadesk": {
+    "name": "Google AI Plan",
+    "icon": "https://usenovadesk.ai/icons/gemini-color.svg",
+    "summary": {
+      "en": "Use Gemini in NovaDesk with your Google AI subscription and an approved OAuth client.",
+      "zh": "用符合条件的 Google AI 订阅和获批的 OAuth 客户端，在 NovaDesk 中使用 Gemini。"
+    }
+  },
+  "scripts": {
+    "test": "bun test",
+    "build:vendor": "bun scripts/build-vendor.mjs"
+  }
+}

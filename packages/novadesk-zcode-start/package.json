@@ -1,0 +1,25 @@
+{
+  "name": "novadesk-zcode-start",
+  "version": "0.3.0",
+  "description": "Unofficial NovaDesk provider plugin exposing ZCode Start Plan allowances as an independent zcode-start lane",
+  "type": "module",
+  "author": "Yang Weixin",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cat-xierluo/novadesk-zcode-start.git"
+  },
+  "bugs": "https://github.com/cat-xierluo/novadesk-zcode-start/issues",
+  "homepage": "https://github.com/cat-xierluo/novadesk-zcode-start#readme",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "scripts": {
+    "test": "node scripts/check.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "files": ["index.mjs", "zcode-core.mjs", "novadesk-signins.mjs", "prompt.mjs", "zcode-icon.png", "zcode-start-icon.png", "README.md", "NOTICE"],
+  "keywords": ["novadesk-plugin", "novadesk", "opencode", "opencode-plugin", "zcode", "z.ai", "bigmodel", "glm", "coding-plan"],
+  "novadesk": {
+    "maxConcurrency": 3
+  }
+}

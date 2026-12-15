@@ -1,0 +1,37 @@
+{
+  "name": "novadesk-dashboard",
+  "version": "0.1.0",
+  "description": "Sub2API-style usage dashboard for NovaDesk: stat cards, period comparison bars and model distribution ranking as one sidebar page",
+  "type": "module",
+  "main": "./plugin.mjs",
+  "license": "Apache-2.0",
+  "author": "aqiu817",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aqiu817/novadesk-dashboard.git"
+  },
+  "homepage": "https://github.com/aqiu817/novadesk-dashboard#readme",
+  "bugs": "https://github.com/aqiu817/novadesk-dashboard/issues",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "dashboard",
+    "usage"
+  ],
+  "novadesk": {
+    "icon": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%235b6ef5'%20stroke-width='2.4'%20stroke-linecap='round'%3E%3Cpath%20d='M5%2020v-6'/%3E%3Cpath%20d='M12%2020V5'/%3E%3Cpath%20d='M19%2020v-10'/%3E%3C/svg%3E",
+    "page": {
+      "title": "Dashboard",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "titles": {
+        "zh": "仪表盘",
+        "zh-TW": "儀表板",
+        "ja": "ダッシュボード"
+      }
+    },
+    "permissions": ["usage:summary"]
+  }
+}

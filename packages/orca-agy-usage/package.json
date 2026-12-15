@@ -1,0 +1,33 @@
+{
+  "name": "orca-agy-usage",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Report Orca-launched agy usage into NovaDesk until NovaDesk reads agy-sessions itself.",
+  "license": "MIT",
+  "keywords": ["opencode", "opencode-plugin", "novadesk"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GalaxyEquality/orca-agy-usage.git"
+  },
+  "main": "./index.js",
+  "bin": {
+    "orca-agy-usage": "./index.js"
+  },
+  "novadesk": {
+    "name": "Orca agy usage",
+    "icon": "https://raw.githubusercontent.com/GalaxyEquality/orca-agy-usage/main/icon.webp",
+    "summary": {
+      "en": "Report Orca-launched agy usage into NovaDesk until NovaDesk reads agy-sessions.",
+      "zh": "把 Orca 调度的 agy 用量补进 NovaDesk，直到 NovaDesk 自己读取 agy-sessions。"
+    }
+  },
+  "scripts": {
+    "start": "node --experimental-sqlite ./index.js",
+    "once": "node --experimental-sqlite ./index.js --once",
+    "purge": "node --experimental-sqlite ./index.js --purge",
+    "test": "node --experimental-sqlite --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

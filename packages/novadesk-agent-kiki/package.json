@@ -1,0 +1,41 @@
+{
+  "name": "novadesk-agent-kiki",
+  "version": "0.2.2",
+  "description": "Kiki as a novadesk agent: choose NovaDesk models for it. The plugin reads NovaDesk's checked model catalog and writes every model into ~/.kiki/config.toml from its Bun host; the same folder is also an optional Kiki plugin for a session-start sync.",
+  "type": "module",
+  "main": "./kiki.host.js",
+  "files": [
+    "kiki.agent.js",
+    "kiki.host.js",
+    "lib/bridge.mjs",
+    "kimi.plugin.json",
+    "hooks/sync.mjs",
+    "icon.svg",
+    "README.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "kiki",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brick314116-hue/novadesk-kiki.git"
+  },
+  "homepage": "https://github.com/brick314116-hue/novadesk-kiki",
+  "bugs": {
+    "url": "https://github.com/brick314116-hue/novadesk-kiki/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check": "node --check kiki.agent.js && node --check kiki.host.js && node --check lib/bridge.mjs && node --check hooks/sync.mjs"
+  },
+  "novadesk": {
+    "agent": "./kiki.agent.js"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "novadesk-zenshi-forum",
+  "version": "0.1.6",
+  "description": "Zenshi provider for NovaDesk: combined API-key and browser-session login, model discovery, CNY usage, daily check-in, sourced AI news posts with generated images, and free raffle draws",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "exports": "./index.js",
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "zenshi",
+    "openai-compatible",
+    "provider"
+  ],
+  "homepage": "https://github.com/SI0NIS/novadesk-zenshi-forum",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SI0NIS/novadesk-zenshi-forum.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SI0NIS/novadesk-zenshi-forum/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "name": "Zenshi",
+    "icon": "https://zenshi.cc.cd/zenshi-forum-logo.png",
+    "summary": {
+      "en": "Zenshi OpenAI-compatible provider with combined API-key and browser-session login, model discovery, live usage, daily check-in, sourced AI news posts with generated images, and free raffle draws.",
+      "zh": "Zenshi 供应商：API Key 与网页会话联合登录、模型发现、实时用量与每日签到，并可为单个账户每日发布带配图的公开 AI 资讯、自动抽取免费点数宝箱。"
+    }
+  }
+}

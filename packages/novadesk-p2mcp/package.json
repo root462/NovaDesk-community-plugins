@@ -1,0 +1,21 @@
+{
+  "name": "novadesk-p2mcp",
+  "version": "0.1.0",
+  "description": "Import local p2mcp virtual models into NovaDesk and open the p2mcp configuration",
+  "type": "module",
+  "main": "./contrib/novadesk/index.mjs",
+  "files": ["contrib/novadesk/index.mjs"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LIghtJUNction/p2mcp.git"
+  },
+  "keywords": ["novadesk-plugin", "p2mcp"],
+  "novadesk": {
+    "name": "p2mcp",
+    "summary": {
+      "en": "Import local p2mcp virtual models and open their configuration.",
+      "zh": "导入本机 p2mcp 的虚拟模型并打开配置文件。"
+    }
+  },
+  "license": "MIT"
+}

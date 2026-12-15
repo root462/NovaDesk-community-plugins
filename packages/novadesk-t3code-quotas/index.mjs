@@ -1,0 +1,44 @@
+// NovaDesk OpenCode v1 plugin entrypoint.
+// Only exports `{ id, server }` so NovaDesk's Bun host does not treat helper functions as plugins.
+
+import { startServer } from "./lib/server.mjs";
+
+let started = null;
+
+function ensureStarted(input, options) {
+  if (!started) {
+    started = startServer({
+      configDir: input?.directory || "",
+      hostOptions: options || {},
+    })
+      .then((info) => {
+        if (info.listening) {
+          console.log(`[novadesk-t3code-quotas] listening on http://127.0.0.1:${info.port}`);
+        } else {
+          info.ready.then(
+            (p) => p && console.log(`[novadesk-t3code-quotas] listening on http://127.0.0.1:${p}`),
+            (err) => {
+              console.error("[novadesk-t3code-quotas] failed to bind:", err?.message || err);
+              started = null;
+            },
+          );
+        }
+        return info;
+      })
+      .catch((err) => {
+        console.error("[novadesk-t3code-quotas] failed to start:", err?.message || err);
+        started = null;
+        return null;
+      });
+  }
+  return started;
+}
+
+export default {
+  id: "novadesk-t3code-quotas",
+  server: async (input, options) => {
+    await ensureStarted(input, options);
+    // Return empty hooks: registers no new model provider, leaves NovaDesk's Providers list clean.
+    return {};
+  },
+};

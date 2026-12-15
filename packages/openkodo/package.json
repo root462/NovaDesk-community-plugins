@@ -1,0 +1,57 @@
+{
+  "name": "openkodo",
+  "novadesk": {
+    "name": "OpenKodo",
+    "summary": {
+      "en": "OpenKodo: plan, usage windows and models",
+      "zh": "OpenKodo：套餐、用量窗口与模型"
+    },
+    "icon": "https://openkodo.dev/openkodo-logo.svg"
+  },
+  "version": "0.3.5",
+  "description": "OpenKodo NovaDesk plugin: plan, usage windows and models in NovaDesk and OpenCode",
+  "type": "module",
+  "main": "./v1.mjs",
+  "exports": {
+    ".": "./v2.mjs",
+    "./plugin": "./v1.mjs",
+    "./server": "./v1.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "v1.mjs",
+    "v2.mjs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check:public": "node scripts/check-public.mjs",
+    "prepublishOnly": "npm run check:public && npm test",
+    "pack:check": "npm run check:public && npm pack --dry-run"
+  },
+  "keywords": [
+    "openkodo",
+    "novadesk",
+    "opencode-plugin",
+    "deepseek",
+    "glm",
+    "credits",
+    "usage",
+    "provider",
+    "auth"
+  ],
+  "homepage": "https://openkodo.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenKodo/OpenKodo-novadesk-plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/OpenKodo/OpenKodo-novadesk-plugin/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

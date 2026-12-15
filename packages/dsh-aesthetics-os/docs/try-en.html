@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Try it · Aesthetics-OS</title>
+<meta name="description" content="Drop an image and see its real formal fingerprint computed in your browser. No installation required.">
+<meta property="og:title" content="Try it · Aesthetics-OS">
+<meta property="og:description" content="Drop an image and see its real formal fingerprint computed in your browser. No installation required.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://greatbeing.github.io/Aesthetics-OS/try.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1b1a'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' font-weight='700' fill='%23ece8e1' text-anchor='middle'%3EA%3C/text%3E%3Ccircle cx='48' cy='18' r='5' fill='%23C41E3A'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#F8F8F5; --surface:#ffffff; --ink:#1c1b1a; --muted:#6b6862;
+    --line:#e4e1db; --accent:#C41E3A; --accent-ink:#ffffff;
+    --code-bg:#1c1b1a; --code-ink:#ece8e1; --code-muted:#9a958c;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,sans-serif;
+    --mono:"SF Mono","Cascadia Code","Consolas","Menlo",monospace;
+    --maxw:1160px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#161514; --surface:#1f1e1c; --ink:#ece8e1; --muted:#9a958c;
+      --line:#2c2a27; --accent:#d4506a; --accent-ink:#161514;
+      --code-bg:#0f0e0d; --code-ink:#e8e4dc; --code-muted:#8a857c;
+    }
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.75;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%;height:auto}
+  ::selection{background:var(--accent);color:var(--accent-ink)}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav-in{max-width:var(--maxw);margin:0 auto;padding:0 clamp(20px,5vw,48px);height:64px;display:flex;align-items:center;justify-content:space-between}
+  .brand{font-family:var(--mono);font-weight:600;font-size:15px;letter-spacing:.02em}
+  .brand b{color:var(--accent)}
+  .nav-links{display:flex;gap:clamp(14px,2.5vw,30px);font-size:14px;color:var(--muted)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.gh{color:var(--ink);font-weight:600}
+  .nav-links a.lang{border:1px solid var(--line);padding:3px 10px;border-radius:2px;font-size:12.5px}
+  .nav-links a.lang:hover{border-color:var(--accent);color:var(--accent)}
+  @media(max-width:680px){.nav-links a:not(.gh):not(.lang){display:none}}
+
+  /* hero */
+  .hero{padding:clamp(48px,8vw,96px) 0 clamp(40px,6vw,72px);scroll-margin-top:80px}
+  .hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.2;letter-spacing:.01em}
+  .hero h1 .red{color:var(--accent)}
+  .hero .sub{margin-top:18px;font-size:clamp(1rem,1.6vw,1.18rem);color:var(--muted);max-width:42ch}
+  .hero .tagline{margin-top:14px;font-family:var(--serif);font-size:clamp(1.1rem,2vw,1.5rem);color:var(--ink);letter-spacing:.02em}
+
+  /* upload zone */
+  .upload-zone{margin-top:40px;border:2px dashed var(--line);border-radius:8px;padding:clamp(40px,8vw,80px) 24px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+  .upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 4%,transparent)}
+  .upload-zone p{color:var(--muted);font-size:15px;margin-top:12px}
+  .upload-zone .icon{font-size:48px;color:var(--accent);opacity:.6}
+  .upload-zone input{display:none}
+
+  /* results */
+  .results{margin-top:48px;display:none}
+  .results.show{display:block}
+  .results-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,48px);align-items:start}
+  @media(max-width:820px){.results-grid{grid-template-columns:1fr}}
+  .results-img{border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .results-img img{width:100%;height:auto}
+  .metrics{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:24px}
+  .metrics h3{font-family:var(--serif);font-size:1.2rem;margin-bottom:16px}
+  .metric-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .metric-row:last-child{border-bottom:none}
+  .metric-row .label{color:var(--muted)}
+  .metric-row .value{font-family:var(--mono);font-weight:600}
+  .caveat{margin-top:20px;padding:16px;background:color-mix(in srgb,var(--accent) 6%,transparent);border-left:3px solid var(--accent);border-radius:0 4px 4px 0;font-size:13px;line-height:1.6}
+  .caveat strong{color:var(--accent)}
+
+  /* examples */
+  .examples{margin-top:64px}
+  .examples h2{font-family:var(--serif);font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:24px}
+  .example-card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:24px;margin-bottom:20px}
+  .example-card h3{font-family:var(--serif);font-size:1.1rem;margin-bottom:12px}
+  .example-card .quote{font-style:italic;color:var(--muted);margin-bottom:16px;padding-left:16px;border-left:2px solid var(--accent)}
+  .example-card .point{margin-bottom:12px;font-size:14px;line-height:1.7}
+  .example-card .point strong{color:var(--accent)}
+  .example-card .measured{font-family:var(--mono);font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,transparent);padding:2px 6px;border-radius:2px}
+
+  /* cta */
+  .cta{margin-top:64px;text-align:center;padding:clamp(40px,6vw,64px) 0}
+  .cta p{color:var(--muted);margin-bottom:24px;max-width:50ch;margin-left:auto;margin-right:auto}
+  .btn{display:inline-flex;align-items:center;padding:13px 26px;border-radius:2px;font-size:15px;font-weight:600;transition:transform .18s cubic-bezier(.16,1,.3,1),background .18s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-ghost{border:1px solid var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--ink)}
+
+  /* interpretation */
+  .interpretation{margin-top:48px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:24px}
+  .interpretation h3{font-family:var(--serif);font-size:1.3rem;margin-bottom:20px}
+  .interpretation-item{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .interpretation-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+  .interpretation-item .verdict{display:inline-block;padding:4px 12px;border-radius:2px;font-size:13px;font-weight:600;margin-bottom:8px}
+  .interpretation-item .verdict.good{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+  .interpretation-item .verdict.watch{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted)}
+  .interpretation-item .explain{font-size:14px;line-height:1.7;color:var(--ink)}
+  .interpretation-item .metric-ref{font-family:var(--mono);font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,transparent);padding:2px 6px;border-radius:2px;margin-left:4px}
+
+  /* learning */
+  .learning{margin-top:48px}
+  .learning h3{font-family:var(--serif);font-size:1.3rem;margin-bottom:24px}
+  .learning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+  .learning-card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:20px}
+  .learning-card h4{font-family:var(--serif);font-size:1.1rem;margin-bottom:12px;color:var(--accent)}
+  .learning-card p{font-size:14px;line-height:1.7;margin-bottom:12px}
+  .learning-card .example{font-size:13px;color:var(--muted);font-style:italic;padding-left:12px;border-left:2px solid var(--line)}
+
+  /* footer */
+  footer{margin-top:80px;padding:40px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .foot-in{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+  .foot-in a{color:var(--ink)}
+  .foot-in a:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-in">
+    <a class="brand" href="./">Aesthetics<b>-OS</b></a>
+    <div class="nav-links">
+      <a href="./#redlines">Red lines</a>
+      <a href="./#loop">Loop</a>
+      <a href="./#lenses">Lenses</a>
+      <a href="./#appreciate">Appreciate</a>
+      <a href="./">Try it</a>
+      <a href="./#install">Install</a>
+      <a class="gh" href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a>
+      <a class="lang" href="../">中文</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap" id="top">
+  <h1>Check your generated image against <span class="red">the aesthetic gate</span>.</h1>
+  <p class="tagline">No installation required.</p>
+  <p class="sub">Drop an image you generated, compute its formal fingerprint on the spot, and see if it passes the "right the first time" threshold. Running in your browser is the same algorithm as <code>measure.py</code>: flat area, edge density, contrast, entropy, centroid, quadrant energy. The numbers are measured, not estimated.</p>
+</header>
+
+<main class="wrap">
+  <div class="upload-zone" id="uploadZone">
+    <div class="icon">⬆</div>
+    <p><strong>Click or drag an image here</strong></p>
+    <p>JPG / PNG / WebP, max 10MB</p>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-grid">
+      <div>
+        <div class="results-img">
+          <img id="previewImg" alt="Uploaded image preview">
+        </div>
+      </div>
+      <div>
+        <div class="metrics">
+          <h3>Real formal fingerprint</h3>
+          <div id="metricsList"></div>
+          <div class="caveat">
+            <strong>Metric semantic caveat</strong><br>
+            <code>edge_density</code> only counts pixels with gradient > 0.08 ("strong edges"). <strong>Low does not mean "no brushstrokes"</strong> — fine, low-contrast textures (ink wash, hatching) have single-pixel gradients below the threshold and get counted as "no edges". For "how much detail", look at <code>edge_mean</code>.<br><br>
+            High <code>flat_area</code> does not mean "white space": a blank beige image and a refined minimalist composition both have <code>flat_area</code> ≈ 0.99. "White space" is a compositional fact you see, not this number.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="interpretation" id="interpretation">
+      <h3>How does this image look?</h3>
+      <div id="interpretationList"></div>
+    </div>
+
+    <div class="learning" id="learning">
+      <h3>Learning to see: three key questions</h3>
+      <div class="learning-grid">
+        <div class="learning-card">
+          <h4>1. Where is the weight?</h4>
+          <p>Look at <code>centroid_x</code> and <code>centroid_y</code>. A centroid off-center means the image has tension — weight is pushed somewhere, and the eye lands there first. Too centered, the image feels flat; too off, it feels unbalanced.</p>
+          <p class="example">Vermeer's centroid x=0.57 is off-right; the pearl presses on that weight.</p>
+        </div>
+        <div class="learning-card">
+          <h4>2. Is there enough breathing room?</h4>
+          <p>Look at <code>flat_area</code> and <code>contrast_range</code>. Whether there's enough white space and how large the luminance range is determines whether the image feels "stuffy" or "ventilated".</p>
+          <p class="example">Fan Kuan's waterfall is one of the few near-white thin lines — it becomes the mountain's breathing口.</p>
+        </div>
+        <div class="learning-card">
+          <h4>3. Is detail dense or sparse?</h4>
+          <p>Look at <code>edge_density</code> and <code>edge_mean</code>. The former is the proportion of "strong edges", the latter is average gradient. You need both — looking only at the former will misjudge fine textures.</p>
+          <p class="example">Fan Kuan's brushstrokes are fine but low-contrast; <code>edge_density</code> is only 0.0047, but <code>edge_mean</code> is similar to Vermeer's.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="examples">
+    <h2>See two real examples</h2>
+    
+    <div class="example-card">
+      <h3>Vermeer · Girl with a Pearl Earring</h3>
+      <div class="quote">What's most worth saying isn't how fine the painting is, but that it holds all the volume with just three highlights.</div>
+      <div class="point">
+        <strong>Restraint</strong>: Nearly two-thirds of the frame is nearly detail-free deep brown; no brushstrokes, objects, or textures in the background. The mechanism is dark share <span class="measured">dark_share=0.6361</span>, pulling every readable detail out of the background — it provides no information, only depth.
+      </div>
+      <div class="point">
+        <strong>Material truth</strong>: A continuous bright plane from forehead to cheek, its edge not a hard line but gradually dissolving into shadow. The mechanism is a single light source from upper left, leaving a transition band between light and dark rather than a hard turn. <span class="measured">Not measurable by fingerprint; this point is from direct visual judgment</span>
+      </div>
+      <div class="point">
+        <strong>Purpose signal</strong>: The pearl is only two strokes — a small patch of white and a gray shadow below it, its shape almost formless. The mechanism is centroid x <span class="measured">centroid_x=0.5713</span> falling to the right, the pearl pressing on that weight, yet accounted for with only two color blocks.
+      </div>
+    </div>
+
+    <div class="example-card">
+      <h3>Fan Kuan · Travelers Among Mountains and Streams</h3>
+      <div class="quote">The goodness is that a mountain presses down, yet doesn't crush the travelers — it relies on proportion, not brushwork.</div>
+      <div class="point">
+        <strong>Weight</strong>: The mountain body fills the upper half, the peak nearly touching the center, with only narrow gaps on either side. The mechanism is aspect ratio <span class="measured">aspect=0.4987</span> — a vertical scroll, the mountain allowed to be twice as tall as wide, all weight pressing the upper half.
+      </div>
+      <div class="point">
+        <strong>Purpose signal</strong>: A tiny train of donkeys walking along a mountain path, figures less than one percent of the frame height. The mechanism is centroid y <span class="measured">centroid_y=0.5441</span> falling below center, the travelers pressed to the mountain's foot, sharing one vertical visual line with the giant peak.
+      </div>
+      <div class="point">
+        <strong>Breath</strong>: The waterfall is just a thin white line hanging from the peak, dark mountain rock on either side. The mechanism is luminance range only <span class="measured">contrast_range=0.2496</span>, the whole painting pressed into a mid-low luminance range, the waterfall being one of the few near-white thin lines.
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <p>This is only the formal fingerprint. The full <code>appreciate</code> also lets a vision model say "why it's good," and prevents fabrication: every measured point must hit the real fingerprint and fall within tolerance.</p>
+    <a class="btn btn-primary" href="./#install">Install the full Skill</a>
+    <a class="btn btn-ghost" href="https://github.com/Greatbeing/Aesthetics-OS">Read the docs</a>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>Aesthetics-OS · Make aesthetics a judgment, not a decoration.</div>
+    <div><a href="https://github.com/Greatbeing/Aesthetics-OS">GitHub</a> · <a href="../">中文</a> · MIT © 2026 Greatbeing</div>
+  </div>
+</footer>
+
+<script>
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const results = document.getElementById('results');
+const previewImg = document.getElementById('previewImg');
+const metricsList = document.getElementById('metricsList');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', () => {
+  uploadZone.classList.remove('dragover');
+});
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.match('image.*')) {
+    processImage(file);
+  }
+});
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) processImage(file);
+});
+
+function processImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      previewImg.src = e.target.result;
+      analyzeImage(img);
+      results.classList.add('show');
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function analyzeImage(img) {
+  // Downscale for performance (max 800px on longest edge)
+  const maxEdge = 800;
+  let w = img.width, h = img.height;
+  if (Math.max(w, h) > maxEdge) {
+    const scale = maxEdge / Math.max(w, h);
+    w = Math.round(w * scale);
+    h = Math.round(h * scale);
+  }
+  
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const data = imageData.data;
+  
+  // Convert to grayscale
+  const gray = new Float32Array(w * h);
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    gray[i/4] = 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+  
+  // Basic metrics
+  const aspect = w / h;
+  let sumLum = 0, darkCount = 0, lightCount = 0;
+  const lums = [];
+  for (let i = 0; i < gray.length; i++) {
+    const lum = gray[i] / 255;
+    sumLum += lum;
+    lums.push(lum);
+    if (lum < 0.3) darkCount++;
+    if (lum > 0.7) lightCount++;
+  }
+  const meanLum = sumLum / gray.length;
+  const darkShare = darkCount / gray.length;
+  const lightShare = lightCount / gray.length;
+  
+  // Contrast range (p95 - p5)
+  lums.sort((a, b) => a - b);
+  const p5 = lums[Math.floor(lums.length * 0.05)];
+  const p95 = lums[Math.floor(lums.length * 0.95)];
+  const contrastRange = p95 - p5;
+  
+  // Entropy (histogram)
+  const hist = new Array(256).fill(0);
+  for (let i = 0; i < gray.length; i++) {
+    hist[Math.floor(gray[i])]++;
+  }
+  let entropy = 0;
+  for (let i = 0; i < 256; i++) {
+    if (hist[i] > 0) {
+      const p = hist[i] / gray.length;
+      entropy -= p * Math.log2(p);
+    }
+  }
+  
+  // Edge detection (Sobel)
+  const edgeMag = new Float32Array(w * h);
+  let edgeSum = 0, edgeCount = 0;
+  let centroidX = 0, centroidY = 0;
+  const quad = [0, 0, 0, 0]; // TL, TR, BL, BR
+  
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      // Sobel kernels
+      const gx = 
+        -gray[(y-1)*w + (x-1)] + gray[(y-1)*w + (x+1)] +
+        -2*gray[y*w + (x-1)] + 2*gray[y*w + (x+1)] +
+        -gray[(y+1)*w + (x-1)] + gray[(y+1)*w + (x+1)];
+      const gy = 
+        -gray[(y-1)*w + (x-1)] - 2*gray[(y-1)*w + x] - gray[(y-1)*w + (x+1)] +
+        gray[(y+1)*w + (x-1)] + 2*gray[(y+1)*w + x] + gray[(y+1)*w + (x+1)];
+      const mag = Math.sqrt(gx*gx + gy*gy) / 255;
+      edgeMag[idx] = mag;
+      edgeSum += mag;
+      if (mag > 0.08) edgeCount++;
+      
+      // Centroid and quadrants
+      centroidX += x * mag;
+      centroidY += y * mag;
+      const quadIdx = (y < h/2 ? 0 : 2) + (x < w/2 ? 0 : 1);
+      quad[quadIdx] += mag;
+    }
+  }
+  
+  const edgeDensity = edgeCount / (w * h);
+  const edgeMean = edgeSum / (w * h);
+  const totalEdge = edgeSum || 1;
+  const cx = (centroidX / totalEdge) / w;
+  const cy = (centroidY / totalEdge) / h;
+  const quadTotal = quad.reduce((a, b) => a + b, 0) || 1;
+  const quadNorm = quad.map(v => v / quadTotal);
+  
+  // Flat area (local variance < threshold)
+  let flatCount = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      if (edgeMag[idx] < 0.02) flatCount++;
+    }
+  }
+  const flatArea = flatCount / (w * h);
+  
+  // Display metrics
+  const metrics = [
+    { label: 'aspect', value: aspect.toFixed(4) },
+    { label: 'flat_area', value: flatArea.toFixed(4) },
+    { label: 'edge_density', value: edgeDensity.toFixed(4) },
+    { label: 'edge_mean', value: edgeMean.toFixed(4) },
+    { label: 'mean_lum', value: meanLum.toFixed(4) },
+    { label: 'contrast_range', value: contrastRange.toFixed(4) },
+    { label: 'entropy', value: entropy.toFixed(4) },
+    { label: 'dark_share', value: darkShare.toFixed(4) },
+    { label: 'light_share', value: lightShare.toFixed(4) },
+    { label: 'centroid_x', value: cx.toFixed(4) },
+    { label: 'centroid_y', value: cy.toFixed(4) },
+    { label: 'quadrant_tl', value: quadNorm[0].toFixed(4) },
+    { label: 'quadrant_tr', value: quadNorm[1].toFixed(4) },
+    { label: 'quadrant_bl', value: quadNorm[2].toFixed(4) },
+    { label: 'quadrant_br', value: quadNorm[3].toFixed(4) },
+  ];
+  
+  metricsList.innerHTML = metrics.map(m => 
+    `<div class="metric-row"><span class="label">${m.label}</span><span class="value">${m.value}</span></div>`
+  ).join('');
+
+  // Generate interpretation
+  const interpretationList = document.getElementById('interpretationList');
+  const interpretations = interpretMetrics({
+    aspect, flatArea, edgeDensity, edgeMean, meanLum, contrastRange,
+    entropy, darkShare, lightShare, cx, cy, quadNorm
+  });
+  
+  interpretationList.innerHTML = interpretations.map(item => `
+    <div class="interpretation-item">
+      <span class="verdict ${item.type}">${item.type === 'good' ? '✓ What works' : '⚠ Watch out'}</span>
+      <div class="explain">${item.explain}<span class="metric-ref">${item.metricRef}</span></div>
+    </div>
+  `).join('');
+}
+
+function interpretMetrics(m) {
+  const results = [];
+  
+  // 1. Weight analysis (centroid)
+  const cxOffset = Math.abs(m.cx - 0.5);
+  const cyOffset = Math.abs(m.cy - 0.5);
+  if (cxOffset > 0.08 || cyOffset > 0.08) {
+    results.push({
+      type: 'good',
+      explain: `The centroid is off-center (x=${m.cx.toFixed(3)}, y=${m.cy.toFixed(3)}), meaning the image has tension — weight is pushed somewhere, and the eye lands there first. This creates more dynamism than a centered composition.`,
+      metricRef: `centroid_x=${m.cx.toFixed(4)}, centroid_y=${m.cy.toFixed(4)}`
+    });
+  } else {
+    results.push({
+      type: 'watch',
+      explain: `The centroid is near center (x=${m.cx.toFixed(3)}, y=${m.cy.toFixed(3)}), which can feel balanced but lacks tension. If this is intentional minimalist composition, good; if unintentional, consider pushing the subject off-center.`,
+      metricRef: `centroid_x=${m.cx.toFixed(4)}, centroid_y=${m.cy.toFixed(4)}`
+    });
+  }
+  
+  // 2. Breathing room (flat_area + contrast)
+  if (m.flatArea > 0.7 && m.contrastRange < 0.4) {
+    results.push({
+      type: 'good',
+      explain: `Ample white space (flat_area=${m.flatArea.toFixed(3)}) with moderate luminance range (contrast_range=${m.contrastRange.toFixed(3)}) — the image breathes. But note: high flat_area doesn't equal "white space"; you still need to see if the composition is intentional.`,
+      metricRef: `flat_area=${m.flatArea.toFixed(4)}, contrast_range=${m.contrastRange.toFixed(4)}`
+    });
+  } else if (m.flatArea < 0.3) {
+    results.push({
+      type: 'watch',
+      explain: `The image is quite full (flat_area=${m.flatArea.toFixed(3)}), possibly lacking breathing room. Check if unnecessary elements are crowding the frame.`,
+      metricRef: `flat_area=${m.flatArea.toFixed(4)}`
+    });
+  }
+  
+  // 3. Detail density (edge_density + edge_mean)
+  if (m.edgeDensity < 0.01 && m.edgeMean > 0.015) {
+    results.push({
+      type: 'good',
+      explain: `Fine textures (edge_density=${m.edgeDensity.toFixed(4)} is low, but edge_mean=${m.edgeMean.toFixed(4)} is not) — this is characteristic of ink wash, hatching, and fine brushwork. Single-pixel gradients are below threshold, but overall detail density is high.`,
+      metricRef: `edge_density=${m.edgeDensity.toFixed(4)}, edge_mean=${m.edgeMean.toFixed(4)}`
+    });
+  } else if (m.edgeDensity > 0.05) {
+    results.push({
+      type: 'watch',
+      explain: `Many strong edges (edge_density=${m.edgeDensity.toFixed(4)}), the image may feel busy. Check if there are too many sharp edges competing for attention.`,
+      metricRef: `edge_density=${m.edgeDensity.toFixed(4)}`
+    });
+  }
+  
+  // 4. Contrast and mood
+  if (m.contrastRange > 0.6) {
+    results.push({
+      type: 'good',
+      explain: `Large luminance range (contrast_range=${m.contrastRange.toFixed(3)}), the image has dramatic tension. Suitable for expressing conflict, focus, or mystery.`,
+      metricRef: `contrast_range=${m.contrastRange.toFixed(4)}`
+    });
+  } else if (m.contrastRange < 0.2) {
+    results.push({
+      type: 'watch',
+      explain: `Small luminance range (contrast_range=${m.contrastRange.toFixed(3)}), the image may feel flat. Consider adding a highlight or deep shadow to create contrast.`,
+      metricRef: `contrast_range=${m.contrastRange.toFixed(4)}`
+    });
+  }
+  
+  // 5. Dark/Light balance
+  if (m.darkShare > 0.5 && m.lightShare < 0.1) {
+    results.push({
+      type: 'good',
+      explain: `Dark-dominated (dark_share=${m.darkShare.toFixed(3)}), the background is emptied, and the subject emerges from darkness. This is Vermeer's technique — the background provides no information, only depth.`,
+      metricRef: `dark_share=${m.darkShare.toFixed(4)}, light_share=${m.lightShare.toFixed(4)}`
+    });
+  } else if (m.lightShare > 0.6) {
+    results.push({
+      type: 'watch',
+      explain: `Light-dominated (light_share=${m.lightShare.toFixed(3)}), the image may feel floaty. Check if there's enough dark area to stabilize the center of gravity.`,
+      metricRef: `light_share=${m.lightShare.toFixed(4)}`
+    });
+  }
+  
+  // 6. Quadrant balance
+  const quadMax = Math.max(...m.quadNorm);
+  const quadMin = Math.min(...m.quadNorm);
+  if (quadMax / quadMin > 2) {
+    const dominantQuad = ['top-left', 'top-right', 'bottom-left', 'bottom-right'][m.quadNorm.indexOf(quadMax)];
+    results.push({
+      type: 'watch',
+      explain: `Weight is concentrated in the ${dominantQuad} quadrant (accounting for ${m.quadNorm[m.quadNorm.indexOf(quadMax)].toFixed(3)}), other quadrants are lighter. If intentional, good; if unintentional, consider rebalancing.`,
+      metricRef: `quadrant distribution`
+    });
+  }
+  
+  return results;
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "novadesk-multicodex",
+  "version": "0.2.3",
+  "description": "Manage independent Codex homes from one page in NovaDesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/SevenFo/novadesk-multicodex.git" },
+  "keywords": ["novadesk-plugin", "opencode", "opencode-plugin", "codex", "multicodex"],
+  "files": ["index.mjs", "multicodex", "page", "vendor", "README.md", "README.zh-CN.md", "LICENSE"],
+  "scripts": { "test": "python3 -m unittest discover -s tests -v" },
+  "novadesk": {
+    "page": { "title": "CXI for NovaDesk", "file": "page/index.html", "icon": "page/icon.svg" },
+    "panels": [{ "slot": "agents", "title": "CXI for NovaDesk", "file": "page/panel.html" }],
+    "actions": [{ "id": "manage-instances", "menu": "agent", "title": "CXI for NovaDesk" }]
+  }
+}

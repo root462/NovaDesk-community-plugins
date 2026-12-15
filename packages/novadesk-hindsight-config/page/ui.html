@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hindsight</title>
+<style>
+  :root{
+    --bg:#16161a; --card:#1e1e24; --line:#2e2e38; --fg:#e6e6ea; --dim:#8e8e9a;
+    --accent:#7cc7ff; --warn:#ffb86b; --bad:#ff7b72; --ok:#5ddc8c;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px 24px 40px;background:var(--bg);color:var(--fg);
+       font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif}
+  h1{font-size:15px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--dim);font-size:12.5px;margin-bottom:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .k{color:var(--dim);font-size:12.5px;min-width:74px}
+  .mono{font-family:var(--mono);font-size:12.5px}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
+  .dot.spin{background:var(--accent);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+  .banner{border-radius:8px;padding:10px 13px;margin-bottom:12px;font-size:13px;display:none;line-height:1.5}
+  .banner.show{display:block}
+  .banner.warn{background:rgba(255,184,107,.1);border:1px solid rgba(255,184,107,.35);color:#ffd7a8}
+  .banner.err{background:rgba(255,123,114,.12);border:1px solid rgba(255,123,114,.4);color:#ffc3bf}
+  .banner.info{background:rgba(124,199,255,.1);border:1px solid rgba(124,199,255,.35);color:#c7e6ff}
+  .banner.ok{background:rgba(93,220,140,.1);border:1px solid rgba(93,220,140,.35);color:#a8ecc4}
+
+  label{display:block;font-size:12.5px;color:var(--dim);margin:14px 0 6px}
+  input{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--line);
+        background:#121216;color:var(--fg);font-family:var(--mono);font-size:12.5px}
+  input:focus{outline:none;border-color:var(--accent)}
+  input:disabled{opacity:.55;cursor:not-allowed}
+  .btns{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap;align-items:center}
+  button{padding:8px 15px;border-radius:7px;border:1px solid var(--line);background:#26262e;
+         color:var(--fg);font-size:13px;cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#0d1014;font-weight:600}
+  button.danger{border-color:rgba(255,123,114,.6);background:rgba(255,123,114,.16);color:#ffb3ad;font-weight:600}
+  button.working{border-color:var(--accent);color:var(--accent);background:#1b2531}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  pre{margin:8px 0 0;padding:10px;background:#121216;border-radius:7px;border:1px solid var(--line);
+      font-family:var(--mono);font-size:11.5px;color:#b9b9c6;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto}
+  .tag{font-size:11px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+  .tag.live{border-color:rgba(93,220,140,.4);color:#9de8bb}
+  .tag.stale{border-color:rgba(255,184,107,.5);color:#ffd7a8}
+  .muted{color:var(--dim)}
+  .pending{color:var(--warn) !important}
+
+  .bankhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .addr{display:flex;flex-direction:column;gap:3px}
+  .addr .k{min-width:0}
+  .link{color:var(--accent);font-family:var(--mono);font-size:12.5px;cursor:pointer;
+        text-decoration:none;border-bottom:1px dashed rgba(124,199,255,.45);padding-bottom:1px}
+  .link:hover{border-bottom-color:var(--accent);color:#a9dbff}
+  .link.off{color:var(--dim);border-bottom-color:var(--line);cursor:default}
+  .addrgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  @media(max-width:720px){.addrgrid{grid-template-columns:1fr}}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+  @media(max-width:720px){.stats{grid-template-columns:repeat(3,1fr)}}
+  .stat b{display:block;font-size:17px;font-weight:600;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--dim)}
+  .stat.warn b{color:var(--warn)}
+  .stat.bad b{color:var(--bad)}
+
+  .baklist{margin-top:8px;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:7px}
+  .bak{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;font-family:var(--mono);
+       font-size:11.5px;color:#c3c3d0;border-bottom:1px solid rgba(46,46,56,.6)}
+  .bak:last-child{border-bottom:none}
+  .bak:nth-child(odd){background:rgba(255,255,255,.015)}
+  .bak .t{color:var(--dim);flex:none}
+  .bak .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bak .s{color:var(--dim);flex:none}
+
+  .picker{position:relative}
+  .menu{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow:auto;
+        background:#121216;border:1px solid var(--line);border-radius:8px;z-index:20;display:none;
+        box-shadow:0 14px 34px rgba(0,0,0,.5)}
+  .menu.show{display:block}
+  .grp{padding:7px 10px 5px;font-size:10.5px;color:var(--dim);letter-spacing:.05em;
+       background:#17171c;position:sticky;top:0;z-index:1}
+  .item{padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+  .item:hover,.item.act{background:#1e2735}
+  .item .id{font-family:var(--mono);font-size:12.5px;color:#dbe2ee}
+  .item .prov{color:var(--dim);font-size:11.5px;white-space:nowrap;flex:none}
+  .empty{padding:10px;color:var(--dim);font-size:12.5px}
+
+  /* 选择状态条：把“已选”和“已生效”明确分开 */
+  .pickstate{margin-top:8px;font-size:12px;padding:8px 11px;border-radius:7px;display:none;line-height:1.5}
+  .pickstate.show{display:block}
+  .pickstate.same{background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--dim)}
+  .pickstate.ready{background:rgba(255,184,107,.12);border:1px solid rgba(255,184,107,.45);color:#ffd7a8}
+  button.primary.ready{animation:glow 1.8s infinite}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(124,199,255,.45)}50%{box-shadow:0 0 0 7px rgba(124,199,255,0)}}
+
+  /* 确认面板：sandbox 没有 allow-modals，confirm 会被静默拦掉，自己画一个 */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;
+         justify-content:center;z-index:100;padding:24px}
+  .modal.show{display:flex}
+  .modalbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;
+            max-width:540px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+  .modaltitle{font-size:15px;font-weight:600;margin-bottom:14px}
+  .mrow{display:flex;gap:10px;align-items:baseline;margin-bottom:8px;font-size:13px}
+  .mrow .k{min-width:44px;flex:none}
+  .mrow .v{font-family:var(--mono);font-size:12.5px;word-break:break-all}
+  .modaltip{font-size:12px;color:var(--dim);margin-top:14px;line-height:1.55}
+  .modalbtns{display:flex;gap:9px;justify-content:flex-end;margin-top:20px}
+</style>
+</head>
+<body>
+<h1>Hindsight 模型配置</h1>
+<div class="sub">改的是 <span class="mono">~/.hindsight/profiles/hermes.env</span> 里的 Router 配置；改完点“应用”会重启 daemon 让它生效。</div>
+
+<div id="banner" class="banner"></div>
+
+<!-- 记忆库 -->
+<div class="card">
+  <div class="bankhead">
+    <strong>记忆库 hermes</strong>
+    <span id="bankHealth"><span class="dot warn"></span>正在连接本地服务…</span>
+    <span class="mono muted" id="pidLine" style="margin-left:auto"></span>
+  </div>
+  <div class="addrgrid">
+    <div class="addr">
+      <span class="k">API 地址（daemon）</span>
+      <span class="link off" id="apiLink">—</span>
+    </div>
+    <div class="addr">
+      <span class="k">网页版（Control Plane）</span>
+      <span class="link off" id="uiLink">—</span>
+    </div>
+  </div>
+  <div class="stats" id="stats"><div class="stat"><b>—</b><span>读取中</span></div></div>
+  <div class="muted" style="font-size:11px;margin-top:10px" id="statsNote"></div>
+</div>
+
+<!-- 模型 -->
+<div class="grid">
+  <div class="card">
+    <div class="row">
+      <strong>主模型 default</strong>
+      <span class="tag live" id="liveTag" style="display:none">当前生效</span>
+      <span class="tag stale" id="staleTag" style="display:none">已改，待重启</span>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="k">文件里</span><span id="fileModel" class="mono">—</span></div>
+    <div class="row" style="margin-top:4px"><span class="k">实际生效</span><span id="liveModel" class="mono muted">—</span></div>
+    <div class="row" style="margin-top:4px"><span class="k">端点</span><span id="apiBase" class="mono muted">—</span></div>
+    <div id="groupBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)"></div>
+    <label for="pick">待切换为 <span class="muted" style="font-weight:400">— 选完还要点下方按钮，才会真正写进配置</span></label>
+    <div class="picker">
+      <input id="pick" placeholder="搜「讯飞」「spark」「auto/」…" autocomplete="off" spellcheck="false">
+      <div id="menu" class="menu"></div>
+    </div>
+    <div id="pickState" class="pickstate"></div>
+    <div class="muted" style="font-size:11.5px;margin-top:6px" id="modelHint">正在加载 novadesk 模型列表…</div>
+  </div>
+
+  <div class="card">
+    <div class="row"><strong id="backupTitle">降级模型 backup</strong><span class="tag" id="backupTag">主模型挂了自动切它</span></div>
+    <div id="backupBody" class="mono muted" style="margin-top:8px;font-size:12.5px">—</div>
+    <div class="muted" id="backupHint" style="font-size:11.5px;margin-top:8px">
+      备份不改。主模型（走 novadesk）失败/冷却时由 litellm 自动切到它。它挂了就等于没有降级。
+    </div>
+
+    <div class="row" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+      <strong>配置文件备份</strong>
+      <span class="muted" style="font-size:11.5px" id="bakCount">—</span>
+    </div>
+    <div class="baklist" id="bakList"><div class="bak"><span class="n muted">读取中…</span></div></div>
+    <div class="muted" style="font-size:11px;margin-top:8px">
+      每次改配置前自动存一份在 <span class="mono">~/.hindsight/profiles/</span>。
+    </div>
+  </div>
+</div>
+
+<div class="btns">
+  <button class="primary" id="apply" disabled>应用并重启 daemon</button>
+  <button id="test">测试抽取</button>
+  <button id="openUi">打开网页版</button>
+  <button id="reload">刷新</button>
+  <span class="muted" id="ver" style="margin-left:auto;font-size:11px"></span>
+</div>
+
+<pre id="out">就绪。</pre>
+
+<!-- 确认面板：sandbox 里 confirm() 会被静默拦掉，所以自己画 -->
+<div id="modal" class="modal">
+  <div class="modalbox">
+    <div class="modaltitle">确认切换主模型？</div>
+    <div class="mrow"><span class="k">当前</span><span id="modalFrom" class="v"></span></div>
+    <div class="mrow"><span class="k">改为</span><span id="modalTo" class="v" style="color:var(--warn)"></span></div>
+    <div class="modalrow" style="display:none"></div>
+    <div class="modaltip">
+      会先把 <span class="mono">hermes.env</span> 备份一份，再重启 daemon —— 约 40–60 秒，
+      期间记忆写入暂停。重启完成前，「文件里 / 实际生效」都不会变成新值。
+    </div>
+    <div class="modalbtns">
+      <button id="modalCancel">取消</button>
+      <button id="modalOk" class="danger">确认切换并重启</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 服务端渲染时会把 BUILD 占位符换成 ui.html 的 mtime —— 用它判断自己是不是旧版本 */
+const BUILD = '__BUILD__';
+const $ = s => document.querySelector(s);
+const buildLabel = t => {
+  const n = Number(t);
+  if (!n) return String(t);
+  return new Date(n).toLocaleString('zh-CN',
+    { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\//g, '-');
+};
+$('#ver').textContent = 'v ' + buildLabel(BUILD);
+
+/* 四种颜色：info 进行中 / ok 成功 / warn 需要注意 / err 失败 */
+const banner = (msg, kind) => {
+  const b = $('#banner');
+  if (!msg) { b.className = 'banner'; b.textContent = ''; return; }
+  b.className = 'banner show ' + (kind || 'info');
+  b.textContent = msg;
+};
+
+// ---------- 忙状态：一个按钮一个 key，防重复点击 + 执行中反馈 ----------
+const BTN   = { apply: '#apply', test: '#test', reload: '#reload', openUi: '#openUi' };
+const LABEL = { apply: '应用并重启 daemon', test: '测试抽取', reload: '刷新', openUi: '打开网页版' };
+const busy  = { apply: false, test: false, reload: false, openUi: false };
+
+function setBusy(k, on, label, danger) {
+  busy[k] = on;
+  const b = $(BTN[k]);
+  b.disabled = on;
+  b.textContent = on ? (label || LABEL[k] + '…') : LABEL[k];
+  b.classList.toggle('working', on && !danger);
+  if (!on) b.classList.remove('danger', 'working');
+}
+
+let state = null, restarting = false, okLoads = 0, lastErr = null;
+let MODELS = [], shown = [], cursor = 0;
+let modalOpen = false;
+
+const normalize = m => String(m || '').replace(/^openai\//, '');
+function currentModel() {
+  const f = state && state.file && (state.file.members || []).find(x => x.name === 'default');
+  return f ? f.model : '';
+}
+/* 唯一判定：填了值、和当前不同、没在忙 */
+function canApply() {
+  const v = $('#pick').value.trim();
+  if (!v || busy.apply || restarting) return false;
+  const cur = normalize(currentModel());
+  return !cur || normalize(v) !== cur;
+}
+/* 输入框 → 状态条 + 按钮 的唯一同步点。
+   用户最容易误解的地方：以为在框里选了就等于切换了。
+   所以这里用一整条醒目状态条说明「已选但还没生效」。 */
+function refreshApplyState() {
+  if (busy.apply) return;
+  const v = $('#pick').value.trim();
+  const cur = normalize(currentModel());
+  const same = !!(v && cur && normalize(v) === cur);
+  const ready = !!(v && !same);
+
+  $('#apply').disabled = !canApply();
+  $('#apply').classList.toggle('ready', ready && !busy.apply && !restarting);
+
+  const ps = $('#pickState');
+  if (!v) { ps.className = 'pickstate'; ps.textContent = ''; return; }
+  if (same) {
+    ps.className = 'pickstate show same';
+    ps.textContent = '这就是当前在用的模型，不用改。';
+  } else {
+    ps.className = 'pickstate show ready';
+    ps.innerHTML = '⚠ 已选择 <b>' + v + '</b>，但<b>还没生效</b> —— 磁盘和进程里仍然是 <b>' +
+      (currentModel() || '旧值') + '</b>。点下面的「应用并重启 daemon」才会真正切换。';
+  }
+}
+
+function fmtDate(s, withYear) {
+  if (!s) return '—';
+  const d = new Date(s);
+  if (isNaN(d)) return String(s);
+  const o = { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false };
+  if (withYear) o.year = 'numeric';
+  return d.toLocaleString('zh-CN', o).replace(/\//g, '-');
+}
+const fmtNum  = n => (typeof n === 'number' ? n.toLocaleString('en-US') : '—');
+const fmtSize = b => (typeof b !== 'number' ? '—' : b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B');
+
+// ---------- 模型索引 ----------
+function buildModels(mo) {
+  const out = [];
+  (mo.autos || []).forEach(id => out.push({ id, prov: '', g: '自动路由 · 同模型跨账号池' }));
+  (mo.groups || []).forEach(id => out.push({ id, prov: '', g: '路由组 · 多模型故障转移' }));
+  (mo.providers || []).forEach(p =>
+    (p.models || []).forEach(id => out.push({ id, prov: p.name, g: '直连供应商' }))
+  );
+  return out;
+}
+function filterModels(q) {
+  const kw = (q || '').trim().toLowerCase();
+  if (!kw) return MODELS;
+  return MODELS.filter(x => (x.id + ' ' + x.prov).toLowerCase().includes(kw));
+}
+function renderMenu(q) {
+  shown = filterModels(q).slice(0, 200);
+  cursor = 0;
+  const menu = $('#menu');
+  if (!shown.length) {
+    menu.innerHTML = '<div class="empty">没有匹配 —— 换个词，或直接粘贴完整 id</div>';
+  } else {
+    let html = '', lastG = null;
+    shown.forEach((x, i) => {
+      if (x.g !== lastG) { html += '<div class="grp">' + x.g + '</div>'; lastG = x.g; }
+      html += '<div class="item' + (i === cursor ? ' act' : '') + '" data-i="' + i + '">' +
+                '<span class="id">' + x.id + '</span>' +
+                (x.prov ? '<span class="prov">' + x.prov + '</span>' : '') +
+              '</div>';
+    });
+    menu.innerHTML = html;
+  }
+  menu.classList.add('show');
+}
+const closeMenu = () => $('#menu').classList.remove('show');
+function pickItem(i) {
+  const x = shown[i];
+  if (!x) return;
+  $('#pick').value = x.id;
+  closeMenu();
+  refreshApplyState();
+}
+function moveCursor(d) {
+  if (!$('#menu').classList.contains('show')) return;
+  cursor = Math.max(0, Math.min(shown.length - 1, cursor + d));
+  const items = $('#menu').querySelectorAll('.item');
+  items.forEach((el, i) => el.classList.toggle('act', i === cursor));
+  const act = items[cursor];
+  if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+}
+
+// ---------- 打开外部地址（sandbox 无 allow-popups，交服务端 open）----------
+async function openUrl(u) {
+  if (!u) return false;
+  try {
+    const r = await fetch('/api/open', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: u }),
+    }).then(r => r.json());
+    $('#out').textContent = r.ok ? '已在浏览器打开：' + r.opened : '打开失败：' + r.error;
+    return !!r.ok;
+  } catch (e) {
+    $('#out').textContent = '打开失败：' + e.message;
+    return false;
+  }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-open]');
+  if (el && el.dataset.open && !busy.openUi) { e.preventDefault(); openUrl(el.dataset.open); }
+});
+
+// ---------- 加载 ----------
+async function load() {
+  try {
+    const [st, mo] = await Promise.all([
+      fetch('/api/state').then(r => r.json()),
+      fetch('/api/models').then(r => r.json()).catch(e => ({ error: String(e) })),
+    ]);
+    state = st;
+    okLoads++;
+    lastErr = null;
+
+    /* 自愈：服务端 ui.html 比我这版新 → 静默刷新一次。
+       novadesk 的 page frame 会一直缓存旧文档，不做这一步用户看到的永远是老界面。
+       防死循环不能靠页面内变量（刷新后它重置成 false，会无限刷）——
+       用 URL 上的 `_b=<目标 uiBuild>` 当「我已经为这个版本刷过一次了」的凭据：
+       服务端每次更新，目标值就变，于是允许再刷一次；同一版本只刷一次。 */
+    if (st.uiBuild && String(st.uiBuild) !== String(BUILD)) {
+      const tried = new URL(location.href).searchParams.get('_b');
+      if (tried !== String(st.uiBuild)) {
+        const u = new URL(location.href);
+        u.searchParams.set('_b', String(st.uiBuild));
+        location.replace(u.toString());
+        return;
+      }
+      // 为这个版本刷过一次了还是旧界面 → 刷新被拦住了，别再折腾，明确告诉人
+      banner('界面有更新（当前 v ' + buildLabel(BUILD) + ' → 最新 v ' + buildLabel(st.uiBuild) +
+             '），自动刷新没生效，请手动刷新一次。', 'warn');
+    }
+
+    // --- 记忆库 ---
+    const h = st.daemon.health || {};
+    const healthy = h.status === 'healthy' && h.database === 'connected';
+    const cls = healthy ? 'ok' : (restarting ? 'spin' : 'bad');
+    $('#bankHealth').innerHTML = '<span class="dot ' + cls + '"></span>' +
+      (healthy ? 'daemon 健康 · 数据库已连接'
+              : (restarting ? 'daemon 重启中…' : '异常：' + (h.status || 'unreachable')));
+    $('#pidLine').textContent = st.daemon.pid
+      ? 'PID ' + st.daemon.pid + (st.daemon.startedAt ? ' · ' + st.daemon.startedAt : '') : '';
+
+    const bk = st.bank || {};
+    const apiUrl = bk.apiUrl || '';
+    $('#apiLink').textContent = apiUrl ? apiUrl + '  ↗' : '—';
+    $('#apiLink').dataset.open = apiUrl;
+    $('#apiLink').classList.toggle('off', !apiUrl);
+    $('#uiLink').textContent = bk.uiAlive ? 'Control Plane  ↗' : 'Control Plane（没在跑）';
+    $('#uiLink').dataset.open = bk.uiAlive ? (bk.uiUrl || '') : '';
+    $('#uiLink').classList.toggle('off', !bk.uiAlive);
+
+    const s = bk.stats || {};
+    if (s.error || s.total_nodes === undefined) {
+      $('#stats').innerHTML = restarting
+        ? '<div class="stat"><b>…</b><span>重启中，稍后自动恢复</span></div>'
+        : '<div class="stat"><b>—</b><span>读不到统计</span></div>';
+      $('#statsNote').textContent = restarting ? '' : ('stats 接口错误：' + (s.error || '无数据'));
+    } else {
+      const cells = [
+        ['', fmtNum(s.total_nodes), '条事实'],
+        ['', fmtNum(s.total_links), '条关联'],
+        ['', fmtNum(s.total_documents), '个文档'],
+        ['', s.last_memory_write_at ? fmtDate(s.last_memory_write_at) : '—', '最近写入'],
+        [s.pending_operations ? 'warn' : '', fmtNum(s.pending_operations), '待处理'],
+        [s.failed_operations ? 'bad' : '', fmtNum(s.failed_operations), '历史失败'],
+      ];
+      $('#stats').innerHTML = cells.map(([c, v, l]) =>
+        '<div class="stat ' + c + '"><b>' + v + '</b><span>' + l + '</span></div>').join('');
+      const oc = s.operations_by_status || {};
+      $('#statsNote').textContent = '累计操作：完成 ' + fmtNum(oc.completed) + ' · 失败 ' + fmtNum(oc.failed) +
+        ' · 待处理 ' + fmtNum(oc.pending) + (s.failed_consolidation ? '；整合失败 ' + s.failed_consolidation : '');
+    }
+
+    // --- 模型：写入/重启过程中不要用后端旧值覆盖界面 ---
+    const f = (st.file.members || []).find(x => x.name === 'default');
+    const l = st.live ? (st.live.members || []).find(x => x.name === 'default') : null;
+    if (!busy.apply) {
+      $('#fileModel').textContent = f ? f.model : '—';
+      $('#fileModel').classList.remove('pending');
+    }
+    $('#liveModel').textContent = l ? l.model : '读不到进程环境（可能 JSON 带空格）';
+    $('#apiBase').textContent = f ? f.api_base : '—';
+
+    // --- 路由组展开：default 指向 novadesk 的 group/xxx 时，列出组内成员 ---
+    const gb = $('#groupBox');
+    const grp = f && f.group;
+    if (grp) {
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      gb.style.display = '';
+      gb.innerHTML =
+        '<div class="row" style="margin-bottom:5px">' +
+          '<span class="k">路由组</span>' +
+          '<span class="mono">' + esc(grp.id) + '</span>' +
+          '<span class="tag">' + esc(grp.routing || '—') + ' · stays ' + esc(grp.affinity || '—') + '</span>' +
+        '</div>' +
+        grp.members.map(mb =>
+          '<div class="row" style="margin-top:3px;align-items:baseline">' +
+            '<span class="tag">' + mb.order + '</span>' +
+            '<span>' + esc(mb.providerName) + '</span>' +
+            '<span class="mono muted" style="font-size:12px">' + esc(mb.model || mb.full) + '</span>' +
+          '</div>'
+        ).join('') +
+        '<div class="muted" style="font-size:11px;margin-top:6px">' +
+          '按顺序用：第 1 个失败或冷却才走下一个。改组内成员在 novadesk 里改（novadesk group set ' + esc(grp.id) + ' …），这里不用动，也不用重启。' +
+        '</div>';
+    } else {
+      gb.style.display = 'none';
+      gb.innerHTML = '';
+    }
+
+    /* 重启中也算“待生效”：此时 live 读不到，不能因此显示“当前生效” */
+    const drift = !!(restarting || (l && f && l.model !== f.model));
+    $('#liveTag').style.display  = drift ? 'none' : '';
+    $('#staleTag').style.display = drift ? '' : 'none';
+    $('#liveModel').classList.toggle('pending', drift);
+
+    // --- 降级模型 ---
+    const bks = (st.file.members || []).filter(x => x.name !== 'default');
+    $('#backupBody').innerHTML = bks.length
+      ? bks.map(x => '<div>' + x.name + ' → ' + x.model + '<br><span class="muted">' + x.api_base + '</span></div>').join('')
+      : '<span style="font-size:12px">没有独立降级模型</span>';
+    $('#backupTitle').textContent = bks.length ? '降级模型 backup' : '降级模型';
+    $('#backupTag').textContent = bks.length ? '主模型挂了自动切它' : '不需要，组内已兜底';
+    $('#backupHint').textContent = bks.length
+      ? '备份不改。主模型（走 novadesk）失败/冷却时由 litellm 自动切到它。它挂了就等于没有降级。'
+      : '不需要单独降级。主模型本身是路由组，组内成员按顺序秒级切换；全组都挂时任务进队列重试，不会丢。';
+
+    // --- 配置备份 ---
+    const baks = st.backups || [];
+    $('#bakCount').textContent = baks.length ? baks.length + ' 份 · 最新 ' + fmtDate(baks[0].mtime) : '还没有';
+    $('#bakList').innerHTML = baks.length
+      ? baks.map(b => {
+          const auto = b.name.endsWith('.bak-last-apply');
+          return '<div class="bak"><span class="t">' + fmtDate(b.mtime) + '</span>' +
+            '<span class="n">' + (auto ? '↑ 每次应用前自动覆盖（只留这一份）' : b.name) + '</span>' +
+            '<span class="s">' + fmtSize(b.size) + '</span></div>';
+        }).join('')
+      : '<div class="bak"><span class="n muted">（无）</span></div>';
+
+    // --- banner：只有空闲时才让轮询改它，否则会盖掉执行中的提示 ---
+    if (!restarting && !modalOpen && !busy.apply && !busy.test) {
+      if (st.pendingRestart) banner('配置文件已改，daemon 还在用旧值 —— 点「应用并重启」才会生效。', 'warn');
+      else banner('', '');
+    }
+
+    if (!mo.error) {
+      MODELS = buildModels(mo);
+      if (!$('#pick').value) {
+        $('#modelHint').textContent = 'novadesk 共 ' + mo.total + ' 个（' +
+          (mo.autos || []).length + ' auto · ' + (mo.groups || []).length + ' group · ' +
+          (mo.providers || []).length + ' 家直连），点输入框看全部，可按中文供应商名搜';
+        if (f) $('#pick').placeholder = '搜「讯飞」「spark」「auto/」… 当前：' + f.model;
+      }
+    } else {
+      $('#modelHint').textContent = '拉不到模型列表：' + mo.error;
+    }
+
+    refreshApplyState();
+    $('#test').disabled = !healthy || busy.test;
+  } catch (e) {
+    lastErr = e.message;
+    if (okLoads === 0) {
+      $('#bankHealth').innerHTML = '<span class="dot bad"></span>连不上本地服务';
+      banner('读取状态失败：' + e.message + '（每 15 秒自动重试）', 'err');
+    }
+  }
+}
+
+// ---------- 交互 ----------
+$('#pick').addEventListener('input', () => {
+  renderMenu($('#pick').value);
+  refreshApplyState();
+});
+$('#pick').addEventListener('focus', () => renderMenu($('#pick').value));
+$('#pick').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); moveCursor(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); moveCursor(-1); }
+  else if (e.key === 'Enter') {
+    if ($('#menu').classList.contains('show') && shown[cursor]) { e.preventDefault(); pickItem(cursor); }
+  } else if (e.key === 'Escape') closeMenu();
+});
+$('#menu').addEventListener('mousedown', e => {
+  const it = e.target.closest('.item');
+  if (it) { e.preventDefault(); pickItem(Number(it.dataset.i)); }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.picker')) closeMenu();
+});
+
+// ---------- 应用：一次点击 → 页面内确认面板 ----------
+// 之前用「再点一次确认」的两段式，用户点了第一次看按钮变了以为完成，就放弃了。
+// 改成明确的确认面板：当前值 / 目标值 / 代价 一次说清，两个按钮点一个就完事。
+function openConfirm() {
+  if (busy.apply || restarting) return;
+  const model = $('#pick').value.trim();
+  if (!model || !canApply()) return;
+  modalOpen = true;
+  $('#modalFrom').textContent = currentModel() || '—';
+  $('#modalTo').textContent = model;
+  $('#modal').classList.add('show');
+}
+function closeConfirm() {
+  modalOpen = false;
+  $('#modal').classList.remove('show');
+}
+$('#apply').addEventListener('click', openConfirm);
+$('#modalCancel').addEventListener('click', closeConfirm);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeConfirm(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalOpen) closeConfirm(); });
+
+$('#modalOk').addEventListener('click', async () => {
+  if (busy.apply) return;
+  const model = $('#modalTo').textContent.trim();
+  if (!model) return;
+  closeConfirm();
+
+  const pendingModel = model;
+  restarting = true;
+  setBusy('apply', true, '写入中…', true);
+  $('#pick').disabled = true;
+  $('#apply').classList.remove('ready');
+  banner('正在写入配置…', 'info');
+
+  try {
+    const r = await fetch('/api/apply', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model }),
+    }).then(r => r.json());
+
+    if (!r.ok) {
+      restarting = false;
+      setBusy('apply', false);
+      $('#pick').disabled = false;
+      banner('写入失败：' + r.error, 'err');
+      $('#out').textContent = JSON.stringify(r, null, 2);
+      refreshApplyState();
+      return;
+    }
+
+    // 乐观同步：文件确实改了，界面立刻显示新值 + “待重启”，不等下一轮轮询
+    $('#fileModel').textContent = r.applied || pendingModel;
+    $('#fileModel').classList.add('pending');
+    $('#staleTag').style.display = '';
+    $('#liveTag').style.display = 'none';
+    $('#liveModel').classList.add('pending');
+    $('#out').textContent = JSON.stringify(r, null, 2);
+
+    await pollUntilHealthy();
+  } catch (e) {
+    restarting = false;
+    setBusy('apply', false);
+    $('#pick').disabled = false;
+    banner('请求失败：' + e.message, 'err');
+    refreshApplyState();
+  }
+});
+
+async function pollUntilHealthy() {
+  const t0 = Date.now();
+  let lastPid = state && state.daemon ? state.daemon.pid : null;
+  for (let i = 0; i < 45; i++) {
+    const sec = Math.round((Date.now() - t0) / 1000);
+    setBusy('apply', true, '重启中 ' + sec + 's…', true);
+    banner('daemon 重启中（已 ' + sec + ' 秒，通常 40–60 秒）。重启期间记忆写入暂停，本页自动刷新。', 'info');
+    await new Promise(r => setTimeout(r, 2000));
+    await load();
+
+    const healthy = state && state.daemon.health.status === 'healthy';
+    const pidChanged = state && state.daemon.pid && state.daemon.pid !== lastPid;
+    const fileOk = state && !state.pendingRestart;
+
+    if (healthy && fileOk && pidChanged) {
+      restarting = false;
+      setBusy('apply', false);
+      $('#pick').disabled = false;
+      $('#pick').value = '';
+      $('#fileModel').classList.remove('pending');
+      $('#liveModel').classList.remove('pending');
+      $('#staleTag').style.display = 'none';
+      $('#liveTag').style.display = '';
+      banner('✓ 已生效：新 daemon（PID ' + state.daemon.pid + '）在跑，主模型 ' + normalize(currentModel()), 'ok');
+      $('#out').textContent = '完成于 ' + fmtDate(new Date(), true);
+      refreshApplyState();
+      setTimeout(() => { if (!restarting && !modalOpen) banner('', ''); }, 6000);
+      return;
+    }
+    lastPid = state && state.daemon ? state.daemon.pid : lastPid;
+  }
+  restarting = false;
+  setBusy('apply', false);
+  $('#pick').disabled = false;
+  banner('等了 90 秒 daemon 还没起来，去看 ~/.hindsight/profiles/hermes.log', 'err');
+  refreshApplyState();
+}
+
+$('#test').addEventListener('click', async () => {
+  if (busy.test) return;
+  setBusy('test', true, '测试中…');
+  banner('正在真调一次 LLM 做抽取测试（不写库）…', 'info');
+  $('#out').textContent = '测试中…';
+  try {
+    const r = await fetch('/api/test', { method: 'POST' }).then(r => r.json());
+    $('#out').textContent = JSON.stringify(r, null, 2);
+    if (r.ok) {
+      const t = r.usage ? (r.usage.total_tokens || r.usage.total) : null;
+      banner('✓ 抽取正常：' + r.facts + ' 条事实' + (t ? '，' + t + ' tokens' : ''), 'ok');
+    } else {
+      banner('✗ 抽取失败：' + r.error, 'err');
+    }
+  } catch (e) {
+    banner('测试请求失败：' + e.message, 'err');
+    $('#out').textContent = '失败：' + e.message;
+  } finally {
+    setBusy('test', false);
+    $('#test').disabled = !(state && state.daemon.health.status === 'healthy');
+    setTimeout(() => { if (!restarting && !modalOpen && !busy.apply) banner('', ''); }, 7000);
+  }
+});
+
+$('#openUi').addEventListener('click', async () => {
+  if (busy.openUi) return;
+  const url = state && state.bank && state.bank.uiUrl;
+  if (!url) { banner('Control Plane 没在跑，先启动它', 'warn'); return; }
+  setBusy('openUi', true, '打开中…');
+  const ok = await openUrl(url);
+  setBusy('openUi', false);
+  if (ok) setTimeout(() => { if (!restarting && !busy.test) banner('', ''); }, 3000);
+});
+
+$('#reload').addEventListener('click', async () => {
+  if (busy.reload || busy.apply) return;
+  setBusy('reload', true, '刷新中…');
+  await load();
+  setBusy('reload', false);
+  if (lastErr) banner('刷新失败：' + lastErr, 'err');
+});
+
+load();
+setInterval(() => { if (!restarting && !busy.apply) load(); }, 15000);
+</script>
+</body>
+</html>

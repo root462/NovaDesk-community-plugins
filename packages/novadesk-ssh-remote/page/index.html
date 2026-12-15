@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSH 远端接入</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_novadesk/bridge.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><div><p class="eyebrow">NOVADESK · SSH</p><h1>把本地模型带到服务器</h1><p class="muted">通过 SSH 连接，在服务器上的 agent 中使用这台电脑的 NovaDesk。</p></div><button id="refresh">刷新状态</button></header>
+    <div id="notice" role="status" aria-live="polite">正在连接后台助手…</div>
+    <div class="layout">
+      <aside><div class="section-title"><h2>服务器</h2><button id="new">＋ 新建</button></div><div id="profiles"></div><p class="muted small">连接会在后台保持。断线后每 15 秒重试；关闭插件后断开。</p></aside>
+      <section class="editor">
+        <h2 id="editor-title">添加服务器</h2>
+        <div class="fields">
+          <label>显示名称<input id="name" placeholder="例如：实验室 GPU"></label>
+          <label>SSH 主机<input id="host" list="hosts" placeholder="my-server 或 user@host" autocomplete="off"><datalist id="hosts"></datalist></label>
+          <label>本地 NovaDesk 端口<input id="local-port" type="number" min="1" max="65535" value="3425"></label>
+          <label>服务器监听端口<input id="remote-port" type="number" min="1" max="65535" value="13425"></label>
+        </div>
+        <label>Agent 使用的模型<input id="model" list="models" value="group/default" placeholder="provider/model"><datalist id="models"></datalist></label>
+        <p class="muted small">沿用 ~/.ssh/config 中的密钥与跳板机。首次连接请先在终端 ssh 到该主机，确认指纹及免密登录。保存修改会断开当前连接。</p>
+        <div class="buttons"><button id="save" class="primary">保存配置</button><button id="connect">连接</button><button id="disconnect">断开</button><button id="delete" class="danger">删除</button></div>
+        <div id="connection" class="connection">保存后即可连接。</div>
+        <div class="agent-box">
+          <h2>接入服务器上的 agent</h2>
+          <p class="muted">复用服务器 NovaDesk 本体的 agent 接入、模型同步和恢复逻辑。本体支持的 agent，可通过同一入口配置。</p>
+          <div class="buttons"><button id="native-inspect">检测本体及 agent</button><button id="native-setup">配置 / 启动远端 NovaDesk</button></div>
+          <p class="muted small">服务器需先安装 NovaDesk 和 curl。「配置 / 启动」会添加本机模型源；网关未运行时，使用本体的 daemon 命令启动服务。密钥与跳板机仍沿用 SSH 配置。</p>
+          <label>NovaDesk agent ID<input id="native-agent" list="native-agent-suggestions" value="pi" placeholder="例如 omp、pi、dsh，也可输入其他本体支持的 ID"><datalist id="native-agent-suggestions"><option value="omp"><option value="pi"><option value="dsh"><option value="codex"><option value="claude"><option value="opencode"><option value="gemini"><option value="goose"><option value="crush"><option value="zed"></datalist></label>
+          <div class="buttons"><button id="native-apply" class="primary">接入所选模型</button><button id="native-restore">通过本体恢复配置</button></div>
+          <pre id="native-report" class="muted small" style="white-space:pre-wrap;overflow-wrap:anywhere">检测后在这里显示服务器 NovaDesk 支持的 agent。列表由本体提供。</pre>
+          <p class="muted small">接入后按本体提示重启 agent，再直接运行原命令。新增 agent 支持随服务器 NovaDesk 版本更新，插件无需新增适配器。</p>
+        </div>
+      </section>
+    </div>
+    <footer id="sample-time" class="muted small"></footer>
+  </main>
+</body>
+</html>

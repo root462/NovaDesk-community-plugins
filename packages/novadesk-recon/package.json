@@ -1,0 +1,31 @@
+{
+  "name": "novadesk-recon",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "A novadesk page that forecasts Codex and Claude quota depletion and marks account resets.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minhuw/novadesk-recon.git"
+  },
+  "main": "./index.mjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "name": "Reserve",
+    "summary": {
+      "en": "Codex and Claude depletion forecasts with account reset times.",
+      "zh": "分别预测 Codex 和 Claude 的额度耗尽时间，并标出账号重置。"
+    },
+    "page": {
+      "title": "Reserve",
+      "titles": { "zh": "储备", "zh-TW": "儲備" },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": { "port": 3478, "option": "port" }
+    },
+    "options": { "port": 3478, "dir": "" }
+  },
+  "engines": { "node": ">=18" }
+}

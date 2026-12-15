@@ -1,0 +1,47 @@
+{
+  "name": "novadesk-breeze-blue",
+  "version": "0.8.0",
+  "description": "Breeze Blue TTS provider plugin for NovaDesk: email/password sign-in with auto-renewal for the web session, a paste-once browser login for NAS/Docker, and daily credit check-in",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "author": "LumenMarch",
+  "contributors": [
+    "DC1024"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DC1024/novadesk-breeze-blue.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode-plugin",
+    "breeze",
+    "breezeblue",
+    "tts",
+    "text-to-speech",
+    "provider",
+    "checkin"
+  ],
+  "novadesk": {
+    "name": "BreezeBlue",
+    "summary": {
+      "en": "Breeze Blue text-to-speech with daily credit check-in. Sign in with email and password (no browser, auto-renewed) or paste a cookie once — works on a NAS or in Docker.",
+      "zh": "Breeze Blue 文本转语音，附带每日积分自动领取。可直接填邮箱密码登录（不用浏览器、自动续期），装在 NAS / Docker 上同样可用。"
+    },
+    "icon": "https://breezeblue.ai/favicon.png"
+  }
+}

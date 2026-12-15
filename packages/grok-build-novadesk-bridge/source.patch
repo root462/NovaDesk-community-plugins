@@ -1,0 +1,2168 @@
+diff --git a/protocols/cursor/agent_v1.proto b/protocols/cursor/agent_v1.proto
+index ca35974..6429ea9 100644
+--- a/protocols/cursor/agent_v1.proto
++++ b/protocols/cursor/agent_v1.proto
+@@ -337,6 +337,16 @@ message AgentRunRequest {
+   optional string run_id = 25;
+   optional string agent_session_id = 26;
+   optional bool client_supports_prompt_context_usage_rpc = 27;
++  optional bool client_supports_routed_model_update = 28;
++  optional bytes system_prompt_spec = 29;
++  optional bytes client_llm_gateway_credential = 30;
++  optional bool client_supports_preview_card = 31;
++  optional bool started_as_new_project = 32;
++  optional bool first_project_onboarding = 33;
++  optional uint32 next_interaction_query_id = 34;
++  optional bytes voice_call_notes = 35;
++  optional string transcript_parent_conversation_id = 36;
++  optional bool emit_model_call_usage = 37;
+ }
+ 
+ // Copied from: local:agent.v1.AgentServerMessage (var: qW)
+@@ -1629,7 +1639,9 @@ message ConversationStateStructure {
+   repeated string pending_tool_calls = 4;
+   ConversationTokenDetails token_details = 5;
+   optional bytes summary = 6;
+-  optional bytes plan = 7;
++  // Cursor 3.27 sends tag 7 with a non-length-delimited wire type, so the old
++  // `optional bytes plan = 7` made every AgentRunRequest fail to decode.
++  // Drop the field: unknown tags are skipped instead of aborting the parse.
+   repeated string previous_workspace_uris = 9;
+   optional AgentMode mode = 10;
+   optional bytes summary_archive = 11;
+@@ -1655,6 +1667,21 @@ message ConversationStateStructure {
+   map<string, bytes> subagent_state_refs = 31;
+   optional GoalState goal_state = 32;
+   optional bool is_root_project_conversation = 33;
++  repeated string completed_ask_question_tool_call_ids = 34;
++  repeated string durable_skill_blocks = 35;
++  optional string durable_custom_mode_id = 36;
++  optional uint32 message_count_at_last_compaction = 37;
++  repeated string recent_user_message_ids = 38;
++  optional uint32 recent_user_message_ids_older_turn_count = 39;
++  optional bytes turn_telemetry = 40;
++  repeated string mentioned_agent_ids = 42;
++  repeated bytes voice_call_utterances = 43;
++  optional bytes voice_call_pending_answer = 44;
++  repeated string voice_call_time_task_ids = 45;
++  optional bool writes_voice_call_utterances = 46;
++  optional bool voice_calls_read_utterances = 47;
++  optional string user_time_zone = 49;
++  optional string project_coordinator_system_section = 50;
+ }
+ 
+ // Copied from: local:agent.v1.ConversationStep (var: MG)
+diff --git a/server/examples/novadesk_smoke.rs b/server/examples/novadesk_smoke.rs
+new file mode 100644
+index 0000000..9590ae9
+--- /dev/null
++++ b/server/examples/novadesk_smoke.rs
+@@ -0,0 +1,48 @@
++//! Explicit live smoke test: args are proxy URL and catalogue model hash.
++use cursor_server::cursor::protocol::{connect,proto::{agent::v1 as pb,aiserver::v1 as ai}};
++use prost::Message;
++use futures_util::StreamExt;
++use std::time::Duration;
++async fn append(client:&reqwest::Client,id:&str,seq:i64,message:pb::AgentClientMessage) -> Result<(),Box<dyn std::error::Error>> {
++ let body=ai::BidiAppendRequest{data:hex::encode(message.encode_to_vec()),request_id:Some(ai::BidiRequestId{request_id:id.into()}),append_seqno:seq,..Default::default()};
++ let r=client.post("https://api2.cursor.sh/aiserver.v1.BidiService/BidiAppend").header("Content-Type","application/proto").body(body.encode_to_vec()).send().await?;
++ if !r.status().is_success(){return Err(format!("append {}: {}",r.status(),r.text().await?).into());} Ok(())
++}
++#[tokio::main]
++async fn main()->Result<(),Box<dyn std::error::Error>>{
++ let args:Vec<_>=std::env::args().collect();
++ let client=reqwest::Client::builder().proxy(reqwest::Proxy::all(&args[1])?).timeout(Duration::from_secs(120)).build()?;
++ let id=format!("bridge-smoke-{}",uuid::Uuid::new_v4());
++ let message=pb::AgentClientMessage{message:Some(pb::agent_client_message::Message::RunRequest(pb::AgentRunRequest{
++ action:Some(pb::ConversationAction{action:Some(pb::conversation_action::Action::UserMessageAction(pb::UserMessageAction{user_message:Some(pb::UserMessage{text:"Reply with exactly NOVADESK_BRIDGE_OK. Do not call any tools.".into(),message_id:format!("{id}-user"),mode:pb::AgentMode::Agent as i32,..Default::default()}),..Default::default()})),..Default::default()}),
++ conversation_id:Some(id.clone()),run_id:Some(id.clone()),requested_model:Some(pb::RequestedModel{model_id:args[2].clone(),..Default::default()}),..Default::default()}))};
++ append(&client,&id,0,message).await?;
++ let response=client.post("https://api2.cursor.sh/agent.v1.AgentService/RunSSE").header("Content-Type","application/proto").body(pb::BidiRequestId{request_id:id.clone()}.encode_to_vec()).send().await?.error_for_status()?;
++ let mut stream=response.bytes_stream();let mut buffer=Vec::new();let mut seq=1;let mut text=String::new();
++ while let Some(chunk)=stream.next().await {
++  buffer.extend_from_slice(&chunk?);
++  while buffer.len()>=5 {
++   let len=u32::from_be_bytes(buffer[1..5].try_into()?) as usize;
++   if buffer.len()<len+5 {break;}
++   let frame:Vec<_>=buffer.drain(..len+5).collect();
++   if frame[0]&connect::END_STREAM_FLAG!=0 {
++    let end:serde_json::Value=serde_json::from_slice(&frame[5..])?;
++    if end.get("error").is_some(){return Err(format!("stream error: {end}").into());}
++    if !text.contains("NOVADESK_BRIDGE_OK"){return Err(format!("unexpected response: {text}").into());}
++    println!("TLS proxy -> Cursor Bidi/RunSSE -> NovaDesk -> model -> Cursor stream: {text}");return Ok(());
++   }
++   let server=pb::AgentServerMessage::decode(&frame[5..])?;
++   let reply=match server.message {
++    Some(pb::agent_server_message::Message::InteractionUpdate(u))=>{if let Some(pb::interaction_update::Message::TextDelta(t))=u.message{text.push_str(&t.text);}None},
++    Some(pb::agent_server_message::Message::KvServerMessage(kv))=>Some(pb::AgentClientMessage{message:Some(pb::agent_client_message::Message::KvClientMessage(pb::KvClientMessage{id:kv.id,message:Some(pb::kv_client_message::Message::SetBlobResult(pb::SetBlobResult{error:None}))}))}),
++    Some(pb::agent_server_message::Message::ExecServerMessage(exec))=>{
++      if !matches!(exec.message,Some(pb::exec_server_message::Message::RequestContextArgs(_))){return Err("model requested an unexpected tool".into());}
++      append(&client,&id,seq,pb::AgentClientMessage{message:Some(pb::agent_client_message::Message::ExecClientControlMessage(pb::ExecClientControlMessage{message:Some(pb::exec_client_control_message::Message::StreamClose(pb::ExecClientStreamClose{id:exec.id}))}))}).await?;seq+=1;
++      Some(pb::AgentClientMessage{message:Some(pb::agent_client_message::Message::ExecClientMessage(pb::ExecClientMessage{id:exec.id,message:Some(pb::exec_client_message::Message::RequestContextResult(pb::RequestContextResult{result:Some(pb::request_context_result::Result::Success(pb::RequestContextSuccess{request_context:Some(pb::RequestContext::default()),..Default::default()}))})),..Default::default()}))})
++    },_=>None
++   };
++   if let Some(reply)=reply{append(&client,&id,seq,reply).await?;seq+=1;}
++  }
++ }
++ Err("stream closed before successful end".into())
++}
+diff --git a/server/src/api/cursor/bidi.rs b/server/src/api/cursor/bidi.rs
+index f069981..afa3d47 100644
+--- a/server/src/api/cursor/bidi.rs
++++ b/server/src/api/cursor/bidi.rs
+@@ -160,22 +160,36 @@ pub fn decode(request: &ai::BidiAppendRequest) -> Result<DecodedAppend> {
+         .map(|id| id.request_id.as_str())
+         .filter(|id| !id.is_empty())
+         .ok_or_else(|| Error::Protocol("BidiAppend request_id is required".into()))?;
+-    if !request.data_binary.is_empty() {
+-        return Err(Error::Protocol(
+-            "BidiAppend data_binary is not part of the captured protocol".into(),
+-        ));
+-    }
+-    if request.data.is_empty() {
++    // Cursor 3.29+ sends the AgentClientMessage as raw protobuf bytes in
++    // `data_binary` (client gate `bidi_append_binary_encoding_disabled`
++    // defaults to off); Cursor 3.28 and earlier send hex in `data`.
++    // Accept either encoding so both client generations keep working.
++    let payload = if !request.data_binary.is_empty() {
++        std::borrow::Cow::Borrowed(request.data_binary.as_slice())
++    } else if !request.data.is_empty() {
++        let bytes = hex::decode(&request.data)
++            .map_err(|error| Error::Protocol(format!("invalid BidiAppend hex: {error}")))?;
++        std::borrow::Cow::Owned(bytes)
++    } else {
+         return Err(Error::Protocol(
+             "BidiAppend contains no AgentClientMessage".into(),
+         ));
+-    }
+-    let payload = hex::decode(&request.data)
+-        .map_err(|error| Error::Protocol(format!("invalid BidiAppend hex: {error}")))?;
++    };
++    let message = match agent::AgentClientMessage::decode(payload.as_ref()) {
++        Ok(message) => message,
++        Err(error) => {
++            // 诊断用：解码失败时把原始报文落盘，便于对齐协议
++            let _ = std::fs::write(
++                std::env::temp_dir().join(format!("bidi-dump-{}.bin", request.append_seqno)),
++                payload.as_ref(),
++            );
++            return Err(error.into());
++        }
++    };
+     Ok(DecodedAppend {
+         request_id: request_id.into(),
+         seqno: request.append_seqno,
+-        message: agent::AgentClientMessage::decode(payload.as_slice())?,
++        message,
+     })
+ }
+ 
+diff --git a/server/src/api/cursor/handlers.rs b/server/src/api/cursor/handlers.rs
+index 623566a..f9aed3b 100644
+--- a/server/src/api/cursor/handlers.rs
++++ b/server/src/api/cursor/handlers.rs
+@@ -153,6 +153,18 @@ fn router_with_proxy(
+             analytics::BOOTSTRAP_STATSIG_PATH,
+             post(analytics::bootstrap_statsig),
+         )
++        .route(
++            "/aiserver.v1.InferenceService/RunInference",
++            axum::routing::any(inference_denial),
++        )
++        .route(
++            "/aiserver.v1.InferenceService/RunInferenceSSE",
++            axum::routing::any(inference_denial),
++        )
++        .route(
++            "/aiserver.v1.InferenceService/RunInferencePoll",
++            axum::routing::any(inference_denial),
++        )
+         .route("/auth/full_stripe_profile", get(account::stripe_profile))
+         .route("/auth/stripe_profile", get(account::stripe_profile))
+         .merge(tab::router())
+@@ -171,6 +183,18 @@ async fn health() -> StatusCode {
+     StatusCode::NO_CONTENT
+ }
+ 
++async fn inference_denial() -> Response<Body> {
++    let error_body = serde_json::json!({
++        "code": "permission_denied",
++        "message": "InferenceService.RunInference is not enabled for this account"
++    });
++    Response::builder()
++        .status(StatusCode::FORBIDDEN)
++        .header(header::CONTENT_TYPE, "application/json")
++        .body(Body::from(error_body.to_string()))
++        .unwrap()
++}
++
+ /// `NetworkService/IsConnected` probe. Cursor's always-local extension checks
+ /// connectivity roughly 10s after any slow request starts; a 404/error here is
+ /// treated as "network disconnected" and aborts in-flight work (e.g. commit
+@@ -232,10 +256,29 @@ async fn bidi_handler(
+ ) -> Result<Response<Body>> {
+     let (parts, body) = buffered(request).await?;
+     let request: ai::BidiAppendRequest = connect::decode_unary(&body)?;
+-    let decoded = bidi::decode(&request)?;
++    let decoded = match bidi::decode(&request) {
++        Ok(decoded) => decoded,
++        Err(error) => {
++            tracing::warn!(%error, "Cursor BidiAppend decode failed; forwarding to upstream official");
++            return proxy::forward(
++                Extension(proxy),
++                Request::from_parts(parts, Body::from(body)),
++            )
++            .await;
++        }
++    };
+     let first_model = decoded.model_id().map(str::to_owned);
+     let conversation_id = decoded.conversation_id().map(str::to_owned);
+     let trace_metadata = decoded.trace_metadata();
++    tracing::info!(
++        request_id = %decoded.request_id,
++        conversation_id = conversation_id.as_deref().unwrap_or(""),
++        action = trace_metadata
++            .get("action_type")
++            .and_then(|value| value.as_str())
++            .unwrap_or("none"),
++        "bidi append received"
++    );
+     let trace = registry.trace(&decoded.request_id);
+     let local = if let Some(model_id) = decoded.model_id() {
+         // 插件模型 ID 只在本地有意义,永远不转发到 Cursor 官方上游。
+@@ -261,15 +304,16 @@ async fn bidi_handler(
+     } else if registry.upstream(&decoded.request_id).await {
+         false
+     } else {
+-        trace.resume();
+-        trace.request(
+-            "bidi_request",
+-            body.clone(),
+-            trace_outcome(trace_metadata, false, "missing_transport", None),
++        // Agent-host transports can open a stream with server-bound traffic
++        // (heartbeats, exec results) before any model-bearing RunRequest, and
++        // retries reuse a fresh request id after a failed append. Upstream
++        // streams always identify their model on the first append, so an
++        // unknown model-less stream is treated as local instead of rejected.
++        tracing::info!(
++            request_id = decoded.request_id,
++            "routing model-less append to BYOK provider"
+         );
+-        return Err(crate::Error::Protocol(
+-            "first BidiAppend message must select a model".into(),
+-        ));
++        true
+     };
+     if first_model.is_some() {
+         trace.begin(
+diff --git a/server/src/bin/cursor-novadesk-bridge.rs b/server/src/bin/cursor-novadesk-bridge.rs
+new file mode 100644
+index 0000000..ba57a3f
+--- /dev/null
++++ b/server/src/bin/cursor-novadesk-bridge.rs
+@@ -0,0 +1,219 @@
++//! Headless Cursor protocol bridge. No desktop/account writes or management API.
++use std::{path::PathBuf, sync::Arc, time::Duration};
++use cursor_server::{api, config, cursor::{prompting::{PromptAssets, PromptCompiler}, transport::TransportRegistry}, local_app::CursorHarness, model::ModelConfigInput, network::NetworkClients, plugin::{PluginRegistry, PluginRuntime}, provider::ProviderRouter, search::WebCache, store::Store};
++use serde::Deserialize;
++use serde_json::json;
++use tokio_util::sync::CancellationToken;
++
++#[derive(Deserialize)]
++struct Connection { gateway: String, key: String, model: String, models: Vec<BridgeModel> }
++#[derive(Deserialize)]
++struct BridgeModel { id: String, #[serde(default)] name: String, context: Option<u64> }
++
++/// Cursor 的模型选择器只显示第一段名称（如 "Opus"），
++/// 避免 "Opus · routing group · group/opus" 这类三段长名。
++fn short_name(name: &str, id: &str) -> String {
++    name.split(" · ")
++        .next()
++        .filter(|segment| !segment.is_empty())
++        .unwrap_or(id)
++        .to_string()
++}
++
++fn catalogue(bytes: &[u8]) -> Result<Vec<ModelConfigInput>, Box<dyn std::error::Error>> {
++    let c: Connection = serde_json::from_slice(bytes)?;
++    let url = url::Url::parse(&c.gateway)?;
++    if url.scheme() != "http" || !matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]")) || !url.username().is_empty() || url.password().is_some() || url.query().is_some() || url.fragment().is_some() {
++        return Err("only a loopback NovaDesk gateway is supported".into());
++    }
++    if c.key.trim().is_empty() || !c.models.iter().any(|m| m.id == c.model) { return Err("missing gateway key or selected model".into()); }
++    let mut models = c.models;
++    models.sort_by_key(|m| m.id != c.model);
++    let mut seen = std::collections::HashSet::new();
++    models.into_iter().enumerate().map(|(i,m)| {
++        if !seen.insert(m.id.clone()) { return Err("duplicate model id".into()); }
++        Ok(serde_json::from_value(json!({
++            "sort_order": i, "display_name": short_name(&m.name, &m.id),
++            "group_name":"NovaDesk", "type":"openai", "base_url": c.gateway.trim_end_matches('/'),
++            "api_key":c.key, "tooltip_data":format!("NovaDesk / {}",m.id), "model_id":m.id,
++            "context_window_tokens":m.context.filter(|v| *v > 0),
++            "custom_headers_enabled":true, "custom_headers":{"User-Agent":"cursor-novadesk-bridge/0.2.15"}
++        }))?)
++    }).collect()
++}
++
++/// Diagnostics go to stderr: stdout carries the ready event the supervisor
++/// parses, so log output must never share that stream. The supervisor already
++/// redirects stderr into the size-limited engine log.
++fn init_diagnostics() {
++    use tracing_subscriber::prelude::*;
++    tracing_subscriber::registry()
++        .with(
++            tracing_subscriber::EnvFilter::try_from_default_env()
++                .unwrap_or_else(|_| "cursor_server=info".into()),
++        )
++        .with(
++            tracing_subscriber::fmt::layer()
++                .with_writer(std::io::stderr)
++                .with_ansi(false),
++        )
++        .init();
++}
++
++#[tokio::main]
++async fn main() -> Result<(), Box<dyn std::error::Error>> {
++    init_diagnostics();
++    config::set_subagent_sync(
++        std::env::var("CURSOR_BRIDGE_SUBAGENT_MODE").as_deref() == Ok("sync"),
++    );
++    let argument = std::env::args().nth(1);
++    if argument.as_deref() == Some("--version") {
++        println!("0.3.0");
++        return Ok(());
++    }
++    if argument.as_deref() == Some("--help") || argument.is_none() {
++        println!("cursor-novadesk-bridge 0.3.0\nUsage: cursor-novadesk-bridge --init-ca | CONNECTION.json\nRequires CURSOR_BYOK_DATA_DIR (absolute path). --init-ca never modifies certificate trust.");
++        return Ok(());
++    }
++    // A dedicated directory is mandatory: never open the desktop BYOK database.
++    if std::env::var_os("CURSOR_BYOK_DATA_DIR").is_none() { return Err("CURSOR_BYOK_DATA_DIR is required".into()); }
++    if argument.as_deref() == Some("--init-ca") {
++        let state = cursor_server::local_app::initialize_bridge_ca()?;
++        println!("{}", json!({"ca":state, "certificate":config::managed_data_dir()?.join("ca/ca.crt")}));
++        return Ok(());
++    }
++    let path = PathBuf::from(argument.unwrap());
++    let mut contents = tokio::fs::read(&path).await?;
++    let inputs = catalogue(&contents)?;
++    let root = config::managed_data_dir()?;
++    // Lite mode keeps SQLite in process memory. Request forwarding, runs and
++    // tool rounds keep working, but nothing is written to data/bridge.db.
++    let lite = std::env::var("CURSOR_BRIDGE_RUN_MODE").as_deref() == Ok("lite");
++    let store = if lite {
++        Store::connect_lite().await?
++    } else {
++        Store::connect(&format!("sqlite://{}",root.join("bridge.db").display())).await?
++    };
++    store.replace_bridge_models(&inputs).await?;
++    if lite {
++        // The in-memory database cannot remember the port across restarts, but
++        // Cursor keeps using the old http.proxy until it restarts. Reuse the
++        // port the supervisor observed last time; a busy port still falls back
++        // to a random one inside the proxy listener.
++        if let Some(port) = std::env::var("CURSOR_BRIDGE_PROXY_PORT").ok()
++            .and_then(|value| value.parse::<u16>().ok())
++            .filter(|port| *port != 0)
++        {
++            store.set_proxy_port(port).await?;
++        }
++    }
++    let plugins = PluginRegistry::managed(store.clone(), PluginRuntime::managed()?, "1.0.1".into())?;
++    let clients = NetworkClients::new(store.clone());
++    let provider = Arc::new(ProviderRouter::new(store.clone(),plugins.clone(),clients.clone(),Duration::from_secs(3600),Duration::from_secs(1800)));
++    let registry = TransportRegistry::with_plugins(store.clone(),provider,PromptCompiler::new(PromptAssets::embedded()?),WebCache::managed()?,plugins,root.join("rules"));
++    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
++    let address = listener.local_addr()?;
++    registry.web_cache().set_service_addr(address);
++    let router = api::router(registry.clone(),clients)?
++        .layer(axum::Extension(cursor_server::cursor::services::model_catalog::LocalCatalogOnly));
++    let harness = CursorHarness::new(store.clone())?;
++    harness.set_backend_addr(address);
++    let proxy = harness.start_proxy_only().await?;
++    let shutdown = CancellationToken::new();
++    let cancel = shutdown.clone();
++    let server = tokio::spawn(async move { axum::serve(listener,router).with_graceful_shutdown(async move {cancel.cancelled().await}).await });
++    println!("{}",json!({"event":"ready","proxy":proxy,"backend":format!("http://{address}"),"models":inputs.len(),"mode":if lite{"lite"}else{"default"}}));
++    // The supervisor owns stdin. Its death must not leave an orphan TLS proxy.
++    let parent_closed = CancellationToken::new();
++    let parent_signal = parent_closed.clone();
++    std::thread::spawn(move || {
++        use std::io::Read;
++        let mut buf = [0u8; 64];
++        while matches!(std::io::stdin().read(&mut buf), Ok(n) if n > 0) {}
++        parent_signal.cancel();
++    });
++    let mut interval = tokio::time::interval(Duration::from_secs(2));
++    #[cfg(unix)]
++    let terminate = async {
++        if let Ok(mut signal) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
++            signal.recv().await;
++        }
++    };
++    #[cfg(not(unix))]
++    let terminate = std::future::pending::<()>();
++    let mut terminate = Box::pin(terminate);
++    loop {
++        tokio::select! {
++            _ = tokio::signal::ctrl_c() => break,
++            _ = &mut terminate => break,
++            _ = parent_closed.cancelled() => break,
++            _ = interval.tick() => {
++                if server.is_finished() { break; }
++                match tokio::fs::read(&path).await {
++                    Ok(next) if next != contents => match catalogue(&next) {
++                        Ok(inputs) => {
++                            if store.replace_bridge_models(&inputs).await.is_ok() {
++                                contents = next;
++                                println!("{}",json!({"event":"catalogue","models":inputs.len()}));
++                            } else { eprintln!("catalogue update failed; retaining last complete catalogue"); }
++                        }
++                        Err(_) => eprintln!("invalid catalogue; retaining last complete catalogue"),
++                    },
++                    _ => {},
++                }
++            }
++        }
++    }
++    harness.stop_proxy_only().await;
++    registry.shutdown().await;
++    shutdown.cancel();
++    let _ = tokio::time::timeout(Duration::from_secs(10),server).await;
++    Ok(())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    fn config() -> serde_json::Value { json!({"gateway":"http://127.0.0.1:3425/v1","key":"test-only","model":"p/b","models":[{"id":"p/a","name":"A","context":200000},{"id":"p/b","name":"B"}]}) }
++    #[test]
++    fn selected_model_first_and_route_preserved() {
++        let models=catalogue(&serde_json::to_vec(&config()).unwrap()).unwrap();
++        assert_eq!(models[0].model_id,"p/b");
++        assert_eq!(models[1].context_window_tokens,Some(200000));
++        assert_eq!(models[0].base_url,"http://127.0.0.1:3425/v1");
++        assert_eq!(models[0].api_key,"test-only");
++    }
++    #[test]
++    fn rejects_remote_and_duplicate_models() {
++        let mut c=config();c["gateway"]=json!("http://evil.example/v1");assert!(catalogue(&serde_json::to_vec(&c).unwrap()).is_err());
++        let mut c=config();c["models"]=json!([{"id":"p/b"},{"id":"p/b"}]);assert!(catalogue(&serde_json::to_vec(&c).unwrap()).is_err());
++    }
++    #[tokio::test]
++    async fn catalogue_update_is_atomic_and_retains_last_valid_models() {
++        let dir=tempfile::tempdir().unwrap();
++        let store=Store::connect(&format!("sqlite://{}",dir.path().join("test.db").display())).await.unwrap();
++        let inputs=catalogue(&serde_json::to_vec(&config()).unwrap()).unwrap();
++        store.replace_bridge_models(&inputs).await.unwrap();
++        let duplicate=vec![inputs[0].clone(),inputs[0].clone()];
++        assert!(store.replace_bridge_models(&duplicate).await.is_err());
++        assert_eq!(store.models().await.unwrap().len(),2);
++        let mut invalid=inputs.clone();invalid[1].api_key="".into();
++        assert!(store.replace_bridge_models(&invalid).await.is_err());
++        assert_eq!(store.models().await.unwrap().len(),2);
++        store.replace_bridge_models(&inputs[..1]).await.unwrap();
++        assert_eq!(store.models().await.unwrap().len(),1);
++    }
++    #[tokio::test]
++    async fn lite_store_keeps_its_schema_in_shared_memory() {
++        let store=Store::connect_lite().await.unwrap();
++        let inputs=catalogue(&serde_json::to_vec(&config()).unwrap()).unwrap();
++        store.replace_bridge_models(&inputs).await.unwrap();
++        // Two concurrent queries may use different pool connections; both must
++        // see the same in-memory database and its migrated schema.
++        let (a,b)=tokio::join!(store.models(),store.models());
++        assert_eq!(a.unwrap().len(),2);
++        assert_eq!(b.unwrap().len(),2);
++        // The seeded service_settings row proves migrations ran in memory too.
++        assert!(!store.detailed_logging().await.unwrap());
++    }
++}
+diff --git a/server/src/config.rs b/server/src/config.rs
+index d2a9810..abdecdc 100644
+--- a/server/src/config.rs
++++ b/server/src/config.rs
+@@ -1,5 +1,11 @@
+ //! Loads and validates process-level server configuration.
+-use std::{env, fs, net::SocketAddr, path::PathBuf, time::Duration};
++use std::{
++    env, fs,
++    net::SocketAddr,
++    path::PathBuf,
++    sync::OnceLock,
++    time::Duration,
++};
+ 
+ #[cfg(unix)]
+ use std::os::unix::fs::PermissionsExt;
+@@ -13,10 +19,33 @@ const V0049_CONFIG_FILE_NAME: &str = "config.yaml";
+ const DEFAULT_PROVIDER_REQUEST_TIMEOUT: Duration = Duration::from_secs(60 * 60);
+ const DEFAULT_PROVIDER_STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+ 
++/// Set from `CURSOR_BRIDGE_SUBAGENT_MODE`. In sync mode every Task call is
++/// forced to `run_in_background = false`, so the client runs the subagent
++/// inline and the parent turn waits for its result. Async mode leaves the
++/// model's intent untouched and the bridge wakes the parent on completion.
++static SUBAGENT_SYNC: OnceLock<bool> = OnceLock::new();
++
++pub fn set_subagent_sync(sync: bool) {
++    let _ = SUBAGENT_SYNC.set(sync);
++}
++
++pub fn subagent_sync() -> bool {
++    *SUBAGENT_SYNC.get().unwrap_or(&false)
++}
++
+ pub fn managed_data_dir() -> Result<PathBuf> {
+-    let home_dir = dirs::home_dir()
+-        .ok_or_else(|| Error::Config("cannot resolve user home directory".into()))?;
+-    let data_dir = home_dir.join(DATA_DIR_NAME);
++    let data_dir = match env::var_os("CURSOR_BYOK_DATA_DIR") {
++        Some(path) => {
++            let path = PathBuf::from(path);
++            if !path.is_absolute() {
++                return Err(Error::Config("CURSOR_BYOK_DATA_DIR must be absolute".into()));
++            }
++            path
++        }
++        None => dirs::home_dir()
++            .ok_or_else(|| Error::Config("cannot resolve user home directory".into()))?
++            .join(DATA_DIR_NAME),
++    };
+     fs::create_dir_all(&data_dir)?;
+     #[cfg(unix)]
+     fs::set_permissions(&data_dir, fs::Permissions::from_mode(0o700))?;
+diff --git a/server/src/cursor/checkpoint/builder.rs b/server/src/cursor/checkpoint/builder.rs
+index 704833a..13ccc1d 100644
+--- a/server/src/cursor/checkpoint/builder.rs
++++ b/server/src/cursor/checkpoint/builder.rs
+@@ -160,9 +160,8 @@ impl CheckpointBuilder {
+         self.record_background_subagents(presentation);
+         let root_ids = self.project_roots(messages).await?;
+         let turn_ids = self.project_turns(mode, presentation).await?;
+-        let (todo_ids, plan_id) = self.build_derived_state(messages).await?;
++        let (todo_ids, _plan_id) = self.build_derived_state(messages).await?;
+         self.base.todos = todo_ids.iter().map(|id| id.as_bytes().to_vec()).collect();
+-        self.base.plan = plan_id.as_ref().map(|id| id.as_bytes().to_vec());
+         let communicate_update_states_by_parent_tool_call_id = self
+             .parent_tool_call_id
+             .as_ref()
+@@ -260,6 +259,50 @@ impl CheckpointBuilder {
+         }
+     }
+ 
++    /// Applies finished background-task notifications to the persisted
++    /// subagent run states. Without this the checkpoint keeps reporting
++    /// `Backgrounded` forever, which Cursor renders as "Stopped" even after a
++    /// subagent has completed.
++    pub fn record_subagent_completions(&mut self, action: &pb::BackgroundTaskCompletionAction) {
++        for completion in &action.completions {
++            if completion.kind != pb::BackgroundTaskKind::Subagent as i32
++                || completion.reason != pb::BackgroundTaskCompletionReason::TaskFinished as i32
++            {
++                continue;
++            }
++            let status = match pb::BackgroundTaskStatus::try_from(completion.status) {
++                Ok(pb::BackgroundTaskStatus::Success) => pb::SubagentRunStatus::Success,
++                Ok(pb::BackgroundTaskStatus::Error) => pb::SubagentRunStatus::Error,
++                Ok(pb::BackgroundTaskStatus::Aborted) => pb::SubagentRunStatus::Aborted,
++                _ => continue,
++            };
++            let Some(tool_call_id) = completion
++                .tool_call_id
++                .as_deref()
++                .filter(|id| !id.is_empty())
++            else {
++                continue;
++            };
++            let now = crate::cursor::tools::runtime::now_ms();
++            if let Some(state) = self
++                .base
++                .subagent_runs_by_parent_tool_call_id
++                .get_mut(tool_call_id)
++            {
++                state.status = status as i32;
++                state.completed_timestamp_ms = Some(now);
++                state.completion_reason = Some(completion.reason);
++                if let Some(agent_state) = completion
++                    .subagent_id
++                    .as_deref()
++                    .and_then(|id| self.base.subagent_states.get_mut(id))
++                {
++                    agent_state.last_used_timestamp_ms = now;
++                }
++            }
++        }
++    }
++
+     pub async fn publish(
+         &self,
+         handle: &TransportHandle,
+diff --git a/server/src/cursor/checkpoint/derived.rs b/server/src/cursor/checkpoint/derived.rs
+index dfd0151..09f46b3 100644
+--- a/server/src/cursor/checkpoint/derived.rs
++++ b/server/src/cursor/checkpoint/derived.rs
+@@ -108,12 +108,7 @@ impl CheckpointBuilder {
+                 .ok_or_else(|| Error::Protocol("plan state has no textual plan".into()))?;
+             let mut encoded = Vec::new();
+             pb::ConversationPlan { plan: text.into() }.encode(&mut encoded)?;
+-            let id = BlobId::digest(&encoded);
+-            if self.base.plan.as_deref() == Some(id.as_bytes()) {
+-                Some(id)
+-            } else {
+-                Some(self.sync.persist(&encoded, &[]).await?)
+-            }
++            Some(self.sync.persist(&encoded, &[]).await?)
+         } else {
+             None
+         };
+diff --git a/server/src/cursor/compile/break_messages.rs b/server/src/cursor/compile/break_messages.rs
+index 82b89c8..b048d8f 100644
+--- a/server/src/cursor/compile/break_messages.rs
++++ b/server/src/cursor/compile/break_messages.rs
+@@ -20,6 +20,7 @@ use super::{context, images};
+ pub(crate) enum RuntimeAction {
+     Inject(pb::InjectContextAction),
+     UserMessage(pb::UserMessageAction),
++    BackgroundCompletion(pb::BackgroundTaskCompletionAction),
+ }
+ 
+ pub(crate) async fn compile_user_message_action(
+@@ -28,14 +29,15 @@ pub(crate) async fn compile_user_message_action(
+     compiler: &PromptCompiler,
+     blobs: &BlobSynchronizer,
+ ) -> Result<CanonicalMessage> {
+-    let user = action
++    let mut user = action
+         .user_message
+         .as_ref()
+-        .ok_or_else(|| Error::Protocol("Cursor user message action has no UserMessage".into()))?;
++        .ok_or_else(|| Error::Protocol("Cursor user message action has no UserMessage".into()))?
++        .clone();
+     if user.message_id.is_empty() {
+-        return Err(Error::Protocol(
+-            "Cursor user message action has no message_id".into(),
+-        ));
++        // Agent-host runs do not assign message ids; keep the event identity
++        // stable across retries by deriving it from the text.
++        user.message_id = format!("local:{}", BlobId::digest(user.text.as_bytes()).to_base64());
+     }
+     let mode = if user.mode == pb::AgentMode::Unspecified as i32 {
+         current_mode
+@@ -59,7 +61,7 @@ pub(crate) async fn compile_user_message_action(
+     compile(
+         format!("user-message:{}", user.message_id),
+         super::run::mode_from_proto(mode)?,
+-        user,
++        &user,
+         action.request_context.as_ref().unwrap_or(&empty_context),
+         &action_context.join("\\n\\n"),
+         compiler,
+diff --git a/server/src/cursor/compile/insert_messages.rs b/server/src/cursor/compile/insert_messages.rs
+index 8058221..9b65cb6 100644
+--- a/server/src/cursor/compile/insert_messages.rs
++++ b/server/src/cursor/compile/insert_messages.rs
+@@ -1,7 +1,10 @@
+ //! Compiles non-interrupting runtime information into append-only Messages.
+ use std::collections::BTreeMap;
+ 
+-use crate::{cursor::protocol::proto::agent::v1 as pb, Error, Result};
++use crate::{
++    cursor::{protocol::proto::agent::v1 as pb, services::blob_sync::BlobSynchronizer},
++    Error, Result,
++};
+ 
+ pub(super) const FOLLOW_UP: &str = concat!(
+     "Perform any necessary follow-up actions in response to the subagent completion above. ",
+@@ -141,6 +144,28 @@ pub(super) fn project(
+     })
+ }
+ 
++/// Compiles a completion notification into the message pair that resumes the
++/// parent conversation: the runtime event identity, the simulated user message
++/// Cursor renders, and the canonical message the model consumes.
++pub(crate) async fn compile_background_completion(
++    action: &pb::BackgroundTaskCompletionAction,
++    mode: i32,
++    request_context: &pb::RequestContext,
++    blobs: &BlobSynchronizer,
++) -> Result<(String, pb::UserMessage, crate::model::CanonicalMessage)> {
++    let projection = project(action, mode)?;
++    let event_id = projection.turn_user.message_id.clone();
++    let (message, _) = super::break_messages::compile_background(
++        event_id.clone(),
++        &projection.turn_user,
++        request_context,
++        &projection.context,
++        blobs,
++    )
++    .await?;
++    Ok((event_id, projection.turn_user, message))
++}
++
+ fn status(completion: &pb::BackgroundTaskCompletion) -> Result<pb::BackgroundTaskStatus> {
+     let status = pb::BackgroundTaskStatus::try_from(completion.status).map_err(|_| {
+         Error::Protocol(format!(
+diff --git a/server/src/cursor/compile/mod.rs b/server/src/cursor/compile/mod.rs
+index 15817cf..b7b21e2 100644
+--- a/server/src/cursor/compile/mod.rs
++++ b/server/src/cursor/compile/mod.rs
+@@ -10,4 +10,5 @@ mod run;
+ 
+ pub use action::*;
+ pub(crate) use break_messages::{compile_injection, compile_user_message_action, RuntimeAction};
++pub(crate) use insert_messages::compile_background_completion;
+ pub use run::*;
+diff --git a/server/src/cursor/compile/run.rs b/server/src/cursor/compile/run.rs
+index b3712ce..efc753c 100644
+--- a/server/src/cursor/compile/run.rs
++++ b/server/src/cursor/compile/run.rs
+@@ -43,6 +43,9 @@ pub struct CursorRunContext {
+     pub checkpoint_prompt: PromptSpec,
+     pub compacting: bool,
+     pub background_completion: bool,
++    /// Kept so a completion notification arriving on an active stream can be
++    /// compiled into the same context the initial Run used.
++    pub request_context: pb::RequestContext,
+ }
+ 
+ pub(crate) struct PrepareDependencies<'a> {
+@@ -352,6 +355,7 @@ pub(crate) async fn prepare(
+             checkpoint_prompt,
+             compacting,
+             background_completion,
++            request_context,
+         },
+     ))
+ }
+@@ -423,18 +427,22 @@ fn action(request: &pb::AgentRunRequest) -> Result<ActionProjection> {
+     };
+     match action {
+         pb::conversation_action::Action::UserMessageAction(action) => {
+-            let user = action.user_message.as_ref().ok_or_else(|| {
++            let mut user = action.user_message.as_ref().ok_or_else(|| {
+                 Error::Protocol("Cursor user message action has no UserMessage".into())
+-            })?;
++            })?.clone();
+             let mode = if user.mode == pb::AgentMode::Unspecified as i32 {
+                 conversation_mode.unwrap_or(user.mode)
+             } else {
+                 user.mode
+             };
+             if user.message_id.is_empty() {
+-                return Err(Error::Protocol(
+-                    "Cursor user message action has no message_id".into(),
+-                ));
++                // Agent-host runs do not assign message ids. Derive one from the
++                // text so a retried append stays idempotent instead of creating
++                // a duplicate turn.
++                user.message_id = format!(
++                    "local:{}",
++                    BlobId::digest(user.text.as_bytes()).to_base64()
++                );
+             }
+             if user.text.trim() == "/summarize" {
+                 return Ok(ActionProjection {
+diff --git a/server/src/cursor/conversation/command.rs b/server/src/cursor/conversation/command.rs
+index 4ba5f2b..bfb8fbd 100644
+--- a/server/src/cursor/conversation/command.rs
++++ b/server/src/cursor/conversation/command.rs
+@@ -4,7 +4,10 @@ use crate::{cursor::protocol::proto::agent::v1 as pb, Error};
+ 
+ #[derive(Debug)]
+ pub enum RunFinish {
+-    TurnCompleted,
++    /// The model turn ended and the transport waits for the next client
++    /// action. `final_text` carries the assistant's last answer so a finished
++    /// background subagent can hand its result to the parent conversation.
++    TurnCompleted { final_text: String },
+     Transport(TransportFinish),
+ }
+ 
+@@ -25,5 +28,11 @@ pub enum TransportCommand {
+         generation: u64,
+         finish: RunFinish,
+     },
++    /// A finished background subagent hands its result back to the parent
++    /// conversation. The client does not always dispatch this completion on
++    /// its own, so the bridge drives the wake-up itself.
++    WakeBackgroundCompletion {
++        action: Box<pb::BackgroundTaskCompletionAction>,
++    },
+     Disconnect,
+ }
+diff --git a/server/src/cursor/conversation/output.rs b/server/src/cursor/conversation/output.rs
+index 55dd9b6..3bcff6d 100644
+--- a/server/src/cursor/conversation/output.rs
++++ b/server/src/cursor/conversation/output.rs
+@@ -14,7 +14,8 @@ use crate::{
+             CheckpointBuilder,
+         },
+         compile::{
+-            compile_injection, compile_user_message_action, CursorRunContext, RuntimeAction,
++            compile_background_completion, compile_injection, compile_user_message_action,
++            CursorRunContext, RuntimeAction,
+         },
+         prompting::PromptCompiler,
+         protocol::events,
+@@ -243,6 +244,17 @@ impl ConversationOutput {
+                         )
+                         .await?;
+                     }
++                    RuntimeAction::BackgroundCompletion(action) => {
++                        self.forward_background_completion(
++                            action,
++                            active_round.as_ref(),
++                            &active_tool_calls,
++                            &completions,
++                            &mut interrupted_rounds,
++                            &mut interrupted_tool_calls,
++                        )
++                        .await?;
++                    }
+                 },
+                 Input::RuntimeAction(None) => {
+                     return Err(Error::Protocol("runtime action channel closed".into()));
+@@ -555,6 +567,30 @@ impl ConversationOutput {
+                                 self.handle
+                                     .emit(&codec::tool_completed(call, &completion))?;
+                                 presentation.tool_completed(&completion);
++                                if let Some(pb::tool_call::Tool::TaskToolCall(task)) =
++                                    completion.tool_call().tool.as_ref()
++                                {
++                                    if let Some(pb::task_result::Result::Success(success)) =
++                                        task.result
++                                            .as_ref()
++                                            .and_then(|result| result.result.as_ref())
++                                    {
++                                        if success.is_background {
++                                            if let Some(agent_id) = success
++                                                .agent_id
++                                                .as_deref()
++                                                .filter(|id| !id.is_empty())
++                                            {
++                                                self.registry
++                                                    .mark_background_subagent(
++                                                        &self.context.request_id,
++                                                        agent_id,
++                                                    )
++                                                    .await;
++                                            }
++                                        }
++                                    }
++                                }
+                             }
+                             completed.insert(call_id.clone());
+                             tool_round_settled = snapshot.status == ToolRoundStatus::Settled;
+@@ -746,12 +782,25 @@ impl ConversationOutput {
+                                     for _ in 0..3 {
+                                         self.checkpoint.publish(&self.handle, &checkpoint).await?;
+                                     }
+-                                    return Ok(RunFinish::TurnCompleted);
++                                    return Ok(RunFinish::TurnCompleted {
++                                        final_text: response_text.clone(),
++                                    });
+                                 }
+                                 let checkpoints = final_checkpoint.take().ok_or_else(|| {
+                                     Error::Protocol("Completed without final state".into())
+                                 })?;
+-                                self.handle.emit(&events::turn_ended(turn_usage))?;
++                                // With a subagent still running in the background the
++                                // client must keep the parent turn open: the bridge wakes
++                                // it later and streams the follow-up on this same
++                                // transport. Signalling turn end here would make the
++                                // client discard that follow-up.
++                                if !self
++                                    .registry
++                                    .has_background_subagents(&self.context.request_id)
++                                    .await
++                                {
++                                    self.handle.emit(&events::turn_ended(turn_usage))?;
++                                }
+                                 self.checkpoint
+                                     .publish(&self.handle, &checkpoints.staged)
+                                     .await?;
+@@ -762,7 +811,9 @@ impl ConversationOutput {
+                                     ttft_breakdown: None,
+                                     message: Some(pb::agent_server_message::Message::ConversationCheckpointUpdate(checkpoints.settled)),
+                                 })?;
+-                                Ok(RunFinish::TurnCompleted)
++                                Ok(RunFinish::TurnCompleted {
++                                    final_text: response_text.clone(),
++                                })
+                             }
+                             RunOutcome::Cancelled => {
+                                 worker.abort();
+@@ -865,6 +916,41 @@ impl ConversationOutput {
+         .await
+     }
+ 
++    async fn forward_background_completion(
++        &mut self,
++        action: pb::BackgroundTaskCompletionAction,
++        active_round: Option<&ToolRoundId>,
++        active_tool_calls: &HashSet<String>,
++        completions: &HashMap<String, ToolCompletion>,
++        interrupted_rounds: &mut HashSet<ToolRoundId>,
++        interrupted_tool_calls: &mut HashSet<String>,
++    ) -> Result<()> {
++        // The completion may also arrive on an active stream, where no new
++        // RunRequest is prepared; persist the finished subagent state here so
++        // the next checkpoint does not keep reporting it as backgrounded.
++        self.checkpoint.record_subagent_completions(&action);
++        let (event_id, user_message, message) = compile_background_completion(
++            &action,
++            self.context.mode,
++            &self.context.request_context,
++            &self.blob_sync,
++        )
++        .await?;
++        self.queue_injection(
++            format!("background-completion:{event_id}"),
++            Some(user_message),
++            message,
++            InjectionState {
++                active_round,
++                active_tool_calls,
++                completions,
++                interrupted_rounds,
++                interrupted_tool_calls,
++            },
++        )
++        .await
++    }
++
+     async fn forward_injection(
+         &mut self,
+         action: pb::InjectContextAction,
+diff --git a/server/src/cursor/conversation/registry.rs b/server/src/cursor/conversation/registry.rs
+index 7a97a40..28c7ea7 100644
+--- a/server/src/cursor/conversation/registry.rs
++++ b/server/src/cursor/conversation/registry.rs
+@@ -1,6 +1,9 @@
+ //! Maps conversation IDs to active conversation runtimes.
+ 
+-use std::{collections::HashMap, sync::Arc};
++use std::{
++    collections::{HashMap, HashSet},
++    sync::Arc,
++};
+ 
+ use tokio::sync::{mpsc, Mutex, Notify};
+ 
+@@ -33,6 +36,13 @@ pub(crate) struct ConversationDependencies {
+ struct RegistryInner {
+     current: Mutex<HashMap<ConversationId, ActiveRun>>,
+     pending: Mutex<HashMap<ConversationId, PendingMessages>>,
++    /// Parent Cursor request id -> subagent ids that are still running in the
++    /// background. A parent transport keeps its continuation window open while
++    /// this set is non-empty so the bridge can wake it when a subagent ends.
++    background_subagents: Mutex<HashMap<String, HashSet<String>>>,
++    /// Live conversations by Cursor request id. A finished subagent uses the
++    /// parent request id from its headers to find the transport to wake.
++    transports: Mutex<HashMap<String, TransportHandle>>,
+     changed: Notify,
+     pub dependencies: ConversationDependencies,
+ }
+@@ -55,6 +65,8 @@ impl ConversationRegistry {
+             inner: Arc::new(RegistryInner {
+                 current: Mutex::new(HashMap::new()),
+                 pending: Mutex::new(HashMap::new()),
++                background_subagents: Mutex::new(HashMap::new()),
++                transports: Mutex::new(HashMap::new()),
+                 changed: Notify::new(),
+                 dependencies: ConversationDependencies {
+                     store,
+@@ -71,6 +83,70 @@ impl ConversationRegistry {
+         &self.inner.dependencies
+     }
+ 
++    /// Records a subagent that the client is running in the background for the
++    /// given parent request. The parent transport then keeps waiting for the
++    /// completion instead of closing its stream after the idle timeout.
++    pub(crate) async fn mark_background_subagent(&self, parent_request_id: &str, agent_id: &str) {
++        self.inner
++            .background_subagents
++            .lock()
++            .await
++            .entry(parent_request_id.to_owned())
++            .or_default()
++            .insert(agent_id.to_owned());
++    }
++
++    pub(crate) async fn clear_background_subagent(&self, parent_request_id: &str, agent_id: &str) {
++        let mut all = self.inner.background_subagents.lock().await;
++        if let Some(agents) = all.get_mut(parent_request_id) {
++            agents.remove(agent_id);
++            if agents.is_empty() {
++                all.remove(parent_request_id);
++            }
++        }
++    }
++
++    pub(crate) async fn has_background_subagents(&self, parent_request_id: &str) -> bool {
++        self.inner
++            .background_subagents
++            .lock()
++            .await
++            .get(parent_request_id)
++            .is_some_and(|agents| !agents.is_empty())
++    }
++
++    /// Only subagents that were actually parked in the background may wake the
++    /// parent. Synchronous subagents (forced or client-chosen) never register,
++    /// so their completion must not produce a second parent turn.
++    pub(crate) async fn is_background_subagent(
++        &self,
++        parent_request_id: &str,
++        agent_id: &str,
++    ) -> bool {
++        self.inner
++            .background_subagents
++            .lock()
++            .await
++            .get(parent_request_id)
++            .is_some_and(|agents| agents.contains(agent_id))
++    }
++
++    pub(crate) async fn register_transport(&self, handle: TransportHandle) {
++        self.inner
++            .transports
++            .lock()
++            .await
++            .insert(handle.request_id().to_owned(), handle);
++    }
++
++    pub(crate) async fn unregister_transport(&self, request_id: &str) {
++        self.inner.transports.lock().await.remove(request_id);
++    }
++
++    pub(crate) async fn transport(&self, request_id: &str) -> Option<TransportHandle> {
++        self.inner.transports.lock().await.get(request_id).cloned()
++    }
++
+     pub(crate) fn bind_transport(
+         &self,
+         handle: TransportHandle,
+diff --git a/server/src/cursor/conversation/runtime.rs b/server/src/cursor/conversation/runtime.rs
+index dae5cf5..3e3f726 100644
+--- a/server/src/cursor/conversation/runtime.rs
++++ b/server/src/cursor/conversation/runtime.rs
+@@ -29,6 +29,11 @@ use super::{
+ pub struct ConversationRuntime;
+ 
+ const CONTINUATION_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
++/// While a subagent runs in the background the parent transport must stay open:
++/// the client ends the parent turn immediately, and the bridge wakes it with the
++/// completion once the subagent finishes.
++const BACKGROUND_CONTINUATION_TIMEOUT: std::time::Duration =
++    std::time::Duration::from_secs(15 * 60);
+ 
+ #[derive(Clone)]
+ struct RunGeneration {
+@@ -67,6 +72,7 @@ impl ConversationRuntime {
+     ) {
+         tokio::spawn(async move {
+             let _actor_guard = TransportActorGuard(handle.clone());
++            registry.register_transport(handle.clone()).await;
+             let dependencies = registry.dependencies().clone();
+             let blob_sync = BlobSynchronizer::new(
+                 handle.request_id().into(),
+@@ -82,6 +88,13 @@ impl ConversationRuntime {
+             let mut pending_finish = None::<(u64, TransportFinish)>;
+             let mut draining = false;
+             let mut waiting_for_action = false;
++            let mut action_timeout = CONTINUATION_IDLE_TIMEOUT;
++            // Completions that arrived while a wake-up generation was already
++            // loading or running are merged into the next wake-up instead of
++            // starting a competing generation (which fails while the Cursor
++            // request context is still being loaded).
++            let mut wake_pending: Vec<pb::BackgroundTaskCompletion> = Vec::new();
++            let mut wake_in_progress = false;
+             loop {
+                 let command = if draining {
+                     if !handle.admissions_drained() {
+@@ -116,7 +129,7 @@ impl ConversationRuntime {
+                                 break;
+                             }
+                         },
+-                        _ = tokio::time::sleep(CONTINUATION_IDLE_TIMEOUT) => {
++                        _ = tokio::time::sleep(action_timeout) => {
+                             let Some(generation) = current.as_ref() else {
+                                 super::finish_success(&handle);
+                                 break;
+@@ -145,6 +158,55 @@ impl ConversationRuntime {
+                     }
+                 };
+                 match command {
++                    TransportCommand::WakeBackgroundCompletion { action } => {
++                        wake_pending.extend(action.completions);
++                        if wake_in_progress {
++                            // The current wake-up generation is still loading or
++                            // running; its RunFinished handler drains the queue.
++                            continue;
++                        }
++                        let Some(generation) = current.as_ref() else {
++                            wake_pending.clear();
++                            continue;
++                        };
++                        let mut request = generation.request.clone();
++                        request.action = Some(pb::ConversationAction {
++                            action: Some(
++                                pb::conversation_action::Action::BackgroundTaskCompletionAction(
++                                    pb::BackgroundTaskCompletionAction {
++                                        completions: std::mem::take(&mut wake_pending),
++                                        ..Default::default()
++                                    },
++                                ),
++                            ),
++                            ..Default::default()
++                        });
++                        request.conversation_state = None;
++                        request.pre_fetched_blobs.clear();
++                        waiting_for_action = false;
++                        if draining {
++                            handle.reopen();
++                            draining = false;
++                            pending_finish = None;
++                        }
++                        wake_in_progress = true;
++                        tracing::info!(
++                            request_id = handle.request_id(),
++                            "waking parent for background completion"
++                        );
++                        start_generation(
++                            &registry,
++                            &handle,
++                            &dependencies,
++                            &blob_sync,
++                            &context_sync,
++                            &tool_runtime_factory,
++                            &mut current,
++                            &mut next_generation,
++                            request,
++                        )
++                        .await;
++                    }
+                     TransportCommand::Disconnect => {
+                         handle.mark_disconnected();
+                         if let Some(generation) = current.as_ref() {
+@@ -179,18 +241,66 @@ impl ConversationRuntime {
+                             continue;
+                         }
+                         match finish {
+-                            RunFinish::TurnCompleted => {
++                            RunFinish::TurnCompleted { .. } => {
+                                 pending_finish = None;
+                                 draining = false;
+                                 waiting_for_action = true;
++                                wake_in_progress = false;
++                                action_timeout =
++                                    if registry.has_background_subagents(&handle.request_id()).await
++                                    {
++                                        BACKGROUND_CONTINUATION_TIMEOUT
++                                    } else {
++                                        CONTINUATION_IDLE_TIMEOUT
++                                    };
+                             }
+                             RunFinish::Transport(finish) => {
+                                 waiting_for_action = false;
+                                 handle.begin_close();
+                                 pending_finish = Some((generation, finish));
+                                 draining = true;
++                                wake_in_progress = false;
++                                wake_pending.clear();
+                             }
+                         }
++                        if waiting_for_action && !wake_pending.is_empty() && !draining {
++                            let Some(queued) = current.as_ref() else {
++                                wake_pending.clear();
++                                continue;
++                            };
++                            let mut request = queued.request.clone();
++                            request.action = Some(pb::ConversationAction {
++                                action: Some(
++                                    pb::conversation_action::Action::BackgroundTaskCompletionAction(
++                                        pb::BackgroundTaskCompletionAction {
++                                            completions: std::mem::take(&mut wake_pending),
++                                            ..Default::default()
++                                        },
++                                    ),
++                                ),
++                                ..Default::default()
++                            });
++                            request.conversation_state = None;
++                            request.pre_fetched_blobs.clear();
++                            waiting_for_action = false;
++                            wake_in_progress = true;
++                            tracing::info!(
++                                request_id = handle.request_id(),
++                                "waking parent for queued background completions"
++                            );
++                            start_generation(
++                                &registry,
++                                &handle,
++                                &dependencies,
++                                &blob_sync,
++                                &context_sync,
++                                &tool_runtime_factory,
++                                &mut current,
++                                &mut next_generation,
++                                request,
++                            )
++                            .await;
++                        }
+                     }
+                     TransportCommand::Append { seqno, message } => {
+                         for (_seqno, message) in inbox.push(seqno, *message) {
+@@ -435,6 +545,57 @@ impl ConversationRuntime {
+                                             )
+                                             .await;
+                                         }
++                                        Some(
++                                            pb::conversation_action::Action::BackgroundTaskCompletionAction(
++                                                action,
++                                            ),
++                                        ) => {
++                                            tracing::info!(
++                                                request_id = handle.request_id(),
++                                                completions = action.completions.len(),
++                                                "background completion on active stream"
++                                            );
++                                            // A completion arriving on an active stream must resume the
++                                            // parent conversation. While a Run is still producing, inject
++                                            // the notification and let it interrupt the round; otherwise
++                                            // replay the previous request with the completion as its action
++                                            // so a fresh generation consumes it. Silently dropping this
++                                            // action leaves the parent waiting behind a finished subagent.
++                                            let delivered_to_active_run =
++                                                current.as_ref().is_some_and(|generation| {
++                                                    generation.run.lock().as_ref().is_some_and(
++                                                        |run| run.phase() == RunPhase::Running,
++                                                    ) && generation
++                                                        .runtime_actions
++                                                        .send(compile::RuntimeAction::BackgroundCompletion(
++                                                            action.clone(),
++                                                        ))
++                                                        .is_ok()
++                                                });
++                                            if delivered_to_active_run {
++                                                continue;
++                                            }
++                                            let Some(previous) = current.as_ref() else {
++                                                continue;
++                                            };
++                                            let mut request = previous.request.clone();
++                                            request.action = Some(conversation_action);
++                                            request.conversation_state = None;
++                                            request.pre_fetched_blobs.clear();
++                                            waiting_for_action = false;
++                                            start_generation(
++                                                &registry,
++                                                &handle,
++                                                &dependencies,
++                                                &blob_sync,
++                                                &context_sync,
++                                                &tool_runtime_factory,
++                                                &mut current,
++                                                &mut next_generation,
++                                                request,
++                                            )
++                                            .await;
++                                        }
+                                         Some(pb::conversation_action::Action::CancelAction(_)) => {
+                                             if let Some(generation) = current.as_ref() {
+                                                 if let Some(run) = generation.run.lock().clone() {
+@@ -506,6 +667,7 @@ impl ConversationRuntime {
+                     }
+                 }
+             }
++            registry.unregister_transport(handle.request_id()).await;
+         });
+     }
+ }
+@@ -631,6 +793,16 @@ fn spawn_run_request(
+             handle.parent().map(|parent| parent.tool_call_id.clone()),
+             request.conversation_state.clone(),
+         );
++        if let Some(pb::conversation_action::Action::BackgroundTaskCompletionAction(action)) =
++            request.action.as_ref().and_then(|action| action.action.as_ref())
++        {
++            tracing::info!(
++                request_id = handle.request_id(),
++                completions = action.completions.len(),
++                "background completion run request"
++            );
++            checkpoint.record_subagent_completions(action);
++        }
+         let prepared = tokio::select! {
+             biased;
+             _ = generation.superseded.cancelled() => return,
+@@ -804,6 +976,80 @@ fn spawn_run_request(
+             }
+         };
+         let _ = core_run.await;
++        if let Some(parent) = handle.parent() {
++            let parent_request_id = parent.request_id.clone();
++            let parent_tool_call_id = parent.tool_call_id.clone();
++            let (status, detail) = match &finish {
++                RunFinish::TurnCompleted { final_text } => {
++                    (pb::BackgroundTaskStatus::Success, final_text.clone())
++                }
++                RunFinish::Transport(TransportFinish::Success) => {
++                    (pb::BackgroundTaskStatus::Success, String::new())
++                }
++                RunFinish::Transport(TransportFinish::Failed(_)) => {
++                    (pb::BackgroundTaskStatus::Error, String::new())
++                }
++                RunFinish::Transport(TransportFinish::Cancelled) => {
++                    (pb::BackgroundTaskStatus::Aborted, String::new())
++                }
++            };
++            let agent_id = handle.conversation_id().unwrap_or_default().to_owned();
++            // Synchronous subagents never register as background work; waking
++            // the parent for them would run the answer twice.
++            if registry
++                .is_background_subagent(&parent_request_id, &agent_id)
++                .await
++            {
++            let action = pb::BackgroundTaskCompletionAction {
++                completions: vec![pb::BackgroundTaskCompletion {
++                    task_id: parent_tool_call_id.clone(),
++                    kind: pb::BackgroundTaskKind::Subagent as i32,
++                    status: status as i32,
++                    title: "Subagent task".into(),
++                    detail: (!detail.is_empty()).then_some(detail),
++                    reason: pb::BackgroundTaskCompletionReason::TaskFinished as i32,
++                    subagent_id: (!agent_id.is_empty()).then_some(agent_id.clone()),
++                    tool_call_id: Some(parent_tool_call_id),
++                    ..Default::default()
++                }],
++                ..Default::default()
++            };
++            registry
++                .clear_background_subagent(&parent_request_id, &agent_id)
++                .await;
++            match registry.transport(&parent_request_id).await {
++                Some(parent_handle) => {
++                    match parent_handle
++                        .command(TransportCommand::WakeBackgroundCompletion {
++                            action: Box::new(action),
++                        })
++                        .await
++                    {
++                        Ok(()) => tracing::info!(
++                            parent_request_id = %parent_request_id,
++                            subagent_id = %agent_id,
++                            "background completion delivered to parent"
++                        ),
++                        Err(error) => tracing::warn!(
++                            parent_request_id = %parent_request_id,
++                            %error,
++                            "parent transport rejected background completion"
++                        ),
++                    }
++                }
++                None => tracing::info!(
++                    parent_request_id = %parent_request_id,
++                    "parent transport already closed; background completion skipped"
++                ),
++            }
++            } else {
++                tracing::info!(
++                    parent_request_id = %parent_request_id,
++                    subagent_id = %agent_id,
++                    "subagent was not backgrounded; parent wake skipped"
++                );
++            }
++        }
+         registry.release(&conversation_id, &run_id).await;
+         if generation
+             .run
+diff --git a/server/src/cursor/services/analytics.rs b/server/src/cursor/services/analytics.rs
+index 80103d1..b3a7d11 100644
+--- a/server/src/cursor/services/analytics.rs
++++ b/server/src/cursor/services/analytics.rs
+@@ -14,6 +14,27 @@ use crate::{api::cursor::proxy, Error, Result};
+ 
+ pub const BOOTSTRAP_STATSIG_PATH: &str = "/aiserver.v1.AnalyticsService/BootstrapStatsig";
+ const AGENT_RETRIES_GATE: &str = "nal_agent_retries";
++/// Cursor only dispatches background-task completion wake-ups when this gate
++/// is on. Without a Cursor login the upstream Statsig bootstrap is rejected
++/// and the client falls back to our local one, so it must opt in explicitly;
++/// otherwise a Multitask subagent finishes in the background while the parent
++/// turn is never resumed.
++const LONG_RUNNING_JOBS_GATE: &str = "long_running_jobs";
++/// The local agent host only mirrors session background work (and therefore
++/// subagent completions) into the renderer while the agent store harness runs.
++/// Its gate defaults to off; without a Cursor login the client uses our local
++/// Statsig bootstrap, so it must be enabled here or Multitask completions are
++/// never dispatched back to the parent conversation.
++const AGENT_STORE_SYNC_GATE: &str = "agent_store_sync_client";
++/// Enables the local agent-host topology that owns background subagent
++/// sessions. The model loop stays on this backend because
++/// `agent_host_local_loop` remains off; only execution/session management
++/// moves to the local host, which is what mirrors and dispatches background
++/// task completions.
++const AGENT_HOST_GATE: &str = "cursor_agent_host";
++/// Cursor 3.27 的 `agent_host_local_loop` 会切换到全新的本地循环协议
++/// (RunInferenceRunRequest),桥接尚未实现,所以显式关闭,继续走经典 agent 循环。
++const LOCAL_LOOP_GATE: &str = "agent_host_local_loop";
+ const LOCAL_RULE: &str = "local_enabled";
+ 
+ #[derive(Clone, PartialEq, Message)]
+@@ -52,6 +73,11 @@ fn patch_upstream(response: proxy::BufferedResponse) -> Result<Response<Body>> {
+     let mut message = BootstrapStatsigResponse::decode(payload)?;
+     let mut config = serde_json::from_str::<Value>(&message.config)?;
+     enable_agent_retries(&mut config)?;
++    disable_local_loop(&mut config)?;
++    enable_long_running_jobs(&mut config)?;
++    enable_agent_store_sync(&mut config)?;
++    enable_agent_host(&mut config)?;
++    log_gates("upstream", &config);
+     message.config = serde_json::to_string(&config)?;
+     Ok(response.with_body(encode_unary(&message, framed)))
+ }
+@@ -67,7 +93,10 @@ fn local_response() -> Result<Response<Body>> {
+             "customIDs": { "localUserID": "local_ultra" }
+         },
+         "has_updates": true,
+-        "hash_used": "none",
++        // Cursor's Statsig client defaults to the djb2 key hash. Declaring the
++        // same algorithm keeps gate lookups pointing at the hashed keys this
++        // response emits; "none" made every lookup miss after bootstrap.
++        "hash_used": "djb2",
+         "sdkParams": {
+             "stableID": "local_ultra",
+             "disableDiagnosticsLogging": true
+@@ -75,6 +104,11 @@ fn local_response() -> Result<Response<Body>> {
+         "time": generated_at_ms
+     });
+     enable_agent_retries(&mut config)?;
++    disable_local_loop(&mut config)?;
++    enable_long_running_jobs(&mut config)?;
++    enable_agent_store_sync(&mut config)?;
++    enable_agent_host(&mut config)?;
++    log_gates("local", &config);
+     let message = BootstrapStatsigResponse {
+         config: serde_json::to_string(&config)?,
+         generated_at_ms,
+@@ -97,7 +131,37 @@ fn local_response() -> Result<Response<Body>> {
+ }
+ 
+ fn enable_agent_retries(config: &mut Value) -> Result<()> {
+-    let gate_key = statsig_key(config, AGENT_RETRIES_GATE);
++    set_gate(config, AGENT_RETRIES_GATE, true)
++}
++
++fn disable_local_loop(config: &mut Value) -> Result<()> {
++    set_gate(config, LOCAL_LOOP_GATE, false)
++}
++
++fn enable_long_running_jobs(config: &mut Value) -> Result<()> {
++    set_gate(config, LONG_RUNNING_JOBS_GATE, true)
++}
++
++fn enable_agent_host(config: &mut Value) -> Result<()> {
++    set_gate(config, AGENT_HOST_GATE, true)
++}
++
++fn enable_agent_store_sync(config: &mut Value) -> Result<()> {
++    set_gate(config, AGENT_STORE_SYNC_GATE, true)
++}
++
++/// Applies a gate under both its canonical name and its Statsig lookup key.
++/// The client reads bootstrap values through different paths (persisted cache
++/// vs network response, canonical name vs hashed key); an entry missing from
++/// the path in use silently evaluates to the default. Publishing both keys
++/// keeps every lookup correct regardless of which path the client takes.
++fn set_gate(config: &mut Value, name: &str, enabled: bool) -> Result<()> {
++    let mut keys = vec![name.to_owned()];
++    for candidate in [statsig_key(config, name), uir(name)] {
++        if !keys.contains(&candidate) {
++            keys.push(candidate);
++        }
++    }
+     let root = config
+         .as_object_mut()
+         .ok_or_else(|| Error::Protocol("Statsig bootstrap config must be an object".into()))?;
+@@ -106,10 +170,27 @@ fn enable_agent_retries(config: &mut Value) -> Result<()> {
+         .or_insert_with(|| Value::Object(Map::new()))
+         .as_object_mut()
+         .ok_or_else(|| Error::Protocol("Statsig feature_gates must be an object".into()))?;
+-    gates.insert(gate_key.clone(), enabled_gate(&gate_key));
++    for key in keys {
++        gates.insert(
++            key.clone(),
++            if enabled {
++                enabled_gate(&key)
++            } else {
++                disabled_gate(&key)
++            },
++        );
++    }
+     Ok(())
+ }
+ 
++fn disabled_gate(name: &str) -> Value {
++    let mut gate = enabled_gate(name);
++    if let Some(object) = gate.as_object_mut() {
++        object.insert("value".into(), Value::Bool(false));
++    }
++    gate
++}
++
+ fn statsig_key(config: &Value, name: &str) -> String {
+     match config.get("hash_used").and_then(Value::as_str) {
+         Some("djb2") => djb2(name),
+@@ -118,13 +199,50 @@ fn statsig_key(config: &Value, name: &str) -> String {
+     }
+ }
+ 
++/// Molten's `engine.cjs` hashes Statsig gate names with `uir()` (`(h * 31 + c) | 0`
++/// emitted as unsigned 32-bit decimal) instead of Statsig's standard `djb2` base36.
++fn uir(value: &str) -> String {
++    value
++        .encode_utf16()
++        .fold(0_u32, |hash, character| {
++            hash.wrapping_mul(31).wrapping_add(u32::from(character))
++        })
++        .to_string()
++}
++
++/// Statsig's key hash: start at 5381, then `hash * 33 ^ charCode` over UTF-16
++/// code units, emitted as base36. The client looks gates up by that string, so
++/// both the algorithm and the radix must match or every lookup misses.
+ fn djb2(value: &str) -> String {
+-    value
++    let hash = value
+         .encode_utf16()
+-        .fold(0_u32, |hash, character| {
+-            hash.wrapping_mul(31).wrapping_add(u32::from(character))
+-        })
+-        .to_string()
++        .fold(5381_u32, |hash, character| {
++            hash.wrapping_mul(33) ^ u32::from(character)
++        });
++    base36(hash)
++}
++
++fn base36(mut value: u32) -> String {
++    const DIGITS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
++    let mut output = Vec::new();
++    loop {
++        output.push(DIGITS[(value % 36) as usize]);
++        value /= 36;
++        if value == 0 {
++            break;
++        }
++    }
++    output.reverse();
++    String::from_utf8(output).expect("base36 digits are ASCII")
++}
++
++fn log_gates(source: &str, config: &Value) {
++    let gates: Vec<&str> = config
++        .get("feature_gates")
++        .and_then(Value::as_object)
++        .map(|gates| gates.keys().map(String::as_str).collect())
++        .unwrap_or_default();
++    tracing::info!(source, ?gates, "serving Cursor Statsig bootstrap");
+ }
+ 
+ fn enabled_gate(name: &str) -> Value {
+@@ -174,3 +292,24 @@ fn encode_unary(message: &impl Message, framed: bool) -> Bytes {
+     output.extend_from_slice(&payload);
+     output.freeze()
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn djb2_matches_statsig_base36_keys() {
++        // Values computed with the client's own hash: `(hash * 33 ^ charCode)`
++        // over UTF-16 code units, emitted as base36.
++        assert_eq!(djb2("agent_store_sync_client"), "1e0oiyq");
++        assert_eq!(djb2("cursor_agent_host"), "h5qa9i");
++        assert_eq!(djb2("long_running_jobs"), "1idh0nw");
++        assert_eq!(djb2("nal_agent_retries"), "1mapxu9");
++        assert_eq!(djb2("agent_host_local_loop"), "1ju43v6");
++    }
++
++    #[test]
++    fn uir_matches_molten_decimal_keys() {
++        assert_eq!(uir("agent_host_local_loop"), "1967931573");
++    }
++}
+diff --git a/server/src/cursor/services/model_catalog.rs b/server/src/cursor/services/model_catalog.rs
+index b9dbd08..1edeb8f 100644
+--- a/server/src/cursor/services/model_catalog.rs
++++ b/server/src/cursor/services/model_catalog.rs
+@@ -21,6 +21,49 @@ struct AvailableModelsAddition {
+     model_names: Vec<String>,
+     #[prost(message, repeated, tag = "2")]
+     models: Vec<AvailableModel>,
++    #[prost(message, optional, tag = "15")]
++    display_configuration: Option<ModelPickerDisplayConfiguration>,
++}
++
++#[derive(Clone, PartialEq, Message)]
++struct ModelPickerDisplayConfiguration {
++    #[prost(message, optional, tag = "1")]
++    routed_model_view_config: Option<RoutedModelViewConfig>,
++    #[prost(message, optional, tag = "2")]
++    named_models_view_config: Option<NamedModelsViewConfig>,
++}
++
++#[derive(Clone, PartialEq, Message)]
++struct RoutedModelViewConfig {
++    #[prost(bool, optional, tag = "5")]
++    hide_routed_model_view: Option<bool>,
++}
++
++#[derive(Clone, PartialEq, Message)]
++struct NamedModelsViewConfig {
++    #[prost(message, optional, tag = "3")]
++    named_view_to_routed_model_view_no_button: Option<NoAutoButton>,
++}
++
++#[derive(Clone, PartialEq, Message)]
++struct NoAutoButton {}
++
++impl AvailableModelsAddition {
++    fn with_local_picker(mut self, local_only: bool) -> Self {
++        if local_only {
++            // Cursor otherwise supplies its built-in Auto display configuration.
++            // Explicit NoButton also clears a previously cached Auto toggle/button.
++            self.display_configuration = Some(ModelPickerDisplayConfiguration {
++                routed_model_view_config: Some(RoutedModelViewConfig {
++                    hide_routed_model_view: Some(true),
++                }),
++                named_models_view_config: Some(NamedModelsViewConfig {
++                    named_view_to_routed_model_view_no_button: Some(NoAutoButton {}),
++                }),
++            });
++        }
++        self
++    }
+ }
+ 
+ #[derive(Clone, PartialEq, Message)]
+@@ -71,6 +114,8 @@ struct AvailableModel {
+     vendor_name: Option<String>,
+     #[prost(message, optional, tag = "42")]
+     vendor: Option<AvailableModelVendor>,
++    #[prost(bool, optional, tag = "45")]
++    supports_smart_mode_classifier: Option<bool>,
+     #[prost(message, repeated, tag = "48")]
+     model_picker_badges: Vec<ModelPickerBadge>,
+ }
+@@ -246,9 +291,14 @@ fn context_options(context_window_tokens: Option<u64>) -> Vec<(String, String)>
+     contexts
+ }
+ 
++/// Restrict a dedicated bridge to its own provider catalogue.
++#[derive(Clone, Copy)]
++pub struct LocalCatalogOnly;
++
+ pub async fn available_models(
+     State(registry): State<TransportRegistry>,
+     Extension(proxy): Extension<CursorProxy>,
++    local_only: Option<Extension<LocalCatalogOnly>>,
+     request: Request<Body>,
+ ) -> Result<Response<Body>> {
+     let models = registry.store().models().await?;
+@@ -270,20 +320,17 @@ pub async fn available_models(
+             .chain(plugin_models.iter().map(|model| model.id.clone()))
+             .collect(),
+         models: available_models,
++        ..Default::default()
+     }
++    .with_local_picker(local_only.is_some())
+     .encode_to_vec();
+-    match proxy::forward_buffered(&proxy, request).await {
+-        Ok(upstream) => merge_response(upstream, local),
+-        Err(error) => {
+-            tracing::warn!(%error, "Cursor AvailableModels upstream unavailable; using local catalog");
+-            Ok(local_response(local))
+-        }
+-    }
++    catalog_response(local, local_only, proxy::forward_buffered(&proxy, request)).await
+ }
+ 
+ pub async fn usable_models(
+     State(registry): State<TransportRegistry>,
+     Extension(proxy): Extension<CursorProxy>,
++    local_only: Option<Extension<LocalCatalogOnly>>,
+     request: Request<Body>,
+ ) -> Result<Response<Body>> {
+     let models = registry.store().models().await?;
+@@ -304,13 +351,7 @@ pub async fn usable_models(
+             .collect(),
+     }
+     .encode_to_vec();
+-    match proxy::forward_buffered(&proxy, request).await {
+-        Ok(upstream) => merge_response(upstream, local),
+-        Err(error) => {
+-            tracing::warn!(%error, "Cursor GetUsableModels upstream unavailable; using local catalog");
+-            Ok(local_response(local))
+-        }
+-    }
++    catalog_response(local, local_only, proxy::forward_buffered(&proxy, request)).await
+ }
+ 
+ pub async fn default_model_for_cli(
+@@ -401,6 +442,23 @@ fn default_model_nudge_response(
+     }
+ }
+ 
++async fn catalog_response(
++    local: Vec<u8>,
++    local_only: Option<Extension<LocalCatalogOnly>>,
++    upstream: impl std::future::Future<Output = Result<proxy::BufferedResponse>>,
++) -> Result<Response<Body>> {
++    if local_only.is_some() {
++        return Ok(local_response(local));
++    }
++    match upstream.await {
++        Ok(upstream) => merge_response(upstream, local),
++        Err(error) => {
++            tracing::warn!(%error, "Cursor catalog upstream unavailable; using local catalog");
++            Ok(local_response(local))
++        }
++    }
++}
++
+ fn merge_response(upstream: proxy::BufferedResponse, extra: Vec<u8>) -> Result<Response<Body>> {
+     if !upstream.status.is_success() {
+         tracing::warn!(status = %upstream.status, "Cursor model catalog upstream rejected request; using local catalog");
+@@ -482,6 +540,7 @@ fn available_model(model: &ModelConfig) -> AvailableModel {
+         inputbox_short_model_name: Some(model.display_name.clone()),
+         supports_sandboxing: Some(true),
+         supports_cmd_k: Some(false),
++        supports_smart_mode_classifier: Some(true),
+         parameter_definitions: model_parameters(&contexts, true),
+         variants,
+         legacy_slugs,
+@@ -719,6 +778,7 @@ fn available_plugin_model(model: &PluginModelDescriptor) -> AvailableModel {
+         inputbox_short_model_name: Some(model.display_name.clone()),
+         supports_sandboxing: Some(true),
+         supports_cmd_k: Some(false),
++        supports_smart_mode_classifier: Some(true),
+         parameter_definitions: model_parameters(&contexts, true),
+         variants,
+         legacy_slugs,
+@@ -802,6 +862,24 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn bridge_picker_hides_auto_using_cursor_wire_fields() {
++        let bridge = AvailableModelsAddition::default().with_local_picker(true);
++        // AvailableModels field 15 -> routed field 1 / hide field 5;
++        // named field 2 / NoButton field 3. Empty NoButton must stay present.
++        assert_eq!(bridge.encode_to_vec(), [0x7a, 8, 0x0a, 2, 0x28, 1, 0x12, 2, 0x1a, 0]);
++        let decoded = AvailableModelsAddition::decode(bridge.encode_to_vec().as_slice()).unwrap();
++        assert!(decoded.display_configuration.is_some());
++        assert!(AvailableModelsAddition::default().with_local_picker(false).encode_to_vec().is_empty());
++    }
++
++    #[test]
++    fn bridge_models_support_smart_mode_classifier() {
++        let available = available_model(&model());
++        assert_eq!(available.supports_smart_mode_classifier, Some(true));
++        assert_eq!(available.supports_sandboxing, Some(true));
++    }
++
+     #[test]
+     fn cli_model_details_use_local_routing_credentials() {
+         let details = usable_model(&model());
+@@ -859,4 +937,60 @@ mod tests {
+             vec!["local-model-hash"]
+         );
+     }
++    #[tokio::test]
++    async fn bridge_catalogue_excludes_subscription_models_without_polling_upstream() {
++        use std::sync::atomic::{AtomicBool, Ordering};
++        let polled = AtomicBool::new(false);
++        let local = AvailableModelsAddition {
++            model_names: vec!["local-model-hash".into()],
++            models: vec![available_model(&model())],
++            ..Default::default()
++        }.with_local_picker(true).encode_to_vec();
++        let upstream = async {
++            polled.store(true, Ordering::SeqCst);
++            Ok(proxy::BufferedResponse {
++                status: StatusCode::OK,
++                headers: Default::default(),
++                body: AvailableModelsAddition {
++                    model_names: vec!["cursor-grok-4.7-high-fast".into(), "cursor-grok-4.6-high-fast".into()],
++                    models: vec![],
++                    ..Default::default()
++                }.encode_to_vec().into(),
++            })
++        };
++        let response = catalog_response(local, Some(Extension(LocalCatalogOnly)), upstream).await.unwrap();
++        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
++        let (_, payload) = unary_payload(&body).unwrap();
++        let decoded = AvailableModelsAddition::decode(payload).unwrap();
++        assert_eq!(decoded.model_names, vec!["local-model-hash"]);
++        assert!(!polled.load(Ordering::SeqCst), "bridge must not fetch a subscription catalogue");
++    }
++
++    #[tokio::test]
++    async fn bridge_usable_catalogue_is_local_even_with_an_authenticated_request() {
++        let local = UsableModelsAddition { models: vec![usable_model(&model())] }.encode_to_vec();
++        let response = catalog_response(local, Some(Extension(LocalCatalogOnly)), async {
++            panic!("upstream must not be polled, regardless of login or upstream response");
++            #[allow(unreachable_code)]
++            Ok(proxy::BufferedResponse { status: StatusCode::OK, headers: Default::default(), body: Bytes::new() })
++        }).await.unwrap();
++        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
++        let (_, payload) = unary_payload(&body).unwrap();
++        let decoded = UsableModelsAddition::decode(payload).unwrap();
++        assert_eq!(decoded.models.len(), 1);
++        assert_eq!(decoded.models[0].model_id, "local-model-hash");
++    }
++
++    #[tokio::test]
++    async fn ordinary_byok_keeps_the_upstream_catalogue() {
++        let local = AvailableModelsAddition { model_names: vec!["local".into()], models: vec![], ..Default::default() }.encode_to_vec();
++        let response = catalog_response(local, None, async {
++            Ok(proxy::BufferedResponse { status: StatusCode::OK, headers: Default::default(),
++                body: AvailableModelsAddition { model_names: vec!["official".into()], models: vec![], ..Default::default() }.encode_to_vec().into() })
++        }).await.unwrap();
++        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
++        let (_, payload) = unary_payload(&body).unwrap();
++        assert_eq!(AvailableModelsAddition::decode(payload).unwrap().model_names, vec!["official", "local"]);
++    }
++
+ }
+diff --git a/server/src/cursor/tools/codec/request.rs b/server/src/cursor/tools/codec/request.rs
+index 26d0686..b708cd0 100644
+--- a/server/src/cursor/tools/codec/request.rs
++++ b/server/src/cursor/tools/codec/request.rs
+@@ -136,10 +136,12 @@ pub fn request(id: u32, call: &ToolCall, context: &ExecContext) -> Result<pb::Ag
+             prompt: string("prompt")?,
+             readonly: false,
+             resume_agent_id: optional_string("resume"),
+-            run_in_background: call
+-                .arguments
+-                .get("run_in_background")
+-                .and_then(Value::as_bool),
++            run_in_background: if crate::config::subagent_sync() {
++                // Sync mode: the client must execute this subagent inline.
++                Some(false)
++            } else {
++                call.arguments.get("run_in_background").and_then(Value::as_bool)
++            },
+             continuation_config: None,
+             parent_conversation_id: Some(context.conversation_id.clone()),
+             interrupt: call.arguments.get("interrupt").and_then(Value::as_bool),
+diff --git a/server/src/cursor/tools/tool_call_result/exec/render.rs b/server/src/cursor/tools/tool_call_result/exec/render.rs
+index c882804..5851b8c 100644
+--- a/server/src/cursor/tools/tool_call_result/exec/render.rs
++++ b/server/src/cursor/tools/tool_call_result/exec/render.rs
+@@ -190,13 +190,30 @@ pub(super) fn task(
+     use pb::{subagent_result::Result as Input, task_result::Result as Output};
+     let result = match result.result.as_ref() {
+         Some(Input::Success(value)) => {
+-            let is_background = value.background_reason
+-                != pb::SubagentBackgroundReason::Unspecified as i32
+-                || call
++            // Keep both asynchronous signals: the model's explicit
++            // `run_in_background` intent and the client-confirmed
++            // `background_reason`. A subagent is synchronous only when it ran
++            // inline and neither side asked for the background.
++            let is_background = !crate::config::subagent_sync()
++                && (value.background_reason
++                    != pb::SubagentBackgroundReason::Unspecified as i32
++                    || call
++                        .arguments
++                        .get("run_in_background")
++                        .and_then(serde_json::Value::as_bool)
++                        == Some(true));
++            tracing::info!(
++                tool_call_id = %call.call_id,
++                agent_id = %value.agent_id,
++                background_reason = value.background_reason,
++                model_background = call
+                     .arguments
+                     .get("run_in_background")
+                     .and_then(serde_json::Value::as_bool)
+-                    == Some(true);
++                    .unwrap_or(false),
++                is_background,
++                "subagent result"
++            );
+             Output::Success(pb::TaskSuccess {
+                 agent_id: Some(value.agent_id.clone()),
+                 is_background,
+@@ -253,3 +270,73 @@ pub(super) fn glob(result: &pb::GrepResult) -> Result<pb::GlobToolResult> {
+ fn missing(name: &str) -> Error {
+     Error::Protocol(format!("{name} returned no result"))
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn subagent(reason: pb::SubagentBackgroundReason) -> pb::SubagentResult {
++        pb::SubagentResult {
++            result: Some(pb::subagent_result::Result::Success(pb::SubagentSuccess {
++                agent_id: "agent-1".into(),
++                background_reason: reason as i32,
++                ..Default::default()
++            })),
++        }
++    }
++
++    fn task_call(arguments: serde_json::Value) -> crate::model::ToolCall {
++        crate::model::ToolCall {
++            index: 0,
++            call_id: "call-1".into(),
++            model_call_id: "model-1".into(),
++            name: "Task".into(),
++            arguments_text: arguments.to_string(),
++            arguments,
++            argument_error: None,
++        }
++    }
++
++    fn success(result: pb::TaskResult) -> pb::TaskSuccess {
++        let Some(pb::task_result::Result::Success(success)) = result.result else {
++            panic!("expected task success")
++        };
++        success
++    }
++
++    #[test]
++    fn inline_subagent_without_background_intent_stays_synchronous() {
++        let call = task_call(serde_json::json!({"run_in_background": false}));
++        let task = task(
++            &subagent(pb::SubagentBackgroundReason::Unspecified),
++            &call,
++            0,
++        )
++        .unwrap();
++        assert!(!success(task).is_background);
++    }
++
++    #[test]
++    fn model_background_intent_is_preserved() {
++        let call = task_call(serde_json::json!({"run_in_background": true}));
++        let task = task(
++            &subagent(pb::SubagentBackgroundReason::Unspecified),
++            &call,
++            0,
++        )
++        .unwrap();
++        assert!(success(task).is_background);
++    }
++
++    #[test]
++    fn client_background_reason_marks_the_subagent_backgrounded() {
++        let call = task_call(serde_json::json!({}));
++        let task = task(
++            &subagent(pb::SubagentBackgroundReason::AgentRequest),
++            &call,
++            0,
++        )
++        .unwrap();
++        assert!(success(task).is_background);
++    }
++}
+diff --git a/server/src/local_app/ca/mod.rs b/server/src/local_app/ca/mod.rs
+index d9816b8..3b69d41 100644
+--- a/server/src/local_app/ca/mod.rs
++++ b/server/src/local_app/ca/mod.rs
+@@ -212,11 +212,26 @@ fn is_installed(cert: &str) -> Result<bool> {
+ 
+ #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+ fn is_installed(cert: &str) -> Result<bool> {
+-    match fs::read_to_string(linux_anchor_file()) {
+-        Ok(installed) => Ok(installed.trim() == cert.trim()),
+-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+-        Err(error) => Err(error.into()),
++    if let Ok(installed) = fs::read_to_string(linux_anchor_file()) {
++        if installed.trim() == cert.trim() {
++            return Ok(true);
++        }
+     }
++    if let Some(home) = dirs::home_dir() {
++        let argv_file = home.join(".config/Cursor/argv.json");
++        if let Ok(content) = fs::read_to_string(&argv_file) {
++            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&content) {
++                if let Some(ca_path) = val.get("certificate-authority").and_then(|v| v.as_str()) {
++                    if let Ok(ca_content) = fs::read_to_string(ca_path) {
++                        if ca_content.trim() == cert.trim() {
++                            return Ok(true);
++                        }
++                    }
++                }
++            }
++        }
++    }
++    Ok(false)
+ }
+ 
+ const LINUX_ANCHOR_NAME: &str = "cursor-byok-local-ca.crt";
+diff --git a/server/src/local_app/mod.rs b/server/src/local_app/mod.rs
+index 7c50336..582da2b 100644
+--- a/server/src/local_app/mod.rs
++++ b/server/src/local_app/mod.rs
+@@ -43,6 +43,13 @@ pub enum CaState {
+     Invalid,
+ }
+ 
++/// Prepare the standalone bridge CA without opening a database or touching Cursor.
++pub fn initialize_bridge_ca() -> Result<CaState> {
++    let ca = CaManager::managed()?;
++    ca.initialize_local()?;
++    ca.state()
++}
++
+ #[derive(Clone, Debug, Serialize)]
+ #[serde(rename_all = "snake_case")]
+ pub enum IntegrationState {
+@@ -100,6 +107,31 @@ impl CursorHarness {
+         *self.inner.backend_addr.write() = Some(addr);
+     }
+ 
++    /// Run only the loopback proxy. The caller owns settings and process lifecycle.
++    pub async fn start_proxy_only(&self) -> Result<String> {
++        if !matches!(self.inner.ca.state()?, CaState::Ready) {
++            return Err(Error::Config("bridge requires an already trusted CA".into()));
++        }
++        let backend = self.inner.backend_addr.read()
++            .ok_or_else(|| Error::Config("bridge backend is not ready".into()))?;
++        let mut proxy = self.inner.proxy.lock().await;
++        if let Some(url) = proxy.url() { return Ok(url); }
++        *self.inner.tab_mode.write() = TabMode::Direct;
++        // Reuse the port persisted by a previous run so Cursor's `http.proxy`
++        // keeps pointing at a live listener across bridge restarts.
++        let requested_port = self.inner.store.port_settings().await?.proxy_port;
++        let (url, actual_port) = proxy.start(backend, self.inner.ca.load()?, requested_port, self.inner.tab_mode.clone()).await?;
++        if let Err(error) = self.inner.store.set_proxy_port(actual_port).await {
++            proxy.stop().await;
++            return Err(error);
++        }
++        Ok(url)
++    }
++
++    pub async fn stop_proxy_only(&self) {
++        self.inner.proxy.lock().await.stop().await;
++    }
++
+     pub async fn proxy_port(&self) -> Option<u16> {
+         self.inner.proxy.lock().await.port()
+     }
+diff --git a/server/src/local_app/proxy.rs b/server/src/local_app/proxy.rs
+index fda8ce0..db7375b 100644
+--- a/server/src/local_app/proxy.rs
++++ b/server/src/local_app/proxy.rs
+@@ -159,6 +159,9 @@ fn is_local_path(path: &str) -> bool {
+         path,
+         "/agent.v1.AgentService/RunSSE"
+             | "/aiserver.v1.BidiService/BidiAppend"
++            | "/aiserver.v1.InferenceService/RunInference"
++            | "/aiserver.v1.InferenceService/RunInferenceSSE"
++            | "/aiserver.v1.InferenceService/RunInferencePoll"
+             | "/aiserver.v1.AiService/AvailableDocs"
+             | "/aiserver.v1.DashboardService/GetEffectiveUserPlugins"
+             | "/aiserver.v1.DashboardService/GetUserPrivacyMode"
+diff --git a/server/src/store/models.rs b/server/src/store/models.rs
+index 6d29d3c..f47ac3e 100644
+--- a/server/src/store/models.rs
++++ b/server/src/store/models.rs
+@@ -20,6 +20,28 @@ const MODEL_COLUMNS: &str = r#"
+ "#;
+ 
+ impl Store {
++    /// Replace the catalogue in the dedicated bridge database atomically.
++    pub async fn replace_bridge_models(&self, inputs: &[ModelConfigInput]) -> Result<()> {
++        if inputs.is_empty() { return Err(Error::Config("empty bridge catalogue".into())); }
++        let mut hashes = HashSet::new();
++        let mut normalized = Vec::new();
++        for input in inputs {
++            let input = normalize_model_input(input)?;
++            let hash = model_hash(&input)?;
++            if !hashes.insert(hash.clone()) { return Err(Error::Config("duplicate bridge model".into())); }
++            normalized.push((hash, input));
++        }
++        let _write = self.writes.lock().await;
++        let mut transaction = self.pool.begin().await?;
++        // Calls keep their request/response bodies; removing a catalogue must not violate FK constraints.
++        sqlx::query("UPDATE llm_calls SET model_hash = NULL").execute(&mut *transaction).await?;
++        sqlx::query("DELETE FROM model_configs").execute(&mut *transaction).await?;
++        let now = now_ms();
++        for (hash, input) in normalized { insert_model(&mut transaction, &hash, &input, now).await?; }
++        transaction.commit().await?;
++        Ok(())
++    }
++
+     pub async fn models(&self) -> Result<Vec<ModelConfig>> {
+         let query =
+             format!("SELECT {MODEL_COLUMNS} FROM model_configs ORDER BY sort_order, display_name");
+diff --git a/server/src/store/sqlite.rs b/server/src/store/sqlite.rs
+index 1403cf8..39bd019 100644
+--- a/server/src/store/sqlite.rs
++++ b/server/src/store/sqlite.rs
+@@ -18,17 +18,45 @@ pub struct Store {
+ 
+ impl Store {
+     pub async fn connect(database_url: &str) -> Result<Self> {
+-        let options = SqliteConnectOptions::from_str(database_url)?
+-            .create_if_missing(true)
++        Self::connect_mode(database_url, false).await
++    }
++
++    /// Lite mode keeps the whole database in process memory. The schema,
++    /// migrations and every query stay identical; only the backing store
++    /// changes, so no session data or call log reaches disk.
++    pub async fn connect_lite() -> Result<Self> {
++        Self::connect_mode("sqlite::memory:", true).await
++    }
++
++    async fn connect_mode(database_url: &str, in_memory: bool) -> Result<Self> {
++        let mut options = SqliteConnectOptions::from_str(database_url)?
+             .foreign_keys(true)
+-            .journal_mode(SqliteJournalMode::Wal)
+-            .synchronous(SqliteSynchronous::Full)
+             .busy_timeout(Duration::from_secs(5));
++        let mut pool = SqlitePoolOptions::new().max_connections(8);
++        if in_memory {
++            // A shared-cache in-memory database exists only while a connection
++            // is open. Keep one connection for the life of the process and
++            // never recycle it, otherwise an idle bridge would wake up to an
++            // empty database with no schema.
++            options = options
++                .create_if_missing(false)
++                .journal_mode(SqliteJournalMode::Memory)
++                .synchronous(SqliteSynchronous::Normal)
++                .shared_cache(true);
++            pool = pool
++                .min_connections(1)
++                .idle_timeout(None::<Duration>)
++                .max_lifetime(None::<Duration>);
++        } else {
++            options = options
++                .create_if_missing(true)
++                .journal_mode(SqliteJournalMode::Wal)
++                .synchronous(SqliteSynchronous::Normal)
++                .pragma("cache_size", "-8192")
++                .pragma("mmap_size", "67108864");
++        }
+         let database_path = options.get_filename().to_owned();
+-        let pool = SqlitePoolOptions::new()
+-            .max_connections(8)
+-            .connect_with(options)
+-            .await?;
++        let pool = pool.connect_with(options).await?;
+         migrations::run(&pool, &database_path).await?;
+         Ok(Self {
+             pool,

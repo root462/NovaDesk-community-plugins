@@ -1,0 +1,52 @@
+{
+  "name": "zhihu-agent-search",
+  "version": "0.2.0",
+  "description": "Zhihu search tools for NovaDesk: site search, global search, hot list, question answers and question recommendations",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "src",
+    "README.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-tools",
+    "mcp",
+    "opencode",
+    "opencode-plugin",
+    "zhihu",
+    "search"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ilioner/novadesk-zhihu-search.git"
+  },
+  "homepage": "https://github.com/ilioner/novadesk-zhihu-search#readme",
+  "bugs": {
+    "url": "https://github.com/ilioner/novadesk-zhihu-search/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.mjs && node --check src/tools.mjs && node --check src/request.mjs && node --check src/cache.mjs && node --check src/normalize.mjs"
+  },
+  "novadesk": {
+    "name": "知乎搜索",
+    "summary": {
+      "zh": "知乎站内搜索、全网搜索、热榜与问题发现，作为智能体工具",
+      "en": "Zhihu site search, global search, hot list and question discovery as agent tools"
+    },
+    "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231772f6'/%3E%3Ctext x='32' y='45' font-size='36' font-family='PingFang SC,Noto Sans CJK SC,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%9F%A5%3C/text%3E%3C/svg%3E"
+  }
+}

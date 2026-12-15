@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok Build（Cursor）· NovaDesk Bridge 控制台</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<main>
+  <header class="head">
+    <div class="identity">
+      <span class="dot" id="dot" data-state="unknown"></span>
+      <div>
+        <h1>Grok Build（Cursor）· NovaDesk Bridge<span class="tip head-tip" role="button" tabindex="0" aria-label="控制台说明" data-tip="控制台只监听 127.0.0.1；macOS 与 Linux 的「启动」「重启」「状态」调用 bash setup.command，Windows 通过宿主运行时调用 install.js（登录自启写入启动文件夹，无需管理员权限；首次安装证书会弹出一次管理员确认）。Linux 使用 systemd 用户单元，无 systemd 用户实例时回退为分离进程；证书写入 Grok Build（Cursor）的 argv.json 与用户 NSS 库，无需管理员权限。">?</span></h1>
+        <p class="sub" id="stateText">读取状态…</p>
+      </div>
+    </div>
+    <div class="head-actions">
+      <span class="port">127.0.0.1:<span id="port">…</span></span>
+      <button id="refresh" class="ghost" type="button" title="重新读取运行状态，不重新加载页面">刷新状态</button>
+      <button id="updateCheck" class="ghost" type="button" title="检查 GitHub 最新版本">检查更新</button>
+      <button id="reload" class="ghost" type="button" title="重新加载控制台页面，获取当前控制口令">刷新页面</button>
+      <a id="github" class="link-button" href="#" target="_blank" rel="noreferrer" title="在浏览器中打开项目 GitHub 仓库" hidden>GitHub</a>
+    </div>
+  </header>
+
+  <section class="bar">
+    <button id="start" class="primary" type="button">启动</button>
+    <button id="stop" type="button">停止</button>
+    <button id="status" type="button">状态</button>
+    <button id="restart" class="danger" type="button">重启</button>
+    <button id="forceReset" class="danger" type="button" title="停止所有桥接进程，备份并重置运行态后全新启动">强制重置</button>
+    <span id="busy" class="busy" hidden>执行中，请稍候…</span>
+    <button id="back" class="ghost right" type="button" title="回到 NovaDesk 面板修改控制端口">端口设置</button>
+  </section>
+
+  <div id="notice" class="notice" hidden></div>
+  <pre id="output" class="output" hidden></pre>
+
+  <section id="agentCard" class="card agent-card" hidden>
+    <div class="card-head">
+      <h2>连接模型</h2>
+      <span class="hint">选择后原生引擎自动启动；也可在 NovaDesk → Agents 中修改</span>
+    </div>
+    <div class="settings">
+      <label><span class="label">NovaDesk 模型</span><span class="field select"><select id="agentModel"></select></span></label>
+      <div class="form-actions">
+        <button id="agentConnect" class="primary" type="button">连接并启动</button>
+        <span id="agentHint" class="hint"></span>
+      </div>
+    </div>
+    <p class="hint mode-hint">尚未为 Grok Build（Cursor）选择模型时，原生引擎处于待机状态（控制台显示「等待连接」），这不是故障。连接后 supervisor 会自动拉起引擎；重启 Grok Build 使代理设置生效。</p>
+  </section>
+
+  <section class="grid" id="overview" aria-live="polite"></section>
+
+  <details id="settingsCard" class="card settings-card">
+    <summary>
+      <span class="settings-title"><h2>可编辑参数</h2><span class="hint">写入 bridge-settings.json</span></span>
+      <span id="settingsState" class="hint settings-state">展开后编辑</span>
+    </summary>
+    <form id="settingsForm" class="settings settings-grouped">
+      <p class="hint settings-intro">悬浮或点击 ? 查看每项说明；保存后的生效时机见各项提示。</p>
+      <div class="settings-group">
+        <div class="settings-group-head"><span>运行与引擎</span></div>
+        <div class="settings-row">
+          <div class="setting">
+            <span class="label">运行模式<span class="tip" role="button" tabindex="0" aria-label="运行模式说明" data-tip="「默认模式」把会话历史写入 bridge.db；「轻量模式」把 SQLite 放在引擎进程内存，bridge.db 不再写入，引擎重启后会话历史清空。切换模式会自动重启引擎，当前对话可能中断一次。">?</span></span>
+            <label class="field select" for="runMode"><select id="runMode" aria-label="运行模式">
+              <option value="default">默认模式</option>
+              <option value="lite">轻量模式</option>
+            </select></label>
+          </div>
+          <div class="setting">
+            <span class="label">子代理模式<span class="tip" role="button" tabindex="0" aria-label="子代理模式说明" data-tip="「异步后台」为默认：子代理在后台运行，完成后由桥接唤醒父代理继续；「同步阻塞」强制 Task 以 run_in_background=false 执行，父代理等待子代理返回结果。切换会在数秒内重启引擎。">?</span></span>
+            <label class="field select" for="subagentMode"><select id="subagentMode" aria-label="子代理模式">
+              <option value="async">异步后台（默认）</option>
+              <option value="sync">同步阻塞</option>
+            </select></label>
+          </div>
+          <div class="setting">
+            <span class="label">请求协议选择<span class="tip" role="button" tabindex="0" aria-label="请求协议选择说明" data-tip="控制 Grok Build 经本地代理使用的 HTTP 协议，同时兼容新旧版本：桥接按所选值写入 cursor.general.disableHttp2 / disableHttp1SSE 设置（旧版扩展宿主 Agent Host 直接读取；3.34+ 换算为 grok-agents daemon 的 --http-compatibility 启动参数），三种协议的本地代理与引擎路径均已兼容，引擎始终跟随客户端协议且切换不会重启。「自动」不改写这两个设置，完全跟随 Grok Build 默认协议（3.34.19 实测为 HTTP/2）；协议协商失败时客户端仍会自动回退到 HTTP/1.1。显式选择 HTTP/1.1 可作为兜底（SSE）；HTTP/1.0 走轮询（旧版客户端不支持轮询时会自然回退到 HTTP/1.1 SSE）；HTTP/2 经本地代理与引擎的双向流直连 h2。切换动态生效：扩展宿主会热切换传输，桥接会自动重载 grok-agents daemon（约 2–4 秒），无需手动重启 Grok Build；在 Grok Build 设置中切换 HTTP Compatibility Mode 也会被自动采纳并同步到此处，进行中的请求可能中断一次。">?</span></span>
+            <label class="field select" for="httpProtocol"><select id="httpProtocol" aria-label="请求协议选择">
+              <option value="auto">自动（跟随 Grok Build 默认）</option>
+              <option value="http1.1">HTTP/1.1（SSE，兜底）</option>
+              <option value="http1.0">HTTP/1.0（轮询）</option>
+              <option value="http2">HTTP/2</option>
+            </select></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-head"><span>接管与集成</span></div>
+        <div class="settings-row">
+          <div class="setting">
+            <span class="label">显示 Grok Build 官方模型<span class="tip" role="button" tabindex="0" aria-label="显示 Grok Build 官方模型说明" data-tip="关闭时只发布 NovaDesk 目录，Grok Build（Cursor）订阅的 Claude 等官方模型不会出现在菜单中。开启后模型选择器同时显示 Grok Build 官方模型与带 NOVADESK 角标的 NovaDesk 模型：官方模型按 Grok Build 订阅计费，NovaDesk 模型按 NovaDesk 计费；Grok Build 自带的 Auto 会随官方目录恢复。切换会重启引擎，当前对话可能中断一次；若菜单未变化，请完全退出并重启 Grok Build（仅重载窗口不够）。">?</span></span>
+            <label class="field select" for="showOfficialModels"><select id="showOfficialModels" aria-label="显示 Grok Build 官方模型">
+              <option value="off">关闭（仅 NovaDesk 模型）</option>
+              <option value="on">开启（官方 + NovaDesk 共存）</option>
+            </select></label>
+          </div>
+          <div class="setting">
+            <span class="label">接管 Cursor CLI<span class="tip" role="button" tabindex="0" aria-label="接管 Cursor CLI 说明" data-tip="即时生效：开启后向 ~/.zshrc 或 ~/.bashrc 写入带标记的函数块，重新打开终端后直接输入 cursor-agent 即走桥接；关闭只移除该标记块，不影响官方 CLI。「官方 + NovaDesk」会同时开启官方模型目录合并，引擎将在数秒内重启一次。Windows 请使用下方卡片中的 cursor-agent-bridge。">?</span></span>
+            <label class="field select" for="agentTakeover"><select id="agentTakeover" aria-label="接管 Cursor CLI" disabled>
+              <option value="off">关闭</option>
+              <option value="novadesk">开启（仅 NovaDesk）</option>
+              <option value="both">开启（官方 + NovaDesk）</option>
+            </select></label>
+          </div>
+          <div class="setting">
+            <span class="label">接管 Grok CLI<span class="tip" role="button" tabindex="0" aria-label="接管 Grok CLI 说明" data-tip="即时生效：向 ~/.grok/config.toml 写入带标记的 [model.novadesk-*] 自定义模型块，grok 命令直接使用 NovaDesk 模型；关闭只移除该标记块，官方 grok-4.7 菜单随之恢复。桥接断开时会自动还原。Grok 2.0.9 在接管时不再请求官方目录，官方 grok-4.7 仍可用 -m grok-4.7 选择，但不会出现在菜单中。">?</span></span>
+            <label class="field select" for="grokTakeover"><select id="grokTakeover" aria-label="接管 Grok CLI" disabled>
+              <option value="off">关闭（官方模型）</option>
+              <option value="on">开启（NovaDesk 模型）</option>
+            </select></label>
+          </div>
+          <div class="setting">
+            <span class="label">接管 Orca 聊天<span class="tip" role="button" tabindex="0" aria-label="接管 Orca 聊天说明" data-tip="随「保存」生效：写入 Orca 的 cursor 启动命令作为兜底，并由后台在 Orca 退出后自动重新应用（Orca 退出时会重写自己的配置文件）；Orca 运行中切换会在其退出后自动完成。关闭只停用这层兜底，「官方入口」接管保持独立。">?</span></span>
+            <label class="field select" for="orcaTakeover"><select id="orcaTakeover" aria-label="接管 Orca 聊天">
+              <option value="on">开启（自动维持）</option>
+              <option value="off">关闭</option>
+            </select></label>
+          </div>
+        </div>
+
+      </div>
+
+
+      <div class="settings-group">
+        <div class="settings-group-head"><span>模型与日志</span></div>
+        <div class="settings-row">
+          <div class="setting">
+            <span class="label">模型目录同步间隔<span class="tip" role="button" tabindex="0" aria-label="模型目录同步间隔说明" data-tip="supervisor 每隔多少秒重新读取 NovaDesk 模型目录。下一轮循环生效。">?</span></span>
+            <label class="field" for="refreshSeconds"><input id="refreshSeconds" type="number" min="5" max="300" step="1" inputmode="numeric" aria-label="模型目录同步间隔（秒）"><span class="unit">秒</span></label>
+          </div>
+          <div class="setting">
+            <span class="label">网关断线容错<span class="tip" role="button" tabindex="0" aria-label="网关断线容错说明" data-tip="网关短暂不可用时保持当前引擎与代理端口；超过该时长才进入错误状态并还原 Grok Build 代理。">?</span></span>
+            <label class="field" for="gatewayGraceSeconds"><input id="gatewayGraceSeconds" type="number" min="10" max="600" step="1" inputmode="numeric" aria-label="网关断线容错（秒）"><span class="unit">秒</span></label>
+          </div>
+          <div class="setting">
+            <span class="label">引擎日志上限<span class="tip" role="button" tabindex="0" aria-label="引擎日志上限说明" data-tip="engine.log 超过该大小时轮转。下次后台启动生效。">?</span></span>
+            <label class="field" for="logLimitMB"><input id="logLimitMB" type="number" min="1" max="64" step="1" inputmode="numeric" aria-label="引擎日志上限（MB）"><span class="unit">MB</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-head"><span>数据保留</span><span class="hint">后台分批清理，不中断对话</span></div>
+        <div class="settings-row">
+          <div class="setting">
+            <span class="label">调用日志保留<span class="tip" role="button" tabindex="0" aria-label="调用日志保留说明" data-tip="后台自动删除超过天数的调用记录；0 表示不自动清理。清理不中断对话、不执行 VACUUM。">?</span></span>
+            <label class="field" for="tracesRetentionDays"><input id="tracesRetentionDays" type="number" min="0" max="3650" step="1" inputmode="numeric" aria-label="调用日志保留（天）"><span class="unit">天</span></label>
+          </div>
+          <div class="setting">
+            <span class="label">历史会话保留<span class="tip" role="button" tabindex="0" aria-label="历史会话保留说明" data-tip="后台自动删除超过天数未更新的会话、消息与检查点；0 表示不自动清理。需要立即回收磁盘空间时，请使用下方「数据库管理」的手动清理。">?</span></span>
+            <label class="field" for="sessionsRetentionDays"><input id="sessionsRetentionDays" type="number" min="0" max="3650" step="1" inputmode="numeric" aria-label="历史会话保留（天）"><span class="unit">天</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="saveSettings" class="primary" type="button">保存</button>
+        <button id="resetSettings" class="ghost" type="button">填入默认值</button>
+        <span id="settingsHint" class="hint"></span>
+      </div>
+    </form>
+  </details>
+
+  <details id="grokCliCard" class="card db-card">
+    <summary>
+      <span class="db-title"><h2>Grok CLI 接管</h2><span class="hint">grok 命令 · NovaDesk 模型端点</span></span>
+      <span class="hint db-state" id="grokCliState">展开时检测</span>
+    </summary>
+    <div class="db-body">
+      <div class="settings settings-grouped cli-settings">
+        <div class="settings-group">
+          <div class="settings-group-head"><span>运行状态</span></div>
+          <div class="settings-row" id="grokCliSummary"></div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-group-head"><span>操作</span></div>
+          <div class="settings-row cli-actions">
+            <button id="grokCliInstall" class="primary" type="button">接管 Grok CLI</button>
+            <button id="grokCliRemove" class="ghost link" type="button">恢复官方配置</button>
+            <button id="grokCliCopy" class="ghost link" type="button">复制启动命令</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <details id="agentCliCard" class="card db-card">
+    <summary>
+      <span class="db-title"><h2>Cursor CLI 接管</h2><span class="hint">cursor-agent 命令 · 环境变量代理</span></span>
+      <span class="hint db-state" id="agentCliState">展开时检测</span>
+    </summary>
+    <div class="db-body">
+      <div class="settings settings-grouped cli-settings">
+        <div class="settings-group">
+          <div class="settings-group-head"><span>运行状态</span></div>
+          <div class="settings-row" id="agentCliSummary"></div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-group-head"><span>操作</span></div>
+          <div class="cli-action-rows">
+            <div class="settings-row cli-actions">
+              <span class="action-label">CLI</span>
+              <button id="agentCliEntryInstall" class="primary" type="button">接管官方入口</button>
+              <button id="agentCliEntryRemove" class="ghost link" type="button">恢复官方入口</button>
+              <button id="agentCliInstall" class="ghost link" type="button">安装包装器</button>
+              <button id="agentCliRemove" class="ghost link" type="button">移除包装器</button>
+              <button id="agentCliCopy" class="ghost link" type="button">复制启动命令</button>
+            </div>
+            <div class="settings-row cli-actions">
+              <span class="action-label">Agents Window</span>
+              <button id="agentCliEnvInstall" class="ghost" type="button">重新注入环境</button>
+              <button id="agentCliWindowsEntryRemove" class="ghost" type="button" hidden>恢复 Windows 官方入口</button>
+              <button id="agentCliLocalLoopFix" class="ghost link" type="button">修复 local-loop</button>
+            </div>
+            <div class="settings-row cli-actions">
+              <span class="action-label">Orca</span>
+              <button id="agentCliOrcaInstall" class="ghost link" type="button">接管 Orca 聊天</button>
+              <button id="agentCliOrcaRemove" class="ghost link" type="button">取消 Orca 接管</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <details id="modelNamesCard" class="card model-names-card">
+    <summary>
+      <span class="model-names-title"><h2>模型显示名</h2><span class="hint">仅改 Grok Build 菜单显示，不改模型 ID、路由与计费</span></span>
+      <span id="modelNamesState" class="hint model-names-state">展开后编辑</span>
+    </summary>
+    <div class="model-names-body">
+      <span id="modelNamesHint" class="hint">留空使用 NovaDesk 原名；取消「菜单」勾选可从 Grok Build 菜单隐藏该模型（当前选中的模型始终保留）；保存后约 2–4 秒写入引擎目录，无需重启引擎。</span>
+      <div class="model-search"><input id="modelSearch" type="search" placeholder="搜索模型 ID 或名称" autocomplete="off" spellcheck="false"></div>
+      <table id="modelNamesTable" class="model-names-table" hidden>
+        <thead>
+          <tr><th class="drag-col"></th><th>模型</th><th class="show-col">菜单</th><th>Grok Build 显示名</th><th>请求格式</th><th class="action-col">操作</th></tr>
+        </thead>
+        <tbody id="modelNameRows"></tbody>
+      </table>
+      <div class="model-names-actions">
+        <span id="modelNamesStatus" class="hint"></span>
+        <button id="saveModelNames" class="primary" type="button">保存全部</button>
+      </div>
+    </div>
+  </details>
+
+  <details id="agentReviewCard" class="card model-names-card agent-review-card">
+    <summary>
+      <span class="model-names-title"><h2>Agent Review</h2><span class="hint">本地 review 的模型、上下文预算与提示词</span></span>
+      <span class="hint model-names-state" id="agentReviewState">展开后编辑</span>
+    </summary>
+    <div class="db-body">
+      <div class="settings-row">
+        <div class="setting">
+          <span class="label">模型来源<span class="tip" role="button" tabindex="0" aria-label="Agent Review 模型来源说明" data-tip="选择 Agent Review（bugbot）由谁执行：「Cursor 官方模型」保持官方订阅与计费，桥接只负责转发；「NovaDesk 模型」由桥接引擎在本地完成 review，模型调用与计费走 NovaDesk（需要桥接正在运行）。切换会重启引擎，当前对话可能中断一次。">?</span></span>
+          <label class="field select" for="agentReviewMode"><select id="agentReviewMode" aria-label="Agent Review 模型来源">
+            <option value="official">Cursor 官方模型（官方计费）</option>
+            <option value="novadesk">NovaDesk 模型（本地 review）</option>
+          </select></label>
+        </div>
+        <div class="setting">
+          <span class="label">NovaDesk 模型<span class="tip" role="button" tabindex="0" aria-label="Agent Review NovaDesk 模型说明" data-tip="「模型来源」选择 NovaDesk 时生效：Agent Review 固定使用这里选中的 NovaDesk 模型（全局生效）。本地 review 在客户端不执行本地工具时直接基于 diff 与上下文给出结论；官方模式忽略此设置。">?</span></span>
+          <label class="field select" for="agentReviewModel"><select id="agentReviewModel" aria-label="Agent Review NovaDesk 模型">
+            <option value="">（选择模型）</option>
+          </select></label>
+        </div>
+        <div class="setting">
+          <span class="label">上下文预算<span class="tip" role="button" tabindex="0" aria-label="Agent Review 上下文预算说明" data-tip="NovaDesk 模式下引擎发送给模型的 review 上下文上限：省约 50K token，标准约 100K，深入约 200K；实际值还会按所选模型的上下文窗口自动收敛。diff 与上下文文件会按相关度与改动量裁剪，选择更小的档位可降低占用与费用。">?</span></span>
+          <label class="field select" for="agentReviewBudget"><select id="agentReviewBudget" aria-label="Agent Review 上下文预算">
+            <option value="economy">省（约 50K token）</option>
+            <option value="standard">标准（约 100K token）</option>
+            <option value="deep">深入（约 200K token）</option>
+          </select></label>
+        </div>
+      </div>
+      <span class="hint">提示词默认显示引擎内置文本；修改后点「保存 Agent Review」生效（引擎自动重启）。「恢复默认提示词」把编辑框还原为内置文本，保存后即使用默认。官方模式忽略模型、预算与提示词设置。</span>
+      <textarea id="agentReviewInstructions" rows="16" spellcheck="false" aria-label="Agent Review 提示词"></textarea>
+      <div class="model-names-actions">
+        <span id="agentReviewInstructionsHint" class="hint">当前使用默认提示词</span>
+        <span class="actions-right">
+          <button id="agentReviewInstructionsReset" class="ghost" type="button">恢复默认提示词</button>
+          <button id="saveAgentReview" class="primary" type="button">保存 Agent Review</button>
+        </span>
+      </div>
+    </div>
+  </details>
+
+  <details id="dbCard" class="card db-card">
+    <summary>
+      <span class="db-title"><h2>数据库管理</h2><span class="hint">bridge.db · 分类查看与清理</span></span>
+      <span class="hint db-state" id="dbState">展开时统计</span>
+    </summary>
+    <div class="db-body">
+      <div class="db-toolbar">
+        <span class="hint" id="dbHint">展开后统计数据库内容；数据库越大耗时越久，统计只读，不影响桥接。</span>
+        <button id="dbRefresh" class="ghost" type="button">重新统计</button>
+        <button id="dbDeep" class="ghost" type="button" title="内容块体积需要扫描全部 blob，耗时更长">精确统计</button>
+      </div>
+      <div id="dbSummary" class="grid db-grid" aria-live="polite" hidden></div>
+      <div id="dbCategories" class="db-categories"></div>
+      <details id="dbConversations" class="db-sub" hidden>
+        <summary>最近会话<span class="hint" id="dbConvHint"></span></summary>
+        <div id="dbConvBody"></div>
+      </details>
+      <details id="dbDaysBox" class="db-sub" hidden>
+        <summary>近 7 天消息增长</summary>
+        <div id="dbDaysBody"></div>
+      </details>
+
+      <div class="cleanup">
+        <div class="cleanup-head">
+          <h3>清理</h3>
+          <span class="hint">清理会写入数据库；勾选压缩时会暂停桥接，完成后自动重启。</span>
+        </div>
+        <div class="cleanup-row">
+          <div class="cleanup-copy">
+            <strong>请求调用日志</strong>
+            <span class="hint" id="cleanCallsHint">模型调用与 Grok Build 请求追踪</span>
+          </div>
+          <button type="button" data-clean="traces">清理调用日志</button>
+        </div>
+        <div class="cleanup-row">
+          <div class="cleanup-copy">
+            <strong>历史会话</strong>
+            <span class="hint">删除超过指定天数未更新的会话、消息与检查点；blob 内容会保留</span>
+          </div>
+          <div class="cleanup-controls">
+            <select id="cleanDays">
+              <option value="1">1 天前</option>
+              <option value="3" selected>3 天前</option>
+              <option value="7">7 天前</option>
+              <option value="30">30 天前</option>
+            </select>
+            <button type="button" data-clean="sessions">清理历史会话</button>
+          </div>
+        </div>
+        <div class="cleanup-row">
+          <div class="cleanup-copy">
+            <strong>仅压缩数据库</strong>
+            <span class="hint">不删除数据，回收已释放页占用的磁盘空间；需要暂停桥接</span>
+          </div>
+          <button type="button" data-clean="vacuum">压缩</button>
+        </div>
+        <div class="cleanup-row danger-zone">
+          <div class="cleanup-copy">
+            <strong>清空全部运行数据</strong>
+            <span class="hint">删除全部会话、消息、检查点、运行记录、调用日志与 blob 内容；模型配置保留</span>
+          </div>
+          <button class="danger" type="button" data-clean="all">清空…</button>
+        </div>
+        <label class="vacuum-check"><input id="dbVacuum" type="checkbox" checked> 清理后压缩数据库（VACUUM，回收磁盘空间）</label>
+        <label class="vacuum-check"><input id="dbBackup" type="checkbox" checked> 清理前备份数据库（VACUUM INTO 快照，保留最近 3 份）</label>
+        <div id="dbConfirm" class="confirm" hidden>
+          <p id="dbConfirmText"></p>
+          <label id="dbConfirmTypeWrap" class="confirm-type" hidden>输入「<code>清空全部</code>」以确认 <input id="dbConfirmType" type="text" autocomplete="off" spellcheck="false"></label>
+          <div class="confirm-actions">
+            <button id="dbConfirmGo" class="danger" type="button">确认执行</button>
+            <button id="dbConfirmCancel" class="ghost" type="button">取消</button>
+            <span id="dbConfirmHint" class="hint"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <details id="storeCard" class="card db-card">
+    <summary>
+      <span class="db-title"><h2>Grok Build（Cursor）存储</h2><span class="hint">state.vscdb · 会话浏览、体积诊断与清理</span></span>
+      <span class="hint db-state" id="storeState">展开时读取</span>
+    </summary>
+    <div class="db-body">
+      <div class="db-toolbar">
+        <span class="hint" id="storeHint">浏览与统计只读，不会在打开面板时扫盘；删除与压缩是显式写操作，执行前必须完全退出 Grok Build。</span>
+        <button id="storeRefresh" class="ghost" type="button">刷新</button>
+      </div>
+      <div id="storeSummary" class="grid db-grid" aria-live="polite" hidden></div>
+
+      <div class="store-filters">
+        <label class="store-filter"><span>项目</span>
+          <select id="storeWorkspace" aria-label="按项目筛选">
+            <option value="">全部项目</option>
+          </select>
+        </label>
+        <label class="store-filter"><span>类型</span>
+          <select id="storeKind" aria-label="按类型筛选">
+            <option value="main">主会话</option>
+            <option value="subagent">子代理会话</option>
+            <option value="all">全部会话</option>
+            <option value="archived">已归档</option>
+          </select>
+        </label>
+        <label class="store-filter"><span>时间</span>
+          <select id="storeRange" aria-label="按时间筛选">
+            <option value="all">全部时间</option>
+            <option value="recent-7">最近 7 天</option>
+            <option value="recent-30">最近 1 个月</option>
+            <option value="recent-90">最近 3 个月</option>
+            <option value="recent-180">最近半年</option>
+            <option value="recent-365">最近一年</option>
+            <option value="older-7">早于 7 天</option>
+            <option value="older-30">早于 1 个月</option>
+            <option value="older-90">早于 3 个月</option>
+            <option value="older-180">早于半年</option>
+            <option value="custom">自定义…</option>
+          </select>
+        </label>
+        <label class="store-filter"><span>命名</span>
+          <select id="storeNamed" aria-label="按命名筛选">
+            <option value="all">全部命名</option>
+            <option value="named">已命名</option>
+            <option value="unnamed">未命名</option>
+          </select>
+        </label>
+        <label class="store-filter"><span>模式</span>
+          <select id="storeMode" aria-label="按模式筛选">
+            <option value="">全部模式</option>
+            <option value="agent">Agent</option>
+            <option value="chat">Chat</option>
+            <option value="multitask">Multitask</option>
+          </select>
+        </label>
+        <div class="store-filter store-filter-action"><span>&nbsp;</span><button id="storeResetFilters" class="ghost" type="button">重置</button></div>
+        <span class="hint store-list-hint" id="storeListHint"></span>
+      </div>
+      <div class="store-filters" id="storeCustomRange" hidden>
+        <label class="store-filter"><span>开始</span><input type="date" id="storeSince" aria-label="开始日期"></label>
+        <label class="store-filter"><span>结束</span><input type="date" id="storeUntil" aria-label="结束日期"></label>
+        <button id="storeRangeApply" class="ghost" type="button">应用</button>
+        <span class="hint">按最近活动时间筛选，留空表示不限</span>
+      </div>
+      <div id="storeSessions"></div>
+      <div class="store-bulk" id="storeBulk" hidden>
+        <span class="hint" id="storeBulkInfo">已选 0 个会话</span>
+        <button id="storeBulkDelete" class="danger" type="button">删除选中…</button>
+        <button id="storeBulkClear" class="ghost" type="button">取消选择</button>
+      </div>
+      <div class="store-pager" id="storePager" hidden>
+        <button id="storePrev" class="ghost" type="button">上一页</button>
+        <button id="storeNext" class="ghost" type="button">下一页</button>
+        <span class="hint" id="storePageInfo"></span>
+        <span class="store-pager-gap"></span>
+        <label class="store-filter"><span>每页</span>
+          <select id="storePageSize" aria-label="每页会话数">
+            <option value="10" selected>10 条</option>
+            <option value="20">20 条</option>
+            <option value="50">50 条</option>
+            <option value="100">100 条</option>
+          </select>
+        </label>
+      </div>
+
+      <details id="storeScanBox" class="db-sub">
+        <summary>体积诊断<span class="hint" id="storeScanHint">按类别统计，结果缓存 2 分钟</span></summary>
+        <div id="storeScanBody"></div>
+      </details>
+
+      <details class="db-sub" id="storeCleanBox">
+        <summary>清理与压缩<span class="hint">按当前筛选删除、回收磁盘</span></summary>
+        <div class="store-clean" id="storeCleanBody">
+          <div class="cleanup-row">
+            <div class="cleanup-copy">
+              <strong>删除筛选结果</strong>
+              <span class="hint">删除当前筛选条件下最多 100 个会话及其消息、检查点、差异；不可撤销</span>
+            </div>
+            <button id="storeCleanDelete" class="danger" type="button">删除筛选结果…</button>
+          </div>
+          <div class="cleanup-row">
+            <div class="cleanup-copy">
+              <strong>压缩数据库</strong>
+              <span class="hint" id="storeVacuumHint">删除后的空间需要 VACUUM 重写才会释放；需要 Grok Build 完全退出</span>
+            </div>
+            <button id="storeVacuum" class="ghost" type="button">压缩…</button>
+          </div>
+        </div>
+      </details>
+      <details class="db-sub">
+        <summary>官方清理入口<span class="hint">Grok Build 命令面板中的 Developer 命令</span></summary>
+        <div id="storeActions"></div>
+        <p class="hint">这些命令由 Grok Build 官方实现，会保护仍在工作区会话列表中的聊天。本面板不代为执行：Agent 内容块回收与空闲页回收请在 Grok Build 命令面板中完成；本面板的删除只处理会话自身的数据键。</p>
+      </details>
+
+      <div class="store-kv">
+        <div class="cleanup-head">
+          <h3>查看单条内容</h3>
+          <span class="hint">输入完整 key，例如 composerData:&lt;composerId&gt;</span>
+        </div>
+        <div class="store-kv-row">
+          <input id="storeKey" type="text" autocomplete="off" spellcheck="false" placeholder="composerData:<composerId>">
+          <button id="storeKeyLoad" class="ghost" type="button">读取</button>
+        </div>
+        <pre id="storeKeyBody" class="store-pre" hidden></pre>
+      </div>
+    </div>
+  </details>
+
+  <details id="diagCard" class="card db-card">
+    <summary>
+      <span class="db-title"><h2>日志与诊断</h2><span class="hint">engine / supervisor 日志尾部与诊断包</span></span>
+      <span class="hint db-state" id="diagState">展开时读取</span>
+    </summary>
+    <div class="db-body">
+      <div class="selftest-row">
+        <label class="hint"><input id="selftestModel" type="checkbox" checked> 包含一条极短模型请求（可能计费）</label>
+        <button id="selftestRun" class="primary" type="button">运行自检</button>
+        <span id="selftestState" class="hint"></span>
+      </div>
+      <div id="selftestResults"></div>
+      <div class="db-toolbar diag-toolbar">
+        <label class="hint">日志 <select id="logName">
+          <option value="engine">engine</option>
+          <option value="supervisor">supervisor</option>
+          <option value="error">supervisor-error</option>
+        </select></label>
+        <label class="hint">行数 <select id="logTail">
+          <option value="100">100</option>
+          <option value="200" selected>200</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+        </select></label>
+        <button id="logRefresh" class="ghost" type="button">读取日志</button>
+        <button id="diagDownload" class="primary" type="button">导出诊断包</button>
+      </div>
+      <div id="diagHints" class="diag-hints"></div>
+      <pre id="diagOutput" class="output" hidden></pre>
+    </div>
+  </details>
+
+  <section class="card">
+    <div class="card-head"><h2>快捷入口</h2><span class="hint">在本机打开</span></div>
+    <div class="links">
+      <button type="button" data-target="config">配置目录</button>
+      <button type="button" data-target="data">数据目录</button>
+      <button type="button" data-target="diagnostics">诊断目录</button>
+      <button type="button" data-target="engine-log">engine.log</button>
+      <button type="button" data-target="supervisor-log">supervisor.log</button>
+      <button type="button" data-target="supervisor-error-log">supervisor-error.log</button>
+      <button type="button" data-target="install">安装目录</button>
+      <button type="button" data-target="repo">插件目录</button>
+    </div>
+  </section>
+
+
+<dialog id="storeDetailDialog" class="store-dialog store-detail-dialog">
+  <div class="store-dialog-head">
+    <div class="store-dialog-title">
+      <strong id="storeDetailTitle">会话</strong>
+      <span class="hint" id="storeDetailMeta"></span>
+    </div>
+    <span class="cleanup-controls">
+      <label class="hint store-tools-toggle"><input id="storeShowTools" type="checkbox" checked> 显示工具调用<span id="storeToolCount"></span></label>
+      <button id="storeDetailClose" class="ghost" type="button">关闭</button>
+    </span>
+  </div>
+  <div id="storeMessages" class="store-dialog-body"></div>
+</dialog>
+
+<dialog id="storeDeleteDialog" class="store-dialog store-confirm-dialog">
+  <div class="store-dialog-head">
+    <div class="store-dialog-title">
+      <strong id="storeDeleteTitle">删除会话</strong>
+      <span class="hint" id="storeDeleteMeta"></span>
+    </div>
+    <button id="storeDeleteCancel" class="ghost" type="button">取消</button>
+  </div>
+  <div class="store-dialog-body">
+    <div id="storeDeleteSummary" class="store-delete-summary"></div>
+    <label class="store-confirm-check"><input id="storeDeleteCursor" type="checkbox"> 我已完全退出 Grok Build（仅关闭窗口不算）</label>
+    <label class="store-confirm-type">输入「<code>删除</code>」以确认 <input id="storeDeleteWord" type="text" autocomplete="off" spellcheck="false"></label>
+    <span class="hint" id="storeDeleteHint"></span>
+  </div>
+  <div class="store-dialog-foot">
+    <button id="storeDeleteGo" class="danger" type="button" disabled>确认删除</button>
+    <span class="hint">删除后无法撤销；空间需要再执行「压缩」才能释放。</span>
+  </div>
+</dialog>
+
+<dialog id="storeVacuumDialog" class="store-dialog store-confirm-dialog">
+  <div class="store-dialog-head">
+    <div class="store-dialog-title">
+      <strong>压缩 Grok Build 数据库</strong>
+      <span class="hint" id="storeVacuumMeta"></span>
+    </div>
+    <button id="storeVacuumCancel" class="ghost" type="button">取消</button>
+  </div>
+  <div class="store-dialog-body">
+    <div id="storeVacuumSummary" class="store-delete-summary"></div>
+    <label class="store-confirm-check"><input id="storeVacuumCursor" type="checkbox"> 我已完全退出 Grok Build（仅关闭窗口不算）</label>
+    <span class="hint">VACUUM 会重写整个数据库，几十 GB 的库通常需要数分钟到十几分钟；期间不要启动 Grok Build。</span>
+  </div>
+  <div class="store-dialog-foot">
+    <button id="storeVacuumGo" class="danger" type="button" disabled>确认压缩</button>
+    <span class="hint" id="storeVacuumResult"></span>
+  </div>
+</dialog>
+
+<dialog id="resetDialog" class="store-dialog store-confirm-dialog reset-dialog">
+  <div class="store-dialog-head">
+    <div class="store-dialog-title">
+      <strong>强制重置并启动</strong>
+      <span class="hint">升级或运行态损坏后桥接起不来时使用</span>
+    </div>
+    <button id="resetCancel" class="ghost reset-close" type="button" aria-label="关闭" title="关闭">×</button>
+  </div>
+  <div class="store-dialog-body">
+    <div class="store-delete-summary">
+      <p>将停止：后台服务（launchd / systemd）、监管进程、原生引擎，以及所有残留的桥接进程。</p>
+      <p>将备份并重置：status.json、effective.json、agent-env、settings-journal.json、supervisor.lock。</p>
+      <p>保留：模型连接、可编辑参数、数据库与日志。</p>
+    </div>
+    <span class="hint">备份保存到 ~/.config/novadesk-cursor-bridge/backups/reset-时间戳/；重置后立即重新安装并启动后台服务。仅在常规「重启」无法恢复时使用。</span>
+  </div>
+  <div class="store-dialog-foot">
+    <button id="resetGo" class="danger" type="button">确认重置</button>
+  </div>
+</dialog>
+
+<dialog id="storeValueDialog" class="store-dialog">
+  <div class="store-dialog-head">
+    <div class="store-dialog-title">
+      <strong id="storeDialogTitle">原文</strong>
+      <span class="hint" id="storeDialogMeta"></span>
+    </div>
+    <button id="storeDialogClose" class="ghost" type="button">关闭</button>
+  </div>
+  <pre id="storeDialogBody" class="store-pre"></pre>
+</dialog>
+
+<dialog id="modelEndpointDialog" class="store-dialog store-confirm-dialog model-endpoint-dialog">
+  <div class="store-dialog-head">
+    <div class="store-dialog-title">
+      <strong>请求格式已保存</strong>
+      <span class="hint">模型 ID 已重新生成</span>
+    </div>
+    <button id="modelEndpointClose" class="ghost model-endpoint-close" type="button" aria-label="关闭" title="关闭">×</button>
+  </div>
+  <div class="store-dialog-body">
+    <p>切换请求格式会改变该模型的 ID，当前选中的旧模型 ID 已失效。请按顺序操作：</p>
+    <ol class="model-endpoint-steps">
+      <li>打开 Grok Build（Cursor）的模型菜单，刷新模型列表；</li>
+      <li>在新的会话中重新选择该模型；</li>
+      <li>否则请求会以 Unknown model ID 失败。</li>
+    </ol>
+    <p class="hint">无需重启 Grok Build。</p>
+  </div>
+  <div class="store-dialog-foot">
+    <button id="modelEndpointOk" class="primary" type="button">知道了</button>
+  </div>
+</dialog>
+
+<dialog id="updateDialog" class="update-dialog" tabindex="-1">
+  <div class="update-head">
+    <div class="update-heading">
+      <strong id="updateTitle">发现新版本</strong>
+      <span class="update-subtitle" id="updateSubtitle" hidden></span>
+    </div>
+    <button id="updateClose" class="update-close" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="update-body">
+    <div id="updateVersions" class="update-versions">
+      <div class="update-version">
+        <span class="update-version-label">当前版本</span>
+        <strong id="updateCurrent">—</strong>
+      </div>
+      <span id="updateArrow" class="update-arrow" aria-hidden="true">→</span>
+      <div id="updateLatestWrap" class="update-version latest">
+        <span class="update-version-label">最新版本</span>
+        <strong id="updateLatest">—</strong>
+      </div>
+    </div>
+    <p id="updateHint" class="update-hint"></p>
+    <a id="updateLink" class="update-link" target="_blank" rel="noreferrer" hidden>查看 Release 说明 →</a>
+    <p id="updateState" class="update-state"></p>
+  </div>
+  <div class="update-foot">
+    <button id="updateLater" class="ghost" type="button">稍后</button>
+    <button id="updateRun" class="primary" type="button" hidden>立即升级并重启</button>
+  </div>
+</dialog>
+</main>
+<script>window.__BRIDGE_TOKEN__="__CONTROL_TOKEN__";window.__BRIDGE_PORT__=__CONTROL_PORT__;window.__BRIDGE_REPO__=__REPO_URL__;</script>
+<script src="ui.js"></script>
+</body>
+</html>

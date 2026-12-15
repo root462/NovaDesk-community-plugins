@@ -1,0 +1,39 @@
+{
+  "name": "novadesk-redact-aliases",
+  "version": "0.1.6",
+  "description": "Edit novadesk's redact word stand-ins (settings.json's redactAliases) from a page in novadesk's window, instead of hand-editing the file: one row per masked word, validated with the gateway's own rules before anything is written",
+  "type": "module",
+  "main": "src/index.mjs",
+  "files": [
+    "src/*.mjs",
+    "page/*.html",
+    "page/*.js",
+    "page/*.css",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "bun test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "novadesk-plugin",
+    "redact",
+    "stand-in",
+    "privacy"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "page": {
+      "title": "脱敏替身词",
+      "file": "page/index.html",
+      "service": { "port": 3487, "option": "port" }
+    },
+    "options": {
+      "port": 3487
+    }
+  },
+  "engines": {
+    "bun": ">=1.0.0"
+  }
+}

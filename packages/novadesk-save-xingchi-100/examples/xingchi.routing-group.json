@@ -1,0 +1,18 @@
+{
+  "id": "xingchi-gpt",
+  "name": "星驰 GPT 独立压缩",
+  "members": [
+    "api/gpt-6.1-sol",
+    "commandcode/deepseek/deepseek-v4.1-flash"
+  ],
+  "routing": "order",
+  "affinity": "turn",
+  "context": 256000,
+  "compact": 200000,
+  "rules": [
+    {
+      "use": "commandcode/deepseek/deepseek-v4.1-flash",
+      "compact": true
+    }
+  ]
+}

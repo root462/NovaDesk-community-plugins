@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cursor 自动反馈</title><link rel="stylesheet" href="page.css">
+<script src="_novadesk/bridge.js"></script><script defer src="page.js"></script>
+<main>
+<h1>Cursor 自动反馈</h1>
+<p class="muted">Cursor 执行任务，另一个模型检查进展。仅对经过 novadesk 网关的请求生效。</p>
+<section><h2>模型与反馈配置</h2>
+<p>Cursor 主模型在 Agent 的模型列表中选择，或在 novadesk「供应商 → Cursor」勾选要提供的模型。插件提供账号可用的非 Max 模型，不固定为 Opus。</p>
+<details><summary>查看网关当前提供的 Cursor 模型</summary><ul id="cursor-models"></ul></details>
+<form id="settings">
+<label for="model">自动反馈模型</label><div class="model-field"><input id="model" required placeholder="选择或填写非 Cursor 模型 ID" autocomplete="off"><button id="choose" type="button" aria-expanded="false" aria-controls="models">选择模型</button></div>
+<div id="models" hidden role="group" aria-label="可选自动反馈模型"></div>
+<p id="catalog-note" class="muted"></p>
+<label for="base">反馈网关 API 地址</label><input id="base" required type="url">
+<div class="numbers"><div><label for="timeout">反馈超时（秒）</label><input id="timeout" type="number" min="1" max="120" required></div><div><label for="rounds">每个 Run 最多反馈次数</label><input id="rounds" type="number" min="1" max="10000" required></div></div>
+<p>保存会重启插件并丢失保留的 Run。请在任务结束后修改；页面检测到运行中的 Run 时暂停保存。</p>
+<button id="save" type="button" disabled>保存配置</button><span id="saved" role="status"></span>
+<p id="error" role="alert"></p>
+</form></section>
+<section><div class="heading"><h2>Run 状态</h2><button id="refresh" type="button">刷新状态</button></div>
+<p id="freshness" role="status">正在读取…</p><p id="blocked" role="alert"></p>
+<div id="runs"></div>
+<p class="muted">每 2 秒更新，最多显示本次插件宿主的最近 32 个 Run。内部反馈和工具回包续接分别计数；同一 Run 标识才表示复用。宿主重启会清空状态。这里的 Run 数不是 Cursor 官方计费 request 数，计费仍以 Cursor 用量为准。</p>
+<p class="muted">官方用量从 Cursor 只读账单接口获取：任务开始前记录账户累计，运行中及结束后每 15 秒核对，结束后最多继续 10 分钟。账户值可能混有其他任务和 token 折算；本任务按次扣费只使用该 Run 的官方 requestsCosts。没有记录、缺少字段、分页不完整或读取失败均不视为零扣费。刷新按钮刷新展示，官方账单按上述间隔读取。</p>
+</section></main></html>

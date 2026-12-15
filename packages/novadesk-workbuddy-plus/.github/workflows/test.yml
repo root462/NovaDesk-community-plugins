@@ -1,0 +1,83 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    outputs:
+      windows_needed: ${{ steps.scope.outputs.windows_needed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        shell: bash
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE:-$PUSH_BEFORE}"
+          head="${PR_HEAD:-$GITHUB_SHA}"
+          needed=true
+          if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            needed=false
+            changed="$(mktemp)"
+            trap 'rm -f "$changed"' EXIT
+            git diff --no-renames --name-only -z "$base" "$head" -- > "$changed"
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                *.mjs|*.ps1|*.cmd|*.bat|package.json|.github/workflows/test.yml)
+                  needed=true
+                  break
+                  ;;
+              esac
+            done < "$changed"
+          fi
+          echo "windows_needed=$needed" >> "$GITHUB_OUTPUT"
+      - name: Run full offline Node 22 suite
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp --user node \
+            -e npm_config_cache=/tmp/npm --mount "type=bind,source=$PWD,target=/app,readonly" \
+            --workdir /app node:22-bookworm-slim npm test
+
+  windows:
+    needs: linux
+    if: needs.linux.outputs.windows_needed == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - shell: powershell
+        run: |
+          if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Expected Windows PowerShell 5.1' }
+          & ./scripts/diagnose-windows.ps1 -SelfTest
+          node --test --test-name-pattern '^Windows ' test/storage-runner.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  test:
+    if: ${{ always() }}
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          LINUX: ${{ needs.linux.result }}
+          WINDOWS_NEEDED: ${{ needs.linux.outputs.windows_needed }}
+          WINDOWS: ${{ needs.windows.result }}
+        run: |
+          test "$LINUX" = success
+          if [[ "$WINDOWS_NEEDED" == true ]]; then
+            test "$WINDOWS" = success
+          else
+            test "$WINDOWS_NEEDED" = false && test "$WINDOWS" = skipped
+          fi

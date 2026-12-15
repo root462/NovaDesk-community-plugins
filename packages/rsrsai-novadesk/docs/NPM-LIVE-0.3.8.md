@@ -1,0 +1,21 @@
+# Repeated source-marker readback: 0.3.8
+
+The real 0.3.7 run found two valid diary fragments with the same deterministic source marker and different bodies. Selecting only the first produced an unconfirmed write even though the actual body was present later. The earlier failed run is retained in [0.3.7 evidence](NPM-LIVE-0.3.7.md).
+
+The verifier now examines the matching candidates returned by the existing limit-five lexical search. Each fragment response retains the 4000-character details budget, source/version/range/overlap validation and exact complete-body check. A structurally valid candidate with another body's text is skipped; malformed or over-budget responses still fail. No extra write, whole-day read, budget increase or automatic retry is added. Candidates outside the bounded result set can still leave verification unconfirmed.
+
+The existing fixture places an older same-marker body before the current write and checks that only the exact written body reaches the model. Existing incomplete-body and no-replay checks remain. Node and Bun checks passed locally. Publication and actual npm/native acceptance are pending at this source checkpoint.
+
+## Completed publication and scoped native acceptance
+
+Three-OS preflight [41207010012](https://github.com/risense-ai/respire-novadesk/actions/runs/41207010012) and repeated Release/OIDC [41207130787](https://github.com/risense-ai/respire-novadesk/actions/runs/41207130787) passed. Public latest became 0.3.8; one registry signature and one attestation verified. Initial npm ETARGET was a stale metadata observation while NovaDesk had already installed 0.3.8; a fresh isolated npm cache with prefer-online succeeded, without republishing.
+
+The follow-up contribution was rebased onto the merged community main without force-pushing or rewriting old branches: cde4ffdfdb9f9c9e75b2e6fbe14cbb97e91698ac changes only three package files. Exact community compatibility [41207227090](https://github.com/risense-ai/respire-novadesk/actions/runs/41207227090) passed: **4353 pass, 3 skip, 0 fail**, 4356 tests/342 files; root checks and pack passed. The earlier pre-merge-base check 41207073403 also passed but is not substituted for the final contribution check.
+
+NovaDesk's own installer installed public 0.3.8 in isolation and on the main gateway. All 31 packaged files at each location matched raw v0.3.8 blobs. Main enabled state, all original options and the other three plugin records were preserved. Main's separately marked ordinary request completed its diary in six logical calls.
+
+Three independently marked native turns passed: R recalled the existing benign fact and full ID (seven calls), S was an ordinary follow-up with no new long-term fact (six calls), and T independently recalled the same fact without receiving its answer values (eight calls). Every job completed its exact current-turn diary verification. Three source lookups used lexical and returned 808, 810 and 809 characters; no whole-day show or uncertain-write replay occurred. All 13 worker model requests contained the complete 44429-byte policy in parsed prompt tool output.
+
+The Runtime prompt was called on every new foreground turn. R/S wire observations contained the exact complete policy, with one policy block retained across that conversation; R/T durable injected blocks both exactly contained the independently read engine policy. The original T wire observer measured three extra bytes and failed its exact substring match; it stored hashes only, so that original discrepancy is unexplained. A read-only inspection of the already completed T request forwarded the exact full policy and left its completed job unchanged, without a Runtime write. This supports full host policy reading and persisted injection, but does not retroactively prove byte identity of the original T wire request. Private evidence: observations038.json, policy-transport038.json, integrity038.json, live-results038.json and main-smoke038.json under .verification/npm-live.
+
+Reply-before-storage timing, large raw-capture budgets, native desktop rendering and live all-protocol qualification remain outside this acceptance. The earlier 0.3.7 unconfirmed write is retained and was not replayed.

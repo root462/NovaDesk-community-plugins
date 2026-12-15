@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="gpt-pool-pro-session" content="__GPT_POOL_PRO_SESSION__">
+  <title>GPT 生图号池 · 桌面控制台</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body data-entry="__GPT_POOL_PRO_ENTRY_MODE__">
+  <div class="app-shell">
+    <!-- Left App Sidebar -->
+    <aside class="sidebar" aria-label="主导航">
+      <div class="sidebar-brand">
+        <span class="brand-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="34" height="34" fill="none"><defs><linearGradient id="gp-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E293B"/><stop offset="50%" stop-color="#111827"/><stop offset="100%" stop-color="#090D16"/></linearGradient><linearGradient id="gp-accent" x1="14" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#818CF8"/><stop offset="55%" stop-color="#6366F1"/><stop offset="100%" stop-color="#22D3EE"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#gp-bg)"/><rect x="3" y="3" width="58" height="58" rx="15" stroke="url(#gp-accent)" stroke-opacity="0.5" stroke-width="1.5"/><path d="M32 14L47.5 23V41L32 50L16.5 41V23L32 14Z" stroke="url(#gp-accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 23.5L39.5 28V36L32 40.5L24.5 36V28L32 23.5Z" fill="url(#gp-accent)" fill-opacity="0.22" stroke="#E0E7FF" stroke-width="1.75" stroke-linejoin="round"/><circle cx="32" cy="14" r="3.4" fill="#22D3EE" stroke="#090D16" stroke-width="1.5"/><circle cx="47.5" cy="41" r="3.4" fill="#818CF8" stroke="#090D16" stroke-width="1.5"/><circle cx="16.5" cy="41" r="3.4" fill="#A5B4FC" stroke="#090D16" stroke-width="1.5"/></svg></span>
+        <div class="brand-meta">
+          <div class="brand-title">GPT 生图号池</div>
+          <div class="brand-sub"><span class="status-dot"></span> 本地加密运行</div>
+        </div>
+      </div>
+
+      <div class="nav-group-label">工作台</div>
+      <nav class="nav-list" role="tablist" aria-label="功能">
+        <button type="button" role="tab" class="tab nav-item active" aria-selected="true" data-tab="stats">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg>
+          <span>总览驾驶舱</span>
+          <span id="navQuotaBadge" class="nav-badge accent">—</span>
+        </button>
+        <button type="button" role="tab" class="tab nav-item" aria-selected="false" data-tab="pool">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7.5" cy="7" r="3"/><path d="M2.5 16.5c.6-2.7 2.5-4 5-4s4.4 1.3 5 4"/><circle cx="14.5" cy="7.5" r="2.2"/><path d="M14.5 12c1.6.2 2.8 1.2 3.3 3"/></svg>
+          <span>账号号池</span>
+          <span id="poolCount" class="nav-badge">—</span>
+        </button>
+        <button type="button" role="tab" class="tab nav-item" aria-selected="false" data-tab="import">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3.5v9m0 0l-3.2-3.2M10 12.5l3.2-3.2"/><path d="M3.5 14v1.5A1.5 1.5 0 005 17h10a1.5 1.5 0 001.5-1.5V14"/></svg>
+          <span>批量导入</span>
+        </button>
+        <button type="button" role="tab" class="tab nav-item" aria-selected="false" data-tab="policy">
+          <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h12M4 10h12M4 14h8"/><circle cx="7.5" cy="6" r="1.5" fill="currentColor"/><circle cx="13" cy="10" r="1.5" fill="currentColor"/><circle cx="14.5" cy="14" r="1.5" fill="currentColor"/></svg>
+          <span>调度与日志</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card-title">全局网络代理（可选）</div>
+        <input id="proxyInput" type="url" class="sidebar-input" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:7890" aria-label="HTTP(S) 代理">
+        <div class="sidebar-card-hint">导入、续期与额度检测共用</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="themeToggle" type="button" class="theme-switch" aria-label="切换亮暗主题" title="切换浅色 / 暗黑模式">☾ 暗黑</button>
+        <div class="sidebar-credit">v1.0.0 · 本地加密运行</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="topbar-kicker">控制台</span>
+          <span class="topbar-sep">/</span>
+          <h1 id="topbarTitle" class="topbar-title">总览驾驶舱</h1>
+          <span id="topbarMeta" class="topbar-meta">实时监控与智能轮询</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="topQuickImport" type="button" class="btn secondary small">+ 导入账号</button>
+          <button id="topQuickSync" type="button" class="btn secondary small" title="将本地号池账号手动同步对齐到 NovaDesk 供应商列表">同步到 NovaDesk供应商</button>
+          <button id="topQuickRefresh" type="button" class="btn primary small">刷新全部额度</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- VIEW 1: COCKPIT / STATS OVERVIEW (DEFAULT) -->
+        <section id="statsPanel" class="view-panel" role="tabpanel">
+          <div id="emptyOnboard" class="onboard-banner hidden">
+            <div class="onboard-copy">
+              <strong>欢迎使用 GPT 生图号池，2 步即可开始：</strong>
+              <span>先添加一个或多个 ChatGPT 账号（支持网页登录或批量粘贴 TXT），插件会自动同步并轮询调度。</span>
+            </div>
+            <div class="pool-actions">
+              <button id="onboardOAuth" type="button" class="btn primary small">网页一键登录</button>
+              <button id="onboardImport" type="button" class="btn secondary small">批量导入 TXT</button>
+            </div>
+          </div>
+          <div class="bento-hero">
+            <!-- Big Donut + Quota Hero Card -->
+            <article class="bento-card bento-main">
+              <div class="bento-head">
+                <div>
+                  <div class="bento-eyebrow">配额概览</div>
+                  <div class="bento-title">生图额度统计与号池健康度</div>
+                </div>
+                <div class="pool-actions">
+                  <button id="refreshStatsQuota" type="button" class="btn primary small">刷新全部额度</button>
+                  <button id="reloadStats" type="button" class="btn secondary small">重新读取</button>
+                </div>
+              </div>
+              <div class="cockpit-main-body">
+                <div class="donut-wrap" aria-label="号池可用率环形图">
+                  <svg class="donut-svg" viewBox="0 0 120 120">
+                    <circle class="donut-track" cx="60" cy="60" r="46" />
+                    <circle id="donutActive" class="donut-arc good" cx="60" cy="60" r="46" stroke-dasharray="0 289.03" />
+                    <circle id="donutLimited" class="donut-arc warn" cx="60" cy="60" r="46" stroke-dasharray="0 289.03" />
+                    <circle id="donutError" class="donut-arc bad" cx="60" cy="60" r="46" stroke-dasharray="0 289.03" />
+                  </svg>
+                  <div class="donut-center">
+                    <strong id="donutPercent">0%</strong>
+                    <span>可用率</span>
+                  </div>
+                </div>
+                <div class="cockpit-kpis">
+                  <div class="big-quota-block">
+                    <span class="big-quota-label">剩余额度</span>
+                    <strong id="statTotalQuota" class="big-quota-num">0</strong>
+                    <span id="statQuotaNote" class="muted tiny">从上游状态接口读取</span>
+                  </div>
+                  <div class="mini-kpi-row">
+                    <div class="mini-kpi">
+                      <span class="dot good"></span>
+                      <span>可用账号</span>
+                      <strong id="statActiveAccounts">0</strong>
+                    </div>
+                    <div class="mini-kpi">
+                      <span class="dot warn"></span>
+                      <span>限流账号</span>
+                      <strong id="statLimitedAccounts">0</strong>
+                    </div>
+                    <div class="mini-kpi">
+                      <span class="dot neutral"></span>
+                      <span>当前账号</span>
+                      <strong id="statTotalAccounts">0</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div id="healthBarWrap" class="health-bar-inline hidden" aria-label="号池健康度分布">
+                <div class="health-bar-head">
+                  <span id="statsMeta" class="muted tiny">加载中…</span>
+                  <span id="healthBarLegend" class="muted tiny"></span>
+                </div>
+                <div class="health-track" id="healthTrack">
+                  <div id="healthSegActive" class="health-seg good" style="width:0%"></div>
+                  <div id="healthSegLimited" class="health-seg warn" style="width:0%"></div>
+                  <div id="healthSegError" class="health-seg bad" style="width:0%"></div>
+                  <div id="healthSegUnchecked" class="health-seg neutral" style="width:0%"></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Right Stacked Telemetry Cards -->
+            <div class="bento-side-stack">
+              <article class="bento-card telemetry-card">
+                <div class="telemetry-top">
+                  <span class="bento-eyebrow">调用统计</span>
+                  <span id="successRateBadge" class="pill good">—</span>
+                </div>
+                <div class="telemetry-split">
+                  <div class="telemetry-metric">
+                    <span class="muted tiny">成功调用</span>
+                    <strong id="statTotalSuccess" class="num-good">0</strong>
+                  </div>
+                  <div class="telemetry-divider"></div>
+                  <div class="telemetry-metric">
+                    <span class="muted tiny">失败调用</span>
+                    <strong id="statTotalFail" class="num-bad">0</strong>
+                  </div>
+                </div>
+                <div class="rate-bar-track">
+                  <div id="successRateFill" class="rate-bar-fill" style="width:0%"></div>
+                </div>
+                <div class="muted tiny">本机累计生图成功率（遇到限流自动换号）</div>
+              </article>
+
+              <article class="bento-card proxy-quick-card">
+                <div class="bento-eyebrow">网络诊断</div>
+                <div class="quick-proxy-title">额度检测代理（可选）</div>
+                <input id="statsProxyInput" type="url" class="field-input" spellcheck="false" autocomplete="off" aria-label="额度检测代理地址" placeholder="与左侧全局代理同步（如 http://127.0.0.1:7890）">
+                <div id="statsHint" class="stats-hint hidden" role="status"></div>
+              </article>
+            </div>
+          </div>
+
+          <div class="bento-card table-card">
+            <div class="section-head">
+              <div>
+                <h2>账号额度明细</h2>
+                <p id="statsTableSub" class="muted tiny" style="margin:3px 0 0">点击单行「检测额度」实时刷新该账号在 chatgpt.com 的生图配额</p>
+              </div>
+              <div id="statsFilters" class="segmented" role="group" aria-label="按额度状态筛选">
+                <button type="button" class="filter-pill active" data-sfilter="all">全部</button>
+                <button type="button" class="filter-pill" data-sfilter="available">有额度</button>
+                <button type="button" class="filter-pill" data-sfilter="limited">已限流</button>
+                <button type="button" class="filter-pill" data-sfilter="unchecked">待检测</button>
+                <button type="button" class="filter-pill" data-sfilter="error">异常</button>
+              </div>
+            </div>
+            <div class="table-wrap stats-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>账号 / 槽位</th>
+                    <th>套餐</th>
+                    <th>状态</th>
+                    <th>剩余生图额度</th>
+                    <th>成功 / 失败</th>
+                    <th>最近检测</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="statsRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: ACCOUNT POOL -->
+        <section id="poolPanel" class="view-panel hidden" role="tabpanel">
+          <div class="bento-card">
+            <div class="section-head">
+              <div>
+                <h2>我的多账号池</h2>
+                <div id="poolSummary" class="muted tiny" style="margin-top:3px">加载中…</div>
+              </div>
+              <div class="pool-actions">
+                <button id="refreshAllPool" type="button" class="btn primary small">全部检测 / 刷新授权</button>
+                <button id="syncProviders" type="button" class="btn secondary small" title="将本地号池账号手动同步对齐到 NovaDesk 供应商列表">同步到 NovaDesk供应商</button>
+                <button id="refreshAccounts" type="button" class="btn secondary small">刷新列表</button>
+                <button id="goOAuth" type="button" class="btn secondary small">+ 网页授权</button>
+                <button id="goImport" type="button" class="btn secondary small">+ 批量导入</button>
+              </div>
+            </div>
+
+            <div class="pool-filter-strip">
+              <div class="search-box">
+                <svg class="search-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+                <input id="poolSearch" type="search" class="filter-search" spellcheck="false" autocomplete="off" aria-label="搜索脱敏邮箱或槽位" placeholder="搜索账号、槽位或套餐类型…">
+              </div>
+              <div id="poolFilters" class="segmented" role="group" aria-label="按状态筛选账号">
+                <button type="button" class="filter-pill active" data-filter="all">全部</button>
+                <button type="button" class="filter-pill" data-filter="priority">优先</button>
+                <button type="button" class="filter-pill" data-filter="available">可用</button>
+                <button type="button" class="filter-pill" data-filter="limited">限流</button>
+                <button type="button" class="filter-pill" data-filter="needs_renew">需续期</button>
+                <button type="button" class="filter-pill" data-filter="issue">异常/待检</button>
+              </div>
+              <input id="poolProxyInput" type="url" class="pool-proxy" spellcheck="false" autocomplete="off" aria-label="刷新用代理地址" placeholder="刷新代理（可选）">
+              <span id="poolFilterMeta" class="muted tiny filter-count"></span>
+            </div>
+
+            <div id="poolList" class="pool-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SPLIT-PANE IMPORT WORKBENCH -->
+        <section id="importPanel" class="view-panel hidden" role="tabpanel">
+          <div class="split-workbench">
+            <!-- Left Primary Editor Column -->
+            <div class="bento-card workbench-main">
+              <div class="section-head">
+                <div>
+                  <h2><span class="step">01</span> 批量导入账号</h2>
+                  <p class="muted tiny" style="margin:3px 0 0">单批最多 100 条 · 累计支持 1000 个账号自动轮询</p>
+                </div>
+                <span id="lineCount" class="pill neutral">0 行有效文本</span>
+              </div>
+
+              <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="选择或拖入 TXT 文件到文本框">
+                <div class="file-row">
+                  <div>
+                    <div class="drop-title">拖入或选择 .txt 账号文件</div>
+                    <div id="fileName" class="muted tiny">加载后自动填充到下方编辑器，格式异常行可直接就地修改</div>
+                  </div>
+                  <button id="selectFile" type="button" class="btn secondary small">选择 TXT 文件</button>
+                </div>
+                <input id="fileInput" type="file" accept=".txt,text/plain" aria-label="选择账号 TXT 文件">
+              </div>
+
+              <textarea id="pasteAccounts" rows="10" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="账号列表文本框" placeholder="user1@example.com----password----BASE32TOTPSECRET&#10;user2@example.com----password----BASE32TOTPSECRET----https://mail.example.com/...&#10;user3@example.com----password----BASE32TOTPSECRET----eyJhbGci...&#10;user4@example.com----password----BASE32TOTPSECRET----eyJhbGci...----rt_refresh_token"></textarea>
+
+              <div class="toolbar">
+                <button id="checkPaste" type="button" class="btn secondary small">检查账号格式</button>
+                <button id="clearPaste" type="button" class="btn secondary small">清空输入</button>
+                <label class="inline-check"><input type="checkbox" id="skipInvalid"> <span>跳过格式错误行，仅导入有效账号</span></label>
+              </div>
+
+              <div class="options-panel">
+                <label class="consent"><input type="checkbox" id="consent"> <span>我确认这些账号由我本人持有或已获授权管理。</span></label>
+                <div class="actions">
+                  <button id="startButton" class="btn primary" type="button" disabled>导入并授权入池</button>
+                  <span class="muted tiny" id="startHint">勾选确认后即可入池；编辑后点击导入将自动重检</span>
+                </div>
+              </div>
+
+              <div id="previewBox" class="preview hidden">
+                <div class="section-head with-top">
+                  <h2><span class="step">02</span> 检查导入预览</h2>
+                  <div class="summary" id="counts"></div>
+                </div>
+                <div id="validation" class="validation hidden" role="alert"></div>
+                <div class="table-wrap"><table>
+                  <thead><tr><th>行号</th><th>账号</th><th>识别格式</th><th>状态</th></tr></thead>
+                  <tbody id="previewRows"></tbody>
+                </table></div>
+              </div>
+            </div>
+
+            <!-- Right Secondary Column: OAuth + Format Spec + Live Progress -->
+            <div class="workbench-side">
+              <div id="oauthCard" class="bento-card oauth-card">
+                <div class="section-head">
+                  <div>
+                    <div class="bento-eyebrow">单号推荐</div>
+                    <h2 style="margin-top:2px">网页一键登录入池</h2>
+                  </div>
+                  <button id="oauthStart" type="button" class="btn primary small">生成授权链接</button>
+                </div>
+                <p class="muted tiny">单号推荐：跳转浏览器登录或复制链接到无痕窗口，自动续期并即时探测生图额度。</p>
+                <div id="oauthBox" class="oauth-box hidden">
+                  <div id="oauthWaitingArea" class="oauth-waiting">
+                    <div class="oauth-url-row">
+                      <input id="oauthUrlInput" type="text" readonly spellcheck="false" aria-label="网页授权链接">
+                    </div>
+                    <div class="oauth-btn-row">
+                      <button id="oauthOpen" type="button" class="btn primary small">打开网页授权</button>
+                      <button id="oauthCopy" type="button" class="btn secondary small">复制链接</button>
+                      <button id="oauthCancel" type="button" class="btn secondary small">取消</button>
+                    </div>
+                    <div id="oauthStatus" class="muted tiny" role="status">等待网页完成登录授权…</div>
+                    <div class="oauth-callback-row">
+                      <input id="oauthCallbackInput" type="text" spellcheck="false" autocomplete="off" placeholder="粘贴跳转后的回调地址 (http://localhost:1455/...)">
+                      <button id="oauthSubmitCallback" type="button" class="btn secondary small">提交回调</button>
+                    </div>
+                  </div>
+                  <div id="oauthResult" class="oauth-result hidden" role="status">
+                    <span id="oauthResultText"></span>
+                    <button id="oauthViewPool" type="button" class="btn secondary small hidden">查看账号池</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="progressBox" class="bento-card hidden">
+                <div class="section-head">
+                  <h2><span class="step">03</span> 批量导入进度</h2>
+                  <span class="muted tiny" id="progressCaption">准备中…</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-label="导入进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack"><div id="progressFill"></div></div>
+                <div class="stats">
+                  <div><strong id="doneCount">0</strong><span>已处理</span></div>
+                  <div><strong id="addedCount">0</strong><span>成功</span></div>
+                  <div><strong id="reusedCount">0</strong><span>复用</span></div>
+                  <div><strong id="failedCount">0</strong><span>失败</span></div>
+                </div>
+                <div id="events" class="events" role="log" aria-live="polite"></div>
+                <div class="actions">
+                  <button id="cancelButton" class="btn danger small" type="button">停止导入</button>
+                  <button id="againButton" class="btn secondary small hidden" type="button">清空并导入下一批</button>
+                </div>
+              </div>
+
+              <div class="bento-card format-guide">
+                <div class="bento-eyebrow">格式说明</div>
+                <div class="format-title">兼容格式规范（分隔符 <code>----</code> 或 <code>---</code>）</div>
+                <div class="format-list">
+                  <div class="fmt-item"><span class="fmt-tag">标准三字段</span><code>邮箱----密码----2FA密钥</code></div>
+                  <div class="fmt-item"><span class="fmt-tag">带邮箱链接</span><code>邮箱----密码----2FA----https://...</code></div>
+                  <div class="fmt-item"><span class="fmt-tag">带 JWT / RT</span><code>邮箱----密码----2FA----eyJ...----rt_...</code></div>
+                </div>
+                <p class="footnote">密码、2FA、Token 仅保存于本机加密库，界面与日志只展示脱敏邮箱。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SPLIT ROUTING POLICY & TERMINAL LOGS -->
+        <section id="policyPanel" class="view-panel hidden" role="tabpanel">
+          <div class="split-policy">
+            <div class="policy-left">
+              <div class="bento-card">
+                <div class="section-head">
+                  <div class="title-with-badge">
+                    <h2>轮转调度策略</h2>
+                    <span id="policyDirtyBadge" class="pill warn hidden">有未保存更改</span>
+                  </div>
+                  <button id="savePolicy" type="button" class="btn primary small">保存策略</button>
+                </div>
+                <p class="muted tiny" style="margin:0 0 10px">限流或冷却中的账号会自动排到队尾，优先号池始终置顶调度。</p>
+                <div id="strategyCards" class="strategy-cards" role="radiogroup" aria-label="轮转策略"></div>
+                <div class="policy-options">
+                  <label class="inline-check"><input type="checkbox" id="skipRateLimited"> <span>跳过限流账号（额度为 0 或冷却期排到队尾）</span></label>
+                  <label class="inline-check"><input type="checkbox" id="respectPreferredSlot"> <span>尊重 NovaDesk Providers 中设定的首选账号</span></label>
+                </div>
+                <p id="policyHint" class="muted tiny" style="margin:6px 0 0"></p>
+              </div>
+
+              <div class="bento-card">
+                <div class="section-head">
+                  <h2>定时额度巡检</h2>
+                  <button id="runSweep" type="button" class="btn secondary small">立即巡检一次</button>
+                </div>
+                <p class="muted tiny" style="margin:0 0 10px">仅读取 <code>/conversation/init</code>，<strong>不消耗生图次数</strong>。</p>
+                <div class="policy-options">
+                  <label class="inline-check"><input type="checkbox" id="sweepEnabled"> <span>启用后台定时巡检</span></label>
+                  <label class="inline-check"><input type="checkbox" id="sweepPauseDuringImport"> <span>批量导入进行时暂停巡检</span></label>
+                </div>
+                <div class="policy-grid">
+                  <label class="field-group" for="sweepInterval">
+                    <span>巡检间隔（分钟，0 = 仅启动时一次）</span>
+                    <input id="sweepInterval" type="number" min="0" max="1440" step="5" inputmode="numeric">
+                  </label>
+                  <label class="field-group" for="sweepStale">
+                    <span>跳过刚检测过的账号（分钟）</span>
+                    <input id="sweepStale" type="number" min="5" max="1440" step="5" inputmode="numeric">
+                  </label>
+                </div>
+                <p id="sweepHint" class="muted tiny" style="margin:8px 0 0"></p>
+              </div>
+            </div>
+
+            <div class="bento-card terminal-card">
+              <div class="section-head">
+                <div>
+                  <div class="bento-eyebrow">实时记录</div>
+                  <h2 style="margin-top:2px">调度与巡检日志</h2>
+                </div>
+                <div class="pool-actions">
+                  <button id="reloadLogs" type="button" class="btn secondary small">刷新</button>
+                  <button id="copyLogs" type="button" class="btn secondary small">复制</button>
+                </div>
+              </div>
+              <div class="log-toolbar">
+                <label class="inline-check"><input type="checkbox" id="logOnlyFailures"> <span>只看失败 / 限流</span></label>
+                <select id="logLimit" class="log-limit" aria-label="日志条数">
+                  <option value="50">最近 50 条</option>
+                  <option value="100" selected>最近 100 条</option>
+                  <option value="300">最近 300 条</option>
+                  <option value="500">最近 500 条</option>
+                </select>
+              </div>
+              <div id="logView" class="log-view" role="log" aria-live="polite">加载中…</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Bottom-Right Toast -->
+  <div id="notice" class="notice hidden" role="status" aria-live="polite">
+    <span id="noticeText" class="notice-text"></span>
+    <button id="noticeClose" type="button" class="notice-close" aria-label="关闭提示">×</button>
+  </div>
+</body>
+</html>

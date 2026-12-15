@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <script src="_novadesk/bridge.js"></script>
+  <script src="options.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <form id="form" novalidate hidden>
+    <fieldset class="mode">
+      <label><input type="radio" name="mode" value="managed"> <span data-t="managed"></span></label>
+      <label><input type="radio" name="mode" value="external"> <span data-t="external"></span></label>
+    </fieldset>
+    <p class="hint" data-t="modeHint"></p>
+
+    <div class="field" data-field="context">
+      <label for="context" data-t="context"></label>
+      <input id="context" name="context" inputmode="numeric" placeholder="262144">
+      <small data-t="contextHint"></small>
+    </div>
+
+    <section data-mode="managed">
+      <div class="field" data-field="modelsDir">
+        <label for="modelsDir" data-t="modelsDir"></label>
+        <input id="modelsDir" name="modelsDir" placeholder="~/Library/Application Support/Splash/models/" spellcheck="false">
+        <small data-t="modelsDirHint"></small>
+      </div>
+      <div class="row">
+        <div class="field" data-field="idleMinutes">
+          <label for="idleMinutes" data-t="idle"></label>
+          <input id="idleMinutes" name="idleMinutes" inputmode="decimal" placeholder="5">
+        </div>
+        <div class="field" data-field="startupMinutes">
+          <label for="startupMinutes" data-t="startup"></label>
+          <input id="startupMinutes" name="startupMinutes" inputmode="decimal" placeholder="10">
+        </div>
+      </div>
+      <div class="field" data-field="command">
+        <label for="command" data-t="command"></label>
+        <input id="command" name="command" placeholder="splash" spellcheck="false">
+        <small data-t="commandHint"></small>
+      </div>
+      <div class="field" data-field="args">
+        <label for="args" data-t="args"></label>
+        <textarea id="args" name="args" rows="3" placeholder="--max-memory=28G" spellcheck="false"></textarea>
+        <small data-t="argsHint"></small>
+      </div>
+    </section>
+
+    <section data-mode="external">
+      <div class="field" data-field="baseURL">
+        <label for="baseURL" data-t="baseURL"></label>
+        <input id="baseURL" name="baseURL" placeholder="http://127.0.0.1:8000/v1" spellcheck="false">
+      </div>
+      <div class="field" data-field="model">
+        <label for="model" data-t="model"></label>
+        <input id="model" name="model" placeholder="mlx-community/Qwen3.8-27B-4bit" spellcheck="false">
+      </div>
+      <label class="check"><input type="checkbox" name="vision"> <span data-t="vision"></span></label>
+      <p class="hint" data-t="externalHint"></p>
+    </section>
+
+    <div class="actions">
+      <button type="submit" data-t="save"></button>
+      <span id="status" role="status"></span>
+    </div>
+  </form>
+  <p id="error" hidden></p>
+</body>
+</html>

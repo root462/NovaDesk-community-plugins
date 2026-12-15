@@ -1,0 +1,40 @@
+# LoongPass display-only account plan metadata, using the existing native catalog read.
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index e27270a..f6dbfe5 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -2815,6 +2815,10 @@ async function info(id, key, strict, limit, quiet, signal, refresh) {
+       // still answering (DistantGuy on Discord).
+       const why = next?.[Symbol.for("novadesk.fellBackWhy")]
+       if (out.fellBack) out.listError = (typeof why === "string" && why.trim()) || l.said || "the plugin couldn't get its vendor's list"
++      const restricted = next?.[Symbol.for("loongpass.planRestrictedModels")]
++      if (Array.isArray(restricted)) out.planRestrictedModels = restricted
++        .filter(m => typeof m?.id === "string" && m.id && typeof m.name === "string")
++        .map(m => ({ id: m.id, name: m.name }))
+       out.models = Object.fromEntries(Object.entries(next ?? {}).map(([k, m]) => [k, hooked({ ...m, id: k, providerID: id })]))
+       refusedLists.delete(k)
+       listErrorsSaid.delete(`${h.spec}\n${id}\n${k}`)
+@@ -3357,6 +3361,7 @@ function rowOf(id, a, keys, stored, p, own) {
+       accountId: whoOf(stored[k]),
+       hint: hintOf(stored[k]),
+       models: own.length === 0 ? undefined : i === 0 ? ids(p) : own[i - 1]?.models ? ids(own[i - 1]) : undefined,
++      planRestrictedModels: (i === 0 ? p : own[i - 1])?.planRestrictedModels,
+       fellBack: i === 0 ? !!p.fellBack : !!(own[i - 1]?.fellBack || own[i - 1]?.failed),
+       listError: (i === 0 ? p.fellBack && p.listError : own[i - 1]?.listError) || "",
+     })),
+diff --git a/runtime/vendor/plugins/trae/index.mjs b/runtime/vendor/plugins/trae/index.mjs
+index 2dcfcf0..6d669a0 100644
+--- a/runtime/vendor/plugins/trae/index.mjs
++++ b/runtime/vendor/plugins/trae/index.mjs
+@@ -5603,6 +5603,11 @@ const makePlugin = (site) => async ({ client }) => {
+           // the last list that answered, when this read failed: OpenCode
+           // takes it as it is, and novadesk is told it wasn't read now
+           if (failed) listed[FELL_BACK] = true
++          // LoongPass can explain the account's plan without exposing a request route.
++          const restricted = all.filter(m => !ids.has(idOf(m))).map(m => ({
++            id: idOf(m), name: modelOf(provider, m).name,
++          }))
++          Object.defineProperty(listed, Symbol.for("loongpass.planRestrictedModels"), { value: restricted })
+           return listed
+         } catch (e) {
+           if (e instanceof Expired) throw e

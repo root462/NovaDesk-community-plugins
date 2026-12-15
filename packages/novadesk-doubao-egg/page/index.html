@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 novadesk-doubao-egg contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>豆包 Egg</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- novadesk 沙箱页：sandbox="allow-scripts"、CSP connect-src 'none'、禁内联脚本。
+       bridge.js 由 novadesk 在每个插件页旁提供，负责主题/选项握手；不加载它，宿主
+       10 秒内收不到页面消息，会把本卡标成「已停止工作」。app.js 用经典外链（defer），
+       零网络请求——完整管理面板在独立端口，由本卡给出地址供用户手动打开。 -->
+  <script src="_novadesk/bridge.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="de-card" aria-labelledby="deTitle">
+    <header class="de-hero">
+      <img class="de-logo" src="logo.svg" alt="" width="44" height="44">
+      <div class="de-brand">
+        <h1 class="de-title" id="deTitle">豆包 Egg</h1>
+        <p class="de-sub">Doubao Work · NovaDesk 供应商插件</p>
+      </div>
+    </header>
+
+    <section class="de-body">
+      <p class="de-desc">账号登录、多账号、每日签到与 API Key 签发，都在本机管理面板里完成。</p>
+
+      <div class="de-url-box">
+        <span class="de-url-label">管理面板地址</span>
+        <code class="de-url" id="deUrl">解析中…</code>
+      </div>
+
+      <div class="de-actions">
+        <button class="de-btn" id="deCopy" type="button">复制地址</button>
+        <button class="de-btn de-btn-primary" id="deOpen" type="button">打开面板</button>
+      </div>
+      <p class="de-hint" id="deHint"></p>
+    </section>
+
+    <footer class="de-foot">
+      <span>模型接口：OpenAI 兼容 /v1 · 进程内网关</span>
+    </footer>
+  </main>
+</body>
+</html>

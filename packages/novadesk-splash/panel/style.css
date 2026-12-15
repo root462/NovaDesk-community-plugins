@@ -1,0 +1,17 @@
+body { margin: 0; padding: 12px 16px 16px; color: var(--novadesk-fg); background: var(--novadesk-bg); }
+form { display: grid; gap: 12px; max-width: 560px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; }
+section { display: grid; gap: 12px; }
+section[hidden] { display: none; }
+.field { display: grid; gap: 4px; }
+.field label { font-weight: 600; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+input:not([type]), textarea { width: 100%; box-sizing: border-box; }
+textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+small, .hint { opacity: 0.7; margin: 0; }
+.check { display: flex; gap: 6px; align-items: center; }
+.field.invalid input, .field.invalid textarea { outline: 1px solid #d33; }
+.field.invalid small.error { color: #d33; opacity: 1; }
+.actions { display: flex; gap: 12px; align-items: center; }
+#status { opacity: 0.8; }
+#error { color: #d33; }

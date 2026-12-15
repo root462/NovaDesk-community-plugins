@@ -1,0 +1,57 @@
+#!/bin/sh
+# Refuse a commit that carries a credential, a local sign-in file, or a build
+# artefact. Enable it once per clone:
+#
+#   git config core.hooksPath .githooks
+#
+# Bypass a false positive with SKIP_SECRET_CHECK=1 git commit …; say why in the
+# message, because this is the only thing between a token and a public
+# repository.
+set -u
+
+files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -n "$files" ] || exit 0
+
+status=0
+say() {
+  echo "pre-commit: $1" >&2
+  status=1
+}
+
+for f in $files; do
+  case "$f" in
+    plugin-auth.json|*.auth.json|auth.json)
+      say "$f must not be committed: it holds sign-ins";;
+    .env|.env.*|*.pem|*.key|*.p12|*.pfx|id_rsa*|id_ed25519*)
+      say "$f must not be committed: it holds a key or an environment";;
+    credentials*|secrets/*|.auth-test/*|*.tgz)
+      say "$f must not be committed: a credential file or a build artefact";;
+  esac
+  size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  if [ "${size:-0}" -gt 1048576 ]; then
+    say "$f is $size bytes; nothing this repository ships is that big"
+  fi
+done
+
+# The lines this commit adds: where a secret would arrive.
+added=$(git diff --cached -U0 --diff-filter=ACM | grep '^+' | grep -v '^+++')
+[ -n "$added" ] || exit "$status"
+
+looks() {
+  printf '%s\n' "$added" | grep -Eiq "$1" && say "an added line looks like $2"
+  return 0
+}
+looks 'sk-[A-Za-z0-9]{16,}' 'a provider key'
+looks 'gh[pousr]_[A-Za-z0-9]{20,}' 'a GitHub token'
+looks 'npm_[A-Za-z0-9]{20,}' 'an npm token'
+looks 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}' 'a JWT'
+looks 'Bearer [A-Za-z0-9._-]{24,}' 'a bearer token'
+looks '\-\-\-\-\-BEGIN [A-Z ]*PRIVATE KEY\-\-\-\-\-' 'a private key'
+looks '(secret|password|api[_-]?key)[[:space:]]*[:=][[:space:]]*"[^"]{12,}"' 'a secret assignment'
+looks '[A-Za-z]:[\\/]Users[\\/][A-Za-z0-9._-]+' 'an absolute path on this machine'
+
+if [ "${SKIP_SECRET_CHECK:-}" = "1" ]; then
+  echo "pre-commit: SKIP_SECRET_CHECK=1, letting this through" >&2
+  exit 0
+fi
+exit "$status"

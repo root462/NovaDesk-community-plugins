@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>NovaDesk HUD</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="panel">
+      <div id="status-row">
+        <span id="status-dot" class="dot"></span>
+        <span id="status-text">连接中…</span>
+        <button id="menu-button" class="no-drag" title="设置" aria-label="设置">☰</button>
+      </div>
+      <div id="main-row">
+        <div class="primary">
+          <span id="realtime" class="big-number">—</span>
+          <span class="unit">tok/s</span>
+        </div>
+        <div class="secondary">
+          <span
+            class="label"
+            title="生成速度：Σ输出 ÷ Σ生成时长（不含首字等待与工具等待）"
+            id="rate-label"
+            >近 5 轮</span
+          >
+          <span id="avg5m" class="mid-number">—</span>
+          <span class="unit">tok/s</span>
+        </div>
+      </div>
+      <div id="usage-row">
+        <span class="usage-item"><span class="label">今日</span> <span id="tokens">—</span></span>
+        <span id="cost" class="usage-item">—</span>
+        <span id="unpriced" class="warn"></span>
+        <span class="usage-item"><span class="label">缓存命中</span> <span id="cache-hit">—</span></span>
+      </div>
+    </div>
+    <script type="module" src="./renderer.mjs"></script>
+  </body>
+</html>

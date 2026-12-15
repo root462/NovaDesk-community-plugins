@@ -1,0 +1,63 @@
+{
+  "name": "novadesk-page-credentials",
+  "version": "0.1.0",
+  "description": "Credentials & quota dashboard page plugin for novadesk: view all subscriptions, rate-limit windows, live reset countdowns, and redeem reset cards (Codex / Zhipu GLM) in Card or List view.",
+  "type": "module",
+  "main": "./index.mjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miyling/novadesk-page-credentials.git"
+  },
+  "homepage": "https://github.com/miyling/novadesk-page-credentials#readme",
+  "files": [
+    "index.mjs",
+    "lib",
+    "app",
+    "page",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "quota",
+    "codex",
+    "claude"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "novadesk": {
+    "page": {
+      "title": "Credentials",
+      "titles": {
+        "zh": "凭据额度",
+        "zh-TW": "憑據額度"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.png",
+      "service": {
+        "port": 4396,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 4396,
+      "gatewayUrl": "",
+      "gatewayKey": ""
+    },
+    "name": "凭据额度",
+    "icon": "data:image/png;base64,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",
+    "summary": {
+      "en": "One-page dashboard for all subscriptions, coding plans, and API balances — rate-limit windows (5h / 7d / credits), live reset countdowns, 48h sparklines, Card & List views, and in-page reset card redemption.",
+      "zh": "一页总览所有订阅账户、编程套餐与 API 余额的实时额度、5h/7d 窗口、重置倒计时与 48h 走势，支持卡片/列表双视图切换、一键刷新与页面内直接使用重置卡（Codex / 智谱 GLM 等）。"
+    }
+  }
+}

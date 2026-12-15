@@ -1,0 +1,69 @@
+{
+  "name": "leafsuns-agy-realtime",
+  "version": "0.1.0",
+  "description": "Real-time Antigravity token speed, context window, per-turn consumption, and live dispatch pipeline dashboard inside NovaDesk.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "parser.mjs",
+    "server.mjs",
+    "page",
+    "static",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20",
+    "novadesk": ">=0.1.1340"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "antigravity",
+    "token",
+    "context",
+    "realtime",
+    "dashboard"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Touch-Sun/leafsuns-agy-realtime.git"
+  },
+  "homepage": "https://github.com/Touch-Sun/leafsuns-agy-realtime#readme",
+  "bugs": {
+    "url": "https://github.com/Touch-Sun/leafsuns-agy-realtime/issues"
+  },
+  "novadesk": {
+    "name": "AGY Realtime",
+    "summary": {
+      "en": "Live Antigravity token speed (tok/s), context window meter, per-turn input/cache/output breakdown, and process dispatch pipeline. Zero external dependencies; reads local Antigravity transcripts read-only.",
+      "zh": "Antigravity 实时 Token 输出速度（tok/s）、上下文水位、对话每轮输入/缓存/输出消耗与进程调度流水线看板。零外部依赖，只读读取本机 Antigravity 日志。"
+    },
+    "page": {
+      "title": "AGY Realtime",
+      "titles": {
+        "en": "AGY Realtime",
+        "zh": "AGY 实时监控"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3486,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 3486,
+      "dataDir": ""
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cmVjdCB4PSI2IiB5PSI2IiB3aWR0aD0iODgiIGhlaWdodD0iODgiIHJ4PSIyMiIgZmlsbD0iIzRmNDZlNSIvPgogIDxwYXRoIGQ9Ik01MCAyMUw3NyA3NSA1MCA2MiAyMyA3NXoiIGZpbGw9IiNmZmZmZmYiLz4KPC9zdmc+Cg=="
+  }
+}

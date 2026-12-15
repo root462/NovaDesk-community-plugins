@@ -1,0 +1,50 @@
+﻿# 更新记录
+
+## 0.1.1 — 2026-12-10
+
+### 「登录未完成：sign-in gave nothing to finish it with」的真正原因
+
+宿主二进制里的判定是：`if (typeof a?.callback !== "function") return { ok: false, error: "${provider}'s sign-in gave nothing to finish it with" }`。
+novadesk 的 oauth 契约要求 `authorize()` 返回 **`{ url, method, callback }`**，`callback()` 里再交出
+`{ type: "success", access, refresh, expires, accountId, uid }`。旧版直接 `return 凭据对象`，没有 `callback` ——
+所以浏览器登录**从来没成功过**，此前卡片上的登录态都是手工写进 `plugin-auth.json` 的。
+
+- `authorize()` 改为返回 `{ url: LOGIN_URL, method: "auto", instructions, callback }`
+- `callback()` 里把「缓存命中 → 浏览器抓 cookie → 换 token」做完，返回 `{ ...oauthResult(...), type: "success" }`
+  （顺序要紧：`oauthResult()` 自带 `type:"oauth"`，必须先展开再把 `type:"success"` 盖上去）
+
+### 一次限流就把 refresh_token 扔了，之后永久 `REFRESH_TOKEN_REVOKED`
+
+`authorize()` 的 catch 原来无条件 `clearCachedToken()`，连 429 / 网络抖动 / CloudFront 403 也算。
+一次限流 = 可用的 token 被删 = 只能重登。新增 `isCredentialDead()`：只有 401 或
+`REFRESH_TOKEN_REVOKED` / `invalid_grant` 才清缓存，其余原样保留。
+
+### refresh_token 轮换缺单飞，并发两次整族失效
+
+`exchangeToken` 每次刷新都轮换。同一个 token 被并发换两次 → 第二次拿旧的打 → 服务端判 reuse →
+**整族 revoke**（日志里 09:13~14:15 每 30 分钟一条 `REFRESH_TOKEN_REVOKED` 就是这个）。
+新增 `exchangeOnce()`：同一 token 同时只换一次，成功后立即落盘 `~/.cache/novadesk/infinall-login.json`。
+`auth.refresh` 钩子也改成 `exchangeOnce` + `writeCachedToken`（原来只把新 token 返回给宿主、不落盘，两边会漂移）。
+
+测试 428 全过。
+## 0.1.0 — 2026-12-09
+
+**首个版本：把 Infinall 经本地桥接进 novadesk**
+
+- 供应商 `infinall`，`type: "api"`（粘贴 bridge_key，不写 `authorize` —— 宿主不会给它输入）
+- 7 个模型静态声明：Claude Opus 5.5 / Fable 5.2 / Sonnet 5.5、GPT-6.2 Astra / Sol、GLM 5.3、Kimi K3.1 Pro
+- `tool_call: true` —— 桥把 OpenAI `tools` 翻译成 prompt 级 shim，模型吐 ```tool_call 块再转回 OpenAI `tool_calls`
+- `loader` 纯本地：解析 `bridge_key` 或 `bridge_key@http://host:port/v1`，把 ECONNREFUSED 变成「先启动桥」的 503
+- `usage` 显示桥的 `/healthz` 状态（3 秒超时，不花 credits）；没有真实额度读数，所以只给 text-only 窗口
+- 错误分流：桥 401 → 账号失效；404 → 模型不存在；429 → 限流带 retry-after；5xx → 503 可换号重试
+
+### 逆向依据（app.infinall.ai 的 41 个 JS chunk）
+
+```
+POST /api/v1/auth/refresh            Cookie: refresh_token → { data: { accessToken } }，Set-Cookie 轮换
+POST /api/v1/chat/api/chat           multipart → { run_id }
+GET  /api/v1/chat/api/runs/<id>/events?after=<cursor>   SSE
+```
+
+- 事件类型 22 种，其中 `credits`（本条实际消耗）、`model`（实际路由）、`context`（上下文用量）、`run_end`/`error` 最关键
+- 上游把 `history` 当 multipart 字段收，所以**上下文由客户端决定**（不是服务端记忆）

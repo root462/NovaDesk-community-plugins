@@ -1,0 +1,77 @@
+{
+  "name": "novadesk-prompt-override",
+  "version": "0.10.1",
+  "description": "NovaDesk 网关中间件：统一替换/追加系统提示词，支持收窄到单一供应商与单一模型（Anthropic / OpenAI Chat / Responses / Gemini）",
+  "type": "module",
+  "files": [
+    "prompt-override.middleware.js",
+    "page/",
+    "README.md",
+    "tools/",
+    "middleware.test.mjs",
+    "middleware2.test.mjs",
+    "page.test.mjs",
+    "rules.test.mjs",
+    "boot.test.mjs",
+    "test.mjs"
+  ],
+  "scripts": {
+    "build": "node tools/build-page.mjs",
+    "test": "node --test middleware.test.mjs middleware2.test.mjs page.test.mjs rules.test.mjs boot.test.mjs test.mjs",
+    "check": "npm run build && npm test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "middleware",
+    "gateway-middleware",
+    "system-prompt",
+    "prompt-override",
+    "llm-gateway",
+    "anthropic",
+    "openai",
+    "gemini"
+  ],
+  "license": "MIT",
+  "author": "firstwxx1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/firstwxx1/novadesk-prompt-override.git"
+  },
+  "homepage": "https://github.com/firstwxx1/novadesk-prompt-override#readme",
+  "bugs": {
+    "url": "https://github.com/firstwxx1/novadesk-prompt-override/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "novadesk": {
+    "middleware": "./prompt-override.middleware.js",
+    "page": {
+      "title": "Prompt override",
+      "titles": {
+        "zh": "提示词替换",
+        "zh-TW": "提示詞替換",
+        "ja": "プロンプト置換",
+        "de": "Prompt ersetzen"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "options": {
+      "enabled": false,
+      "target_provider": "",
+      "target_model": "",
+      "system_prompt": "",
+      "mode": "replace",
+      "replace_reminders": true,
+      "preset_id": ""
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

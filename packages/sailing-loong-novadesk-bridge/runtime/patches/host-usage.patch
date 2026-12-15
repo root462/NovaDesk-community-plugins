@@ -1,0 +1,34 @@
+# Native host usage preserves unknown quantities for LoongPass.
+# Source: https://github.com/yetone/novadesk @ f534245f1c0893c5eaaa5b2a1c918ff27085a9c3
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index ef1b968..f806176 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -4177,6 +4177,7 @@ async function usageOf(provider, account, signal, printOnly = false, asked = fal
+   }
+   const text = (v) => (typeof v === "string" ? v : "")
+   const num = (v) => (typeof v === "number" && isFinite(v) ? v : 0)
++  const quantity = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null) // null: unknown, not zero
+   const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : [])
+   return {
+     ...(u.notRead === true ? { notRead: true } : {}),
+@@ -4206,8 +4207,8 @@ async function usageOf(provider, account, signal, printOnly = false, asked = fal
+       resetsAt: when(w?.resetsAt),
+       resetSecs: Math.max(0, Math.round(num(w?.resetSecs))),
+       display: text(w?.display),
+-      amount: Math.max(0, num(w?.amount)),
+-      limit: Math.max(0, num(w?.limit)),
++      amount: quantity(w?.amount),
++      limit: quantity(w?.limit),
+       unit: text(w?.unit),
+       span: Math.max(0, num(w?.span)),
+       model: text(w?.model),
+@@ -4217,7 +4218,7 @@ async function usageOf(provider, account, signal, printOnly = false, asked = fal
+       pool: text(w?.pool),
+       aside: !!w?.aside,
+       runsOutAt: when(w?.runsOutAt),
+-      runsOut: Math.max(0, num(w?.runsOut)),
++      runsOut: quantity(w?.runsOut),
+       outlasts: Math.max(0, num(w?.outlasts)),
+       credits: !!w?.credits,
+       free: !!w?.free,

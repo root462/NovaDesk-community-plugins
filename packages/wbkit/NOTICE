@@ -1,0 +1,26 @@
+wbkit 打包了以下 MIT 许可的第三方代码：
+
+lib/growth.mjs
+  novadesk-workbuddy-growth-core 1.0.0 (growth.mjs)
+  https://github.com/connoryang331/novadesk-workbuddy-growth
+  Copyright (c) connoryang331 — MIT
+
+lib/pools.mjs, lib/importer.mjs, lib/store.mjs, lib/region.mjs, lib/snapshot.mjs, lib/wb.mjs
+  novadesk-workbuddy-pool 1.0.3
+  https://github.com/xiaoli0412/novadesk-workbuddy-pool
+  Copyright (c) xiaoli0412 — MIT
+
+供应商、登录与余额显示不在本包内：那由社区插件
+@novadesk-community/opencode-workbuddy-auth 提供（独立安装，MIT）。
+
+service/, lib/engine/
+  novadesk-workbuddy-tasks 0.2.0
+  https://github.com/jichie/novadesk-workbuddy-tasks
+  Copyright (c) jichie — MIT
+  （引擎与看板服务移植自该项目的 engine/* 与 daemon.mjs；其逻辑承自 workbuddy2api-hub / wb-proxy，随上游 MIT）
+
+lib/models.mjs, lib/wbclient.mjs
+  novadesk-workbuddy-plus 0.4.2
+  https://github.com/sabercomo/novadesk-workbuddy-plus
+  Copyright (c) sabercomo — MIT
+  （模型目录/套餐视图移植自该项目的 models.mjs 与 client.mjs）

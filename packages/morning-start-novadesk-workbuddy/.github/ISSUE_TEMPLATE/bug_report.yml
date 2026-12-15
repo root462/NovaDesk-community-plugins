@@ -1,0 +1,58 @@
+name: Something does not work
+description: A sign-in, a request, a model list or a usage card that came out wrong.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This plugin signs in to WorkBuddy with **your own** account. Please do not paste
+        an access token, a refresh token, a cookie, an API key or a sign-in link: an issue
+        is public and stays in the search index. The plugin's own error text says what
+        WorkBuddy answered, and that is usually enough to work from.
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: The version on the plugin's row in novadesk, or the tag you installed.
+      placeholder: "0.2.58"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Which build
+      options:
+        - workbuddy (China, copilot.tencent.com)
+        - workbuddy-ai (www.workbuddy.ai)
+        - both
+    validations:
+      required: true
+  - type: dropdown
+    id: signin
+    attributes:
+      label: How the account signed in
+      options:
+        - Account (browser)
+        - WorkBuddy desktop's sign-in
+        - API key
+        - Imported from a file
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you asked for, what came back, and the error text with any token removed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, or the request id from the error
+      description: novadesk's plugin host output, or the id WorkBuddy's answer carried. No tokens, cookies or sign-in links.
+      render: shell

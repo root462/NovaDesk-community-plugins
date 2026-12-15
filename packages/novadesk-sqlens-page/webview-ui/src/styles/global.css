@@ -1,0 +1,214 @@
+/**
+ * Global styles for the webview UI.
+ * Uses VSCode CSS variables to match the current editor theme.
+ * Reference: https://code.visualstudio.com/api/references/theme-color
+ *
+ * The React build is embedded in the Sqlens page result area, so element
+ * selectors are scoped to `.console-react` and cannot leak into the shell.
+ */
+
+/* 使用 :where() 将重置规则的特异性降为 0，避免其覆盖各面板自身的
+   padding/margin（例如页签条留白、MCP 面板内边距）。 */
+:where(.console-react),
+:where(.console-react *),
+:where(.console-react *::before),
+:where(.console-react *::after) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.console-react,
+.console-react #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  /* 结果区是 flex 子项，默认 min-width:auto 会被页签条内容撑宽，
+     导致页签无法横向滚动、整个结果区被撑得很大。 */
+  min-width: 0;
+  min-height: 0;
+}
+
+.console-react {
+  font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+  color: var(--vscode-foreground);
+  background-color: var(--vscode-editor-background);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Form Elements ── */
+
+.console-react input,
+.console-react select,
+.console-react textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--vscode-input-foreground);
+  background-color: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 4px;
+  padding: 6px 10px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.console-react input:focus,
+.console-react select:focus,
+.console-react textarea:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+.console-react input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.console-react select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 28px;
+}
+
+/* ── Buttons ── */
+
+.console-react button {
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 16px;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.console-react button.primary {
+  color: var(--vscode-button-foreground);
+  background-color: var(--vscode-button-background);
+}
+
+.console-react button.primary:hover {
+  background-color: var(--vscode-button-hoverBackground);
+}
+
+.console-react button.secondary {
+  color: var(--vscode-button-secondaryForeground);
+  background-color: var(--vscode-button-secondaryBackground);
+}
+
+.console-react button.secondary:hover {
+  background-color: var(--vscode-button-secondaryHoverBackground);
+}
+
+.console-react button.danger {
+  color: var(--vscode-errorForeground);
+  background-color: transparent;
+  border: 1px solid var(--vscode-errorForeground);
+}
+
+.console-react button.danger:hover {
+  background-color: var(--vscode-errorForeground);
+  color: var(--vscode-editor-background);
+}
+
+.console-react button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Labels ── */
+
+.console-react label {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--vscode-descriptionForeground);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ── Checkbox ── */
+
+.console-react .checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.console-react .checkbox-wrapper input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--vscode-checkbox-background);
+}
+
+/* ── Scrollbar ── */
+
+.console-react ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.console-react ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.console-react ::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background);
+  border-radius: 4px;
+}
+
+.console-react ::-webkit-scrollbar-thumb:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground);
+}
+
+/* ── Icons ── */
+
+/* Theme-adaptive SVG icons: inherit the current text color so they follow
+   the active VS Code theme (light / dark / high contrast). */
+.console-react .tp-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.14em;
+  color: inherit;
+  pointer-events: none;
+}
+
+/* ── Utilities ── */
+
+.console-react .divider {
+  height: 1px;
+  background-color: var(--vscode-widget-border, var(--vscode-panel-border));
+  margin: 16px 0;
+}
+
+.console-react .badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  background-color: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+}
+
+.console-react .text-muted {
+  color: var(--vscode-descriptionForeground);
+}
+
+.console-react .text-error {
+  color: var(--vscode-errorForeground);
+}
+
+.console-react .text-success {
+  color: var(--vscode-charts-green, #4ec9b0);
+}

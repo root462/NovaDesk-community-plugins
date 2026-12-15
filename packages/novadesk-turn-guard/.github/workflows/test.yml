@@ -1,0 +1,33 @@
+name: Test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check
+      - run: npm pack --dry-run
+  novadesk-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: yetone/novadesk
+          ref: 93ce0f423da24aca5db98bd3ff4bc8e3598a9dd5
+          path: .novadesk-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .novadesk-source/go.mod
+          cache-dependency-path: .novadesk-source/go.sum
+      - run: node scripts/test-novadesk.mjs .novadesk-source

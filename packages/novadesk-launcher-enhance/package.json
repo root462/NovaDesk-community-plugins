@@ -1,0 +1,22 @@
+{
+  "name": "novadesk-launcher-enhance",
+  "version": "1.1.0",
+  "description": "NovaDesk 智能体启动工作台：复用现有配置，安全快捷启动，按桌面会话自动启动，并联动 Codex DreamSkin。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": { ".": "./index.mjs" },
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "repository": { "type": "git", "url": "https://github.com/htt050715/NovaDesk_Launcher_Enhance.git" },
+  "homepage": "https://github.com/htt050715/NovaDesk_Launcher_Enhance#readme",
+  "bugs": { "url": "https://github.com/htt050715/NovaDesk_Launcher_Enhance/issues" },
+  "scripts": { "start": "node src/cli.mjs", "check": "node scripts/check.mjs", "test": "node --test test/*.test.mjs" },
+  "files": ["index.mjs", "src", "page/index.html", "page/app.js", "page/boot.js", "page/host.js", "page/style.css", "page/icon.svg", "page/quick.html", "page/quick.js", "page/quick.css", "scripts", "LICENSE", "README.md", "SECURITY.md"],
+  "keywords": ["novadesk-plugin", "novadesk-page", "launcher", "codex", "windows"],
+  "novadesk": {
+    "name": "NovaDesk_Launcher_Enhance",
+    "summary": { "zh": "复用现有智能体配置，一键启动桌面应用与终端，按 NovaDesk 桌面会话自动启动，联动 Codex DreamSkin。", "en": "Launch configured agents, start selected agents once per NovaDesk desktop session, and integrate Codex DreamSkin." },
+    "panels": [{ "slot": "agents", "file": "page/quick.html", "title": "Agent 快速启动" }],
+    "page": { "title": "智能体启动器", "titles": { "zh": "智能体启动工作台", "en": "Agent Launcher" }, "file": "page/index.html", "icon": "page/icon.svg" }
+  }
+}

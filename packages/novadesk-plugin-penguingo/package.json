@@ -1,0 +1,53 @@
+{
+  "name": "novadesk-plugin-penguingo",
+  "version": "0.2.0",
+  "description": "Penguin Go NovaDesk 插件：MMSP 模型接入、余额查询与每日签到",
+  "type": "module",
+  "main": "./index.mjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SorenBoot/novadesk-plugin-penguingo.git"
+  },
+  "homepage": "https://github.com/SorenBoot/novadesk-plugin-penguingo#readme",
+  "bugs": {
+    "url": "https://github.com/SorenBoot/novadesk-plugin-penguingo/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "files": [
+    "index.mjs",
+    "api.mjs",
+    "mmsp.mjs",
+    "chat.mjs",
+    "images.mjs",
+    "browser.mjs",
+    "README.md",
+    "icon.svg",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "penguin-go",
+    "penguingo",
+    "mmsp",
+    "openai-responses",
+    "opencode-plugin",
+    "daily-checkin"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "name": "Penguin Go",
+    "summary": {
+      "zh": "Penguin Go 的 MMSP 模型接入、余额查询与每日签到。",
+      "en": "Penguin Go MMSP models, balance and daily check-in for NovaDesk."
+    },
+    "icon": "https://raw.githubusercontent.com/SorenBoot/novadesk-plugin-penguingo/main/icon.svg",
+    "maxConcurrency": 4,
+    "options": {}
+  }
+}

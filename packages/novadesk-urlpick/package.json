@@ -1,0 +1,24 @@
+{
+  "name": "novadesk-urlpick",
+  "version": "1.2.0",
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["novadesk", "novadesk-plugin", "novadesk-page"],
+  "description": "Give a novadesk provider several base URLs and keep it on the fastest one.",
+  "main": "./index.mjs",
+  "novadesk": {
+    "name": "URL 选路",
+    "summary": {
+      "en": "Give each provider several base URLs; probes them without a key and keeps the provider on the fastest one.",
+      "zh": "给每个 provider 配多个 Base URL，不带 key 探测延时，自动把 provider 换到最快的那一个。"
+    },
+    "panels": [
+      {
+        "slot": "settings",
+        "title": "URL 选路",
+        "titles": { "zh": "URL 选路" },
+        "file": "panel.html"
+      }
+    ]
+  }
+}

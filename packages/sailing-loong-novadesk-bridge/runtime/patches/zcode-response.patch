@@ -1,0 +1,17 @@
+# Compose native model and tool response transforms.
+# Source: https://github.com/novadesk-community/plugins @ 836f2e4e4cd899318c422d67cc1b2b30baaf1e06
+diff --git a/runtime/vendor/plugins/zcode/index.mjs b/runtime/vendor/plugins/zcode/index.mjs
+index 4261905..95f8fe8 100644
+--- a/runtime/vendor/plugins/zcode/index.mjs
++++ b/runtime/vendor/plugins/zcode/index.mjs
+@@ -4141,8 +4141,8 @@ export async function ZCodeAuthPlugin({ client, novadesk } = {}, options = {}) {
+             let giftName = ""
+             let asked = ""
+             let renamed = false
+-            const done = (res) => {
+-              if (giftName) res = trialNamed(res, giftName)
++            const done = async (res) => {
++              if (giftName) res = await trialNamed(res, giftName)
+               return renamed ? searchNamed(res) : res
+             }
+             if (opts.body != null) {

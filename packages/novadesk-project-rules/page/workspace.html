@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>项目规则</title><link rel="stylesheet" href="assets/styles.css"><script src="assets/theme.js"></script><script type="module" src="assets/editor.js"></script></head>
+<body>
+<header class="app-header"><div><button id="collapse-projects" class="icon" title="收起或展开项目栏" aria-label="收起或展开项目栏">☰</button><h1>项目规则</h1><span class="subtitle">原文件 · 不同步</span></div><div><button id="reconnect" hidden>重新连接</button><button id="refresh">刷新</button><button id="settings-button" aria-label="设置">设置</button></div></header>
+<p id="notice" role="status" hidden></p>
+<main class="workspace">
+  <aside class="projects-column" aria-label="项目列表"><div class="column-heading"><h2>项目</h2></div><div class="search-wrap"><input id="search" type="search" placeholder="搜索名称或路径" aria-label="搜索项目"></div><nav id="projects" class="scroll"></nav><p id="source-status" class="column-foot"></p></aside>
+  <aside class="rules-column" aria-label="规则文档目录"><div class="column-heading"><h2 id="project-name">规则文档</h2><button id="new-entry" disabled>新建入口</button></div><p id="project-path" class="path muted">选择一个项目</p><nav id="rules" class="scroll"><p class="empty">规则入口与关联的 Markdown 会按实际目录显示在这里。</p></nav><div class="column-foot rules-footer"><details id="scan-status" hidden></details><span>仅显示规则与关联文档</span></div></aside>
+  <section class="editor-column" aria-label="单文件编辑器">
+    <div class="editor-heading"><div class="file-heading"><span id="file-path">尚未打开文件</span><span id="file-state" class="muted"></span><button id="relations-toggle" aria-controls="relations" aria-expanded="false" hidden>关联</button><button id="reveal-file" class="file-action" aria-label="在文件夹中显示" title="在 Finder 或资源管理器中显示当前文件" disabled hidden>打开文件夹</button></div><div class="editor-tools"><div class="view-switch"><button data-view="source" aria-pressed="true">源码</button><button data-view="preview" aria-pressed="false">预览</button><button data-view="changes" aria-pressed="false">改动</button></div><button id="save" class="primary" disabled>保存</button></div></div>
+    <p id="editor-message" role="status" hidden></p><section id="relations" class="relations" aria-label="文档关联" hidden></section>
+    <div id="editor-empty" class="editor-empty"><div class="empty-mark">Aa</div><h2>让规则各归其位</h2><p>选择项目，在原位置查看和维护。<br>一次只编辑一份文件，改动由你确认。</p></div>
+    <textarea id="source" class="source" aria-label="Markdown 源码" spellcheck="false" hidden></textarea><article id="preview" class="document scroll" hidden></article><div id="changes" class="changes scroll" hidden></div><footer class="editor-foot"><span id="encoding">Markdown · UTF-8</span><button id="reload-file" hidden>重新读取磁盘</button><span id="position"></span></footer>
+  </section>
+</main>
+<dialog id="unsaved"><form method="dialog"><h2>当前文件尚未保存</h2><p>保存成功后再继续，或明确放弃这份修改。</p><div class="dialog-actions"><button value="cancel">取消</button><button value="discard">放弃修改</button><button value="save" class="primary">保存并继续</button></div></form></dialog>
+<dialog id="reconnect-confirm"><form method="dialog"><h2>保留内容后再重新连接</h2><p>重新连接会重新打开页面，未保存内容不会恢复。请先取消并复制保留内容，或明确放弃这份修改；不会向失效会话再次提交保存。</p><div class="dialog-actions"><button value="cancel" autofocus>取消</button><button value="discard">放弃并重新连接</button></div></form></dialog>
+<dialog id="confirm-create"><form method="dialog"><h2 data-create-title>创建文档</h2><p>将在项目原位置创建空白文件：</p><pre data-create-path></pre><p data-create-dirs class="preserve"></p><div class="dialog-actions"><button value="cancel">取消</button><button value="create" class="primary">确认创建</button></div></form></dialog>
+<dialog id="entry-picker"><form method="dialog"><h2>新建规则入口</h2><p>选择文件名，不填充模板、不影响其他入口。</p><label>入口文件<select id="entry-name"><option>AGENTS.md</option><option>CLAUDE.md</option><option>GEMINI.md</option></select></label><div class="dialog-actions"><button value="cancel">取消</button><button value="choose" class="primary">下一步</button></div></form></dialog>
+<dialog id="settings"><form method="dialog"><h2>项目发现</h2><label for="scan-roots">扫描父目录（每行一个绝对路径）</label><textarea id="scan-roots" rows="5" placeholder="F:\work"></textarea><p class="muted">只在这些目录范围内发现 Git 项目及规则根；不扫描全盘，不修改 Library。</p><h3>已忽略项目</h3><div id="ignored-projects"></div><div class="dialog-actions"><button value="cancel">取消</button><button id="ignore-current" type="button">忽略当前项目</button><button value="apply" class="primary">应用设置</button></div></form></dialog>
+</body></html>

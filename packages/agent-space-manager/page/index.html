@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Space Manager</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_novadesk/bridge.js"></script>
+  <script src="plugins-cache.js?v=1.2.6" defer></script>
+  <script src="omniroute-status.js?v=1.2.6" defer></script>
+  <script src="connect-status.js?v=1.2.6" defer></script>
+  <script src="app.js?v=1.2.6" defer></script>
+</head>
+<body>
+  <!-- Top Bar matching NovaDesk's standard layout -->
+  <header class="top-bar">
+    <div>
+      <div class="title-row">
+        <h1>Agent Space Manager</h1>
+        <span class="plugin-version-badge" id="pluginVersionBadge">V1.0.5</span>
+      </div>
+      <p class="subtitle" id="main-subtitle">Universal Multi-IDE & Project Skill Orchestrator</p>
+    </div>
+    <div class="top-actions">
+      <!-- OmniRoute AI Gateway Capsule -->
+      <div class="omniroute-capsule" id="omnirouteCapsule" title="OmniRoute AI Gateway & Proxy (Default initial password: CHANGEME)">
+        <span class="omniroute-label">Omniroute:</span>
+        <a href="http://localhost:20128" target="_blank" rel="noopener noreferrer" id="omniroutePortLink" class="omniroute-port" title="Click to copy link to clipboard (Default password: CHANGEME)">20128</a>
+        <span id="omnirouteStatusDot" class="status-dot dot-gray" title="OmniRoute health (Green: Active, Red: Stopped) - click to check status"></span>
+      </div>
+
+      <div class="feature-toggle-widget">
+        <label class="switch">
+          <input type="checkbox" id="smartMiddlewareToggle" checked>
+          <span class="slider"></span>
+        </label>
+        <span class="toggle-label" id="middlewareStatusLabel">Smart Middleware: Active</span>
+      </div>
+      <span class="sync-indicator" id="syncIndicator">Synced</span>
+    </div>
+  </header>
+
+  <!-- Central Hub / Components Storage Path Card -->
+  <section class="hub-path-card">
+    <div class="hub-path-header">
+      <span class="hub-path-title">Components Storage Path (Where all skills, MCPs, and plugins are saved)</span>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="btn-sm" id="btnToggleComponentsDetails" style="font-weight:600; font-size:11.5px; cursor:pointer;" title="Expand/Collapse categorized list of all Plugins, MCPs, Hooks, Skills, Agents, Rules, and Apps">
+          <span id="expandIcon">▼</span> <span id="expandLabel">Expand Components List</span>
+        </button>
+        <span class="hub-path-badge" id="hubPathBadge">Default Hub</span>
+      </div>
+    </div>
+    <div class="hub-path-input-row">
+      <input type="text" id="hubPathInput" class="hub-path-input" placeholder="Leave blank for default Hub (~/AI-Agent-Space)">
+      <input type="file" id="hubFolderPicker" webkitdirectory directory style="display:none">
+      <button type="button" class="btn-sm" id="btnPickHubFolder" title="Browse for Components Storage Folder">Browse...</button>
+      <button type="button" class="btn-sm" id="btnBrowseHubPath" title="Reset storage path to default Hub root">Reset Default</button>
+    </div>
+    <p class="field-hint" id="hubPathHint">If blank or reset, automatically uses the central Hub root directory.</p>
+
+    <!-- Startup Modification & Auto-Reconnect Status Banner -->
+    <div id="startupReconnectBanner" class="startup-reconnect-banner" style="display:none;">
+      <div style="display:flex; align-items:flex-start; gap:8px;">
+        <span id="startupReconnectIcon" style="font-size:14px; margin-top:1px;">⚡</span>
+        <div>
+          <div style="font-weight:600;" id="startupReconnectTitle">Auto-reconnected Connected Agents</div>
+          <div style="font-size:11.5px; opacity:0.9; margin-top:2px;" id="startupReconnectMsg"></div>
+        </div>
+      </div>
+      <button type="button" class="btn-sm" id="btnDismissStartupBanner" style="font-size:11px; padding:2px 8px; cursor:pointer;">Dismiss</button>
+    </div>
+
+    <!-- Expandable Comprehensive Registry Viewer -->
+    <div id="componentsExpandPanel" class="components-expand-panel" style="display:none; margin-top:14px; border-top:1px solid var(--novadesk-line, rgba(128,128,128,0.2)); padding-top:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-weight:600; font-size:12.5px;">Discovered Components Registry (<span id="cat-cnt-total">0</span> total)</span>
+        <span style="font-size:11px; color:var(--novadesk-muted, #71717a);">Filter and inspect all discovered components</span>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div class="category-tabs" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="cat-tab active" data-cat="all">All (<span id="cat-cnt-all">0</span>)</button>
+        <button type="button" class="cat-tab" data-cat="plugins">Plugins (<span id="cat-cnt-plugins">0</span>)</button>
+        <button type="button" class="cat-tab" data-cat="mcps">MCPs (<span id="cat-cnt-mcps">0</span>)</button>
+        <button type="button" class="cat-tab" data-cat="hooks">Hooks (<span id="cat-cnt-hooks">0</span>)</button>
+        <button type="button" class="cat-tab" data-cat="skills">Skills (<span id="cat-cnt-skills">0</span>)</button>
+        <button type="button" class="cat-tab" data-cat="agents">Agents (<span id="cat-cnt-agents">0</span>)</button>
+        <button type="button" class="cat-tab" data-cat="rules">Rules (<span id="cat-cnt-rules">0</span>)</button>
+        <button type="button" class="cat-tab" data-cat="apps">Apps (<span id="cat-cnt-apps">0</span>)</button>
+      </div>
+
+      <!-- Search bar inside category expander -->
+      <div style="margin-bottom:10px; display:flex; gap:8px;">
+        <input type="text" id="catSearchInput" placeholder="Filter components by name, skill, MCP, or file..." style="flex:1; font-size:12px; padding:6px 10px; border-radius:6px; background:var(--novadesk-surface, rgba(128,128,128,0.06)); border:1px solid var(--novadesk-border, rgba(128,128,128,0.25)); color:inherit;">
+      </div>
+
+      <!-- Categorized Items List View Container -->
+      <div id="categoryItemsContainer" class="category-items-container" style="max-height:280px; overflow-y:auto; border:1px solid var(--novadesk-border, rgba(128,128,128,0.2)); border-radius:6px; padding:6px 10px; background:var(--novadesk-surface, rgba(128,128,128,0.04)); font-size:12px;">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Metrics Tiles -->
+  <section class="tiles">
+    <!-- Tile 1: 7-line Discovered Components summary -->
+    <div class="tile tile-breakdown">
+      <div class="k title-heading">Discovered Components</div>
+      <div class="sub-lines">
+        <div class="sub-line"><span>Plugins:</span> <strong id="cnt-plugins">0</strong></div>
+        <div class="sub-line"><span>MCPs:</span> <strong id="cnt-mcps">0</strong></div>
+        <div class="sub-line"><span>Hooks:</span> <strong id="cnt-hooks">0</strong></div>
+        <div class="sub-line"><span>Skills:</span> <strong id="cnt-skills">0</strong></div>
+        <div class="sub-line"><span>Agents:</span> <strong id="cnt-agents">0</strong></div>
+        <div class="sub-line"><span>Rules:</span> <strong id="cnt-rules">0</strong></div>
+        <div class="sub-line"><span>Apps:</span> <strong id="cnt-apps">0</strong></div>
+      </div>
+    </div>
+    
+    <!-- Tile 2: Connected IDEs & Registered Projects -->
+    <div class="tile tile-connected-stats">
+      <span class="k">Connected IDEs</span>
+      <strong class="stat-val" id="ideCount">0</strong>
+      <span class="s">Drag & drop to reorder</span>
+      <span class="k" style="margin-top: 6px;">Registered Projects</span>
+      <strong class="stat-val" id="projectCount">0</strong>
+      <span class="s">Drag & drop to reorder</span>
+    </div>
+    
+    <!-- Tile 3: Standardize Components Storage Structure Prompt -->
+    <div class="tile tile-storage-structure">
+      <div class="k title-heading">Storage & Upstream Rules</div>
+      <div class="prompt-desc">
+        Ask your AI agent to enforce standard layouts, record upstream links, and install rules for component addendum/edits.
+      </div>
+      <button type="button" class="btn-copy-prompt" id="btnCopyStoragePrompt" title="Copy prompt for your AI agent to standardize Components Storage file structure (plugins, app, shared, skills), enforce upstream links, clean up plugins/apps, enforce UTF-8 No BOM encoding, respect one-time rearrangement stability, preserve shared cross-agent communication folders, maintain dynamic Smart Middleware intent rules, and install rules">Copy Prompt (V1.8)</button>
+    </div>
+    
+    <!-- Tile 4: Gateway Tool Optimization (Adjustable Cap with "Default" button) -->
+    <div class="tile tile-cap-control">
+      <div class="cap-header">
+        <span class="k">Gateway Tool Optimization</span>
+        <button type="button" class="btn-reset-cap" id="btnResetCap" title="Reset tool cap to default (96)">Default</button>
+      </div>
+      <div class="cap-row">
+        <span class="v" id="gatewayStatus">Active</span>
+        <div class="cap-input-wrap">
+          <label for="maxToolsInput" class="cap-label">Cap:</label>
+          <input type="number" id="maxToolsInput" class="cap-input" min="10" max="256" step="1" value="96">
+        </div>
+      </div>
+      <span class="s" id="capSubtitle">Capping at 96 safe tools for Smart Middleware</span>
+    </div>
+  </section>
+
+  <!-- Two Column Main Layout -->
+  <div class="grid-two">
+    <!-- Left Column: IDEs and Projects -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Connected IDEs & Agents</h2>
+        <button type="button" class="btn-sm" id="openAddIdeModalBtn">+ Add IDE</button>
+      </div>
+      <p class="hint">Drag rows to reorder. 1st IDE serves as the default storage fallback.</p>
+      
+      <div class="target-list" id="ideList">
+        <!-- Dynamically rendered (draggable) -->
+      </div>
+
+      <div class="card-head" style="margin-top: 24px;">
+        <h2>Project Repositories</h2>
+        <button type="button" class="btn-sm" id="openAddProjectModalBtn">+ Add Project</button>
+      </div>
+      <p class="hint">Drag to reorder. Click "Clone / Fork" to copy info and quickly associate to another IDE.</p>
+
+      <div class="target-list" id="projectList">
+        <!-- Dynamically rendered (draggable) -->
+      </div>
+    </div>
+
+    <!-- Right Column: Component Matrix -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Components & Plugins</h2>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-sm" id="btnToggleAllFiles" title="Expand or collapse file tree for all plugins">Expand All Files</button>
+          <button type="button" class="btn-sm" id="rescanBtn">Rescan Hub</button>
+          <button type="button" class="btn-sm btn-primary" id="connectBtn" title="Manually connect and synchronize enabled components to target agent">Connect</button>
+        </div>
+      </div>
+      <p class="hint">Toggle components to configure preferences. Click "Connect" to link and synchronize components with the active target agent.</p>
+
+      <div class="active-target-bar">
+        <span id="activeContextText">Target: <strong>Antigravity (Global)</strong></span>
+        <span id="activeContextBadge" style="font-size:11px; color:var(--novadesk-muted);">Global Platform</span>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="plugin-table">
+          <thead>
+            <tr>
+              <th style="width: 44px;">Active</th>
+              <th>Plugin / Component</th>
+              <th>Features &amp; Files</th>
+              <th style="min-width: 170px;"><span style="display:inline-flex; align-items:center; gap:5px;"><span>Description</span> <span style="font-size:10px; opacity:0.75; font-weight:normal;" title="Status dot indicates if component is workable in the clicked connected agent (🟢 workable / quick action, 🔴 connection failed)">(● Agent Status)</span></span></th>
+            </tr>
+          </thead>
+          <tbody id="pluginTableBody">
+            <!-- Dynamically rendered -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add IDE Modal with Drop Zone -->
+  <div class="modal" id="addIdeModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3>Add Agent IDE / Binary Link</h3>
+        <button type="button" class="btn-danger-text" id="closeIdeModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>
+          Major Agent / IDE Profile
+          <select id="agentTypeSelect">
+            <optgroup label="Native Plugin Bundle Agent (Reads plugin.json directly)">
+              <option value="antigravity">Antigravity (Google)</option>
+            </optgroup>
+            <optgroup label="Converted to Agent's Native Format (Skills / MCP / Rules / Subagents)">
+              <option value="claude-code">Claude Code (Anthropic)</option>
+              <option value="codex">Codex CLI (OpenAI)</option>
+              <option value="opencode">OpenCode</option>
+              <option value="vscode-copilot">VS Code / GitHub Copilot</option>
+              <option value="cursor">Cursor AI</option>
+              <option value="windsurf">Windsurf (Codeium)</option>
+              <option value="gemini-cli">Gemini CLI (Standalone)</option>
+              <option value="cline">Cline (VS Code Extension)</option>
+              <option value="roo-code">Roo Code</option>
+              <option value="kiro">Kiro (AWS)</option>
+              <option value="agents-universal">Universal Agent Skills (~/.agents/skills)</option>
+            </optgroup>
+            <optgroup label="Custom">
+              <option value="custom">Custom Agent / Directory</option>
+            </optgroup>
+          </select>
+        </label>
+
+        <div id="agentCapabilityChips" class="agent-cap-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:-4px; margin-bottom:4px;"></div>
+        <div id="agentTargetPaths" class="agent-target-paths" style="font-size:11px; color:var(--novadesk-muted); padding:6px 8px; border-radius:6px; background:var(--novadesk-surface, rgba(128,128,128,0.06)); margin-bottom:4px;"></div>
+
+        <label>
+          Display Name
+          <input type="text" id="ideNameInput" placeholder="Claude Code, Codex CLI, Cursor AI, OpenCode...">
+        </label>
+        
+        <label>
+          Agent Binary Path (optional)
+          <div class="input-with-button">
+            <input type="text" id="ideExeInput" placeholder="e.g. C:\Users\username\AppData\Local\Programs\cursor\cursor.exe">
+            <input type="file" id="ideExePicker" accept=".exe,.lnk" style="display:none">
+            <button type="button" class="btn-browse" id="btnBrowseIdeExe" title="Browse for executable or shortcut">Browse...</button>
+          </div>
+        </label>
+        
+        <div>
+          <div class="label-with-switch">
+            <span>Configuration Link Directory (Where plugins should be linked)</span>
+            <div class="auto-detect-toggle">
+              <label class="switch switch-mini">
+                <input type="checkbox" id="autoDetectConfigToggle" checked>
+                <span class="slider"></span>
+              </label>
+              <span class="mini-label" id="autoDetectLabel">Auto-detect: ON</span>
+            </div>
+          </div>
+          <input type="text" id="ideConfigInput" placeholder="C:\Users\username\.cursor\skills" readonly>
+          <p class="field-hint" id="configHint">Auto-detects path based on binary/IDE name. Turn off switch to type custom path.</p>
+        </div>
+
+        <!-- Custom Component Path Overrides -->
+        <div class="component-paths-box" style="margin-top:12px; padding:10px 12px; border:1px solid var(--novadesk-border, rgba(128,128,128,0.25)); border-radius:6px; background:var(--novadesk-surface-alt, rgba(128,128,128,0.04));">
+          <div style="display:flex; justify-content:space-between; align-items:center;" id="componentPathsHeader">
+            <div style="display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none;" id="componentPathsToggleTitle" title="Click to minimize or expand">
+              <span id="componentPathsToggleIcon" style="font-size:10px; display:inline-block; transition:transform 0.2s;">▶</span>
+              <span style="font-weight:600; font-size:12px;">Component Target Paths (Custom Overrides)</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="btn-sm" id="btnResetComponentPaths" style="font-size:11px; padding:2px 8px; display:none;" title="Reset fields to selected profile defaults">↺ Reset</button>
+              <button type="button" class="btn-sm" id="btnToggleComponentPaths" style="font-size:11px; padding:2px 8px;">▶ Expand</button>
+            </div>
+          </div>
+          <div id="componentPathsBody" style="display:none; margin-top:8px;">
+            <p class="field-hint" style="margin-bottom:8px; font-size:11px;">You can manually edit the destination path link for each individual component type:</p>
+            <div style="display:grid; grid-template-columns: 1fr; gap:6px; font-size:11px;">
+              <label style="font-size:11px; margin-bottom:0;">
+                Bundle Path (Antigravity Plugins):
+                <input type="text" id="cpBundleInput" placeholder="e.g. ~/.gemini/config/plugins" style="font-size:11px; padding:4px 6px;">
+              </label>
+              <label style="font-size:11px; margin-bottom:0;">
+                Skills Directory:
+                <input type="text" id="cpSkillsInput" placeholder="e.g. ~/.claude/skills" style="font-size:11px; padding:4px 6px;">
+              </label>
+              <label style="font-size:11px; margin-bottom:0;">
+                Slash Commands Directory (/ quick actions):
+                <input type="text" id="cpCommandsInput" placeholder="e.g. ~/.claude/commands" style="font-size:11px; padding:4px 6px;">
+              </label>
+              <label style="font-size:11px; margin-bottom:0;">
+                MCP Configuration File (mcpServers):
+                <input type="text" id="cpMcpInput" placeholder="e.g. ~/.claude.json or config.toml" style="font-size:11px; padding:4px 6px;">
+              </label>
+              <label style="font-size:11px; margin-bottom:0;">
+                Rules File or Folder:
+                <input type="text" id="cpRulesInput" placeholder="e.g. ~/.claude/CLAUDE.md" style="font-size:11px; padding:4px 6px;">
+              </label>
+              <label style="font-size:11px; margin-bottom:0;">
+                Subagents Directory (@ mentions):
+                <input type="text" id="cpAgentsInput" placeholder="e.g. ~/.claude/agents" style="font-size:11px; padding:4px 6px;">
+              </label>
+              <label style="font-size:11px; margin-bottom:0;">
+                Hooks Configuration File:
+                <input type="text" id="cpHooksInput" placeholder="e.g. ~/.claude/hooks.json" style="font-size:11px; padding:4px 6px;">
+              </label>
+              <label style="font-size:11px; margin-bottom:0;">
+                Apps Directory (Runtimes &amp; Tools):
+                <input type="text" id="cpAppsInput" placeholder="e.g. ~/.gemini/config/apps" style="font-size:11px; padding:4px 6px;">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sm" id="cancelIdeBtn">Cancel</button>
+        <button type="button" class="btn-sm btn-primary" id="saveIdeBtn">Add IDE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Clone Project Modal with Drop Zone -->
+  <div class="modal" id="addProjectModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3 id="projectModalTitle">Add Project Repository</h3>
+        <button type="button" class="btn-danger-text" id="closeProjectModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>
+          Project Name
+          <input type="text" id="projectNameInput" placeholder="My Flutter App">
+        </label>
+        <label>
+          Associated IDE
+          <select id="projectIdeSelect">
+            <!-- Populated dynamically -->
+          </select>
+        </label>
+        <label>
+          Repository Path
+          <div class="input-with-button">
+            <input type="text" id="projectPathInput" placeholder="e.g. ~/projects/my-app or C:\Projects\MyApp">
+            <input type="file" id="projectFolderPicker" webkitdirectory directory style="display:none">
+            <button type="button" class="btn-browse" id="btnBrowseProjectPath" title="Browse for project folder">Browse...</button>
+          </div>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sm" id="cancelProjectBtn">Cancel</button>
+        <button type="button" class="btn-sm btn-primary" id="saveProjectBtn">Save Project</button>
+      </div>
+    </div>
+  </div>
+  <!-- Rescan Hub & Linking Progress Modal -->
+  <div class="modal" id="rescanProgressModal">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-head">
+        <h3>Hub Rescan & Live Linking Connection Status</h3>
+        <button type="button" class="btn-danger-text" id="closeRescanModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+            <span id="rescanStatusStep" style="font-weight:600;">Scanning Hub Components...</span>
+            <span id="rescanStatusPct" style="color:var(--novadesk-primary, #60a5fa); font-weight:bold;">0%</span>
+          </div>
+          <div style="width:100%; height:8px; background:var(--novadesk-border, #333); border-radius:4px; overflow:hidden;">
+            <div id="rescanProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #3b82f6, #10b981); transition:width 0.25s ease;"></div>
+          </div>
+        </div>
+
+        <div id="rescanSummaryBanner" style="display:none; padding:8px 12px; border-radius:6px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); font-size:12px; margin-bottom:12px; color:var(--novadesk-text, #fff);">
+          <strong>Rescan & Synchronization Complete!</strong> Verified all linking connections across connected agent IDEs and repositories.
+        </div>
+
+        <div style="font-size:12px; font-weight:600; margin-bottom:8px;">Live Linking Status for Connected IDEs & Repositories:</div>
+        <div id="rescanCardsContainer" style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto; padding-right:4px;">
+          <!-- Dynamically populated status cards -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sm btn-primary" id="btnDoneRescan">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Checking Progress Modal -->
+  <div class="modal" id="statusCheckingModal">
+    <div class="modal-content" style="max-width: 560px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="statusCheckingSpinner" class="spinner"></span>
+          <h3 id="statusCheckingTitle">Checking Component Status...</h3>
+        </div>
+        <button type="button" class="btn-danger-text" id="closeStatusCheckingModal" title="Close / Run in background">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+            <span id="statusCheckingStep" style="font-weight:600;">Auditing connected agents & enabled plugins...</span>
+            <span id="statusCheckingPct" style="color:var(--novadesk-primary, #60a5fa); font-weight:bold;">15%</span>
+          </div>
+          <div style="width:100%; height:8px; background:var(--novadesk-border, #333); border-radius:4px; overflow:hidden;">
+            <div id="statusCheckingProgressBar" style="width:15%; height:100%; background:linear-gradient(90deg, #3b82f6, #10b981); transition:width 0.25s ease;"></div>
+          </div>
+        </div>
+
+        <div id="statusCheckingAgentList" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; font-size:12px; padding:4px 0;">
+          <!-- Dynamically populated checking status items -->
+        </div>
+
+        <div id="statusCheckingSummary" style="display:none; padding:8px 12px; border-radius:6px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); font-size:12px; color:var(--novadesk-text, #fff);">
+          <strong>Status Check Complete!</strong> Verified all enabled plugin status dots across connected agents.
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <span id="statusCheckingFooterNote" style="font-size:11px; color:var(--novadesk-muted);">Checking status dots in background...</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-sm" id="btnBackgroundStatusCheck">Run in Background</button>
+          <button type="button" class="btn-sm btn-primary" id="btnDoneStatusCheck" style="display:none;">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Foreign Components Detected Modal -->
+  <div class="modal" id="foreignComponentsModal" style="display:none;">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-head">
+        <h3 style="color:#ef4444; display:flex; align-items:center; gap:6px;">
+          <span>⚠️</span> Foreign Components Detected
+        </h3>
+        <button type="button" class="btn-danger-text" id="closeForeignModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px; margin-bottom:10px; line-height:1.4;">
+          The connected agent <strong id="foreignAgentName"></strong> contains components in its default configuration directory that do not originate from the <strong>Components Storage Path</strong>.
+        </p>
+        <div style="font-size:11.5px; color:var(--novadesk-muted); margin-bottom:6px;">Detected Foreign Components:</div>
+        <div id="foreignComponentsList" style="max-height:180px; overflow-y:auto; border:1px solid var(--novadesk-border, rgba(128,128,128,0.25)); border-radius:6px; padding:6px 10px; background:var(--novadesk-surface, rgba(128,128,128,0.04)); margin-bottom:12px; font-size:12px;">
+          <!-- Populated dynamically -->
+        </div>
+        <p style="font-size:11.5px; color:var(--novadesk-muted); margin-bottom:14px;">
+          Would you like to delete these unmanaged components from the connected agent, or keep them?
+        </p>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-sm" id="btnCancelForeignModal">Cancel / Keep Existing</button>
+        <button type="button" class="btn-sm btn-danger" id="btnDeleteForeignComponents">Delete Foreign Components</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

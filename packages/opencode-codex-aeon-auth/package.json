@@ -1,0 +1,51 @@
+{
+  "name": "opencode-codex-aeon-auth",
+  "version": "0.1.0",
+  "description": "OpenCode and NovaDesk provider plugin for Codex Aeon — bridges OpenAI Responses, Chat Completions, and Anthropic Messages to Codex Cloud aeon_child threads.",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": {
+    ".": "./opencode2.mjs"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "index.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "lib"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:bun": "bun test ./test/",
+    "lint": "eslint ."
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "codex",
+    "codex-aeon",
+    "aeon_child"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hacksynth/opencode-codex-aeon-auth.git"
+  },
+  "homepage": "https://github.com/hacksynth/opencode-codex-aeon-auth#readme",
+  "bugs": {
+    "url": "https://github.com/hacksynth/opencode-codex-aeon-auth/issues"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "globals": "^16.0.0"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "name": "novadesk-compact-100",
+  "version": "0.2.4",
+  "description": "Per-provider conversation round compaction for the NovaDesk gateway, with a built-in settings page.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "middleware",
+    "compaction"
+  ],
+  "files": [
+    "middleware.js",
+    "lib",
+    "ui",
+    "examples",
+    "docs/installation.md",
+    "docs/publishing.md",
+    "docs/spec.md",
+    "docs/verification.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "test:novadesk": "node scripts/test-novadesk.mjs"
+  },
+  "novadesk": {
+    "name": "供应商自动压缩",
+    "summary": {
+      "zh": "按供应商合并历史，或触发 Codex、Claude Code 原生压缩，继续当前工作区任务。",
+      "en": "Compact conversation rounds for selected providers while retaining recent tool calls and workspace context."
+    },
+    "middleware": "./middleware.js",
+    "page": {
+      "title": "Auto compact",
+      "titles": {
+        "zh": "自动压缩",
+        "zh-TW": "自動壓縮"
+      },
+      "file": "ui/index.html",
+      "icon": "ui/icon.svg"
+    },
+    "panels": [
+      {
+        "slot": "provider",
+        "file": "ui/provider.html",
+        "title": "Compaction overview",
+        "titles": {
+          "zh": "自动压缩概览",
+          "zh-TW": "自動壓縮概覽"
+        }
+      }
+    ],
+    "permissions": [
+      "providers:list"
+    ],
+    "options": {
+      "enabled": true,
+      "rules": []
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^26.1.0",
+    "lucide": "1.88.0"
+  }
+}

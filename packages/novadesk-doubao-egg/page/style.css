@@ -1,0 +1,110 @@
+/* SPDX-FileCopyrightText: 2026 novadesk-doubao-egg contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only */
+:root {
+  --de-bg: #f5f7fa;
+  --de-card: #ffffff;
+  --de-fg: #1d2129;
+  --de-sub: #6b7280;
+  --de-line: #e5e7eb;
+  --de-accent: #4f8cff;
+  --de-accent-fg: #ffffff;
+  --de-radius: 16px;
+  --de-r-row: 10px;
+  --de-r-ctl: 999px;
+  --de-hair: #eef1f5;
+}
+[data-theme="dark"] {
+  --de-bg: #16181d;
+  --de-card: #1e2128;
+  --de-fg: #e6e8ec;
+  --de-sub: #9aa0aa;
+  --de-line: #2c313a;
+  --de-accent: #6f9dff;
+  --de-hair: #26313f;
+  --de-accent-fg: #0f1115;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--de-bg);
+  color: var(--de-fg);
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.de-card {
+  background: var(--de-card);
+  border: 1px solid var(--de-hair);
+  border-radius: var(--de-radius);
+  margin: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px #0d1a2b08, 0 10px 30px -22px #0d1a2b55;
+}
+
+.de-hero {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px 15px 0;
+}
+.de-logo { border-radius: var(--de-r-row); flex: 0 0 auto; }
+.de-brand { min-width: 0; }
+.de-title { margin: 0; font-size: 16px; font-weight: 600; }
+.de-sub { margin: 2px 0 0; font-size: 12px; color: var(--de-sub); }
+
+.de-body { padding: 14px 16px; }
+.de-desc { margin: 0 0 12px; color: var(--de-sub); font-size: 13px; }
+
+.de-url-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 0;
+  margin-bottom: 10px;
+  border-top: 1px solid var(--de-hair);
+}
+.de-url-label { font-size: 11px; color: var(--de-sub); letter-spacing: .02em; }
+.de-url {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 13px;
+  word-break: break-all;
+  color: var(--de-fg);
+}
+
+.de-actions { display: flex; gap: 8px; }
+.de-btn {
+  flex: 0 0 auto;
+  border: 1px solid var(--de-line);
+  background: var(--de-card);
+  color: var(--de-fg);
+  border-radius: var(--de-r-row);
+  padding: 9px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.de-btn:hover { border-color: var(--de-accent); }
+.de-btn-primary {
+  flex: 1 1 auto;
+  background: var(--de-accent);
+  border-color: var(--de-accent);
+  color: var(--de-accent-fg);
+  font-weight: 600;
+}
+.de-btn-primary:hover { opacity: .92; }
+
+.de-hint { margin: 10px 0 0; font-size: 11px; color: var(--de-sub); }
+
+.de-foot {
+  padding: 0 15px 13px;
+  border-top: 0;
+  font-size: 11px;
+  color: var(--de-sub);
+}

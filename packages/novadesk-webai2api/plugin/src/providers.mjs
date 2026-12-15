@@ -1,0 +1,210 @@
+// 平台定义：一个 NovaDesk 供应商 = 一个网页版平台。
+// 模型元数据来自 webai2api/providers.py 的 PROVIDER_MODELS / DEFAULT_LIMITS。
+export const PLATFORMS = {
+  deepseek: {
+    id: "webai-deepseek",
+    name: "DeepSeek 网页版",
+    platform: "deepseek",
+    models: {
+      "deepseek-v4.1-flash": {
+        name: "DeepSeek V4.1 Flash",
+        // 网页版实测上下文约 128k；标 1M 会把超长历史一次性打过去直接 400。
+        limit: { context: 131072, output: 32768 },
+        tool_call: true,
+        reasoning: true,
+      },
+    },
+  },
+  chatglm: {
+    id: "webai-glm",
+    name: "智谱清言",
+    platform: "chatglm",
+    models: {
+      "GLM-5.3": {
+        name: "GLM-5.3",
+        // 官方规格 1M 上下文 / 128K 输出（智谱开放平台 / Z.AI / Bedrock 一致）
+        limit: { context: 1048576, output: 131072 },
+        tool_call: true,
+      },
+      "GLM-5.3-Flash": {
+        name: "GLM-5.3 Flash",
+        limit: { context: 1048576, output: 131072 },
+        tool_call: true,
+      },
+    },
+  },
+  kimi: {
+    id: "webai-kimi",
+    name: "Kimi",
+    platform: "kimi",
+    models: {
+      "kimi-k3": {
+        name: "Kimi K3",
+        limit: { context: 262144, output: 32768 },
+        tool_call: true,
+      },
+      "kimi-k2.8": {
+        name: "Kimi K2.8",
+        limit: { context: 262144, output: 32768 },
+        tool_call: true,
+      },
+      "kimi-k2.6": {
+        name: "Kimi K2.6",
+        limit: { context: 262144, output: 32768 },
+        tool_call: true,
+      },
+    },
+  },
+  qwen: {
+    id: "webai-qwen",
+    name: "通义千问",
+    platform: "qwen",
+    models: {
+      "qwen3.7-plus": {
+        name: "Qwen3.7 Plus",
+        limit: { context: 262144, output: 65536 },
+        tool_call: true,
+      },
+      "qwen3.8-max": {
+        name: "Qwen3.8 Max",
+        limit: { context: 262144, output: 65536 },
+        tool_call: true,
+      },
+      "qwen3.8-omni-flash": {
+        name: "Qwen3.8 Omni Flash",
+        limit: { context: 262144, output: 65536 },
+        tool_call: true,
+      },
+    },
+  },
+  cantrust: {
+    id: "webai-cantrust",
+    name: "CanTrustAI",
+    platform: "cantrust",
+    models: {
+      "ct-deepseek-v4.1-flash": {
+        name: "CT DeepSeek V4.1 Flash",
+        limit: { context: 1000000, output: 128000 },
+        tool_call: true,
+      },
+      "ct-glm-5.3-flash": {
+        name: "CT GLM-5.3 Flash",
+        limit: { context: 1000000, output: 128000 },
+        tool_call: true,
+      },
+      "ct-claude-haiku-5.5": {
+        name: "CT Claude Haiku 5.5",
+        limit: { context: 1000000, output: 128000 },
+        tool_call: true,
+      },
+      "ct-gpt-6-luna": {
+        name: "CT GPT-6 Luna",
+        limit: { context: 1000000, output: 128000 },
+        tool_call: true,
+      },
+      "ct-mimo-v2.6-flash": {
+        name: "CT Mimo V2.6 Flash",
+        limit: { context: 1000000, output: 128000 },
+        tool_call: true,
+      },
+      "ct-hy3": {
+        name: "CT HY3",
+        limit: { context: 1000000, output: 128000 },
+        tool_call: true,
+      },
+    },
+  },
+};
+
+// 网页版的「快速/深度」在侧车里已经映射到 reasoning_effort；
+// 这里暴露成 NovaDesk 的推理档位（low=快速，medium=自动/深度，high=思考/极致）。
+for (const platform of ["chatglm", "qwen"]) {
+  for (const model of Object.values(PLATFORMS[platform].models)) {
+    model.reasoning = true;
+    model.variants = { low: {}, medium: {}, high: {} };
+  }
+}
+
+export function providerConfigEntry(platform) {
+  const def = PLATFORMS[platform];
+  if (!def) throw new Error(`unknown platform: ${platform}`);
+  return {
+    name: def.name,
+    npm: "@ai-sdk/openai-compatible",
+    api: "http://127.0.0.1:18321/v1",
+    models: { ...def.models },
+  };
+}
+
+// 单一供应商：五个网页版平台合并成一个 NovaDesk provider。
+// 登录时按平台选一个方式，模型名本身已经能区分平台（glm*/kimi*/qwen*/ct-*）。
+export const COMBINED_ID = "webai2api";
+export const COMBINED_NAME = "webai2api";
+export const PLATFORM_ORDER = ["deepseek", "chatglm", "kimi", "qwen", "cantrust"];
+
+export function combinedModels() {
+  const out = {};
+  for (const platform of PLATFORM_ORDER) {
+    Object.assign(out, PLATFORMS[platform].models);
+  }
+  return out;
+}
+
+// 单模型静态定义（显示名/档位兜底）；未知模型返回 null。
+export function staticModelEntry(id) {
+  for (const platform of PLATFORM_ORDER) {
+    const entry = PLATFORMS[platform].models[id];
+    if (entry) return entry;
+  }
+  return null;
+}
+
+export function combinedConfigEntry() {
+  return {
+    name: COMBINED_NAME,
+    npm: "@ai-sdk/openai-compatible",
+    api: "http://127.0.0.1:18321/v1",
+    models: combinedModels(),
+  };
+}
+
+// /v1/models 返回全平台目录时，按前缀筛出本平台的模型。
+export const MODEL_PREFIXES = {
+  deepseek: ["deepseek"],
+  chatglm: ["glm"],
+  kimi: ["kimi", "moonshot"],
+  qwen: ["qwen"],
+  cantrust: ["ct-"],
+};
+
+// 平台内的模型降级链：上游 429/5xx 时按顺序换模型（同平台、同账号池）。
+// 用户明确：DeepSeek / GLM 不自动降级；Kimi / Qwen 允许。
+export const MODEL_FALLBACKS = {
+  kimi: {
+    "kimi-k3": ["kimi-k2.8", "kimi-k2.6"],
+    "kimi-k2.8": ["kimi-k2.6"],
+  },
+  qwen: {
+    "qwen3.8-max": ["qwen3.7-plus"],
+    "qwen3.8-omni-flash": ["qwen3.7-plus"],
+  },
+};
+
+export function combinedFallbacks() {
+  const out = {};
+  for (const chain of Object.values(MODEL_FALLBACKS)) Object.assign(out, chain);
+  return out;
+}
+
+// 合并后的供应商接受全部平台的模型；按前缀判定模型属于哪个平台。
+export function platformForModel(model) {
+  const id = String(model || "")
+    .replace(/^[^/]+\//, "")
+    .replace(/^webai-[^/]+\//, "")
+    .toLowerCase();
+  if (!id) return "";
+  for (const platform of PLATFORM_ORDER) {
+    if ((MODEL_PREFIXES[platform] || []).some((p) => id.startsWith(p))) return platform;
+  }
+  return "";
+}

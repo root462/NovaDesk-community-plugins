@@ -1,0 +1,380 @@
+/* V4-E 骨架（TASK-V4-E）：
+     #root   两列网格：rail(48px) + main(1fr)；下面一条状态栏
+     .main   纵向 flex：提示条 / 标签条 / 终端 1fr；把手与抽屉相对它定位
+     drawer  position:absolute 的覆盖层，宽 384px；收起时 translateX(100%)
+     handle  永远可见，展开时贴到抽屉左缘；z-index 高于抽屉
+   toast 栈与设置宿主是 position: fixed 的覆盖层，不占网格格子。
+   颜色一律来自 tokens.css 的变量。 */
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font: 13px/1.5 var(--novadesk-font);
+  /* 任何视口都不许出现横向滚动条。 */
+  overflow-x: hidden;
+}
+
+[data-role="app"] {
+  display: grid;
+  /* 抽屉不再占列：它改为 main 内的绝对定位覆盖层。 */
+  grid-template-columns: var(--term-rail-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--term-statusbar-height);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  background: var(--term-bg);
+}
+
+[data-role="rail"] {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+[data-role="main"] {
+  grid-column: 2;
+  grid-row: 1;
+  /* 把手与抽屉相对 main 定位。 */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* TASK-FIX17-D R1（问题 7「打开 AI 栏整页左移」）：
+     `overflow: hidden` **仍然是可编程滚动容器** —— 抽屉用 translateX(100%)
+     在右侧撑出 385px 的横向滚动区（scrollWidth 2201 > clientWidth 1816），
+     一旦有元素被 focus()，浏览器会把它 `scrollIntoView` 到可视区，
+     `.main.scrollLeft` 就从 0 变成 385，tabbar / 终端 / 文件面板整体左移。
+     `overflow: clip` 不产生滚动容器（scrollLeft 恒 0），是真修法。
+     两行都写：旧内核（WebView2 < 90）不认 clip 时回落到 hidden（至少不会溢出显示），
+     认 clip 的内核走下面一行。JS 侧另有一道 `focus({preventScroll:true})` 双保险。 */
+  overflow: hidden;
+  overflow: clip;
+}
+
+[data-role="statusbar"] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* 覆盖式抽屉：宽度变化只影响自己，终端列数不变。
+   pointer-events 关闭态要关掉，否则透明区域会挡住终端点击。
+
+   visibility 也必须跟着关：`pointer-events: none` 只挡鼠标，**挡不住键盘焦点** ——
+   收起后 agent-input 仍能被 Tab / 程序聚焦、能打字、回车就发（TASK-V4-S §6.9，
+   P0-焦点-b 实测）。JS 那边还加了 inert + aria-hidden，CSS 这层是旧 WebView2 的兜底。
+   过渡时长必须与滑动一致用 0.18s，否则抽屉会「瞬间消失」再滑。 */
+[data-role="ai-drawer"] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* 0.4.0：右缘不再有 24px 竖条把手与让位带，所以只给 44px ——
+     足够让右上角那个 28px 浮动图标永远能从抽屉左边缘外够到，
+     不用再跟着把手宽度走。 */
+  width: min(var(--term-drawer-open-width), calc(100% - 44px));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* 边只由这一条 border-left 画；禁止再用 inset / ::before 描边。 */
+  border-left: 1px solid var(--term-line-2);
+  background: var(--term-panel-bg);
+  box-shadow: -20px 0 48px var(--term-shadow);
+  transform: translateX(100%);
+  /* 展开时 visibility 立刻切换（0s 延迟），收起时延后 0.18s 等滑完。 */
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s;
+  visibility: visible;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* 收起态：滑完再把 visibility 切掉（延迟 0.18s），否则抽屉会先消失再滑。 */
+[data-role="app"][data-ai-open="false"] [data-role="ai-drawer"] {
+  visibility: hidden;
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.18s;
+}
+
+[data-role="app"][data-ai-open="true"] [data-role="ai-drawer"] {
+  transform: translateX(0);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+/* 0.4.0 需求 9：抽屉的滑入/滑出作用在抽屉根节点上，而卡片放大层是它的绝对定位子元素
+   （position:absolute; inset:0），会跟着抽屉一起平移。
+   0.5.0 D6：放大层拆成了共享模块（app/ui/card-zoom.js），气泡列那份挂在 .main 里的
+   宿主上、不在抽屉里 —— 所以原来那条「抽屉收起就把放大层 display:none」必须删
+   （它正是「抽屉不开就放不大」的根源）。显隐现在统一由 `.card-zoom[hidden]` 控制：
+   抽屉里那份随抽屉 visibility 一起隐（transform + visibility 跟着父元素走），
+   气泡列那份与抽屉完全无关。
+
+   注意：这里刻意只按 `.card-zoom-host` 这个 class 选，不按 data-role 选 ——
+   本文件里不该再出现那个 data-role 名字（AC3 用 `grep -c` 断言它已清零，
+   确认那条 display:none 真的没了，而不是被换了个写法留在原地）。 */
+
+/* 0.5.0 D6：气泡列放大层的宿主。它自己是空盒子（不占布局），只提供一个
+   定位上下文；层本身由 card-zoom.js 建成 position:absolute; inset:0。
+   z-index 36 = 压在抽屉（30）与把手（32）之上、设置层（40）之下：
+   气泡列只在抽屉收起时出现，所以两者不会同时打开。 */
+.card-zoom-host {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+}
+
+.card-zoom-host > * {
+  pointer-events: auto;
+}
+
+[data-role="tabbar"] {
+  flex: 0 0 auto;
+  height: var(--term-tabbar-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  /* 0.4.0：AI 图标浮在 .main 的右上角，纵向正好占住这一条 40px 的标签条。
+     右边留出它的宽度 + 间距，标签条滚到最右一屏时「+」不会落在图标底下
+     （否则点「+」会开 AI 抽屉）。这只是「滚到尽头」这一档的保护：
+     中途滚动时标签仍会从它下面经过 —— 图标浮在标签条上本来就是有取舍的，
+     下一次做「标签条是否该让位」时再统一处理。 */
+  padding-right: calc(var(--space-3) + 34px);
+  border-bottom: 1px solid var(--term-line);
+  background: var(--term-bg);
+  position: relative;
+  z-index: 5;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+[data-role="statusbar"] {
+  box-sizing: border-box;
+  height: var(--term-statusbar-height);
+  display: flex;
+  align-items: center;
+  gap: var(--term-gap);
+  padding: 0 var(--term-gap);
+  border-top: 1px solid var(--term-line);
+  background: var(--term-bg);
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+}
+
+[data-role="terminal-host"] {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--term-bg);
+}
+
+/* 0.4.0：把手改成右上角浮动图标，不再让位（inset 回到 0）。
+   以前这里是「右侧让出 24px 竖条把手的宽度」（F-12），代价是终端永远少一列宽、
+   还会在空带里露出一条不同色的边。把手变成终端右上角的小图标后，这个代价
+   就不需要了，终端重新铺满整个 terminal-host。
+   注意不能改成给 `[data-role="terminal-host"]` 加 padding：pane 是绝对定位，
+   父级 padding 对它无效，只有改这里的 inset 才真正改变终端尺寸。 */
+[data-role="terminal-host"] .terminal-pane {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+[data-role="terminal-host"] .terminal-pane[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * 把手（0.4.0）：右上角一个 28×28 的浮动图标按钮。
+ *
+ * 为什么不再用右缘竖条：24px 的常驻让位带让终端永远少一列宽，还多一条
+ * 不同色的竖边，换来的却只是把「AI」两个字竖排。图标浮在终端角逐上就够，
+ * 不需要任何让位。
+ *
+ * 坐标基准是 .main（position: relative），所以 top/right 各 6px 落在
+ * **标签条那条带的右端** —— 不是 terminal-host 内部。这是刻意的：
+ *   * 抽屉自己也是从 .main 的 top:0 盖下来的，已经覆盖了这条带；收起态的
+ *     图标与展开态的抽屉头共用同一条顶边，展开时只是沿顶边平移到抽屉左缘，
+ *     不需要第二套纵向规则（旧版那套「垂直居中 + 文件面板高度补偿」由此全部作废）；
+ *   * 反过来把节点挪进 [data-role="terminal-host"] 会坏两件事：它 overflow:hidden，
+ *     且空态可见时那条 flex 被收成 0 高（components.css 的 :has 规则），
+ *     图标会被裁掉 —— 空态下反而失去唯一入口。
+ * 角标挂在按钮外沿（top/right 取负值），所以父级不能开 overflow:hidden。
+ * ------------------------------------------------------------------ */
+
+[data-role="ai-handle"] {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 32;
+  color: var(--term-dim);
+  background: var(--term-panel-2);
+  border: 1px solid var(--term-line-2);
+  border-radius: var(--term-radius-md);
+  box-shadow: -3px 0 12px var(--term-shadow);
+  cursor: pointer;
+  /* 只过渡颜色与透明度：right 是布局属性，过渡它每帧都要重排
+     （ui-ux-pro-max 的 Transform Performance 明令禁止）。
+     抽屉开合时把手会瞬间挪到抽屉左缘 —— 那一刻正被抽屉盖住，看不出来。 */
+  transition:
+    background 0.12s,
+    color 0.12s,
+    opacity 0.12s;
+  /* 它压在终端字上：默认略透，hover / 聚焦时变实。 */
+  opacity: 0.92;
+}
+
+/* 焦点环与页面其它 CTA 同一条写法（全局 :focus-visible 已给，图标按钮
+   背景透明时那圈 outline 仍然可见，这里只把 hover 的实心态一并给上，
+   免得键盘用户看不到「我现在在这个按钮上」）。 */
+[data-role="ai-handle"]:focus-visible {
+  background: var(--term-raise);
+  color: var(--term-fg-2);
+  opacity: 1;
+}
+
+/* 展开态：右缘退到抽屉左边缘之外 8px。
+   两项同源：抽屉宽 = min(--term-drawer-open-width, 100% - 44px)，
+   所以把这里的 44px 与 layout 里抽屉那条对齐，图标就永远落在抽屉外面、
+   不会被抽屉盖住，也不会滑出 .main 左边缘（窄窗时它固定在 x≈8…36）。 */
+[data-role="app"][data-ai-open="true"] [data-role="ai-handle"] {
+  right: calc(min(var(--term-drawer-open-width), calc(100% - var(--term-handle-width))) + 8px);
+}
+
+/* 同一个按钮两个方向：收起态朝左（开），展开态掉头朝右（收）。 */
+[data-role="app"][data-ai-open="true"] [data-role="ai-handle"] .handle-ico {
+  transform: rotate(180deg);
+}
+
+[data-role="ai-handle"]:hover {
+  background: var(--term-raise);
+  color: var(--term-fg-2);
+  opacity: 1;
+}
+
+/* 图标不吃鼠标：命中区永远是按钮本体（28×28），不做隐形外扩。 */
+[data-role="ai-handle"] .handle-ico {
+  pointer-events: none;
+  display: block;
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-role="ai-handle"] .handle-badge {
+  pointer-events: none;
+  /* 角标挂在按钮外沿：28px 的图标里塞不下 16px 高的圆角标，
+     硬塞会盖住图形本身，所以让它骑在右上角外面。 */
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--term-danger);
+  color: var(--term-danger-fg);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--term-panel-2);
+}
+
+[data-role="ai-handle"] .handle-badge[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * toast 栈：右下角固定，宽度 ≤ 360px，层级高于状态栏，不遮终端输入区。
+ * ------------------------------------------------------------------ */
+
+[data-role="toast-stack"] {
+  position: fixed;
+  right: var(--term-gap);
+  /* L1-04：让开状态栏（26px）+ 8px 间距，toast 与状态栏不相交。 */
+  bottom: calc(var(--term-statusbar-height) + var(--term-gap));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--term-gap);
+  width: min(var(--term-toast-width), calc(100vw - 2 * var(--term-gap)));
+  max-width: var(--term-toast-width);
+  pointer-events: none;
+}
+
+[data-role="toast-stack"] > * {
+  pointer-events: auto;
+}
+
+/* 设置模态宿主：内容由 settings-panel.js 填（fixed 覆盖层）。 */
+[data-role="settings-host"] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+[data-role="settings-host"] > * {
+  pointer-events: auto;
+}
+
+/* 窄窗：抽屉窄一点，但仍不参与主网格，不出现横向滚动。 */
+@media (max-width: 720px) {
+  :root {
+    --term-drawer-open-width: 280px;
+  }
+}
+
+/* 终端内部：xterm 的容器必须撑满。
+   不设 padding（TASK-FIX17-A R4）：原来是 `padding: 2px`，那 2px 环露出的是
+   .terminal-pane 的底色；只要 viewport / canvas 的背景与它不同，就成了一圈黑边。
+   终端自己会用 fit 算出行列数把内容铺满，不需要内衬。 */
+.xterm {
+  height: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+.xterm-viewport {
+  scrollbar-color: var(--term-scrollbar) transparent;
+}
+
+/* ------------------------------------------------------------------ *
+ * 减少动态效果：把全套过渡/动画压到 0.01ms（视觉上等于直接切换）。
+ *
+ * ui-ux-pro-max 的 Reduced Motion 是 High 级要求：抽屉平移、把手位移、
+ * 手柄加宽、开关滑动这些都要能被用户关掉。放在 layout.css 末尾，
+ * 用 !important 压住组件层自己写的过渡（components.css 晚加载）。
+ * `scroll-behavior` 一并关掉，免得长列表里出现平滑滚动。
+ * ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

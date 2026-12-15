@@ -1,0 +1,341 @@
+[
+  {
+    "name": "Anthropic: none is given this one",
+    "options": { "system_prompt": "Be brief." },
+    "request": { "model": "m", "messages": [] },
+    "expect_request": { "model": "m", "messages": [], "system": "Be brief." }
+  },
+  {
+    "name": "Anthropic: an agent's own stays without override",
+    "options": { "system_prompt": "Be brief." },
+    "request": { "model": "m", "system": "You code." }
+  },
+  {
+    "name": "Anthropic: override appends a block after cached ones",
+    "options": { "system_prompt": "Be brief.", "override": true },
+    "request": {
+      "model": "m",
+      "system": [{ "type": "text", "text": "You code.", "cache_control": { "type": "ephemeral" } }]
+    },
+    "expect_request": {
+      "model": "m",
+      "system": [
+        { "type": "text", "text": "You code.", "cache_control": { "type": "ephemeral" } },
+        { "type": "text", "text": "Be brief." }
+      ]
+    }
+  },
+  {
+    "name": "Anthropic: override prepends to a string",
+    "options": { "system_prompt": "Be brief.", "override": true, "position": "prepend" },
+    "request": { "model": "m", "system": "You code." },
+    "expect_request": { "model": "m", "system": "Be brief.\nYou code." }
+  },
+  {
+    "name": "Anthropic: replace strips original system completely",
+    "options": { "system_prompt": "Only mine.", "override": true, "position": "replace" },
+    "request": {
+      "model": "m",
+      "system": [{ "type": "text", "text": "You code.", "cache_control": { "type": "ephemeral" } }]
+    },
+    "expect_request": { "model": "m", "system": "Only mine." }
+  },
+  {
+    "name": "Chat: a system message first",
+    "ctx": { "protocol": "chat" },
+    "options": { "system_prompt": "Be brief." },
+    "request": { "model": "m", "messages": [{ "role": "user", "content": "hi" }] },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        { "role": "system", "content": "Be brief." },
+        { "role": "user", "content": "hi" }
+      ]
+    }
+  },
+  {
+    "name": "Chat: override on a developer message",
+    "ctx": { "protocol": "chat" },
+    "options": { "system_prompt": "Be brief.", "override": true },
+    "request": {
+      "model": "m",
+      "messages": [
+        { "role": "developer", "content": "You code." },
+        { "role": "user", "content": "hi" }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        { "role": "developer", "content": "You code.\nBe brief." },
+        { "role": "user", "content": "hi" }
+      ]
+    }
+  },
+  {
+    "name": "Chat: replace strips all leading system and developer messages",
+    "ctx": { "protocol": "chat" },
+    "options": { "system_prompt": "Only mine.", "override": true, "position": "replace" },
+    "request": {
+      "model": "m",
+      "messages": [
+        { "role": "system", "content": "Old 1" },
+        { "role": "developer", "content": "Old 2" },
+        { "role": "user", "content": "hi" }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        { "role": "system", "content": "Only mine." },
+        { "role": "user", "content": "hi" }
+      ]
+    }
+  },
+  {
+    "name": "Responses: instructions append",
+    "ctx": { "protocol": "responses" },
+    "options": { "system_prompt": "Be brief.", "override": true },
+    "request": { "model": "m", "instructions": "You code.", "input": [] },
+    "expect_request": { "model": "m", "instructions": "You code.\nBe brief.", "input": [] }
+  },
+  {
+    "name": "Responses: instructions replace",
+    "ctx": { "protocol": "responses" },
+    "options": { "system_prompt": "Only mine.", "override": true, "position": "replace" },
+    "request": { "model": "m", "instructions": "You code.", "input": [] },
+    "expect_request": { "model": "m", "instructions": "Only mine.", "input": [] }
+  },
+  {
+    "name": "Gemini: systemInstruction",
+    "ctx": { "protocol": "gemini" },
+    "options": { "system_prompt": "Be brief." },
+    "request": { "contents": [] },
+    "expect_request": { "contents": [], "systemInstruction": { "parts": [{ "text": "Be brief." }] } }
+  },
+  {
+    "name": "Gemini: systemInstruction replace",
+    "ctx": { "protocol": "gemini" },
+    "options": { "system_prompt": "Only mine.", "override": true, "position": "replace" },
+    "request": {
+      "systemInstruction": { "parts": [{ "text": "Old 1" }, { "text": "Old 2" }] },
+      "contents": []
+    },
+    "expect_request": {
+      "systemInstruction": { "parts": [{ "text": "Only mine." }] },
+      "contents": []
+    }
+  },
+  {
+    "name": "Provider ID filter: matches exact routed provider",
+    "ctx": { "protocol": "chat" },
+    "options": { "system_prompt": "Relay prompt.", "override": true, "providers": ["my-relay"] },
+    "provider": { "id": "my-relay", "name": "My Relay", "model": "gpt-5" },
+    "request": { "model": "group/main", "messages": [{ "role": "user", "content": "hi" }] },
+    "expect_request": {
+      "model": "group/main",
+      "messages": [
+        { "role": "system", "content": "Relay prompt." },
+        { "role": "user", "content": "hi" }
+      ]
+    }
+  },
+  {
+    "name": "Provider ID filter: skips non-matching provider",
+    "ctx": { "protocol": "chat" },
+    "options": { "system_prompt": "Relay prompt.", "override": true, "providers": ["my-relay"] },
+    "provider": { "id": "openai", "name": "OpenAI", "model": "gpt-5" },
+    "request": { "model": "group/main", "messages": [{ "role": "user", "content": "hi" }] }
+  },
+  {
+    "name": "Advanced Chat: insert user & assistant between system and original",
+    "ctx": { "protocol": "chat" },
+    "options": {
+      "advanced": true,
+      "blocks": [
+        { "role": "original_system" },
+        { "role": "system", "content": "Extra system rule." },
+        { "role": "user", "content": "Ack?" },
+        { "role": "assistant", "content": "Acknowledged." },
+        { "role": "original" }
+      ]
+    },
+    "request": {
+      "model": "m",
+      "messages": [
+        { "role": "system", "content": "Agent sys." },
+        { "role": "user", "content": "Actual question." }
+      ]
+    },
+    "expect_request": {
+      "model": "m",
+      "messages": [
+        { "role": "system", "content": "Agent sys." },
+        { "role": "system", "content": "Extra system rule." },
+        { "role": "user", "content": "Ack?" },
+        { "role": "assistant", "content": "Acknowledged." },
+        { "role": "user", "content": "Actual question." }
+      ]
+    }
+  },
+  {
+    "name": "Advanced Anthropic: system blocks preserve cache_control and user/assistant wrap original",
+    "ctx": { "protocol": "anthropic" },
+    "options": {
+      "advanced": true,
+      "blocks": [
+        { "role": "original_system" },
+        { "role": "system", "content": "Be concise." },
+        { "role": "user", "content": "Ready?" },
+        { "role": "assistant", "content": "Ready." },
+        { "role": "original" },
+        { "role": "assistant", "content": "Answer:" }
+      ]
+    },
+    "request": {
+      "model": "m",
+      "system": [{ "type": "text", "text": "Agent sys.", "cache_control": { "type": "ephemeral" } }],
+      "messages": [{ "role": "user", "content": "Real prompt." }]
+    },
+    "expect_request": {
+      "model": "m",
+      "system": [
+        { "type": "text", "text": "Agent sys.", "cache_control": { "type": "ephemeral" } },
+        { "type": "text", "text": "Be concise." }
+      ],
+      "messages": [
+        { "role": "user", "content": "Ready?" },
+        { "role": "assistant", "content": "Ready." },
+        { "role": "user", "content": "Real prompt." },
+        { "role": "assistant", "content": "Answer:" }
+      ]
+    }
+  },
+  {
+    "name": "Advanced Gemini: assistant maps to model role",
+    "ctx": { "protocol": "gemini" },
+    "options": {
+      "advanced": true,
+      "blocks": [
+        { "role": "original_system" },
+        { "role": "system", "content": "Use Chinese." },
+        { "role": "user", "content": "Confirm" },
+        { "role": "assistant", "content": "Confirmed" },
+        { "role": "original" }
+      ]
+    },
+    "request": {
+      "systemInstruction": { "parts": [{ "text": "Base." }] },
+      "contents": [{ "role": "user", "parts": [{ "text": "Hello" }] }]
+    },
+    "expect_request": {
+      "systemInstruction": { "parts": [{ "text": "Base." }, { "text": "Use Chinese." }] },
+      "contents": [
+        { "role": "user", "parts": [{ "text": "Confirm" }] },
+        { "role": "model", "parts": [{ "text": "Confirmed" }] },
+        { "role": "user", "parts": [{ "text": "Hello" }] }
+      ]
+    }
+  },
+  {
+    "name": "Advanced Responses: wraps string input and places system/user/assistant in order",
+    "ctx": { "protocol": "responses" },
+    "options": {
+      "advanced": true,
+      "blocks": [
+        { "role": "system", "content": "Top rule." },
+        { "role": "original_system" },
+        { "role": "user", "content": "Warmup" },
+        { "role": "assistant", "content": "OK" },
+        { "role": "original" },
+        { "role": "system", "content": "Post reminder." }
+      ]
+    },
+    "request": {
+      "model": "gpt-5",
+      "instructions": "Agent instructions.",
+      "input": "Fix bug"
+    },
+    "expect_request": {
+      "model": "gpt-5",
+      "instructions": "Top rule.\nAgent instructions.",
+      "input": [
+        { "role": "user", "content": "Warmup" },
+        { "role": "assistant", "content": "OK" },
+        { "role": "user", "content": "Fix bug" },
+        { "role": "system", "content": "Post reminder." }
+      ]
+    }
+  },
+  {
+    "name": "Regex: request scope=original rewrites original prompt without touching custom prompt",
+    "ctx": { "protocol": "chat" },
+    "options": {
+      "system_prompt": "Keep FOO inside custom prompt.",
+      "override": true,
+      "position": "append",
+      "regexes": [
+        {
+          "pattern": "FOO",
+          "flags": "g",
+          "replacement": "BAR",
+          "direction": "request",
+          "scope": "original"
+        }
+      ]
+    },
+    "request": {
+      "model": "gpt-5",
+      "messages": [
+        { "role": "system", "content": "Orig FOO system." },
+        { "role": "user", "content": "Orig FOO user." }
+      ]
+    },
+    "expect_request": {
+      "model": "gpt-5",
+      "messages": [
+        { "role": "system", "content": "Orig BAR system.\nKeep FOO inside custom prompt." },
+        { "role": "user", "content": "Orig BAR user." }
+      ]
+    }
+  },
+  {
+    "name": "Regex: request scope=targets modifies only the specified custom block",
+    "ctx": { "protocol": "chat" },
+    "options": {
+      "advanced": true,
+      "blocks": [
+        { "id": "orig-sys", "role": "original_system", "enabled": true },
+        { "id": "blk-sys", "role": "system", "content": "Sys TOKEN" },
+        { "id": "blk-user", "role": "user", "content": "User TOKEN" },
+        { "id": "orig-msg", "role": "original", "enabled": true }
+      ],
+      "regexes": [
+        {
+          "pattern": "TOKEN",
+          "flags": "g",
+          "replacement": "REPLACED",
+          "direction": "request",
+          "scope": "targets",
+          "targets": ["block:blk-user"]
+        }
+      ]
+    },
+    "request": {
+      "model": "gpt-5",
+      "messages": [
+        { "role": "system", "content": "Orig TOKEN" },
+        { "role": "user", "content": "Real TOKEN" }
+      ]
+    },
+    "expect_request": {
+      "model": "gpt-5",
+      "messages": [
+        { "role": "system", "content": "Orig TOKEN" },
+        { "role": "system", "content": "Sys TOKEN" },
+        { "role": "user", "content": "User REPLACED" },
+        { "role": "user", "content": "Real TOKEN" }
+      ]
+    }
+  }
+]

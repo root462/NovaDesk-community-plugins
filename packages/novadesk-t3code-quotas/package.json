@@ -1,0 +1,56 @@
+{
+  "name": "novadesk-t3code-quotas",
+  "version": "0.1.9",
+  "description": "在 T3 Code 的 Usage → Limits 中直接查看 NovaDesk 各账号剩余额度。",
+  "type": "module",
+  "main": "./index.mjs",
+  "scripts": {
+    "start": "bun serve.mjs",
+    "test": "bun test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "opencode-plugin",
+    "t3code",
+    "quota",
+    "usage"
+  ],
+  "license": "MIT",
+  "files": [
+    "index.mjs",
+    "serve.mjs",
+    "lib",
+    "page",
+    "README.md",
+    "LICENSE"
+  ],
+  "novadesk": {
+    "name": "T3 Code 额度",
+    "summary": {
+      "en": "Show NovaDesk multi-account subscription quotas directly inside T3 Code Usage → Limits",
+      "zh": "在 T3 Code 中直接查看 NovaDesk 各账号剩余额度与套餐汇总"
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iIzBmMTcyYSIvPjxwYXRoIGQ9Ik0xNiAyMmgzMm0tMTYgMHYyNG0xMC0xNmgxNHY2SDM2em0wIDEyaDEwdjZIMzZ6IiBzdHJva2U9IiMzOGJkZjgiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIi8+PC9zdmc+",
+    "options": {
+      "port": 3478,
+      "keptOnly": true,
+      "autoWireT3Code": true,
+      "mode": "auto"
+    },
+    "page": {
+      "title": "T3 Code Quotas",
+      "titles": {
+        "zh": "T3 Code 额度",
+        "zh-TW": "T3 Code 額度"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3478,
+        "option": "port"
+      }
+    }
+  }
+}

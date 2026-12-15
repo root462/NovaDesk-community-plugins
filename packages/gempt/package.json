@@ -1,0 +1,115 @@
+{
+  "name": "gempt",
+  "version": "1.0.2",
+  "description": "Antigravity MCP orchestration that pairs Gemini with models from your NovaDesk gateway.",
+  "author": {
+    "name": "yizhang-dream",
+    "url": "https://github.com/yizhang-dream"
+  },
+  "homepage": "https://github.com/Tesla-SHT/gempt#readme",
+  "bugs": {
+    "url": "https://github.com/Tesla-SHT/gempt/issues"
+  },
+  "type": "module",
+  "bin": {
+    "gempt": "./bin/gempt.mjs",
+    "gempt-wait": "./core/wait.mjs"
+  },
+  "main": "./novadesk_plugin/index.mjs",
+  "exports": {
+    ".": "./novadesk_plugin/index.mjs"
+  },
+  "scripts": {
+    "build:mcp-app": "node mcp_app/build.mjs",
+    "build:agy-plugin": "node scripts/build-agy-plugin.mjs",
+    "sync:local": "node scripts/sync-local.mjs",
+    "lint": "node scripts/lint-check.mjs",
+    "typecheck": "tsc -p jsconfig.json --noEmit",
+    "test": "node --test tests/test_codex_compat.mjs tests/test_core_node.mjs tests/test_novadesk_plugin.mjs tests/test_swarm_bus.mjs tests/test_runners.mjs tests/test_swarm_ui.mjs tests/test_swarm_hybrid.mjs tests/test_scope_profiles.mjs tests/test_rsi_ratio.mjs tests/test_r8_receipts.mjs tests/test_runners_rpc.mjs tests/test_runners_claude_gemini.mjs tests/test_runners_opencode_claude.mjs tests/test_runners_wiring.mjs tests/test_remediation_runtime.mjs tests/test_remediation_swarm_cli.mjs tests/test_remediation_policy_hook.mjs tests/test_remediation_accounting_opencode.mjs tests/test_sync_local.mjs tests/test_arch_contracts_pipeline.mjs tests/test_arch_ratio_windowed.mjs tests/test_arch_bundle_guardrails.mjs tests/test_arch_snapshot_perf.mjs tests/test_arch_modularity.mjs tests/test_arch_transport_retry.mjs tests/test_arch_e2e_http_ui.mjs tests/test_perf_sqlite_runs.mjs tests/test_evolution_verify_owned.mjs tests/test_evolution_dag_routing.mjs tests/test_evolution_duplex_acp_breaker.mjs tests/test_evolution_fresh_reaper.mjs tests/test_evolution_overview_ux.mjs tests/test_evolution_ratio_batchwait.mjs tests/test_postmortem_hardening.mjs tests/test_p0_quota_economist.mjs tests/test_pain_points_1_to_3.mjs tests/test_pain_points_4_to_7.mjs tests/test_pain_points_8_to_10.mjs tests/test_economist_engine.mjs tests/test_economist_regressions.mjs tests/test_core_perf_pool_compact.mjs tests/test_economics_ui_cli.mjs tests/test_overhaul_hygiene.mjs tests/test_overhaul_economist_failover.mjs tests/test_overhaul_storage_worktree.mjs tests/test_overhaul_cli_doctor.mjs tests/test_overhaul_theme_i18n_sidecar.mjs tests/test_overhaul_realtime_approval.mjs tests/test_overhaul_live_ui.mjs tests/test_overhaul_swarm_ui.mjs tests/test_overhaul_handoff.mjs tests/test_overhaul_consensus_race.mjs tests/test_overhaul_tasks_mergeq.mjs tests/test_cross_harness_workflow.mjs tests/test_cospan_upgrades.mjs tests/test_painpoints_remediation.mjs"
+  },
+  "files": [
+    "bin/gempt.mjs",
+    "core/**/*.mjs",
+    "core/assets/**/*",
+    "novadesk_plugin/index.mjs",
+    "novadesk_plugin/lib/*.mjs",
+    "novadesk_plugin/lib/tools/*.mjs",
+    "novadesk_plugin/page/*.{html,js,svg}",
+    "novadesk_plugin/ui/*.{html,js,css}",
+    "novadesk_plugin/ui/modules/*.js",
+    "mcp_app/*.{mjs,js,html,css}",
+    "mcp_app/swarm/*.js",
+    "plugin/plugin.json",
+    "plugin/README.md",
+    "plugin/mcp_config.json",
+    "plugin/hooks.json",
+    "plugin/work_split_hook.mjs",
+    "plugin/assets/**/*",
+    "plugin/sidecars/**/*",
+    "plugin/rules/AGENTS.md",
+    "plugin/skills/*/SKILL.md",
+    "plugin/skills/*/references/*.md",
+    "scripts/build-agy-plugin.mjs",
+    "templates/*",
+    "install.sh",
+    "install.ps1",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "THIRD_PARTY_LICENSES.txt"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tesla-SHT/gempt.git"
+  },
+  "engines": {
+    "node": ">=22.13.0",
+    "novadesk": ">=0.1.1340"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "novadesk-plugin",
+    "novadesk-tools",
+    "mcp",
+    "opencode",
+    "opencode-plugin",
+    "gempt",
+    "routing"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "name": "GemPT",
+    "summary": {
+      "en": "Pair Gemini with models from your NovaDesk gateway and manage MCP orchestration for Antigravity.",
+      "zh": "让 Gemini 配对 NovaDesk 中的任意下属模型，在面板中启用 Antigravity 集成、查看和接管任务。"
+    },
+    "page": {
+      "title": "GemPT",
+      "titles": {
+        "en": "GemPT",
+        "zh": "GemPT",
+        "zh-TW": "GemPT"
+      },
+      "file": "novadesk_plugin/page/index.html",
+      "icon": "novadesk_plugin/page/icon.svg",
+      "service": {
+        "port": 3498,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3498,
+      "exec": false,
+      "mcpTools": true
+    },
+    "permissions": [],
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxODE4MWIiLz48cGF0aCBkPSJNMTYgNDRMMjggMjBMMzYgMzNMNDYgMjNMNDAgNDRIMTZaIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iNDYuNSIgY3k9IjE4LjUiIHI9IjMuNSIgZmlsbD0iIzM0ZDM5OSIvPjwvc3ZnPg=="
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "entities": "7.0.1",
+    "esbuild": "0.28.2",
+    "marked": "18.2.0"
+  }
+}

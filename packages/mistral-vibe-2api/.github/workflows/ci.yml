@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  test:
+    name: node ${{ matrix.node }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: node version
+        run: node --version
+
+      # Everything runs against local mocks: no key, no network, no quota.
+      # test/live.test.mjs is the real-API regression and skips itself
+      # without MISTRAL_API_KEY, so it is a local-only tool.
+      - name: Unit + contract + simulated integration tests
+        run: node --test
+
+      - name: Package packs for npm
+        run: npm pack --dry-run

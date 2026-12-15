@@ -1,0 +1,56 @@
+{
+  "name": "novadesk-opendesign-local-routing",
+  "version": "1.0.4",
+  "description": "Windows-only NovaDesk OpenDesign multi-account routing with DPAPI credentials and live quota guards",
+  "author": "yuki (https://github.com/Yuuuuuukit)",
+  "homepage": "https://github.com/Yuuuuuukit/novadesk-opendesign-local-routing#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yuuuuuukit/novadesk-opendesign-local-routing.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Yuuuuuukit/novadesk-opendesign-local-routing/issues"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "core.mjs",
+    "vault.mjs",
+    "models.mjs",
+    "rates.mjs",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md",
+    "CHANGELOG.md",
+    "Check-Windows-DPAPI.ps1",
+    "docs/*.md",
+    "tests"
+  ],
+  "keywords": [
+    "novadesk",
+    "windows",
+    "opendesign",
+    "quota",
+    "multi-account"
+  ],
+  "license": "MIT",
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "novadesk": {
+    "name": "OpenDesign Local Routing",
+    "summary": {
+      "zh": "Windows 手动添加多账号，DPAPI 加密凭据，显示 5h/7d 套餐额度与钱包余额，支持智能路由门禁。",
+      "en": "Manual multi-account setup, DPAPI-protected keys, 5h/7d quota windows, wallet balance and NovaDesk routing."
+    },
+    "maxConcurrency": 3
+  },
+  "scripts": {
+    "test": "node --test ./tests/*.test.mjs",
+    "check": "node --check ./index.mjs && node --check ./core.mjs && node --check ./vault.mjs && node --check ./models.mjs && node --check ./rates.mjs"
+  }
+}

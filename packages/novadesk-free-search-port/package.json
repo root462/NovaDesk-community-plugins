@@ -1,0 +1,18 @@
+{
+  "name": "novadesk-free-search-port",
+  "version": "0.10.4",
+  "description": "NovaDesk 原生联网搜索插件：51 个独立引擎（30 个免密钥、21 个需密钥）与聚合搜索源，13 个可选扩展工具",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "page/", "README.md", "CHANGELOG.md", "LICENSE", "test.mjs"],
+  "scripts": { "test": "node --test test.mjs" },
+  "keywords": ["novadesk", "novadesk-plugin", "opencode-plugin", "search", "web-search", "websearch", "plugin"],
+  "license": "MIT",
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWFjei0ueaQnOe0oiI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjhhNWYiLz48Y2lyY2xlIGN4PSIyOSIgY3k9IjI5IiByPSIxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjUiLz48cGF0aCBkPSJtMzkgMzkgMTEgMTEiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNNDQgMTJ2MTBNMzkgMTdoMTAiIHN0cm9rZT0iI2I3ZjhkNCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=",
+    "name": "免费搜索",
+    "summary": { "zh": "免费搜索：51 个搜索来源、学术聚合、全文与引用工具、自动回退和网页抓取；21 个需密钥来源默认关闭。", "en": "Free Search: 51 search sources, scholarly search, fulltext and citation tools, fallback and page fetch; 21 keyed sources stay off by default." },
+    "options": { "extraTools": false },
+    "panels": [{ "slot": "settings", "title": "免费搜索 · 搜索 API 设置", "titles": { "zh": "免费搜索 · 搜索 API 设置", "en": "Free Search settings" }, "file": "page/index.html" }]
+  }
+}

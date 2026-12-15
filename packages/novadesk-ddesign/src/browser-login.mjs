@@ -1,0 +1,217 @@
+// 浏览器登录：起一个带远程调试端口的独立 Chromium（Chrome / Edge / Brave / Chromium），
+// 用户在窗口里扫码或手机号登录，插件通过 CDP 读 d.design 的 Cookie 并校验。
+//
+// 设计取舍：
+// - 独立临时 profile，不碰用户日常浏览器；登录完即关闭并删除 profile。
+// - --no-proxy-server：站点的验证码/滑块资源常被系统代理拦掉（踩过一次），登录窗口必须直连。
+// - 找不到浏览器时，插件还提供「粘贴 Cookie」方式，登录不会因为环境卡死。
+
+import { spawn } from "node:child_process"
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { LOGIN_URL } from "./context.mjs"
+
+const PROFILE_PREFIX = "novadesk-ddesign-"
+const START_TIMEOUT_MS = 30_000
+const DEFAULT_LOGIN_TIMEOUT_MS = 5 * 60_000
+const MAX_LOGIN_TIMEOUT_MS = 15 * 60_000
+
+export function loginTimeoutMs(environment = process.env) {
+  const raw = Number(environment?.DDESIGN_LOGIN_TIMEOUT_MS)
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_LOGIN_TIMEOUT_MS
+  return Math.min(MAX_LOGIN_TIMEOUT_MS, Math.max(60_000, raw))
+}
+
+export function browserCandidates(environment = process.env, platformName = process.platform) {
+  const candidates = []
+  if (environment?.DDESIGN_BROWSER) candidates.push(environment.DDESIGN_BROWSER)
+  if (platformName === "win32") {
+    const roots = [environment.LOCALAPPDATA, environment.PROGRAMFILES, environment["PROGRAMFILES(X86)"]].filter(Boolean)
+    for (const root of roots) {
+      candidates.push(join(root, "Google", "Chrome", "Application", "chrome.exe"))
+      candidates.push(join(root, "Microsoft", "Edge", "Application", "msedge.exe"))
+      candidates.push(join(root, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"))
+      candidates.push(join(root, "Chromium", "Application", "chrome.exe"))
+    }
+  } else if (platformName === "darwin") {
+    for (const name of ["Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium"]) {
+      candidates.push(`/Applications/${name}.app/Contents/MacOS/${name}`)
+    }
+  } else {
+    candidates.push(
+      "/usr/bin/google-chrome",
+      "/usr/bin/google-chrome-stable",
+      "/usr/bin/chromium",
+      "/usr/bin/chromium-browser",
+      "/usr/bin/microsoft-edge",
+      "/snap/bin/chromium",
+    )
+  }
+  return [...new Set(candidates)].filter((candidate) => existsSync(candidate))
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function readCookies(port, signal) {
+  // /json 也要超时 + 可取消：调试端口接受连接但不响应时，裸 fetch 会让登录循环永久停摆，
+  // 用户取消无效、finally 不执行、浏览器窗口与临时 profile 泄漏（audit-109 P2-4）
+  const guard = AbortSignal.timeout(5_000)
+  const combined = signal ? AbortSignal.any([guard, signal]) : guard
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: combined })).json()
+  const page = targets.find((target) => target.type === "page" && String(target.url).includes("d.design")) ?? targets.find((target) => target.type === "page")
+  if (!page) return null
+  const socket = new WebSocket(page.webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => {
+    // open 挂死会让整个登录循环停摆（finally 都跑不到），必须有超时；
+    // 超时/失败时 socket 还在 CONNECTING，不 close 会每轮泄漏一个 pending 连接（audit-111 P3-3）
+    const fail = (error) => { clearTimeout(timer); try { socket.close() } catch {} reject(error) }
+    const timer = setTimeout(() => fail(new Error("CDP WebSocket 连接超时")), 10_000)
+    socket.addEventListener("open", () => { clearTimeout(timer); resolve() }, { once: true })
+    socket.addEventListener("error", () => fail(new Error("CDP WebSocket 连接失败")), { once: true })
+  })
+  try {
+    const cookies = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("CDP 读取超时")), 10_000)
+      socket.addEventListener("message", (event) => {
+        // 所有插件共用宿主进程：畸形帧 JSON.parse 抛出去会崩掉整个 novadesk
+        let message = null
+        try { message = JSON.parse(String(event.data)) } catch { return }
+        if (message.id !== 1) return
+        clearTimeout(timer)
+        resolve(message?.result?.cookies ?? [])
+      })
+      socket.send(JSON.stringify({ id: 1, method: "Network.getAllCookies" }))
+    })
+    const scoped = cookies.filter((cookie) => String(cookie.domain).includes("d.design"))
+    if (scoped.length === 0) return null
+    const cookie = scoped.map((item) => `${item.name}=${item.value}`).join("; ")
+    const csrf = scoped.find((item) => item.name === "XSRF-TOKEN")?.value ?? ""
+    return { cookie, csrf }
+  } finally {
+    socket.close()
+  }
+}
+
+/**
+ * @param {object} options
+ * @param {(cookies: {cookie:string, csrf:string}, ctx: {signal?:AbortSignal}) => Promise<{ok:boolean, error?:string, account?:object}>} options.verify
+ */
+export async function browserLogin({
+  url = LOGIN_URL,
+  timeoutMs = loginTimeoutMs(),
+  startTimeoutMs = START_TIMEOUT_MS,
+  environment = process.env,
+  platformName = process.platform,
+  verify = async () => ({ ok: true }),
+  signal,
+  onProgress = () => {},
+} = {}) {
+  const executable = browserCandidates(environment, platformName)[0]
+  // 已经取消就别再闪一个浏览器窗口出来
+  if (signal?.aborted) return { type: "failed", error: "登录已取消" }
+  if (!executable) {
+    return {
+      type: "failed",
+      error: "没有找到 Chrome / Edge / Chromium。装一个，或用「粘贴 Cookie」登录（DDESIGN_BROWSER 可指定浏览器路径）。",
+    }
+  }
+  const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX))
+  let closed = false
+  const child = spawn(executable, [
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--disable-sync",
+    "--disable-blink-features=AutomationControlled",
+    "--exclude-switches=enable-automation",
+    "--no-proxy-server",
+    "--lang=zh-CN",
+    "--window-size=1100,780",
+    url,
+  ], { stdio: "ignore", windowsHide: false })
+
+  // 必须挂 error 监听：所有插件跑在同一个宿主进程里，spawn 失败（EACCES/被安全软件拦）
+  // 会变成未捕获的 'error' 事件，把整个 novadesk 拖崩。
+  let spawnError = null
+  child.on("error", (error) => { spawnError = error })
+  child.on("exit", () => { closed = true })
+
+  let closing = null
+  const close = () => {
+    if (closing) return closing
+    closing = (async () => {
+      if (platformName === "win32" && child.pid && child.exitCode === null) {
+        try { spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", windowsHide: true }) } catch {}
+      }
+      if (child.exitCode === null) {
+        try { child.kill() } catch {}
+      }
+      await sleep(300)
+      // Windows 上 taskkill 是异步的，Chrome 可能还锁着 profile 文件：多试几轮再放弃。
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        try {
+          rmSync(profile, { recursive: true, force: true })
+          break
+        } catch {
+          await sleep(400)
+        }
+      }
+    })()
+    return closing
+  }
+
+  const onAbort = () => { if (!closed) { closed = true; void close() } }
+  signal?.addEventListener("abort", onAbort, { once: true })
+
+  try {
+    const portFile = join(profile, "DevToolsActivePort")
+    const deadline = Date.now() + startTimeoutMs
+    let port = 0
+    while (Date.now() < deadline) {
+      if (signal?.aborted) return { type: "failed", error: "登录已取消" }
+      if (spawnError) return { type: "failed", error: `浏览器启动失败：${spawnError.message}` }
+      if (child.exitCode !== null) return { type: "failed", error: "浏览器窗口被关掉了，重新点一次登录。" }
+      if (existsSync(portFile)) {
+        const value = Number(readFileSync(portFile, "utf8").split(/\r?\n/)[0])
+        if (Number.isFinite(value) && value > 0) { port = value; break }
+      }
+      await sleep(200)
+    }
+    if (!port) return { type: "failed", error: "浏览器没有打开调试端口，换一个浏览器或用「粘贴 Cookie」登录。" }
+
+    onProgress("浏览器已打开：在窗口里用手机号 / 扫码登录堆友，登录成功后会自动关闭。")
+    const loginDeadline = Date.now() + timeoutMs
+    let lastError = ""
+    let waitMs = 1000
+    while (Date.now() < loginDeadline) {
+      if (signal?.aborted) return { type: "failed", error: "登录已取消" }
+      if (child.exitCode !== null) return { type: "failed", error: lastError || "浏览器窗口被关掉了，重新点一次登录。" }
+      try {
+        const cookies = await readCookies(port, signal)
+        if (cookies) {
+          const verification = await verify(cookies, { signal })
+          if (verification?.ok) {
+            return { type: "success", cookie: cookies.cookie, csrf: cookies.csrf, account: verification.account ?? null }
+          }
+          lastError = String(verification?.error ?? "")
+        }
+      } catch (error) {
+        lastError = String(error?.message ?? error)
+      }
+      // 匿名访问也会下发 Cookie；每秒 verify 一次会在 5 分钟里打上百次站点请求。
+      await sleep(waitMs)
+      waitMs = Math.min(5000, waitMs * 2)
+    }
+    return { type: "failed", error: lastError || "等待登录超时。可以再试一次，或用「粘贴 Cookie」登录。" }
+  } finally {
+    signal?.removeEventListener("abort", onAbort)
+    closed = true
+    await close()
+  }
+}

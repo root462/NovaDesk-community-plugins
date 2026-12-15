@@ -1,0 +1,49 @@
+{
+  "name": "opencode-xiaoyunque",
+  "version": "0.4.0",
+  "description": "Unofficial NovaDesk / OpenCode tools & provider plugin for XiaoYunQue (小云雀 / Pippit CN, video & image generation: Seedance 2.5/2.0, GPT Image 2.5/2, NanoPro/Nano2, Seedream 5.5/5.0/4.5, Qwen Image 3.0, Midjourney V8.2, Anycook)",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "skills",
+    "docs/API.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "novadesk",
+    "novadesk-tools",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "mcp",
+    "xiaoyunque",
+    "pippit",
+    "seedance",
+    "seedream",
+    "video-generation",
+    "image-generation"
+  ],
+  "novadesk": {
+    "name": "小云雀 视频与图片生成",
+    "summary": {
+      "en": "Generate AI videos & images with XiaoYunQue / Pippit CN (OpenAI /v1/videos & /v1/images gateway + MCP tools)",
+      "zh": "通过小云雀（XiaoYunQue / Pippit CN）调用视频与图片生成模型（Seedance 2.5/2.0 + 智能图片 V2.5/NanoPro/Seedream 5.5/Qwen Image 3.0/Midjourney），支持 OpenAI /v1/videos 与 /v1/images 网关及 MCP 工具"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "check": "node --check index.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KasenRi/novadesk-plugin-xiaoyunque.git"
+  },
+  "homepage": "https://github.com/KasenRi/novadesk-plugin-xiaoyunque#readme"
+}

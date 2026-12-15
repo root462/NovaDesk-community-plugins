@@ -1,0 +1,83 @@
+{
+  "name": "novadesk-gateway-admin",
+  "version": "1.0.1",
+  "description": "多用户（多 key）管理 novadesk 网关：批量发 key、限额、模型权限、用量看板",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guangzan/novadesk-gateway-admin.git"
+  },
+  "homepage": "https://github.com/guangzan/novadesk-gateway-admin#readme",
+  "bugs": {
+    "url": "https://github.com/guangzan/novadesk-gateway-admin/issues"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "type": "module",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui/dist",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "serve": "bun run serve.mjs",
+    "typecheck": "tsc --noEmit -p ui/tsconfig.json",
+    "build": "pnpm run typecheck && vite build --config ui/vite.config.ts",
+    "dev:ui": "vite --config ui/vite.config.ts"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "opencode",
+    "opencode-plugin"
+  ],
+  "engines": {
+    "bun": ">=1.1"
+  },
+  "novadesk": {
+    "page": {
+      "title": "Gateway Admin",
+      "titles": {
+        "zh": "网关用户管理",
+        "zh-TW": "閘道使用者管理",
+        "ja": "ゲートウェイ管理"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3478,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3478
+    }
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "antd": "^6.7.0",
+    "antd-style": "^4.1.0",
+    "clsx": "^2.1.1",
+    "dayjs": "^1.11.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.7"
+  }
+}

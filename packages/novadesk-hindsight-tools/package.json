@@ -1,0 +1,23 @@
+{
+  "name": "novadesk-hindsight-tools",
+  "version": "0.1.0",
+  "description": "novadesk gateway middleware: give Hindsight's tool turns the tools declaration it doesn't send, so that novadesk makes a tool call a model wrote into its reply's text",
+  "type": "module",
+  "files": ["hindsight-tools.middleware.js", "README.md", "README.zh-CN.md", "icon.svg", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-middleware", "hindsight", "deepseek", "tool-calls"],
+  "license": "MIT",
+  "homepage": "https://github.com/jojojonathan/novadesk-hindsight-tools#readme",
+  "bugs": { "url": "https://github.com/jojojonathan/novadesk-hindsight-tools/issues" },
+  "repository": { "type": "git", "url": "git+https://github.com/jojojonathan/novadesk-hindsight-tools.git" },
+  "scripts": { "test": "node --test test/*.test.mjs", "icon": "node scripts/icon.mjs" },
+  "novadesk": {
+    "middleware": "./hindsight-tools.middleware.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9IndyZW5jaCIgeDE9IjEiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzYjgyZjYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2M1Y2Y2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8ZyBmaWxsPSJ1cmwoI3dyZW5jaCkiPgogICAgPHBhdGggZD0iTTIyLjM4IDkuMzZBNi4yIDYuMiAwIDEgMSAxNi43NCAzLjcyTDE2LjQ0IDcuMTZBMi43NSAyLjc1IDAgMSAwIDE4Ljk0IDkuNjZaIi8+CiAgICA8cGF0aCBkPSJNNy45NiAyMC42MUwxNC42NCAxNC4yOEwxMS44MiAxMS40Nkw1LjQ5IDE4LjE0QTEuNzUgMS43NSAwIDAgMCA3Ljk2IDIwLjYxWiIvPgogIDwvZz4KICA8cGF0aCBkPSJNMi43NSA2Ljc1aDUuNk01LjU1IDMuOTV2NS42IiBmaWxsPSJub25lIiBzdHJva2U9IiNlODUwNmIiIHN0cm9rZS13aWR0aD0iMi4zIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==",
+    "name": "Hindsight Tools",
+    "summary": {
+      "en": "Gives Hindsight's reflect tool turns the tools declaration it doesn't send, so novadesk turns a call the model wrote into its reply's text (DeepSeek's DSML) into a real tool call. Only agent \"hindsight\" is touched.",
+      "zh": "给 Hindsight 的 reflect 工具轮次补上它不发的 tools 声明，让 novadesk 把模型写进正文的工具调用（DeepSeek 的 DSML）还原成真正的 tool_calls。只影响 agent \"hindsight\"。"
+    },
+    "options": { "agents": ["hindsight"], "debug": false }
+  }
+}

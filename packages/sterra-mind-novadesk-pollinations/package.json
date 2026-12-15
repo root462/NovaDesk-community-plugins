@@ -1,0 +1,15 @@
+{
+  "name": "@sterra-mind/novadesk-pollinations",
+  "version": "0.4.0",
+  "description": "Pollinations provider for OpenCode and novadesk: secret key or device-code sign-in, live OpenAI-compatible models, and Pollen wallet balance",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": { ".": "./opencode2.mjs" },
+  "files": ["index.mjs", "api.mjs", "models.mjs", "usage.mjs", "opencode.mjs", "opencode2.mjs", "README.md", "LICENSE"],
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "pollinations", "pollen", "openai-compatible", "auth"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/sterraMind/novadesk-pollinations.git" },
+  "scripts": { "test": "bun test ./api.test.mjs ./index.test.mjs ./models.test.mjs ./usage.test.mjs" },
+  "publishConfig": { "access": "public" },
+  "novadesk": { "icon": "https://pollinations.ai/favicon.ico" }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "agentrouter",
+  "version": "0.1.1",
+  "description": "AgentRouter (agentrouter.org) provider for novadesk and OpenCode: GitHub or API-key sign-in, configurable request headers, balance and the daily check-in",
+  "type": "module",
+  "main": "./index.mjs",
+  "scripts": {
+    "test": "node --test usage.test.mjs"
+  },
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "agentrouter",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/22952497/agentrouter-novadesk.git"
+  },
+  "novadesk": {
+    "maxConcurrency": 2
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "novadesk-plugin-sub2api",
+  "version": "0.1.1",
+  "description": "Sub2API site accounts, model provider, balance and Pro daily check-in for NovaDesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "internal.mjs", "models.mjs", "README.md", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-plugin", "opencode", "opencode-plugin", "provider", "sub2api", "checkin"],
+  "novadesk": {
+    "name": "Sub2API",
+    "summary": {
+      "zh": "自定义 Sub2API 站点，使用账户密码接入模型、余额和每日签到。",
+      "en": "Sub2API model provider with site account login, balance and Pro daily check-in."
+    }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gufeng0/sub2api-novadesk-plugin.git"
+  },
+  "homepage": "https://github.com/gufeng0/sub2api-novadesk-plugin",
+  "bugs": { "url": "https://github.com/gufeng0/sub2api-novadesk-plugin/issues" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

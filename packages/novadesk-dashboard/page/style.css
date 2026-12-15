@@ -1,0 +1,333 @@
+/* novadesk-dashboard · style.css
+   颜色/字体全部走 bridge 注入的 --novadesk-* 变量与 data-theme，跟随 novadesk 明暗主题；
+   变量缺失时回退到内联声明（先写 fallback，再写 color-mix 覆盖）。
+   尺寸按 novadesk 内置用量页的紧凑密度校准（13px 基准），高分屏下不显臃肿。 */
+
+:root {
+  --bg: #f5f6f8;
+  --fg: #1b1f27;
+  --accent: #5b6ef5;
+  --surface: rgba(27, 31, 39, 0.03);
+  --surface-2: rgba(27, 31, 39, 0.06);
+  --border: rgba(27, 31, 39, 0.12);
+  --muted: rgba(27, 31, 39, 0.55);
+  --faint: rgba(27, 31, 39, 0.38);
+  --ok: #16a34a;
+  --warn: #d97706;
+  --err: #dc2626;
+}
+:root {
+  --bg: var(--novadesk-bg, #f5f6f8);
+  --fg: var(--novadesk-fg, #1b1f27);
+  --accent: var(--novadesk-accent, #5b6ef5);
+  --surface: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  --surface-2: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --border: color-mix(in srgb, var(--fg) 12%, transparent);
+  --muted: color-mix(in srgb, var(--fg) 55%, transparent);
+  --faint: color-mix(in srgb, var(--fg) 38%, transparent);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- 页头 ---------- */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.head-left { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+.page-title { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: .2px; }
+.page-sub { color: var(--muted); font-size: 12px; }
+.head-right { display: flex; align-items: center; gap: 7px; }
+
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.icon-btn:hover { color: var(--fg); }
+.icon-btn.on {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.icon-btn.spin svg { animation: dash-spin .6s linear; }
+@keyframes dash-spin { to { transform: rotate(360deg); } }
+
+/* ---------- 分段切换器（对应 sub2api 的 DateRangePicker / 指标切换） ---------- */
+.seg {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.seg button:hover { color: var(--fg); }
+.seg button.on {
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+.seg-sm button { padding: 2px 8px; font-size: 11.5px; }
+
+/* ---------- 统计卡片区（对应 sub2api 两排统计卡） ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+@media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  min-width: 0;
+}
+.stat-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.stat-label .label-text { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.stat-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.stat-ico svg { width: 12px; height: 12px; }
+.stat-value {
+  font-size: 19px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+  letter-spacing: .2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stat-sub {
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 3px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 14px;
+  overflow: hidden;
+}
+.stat-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.delta-up { color: var(--ok); font-weight: 600; flex: none; }
+.delta-down { color: var(--err); font-weight: 600; flex: none; }
+
+.pill {
+  display: inline-block;
+  font-size: 10.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.count-pill { font-size: 10.5px; color: var(--faint); font-weight: 500; }
+.pill-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); background: color-mix(in srgb, var(--ok) 9%, transparent); }
+.pill-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: color-mix(in srgb, var(--warn) 9%, transparent); }
+.pill-err { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); background: color-mix(in srgb, var(--err) 9%, transparent); }
+
+/* 成功率环（成功率卡片的图标位） */
+.ring { width: 22px; height: 22px; flex: none; }
+.ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 3.5; }
+.ring-fg { fill: none; stroke-width: 3.5; stroke-linecap: round; }
+
+/* ---------- 卡片通用 ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.card-title { font-size: 12.5px; font-weight: 600; margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+.card-ico { width: 13px; height: 13px; color: var(--muted); }
+.card-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- 周期对比柱图（对应 sub2api TokenUsageTrend） ---------- */
+.trend-box { min-height: 170px; }
+/* 限宽居中：SVG 按 viewBox 等比缩放，不限制时宽窗口下图表会跟着容器放大到近 450px 高 */
+.trend-svg { width: 100%; max-width: 720px; height: auto; margin: 0 auto; display: block; }
+.grid-line { stroke: var(--border); stroke-width: 1; }
+.grid-tick { fill: var(--faint); font-size: 10px; }
+.bar { fill: var(--accent); opacity: .4; transform-box: fill-box; transform-origin: bottom; animation: bar-grow .45s ease-out; }
+.bar-hi { opacity: 1; }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+.bar-val { fill: var(--fg); font-size: 11px; font-weight: 600; text-anchor: middle; }
+.bar-label { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+.empty-text { fill: var(--faint); font-size: 12px; text-anchor: middle; }
+
+/* ---------- 模型分布（对应 sub2api ModelDistributionChart：环形图 + 排名列表） ---------- */
+.model-grid {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .model-grid { grid-template-columns: 1fr; }
+  .donut-box { justify-self: center; }
+}
+.donut-box { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.donut-svg { width: 144px; height: 144px; }
+.donut-seg {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 19;
+  transition: stroke-width .15s ease;
+  animation: fade-in .4s ease-out;
+}
+.donut-seg:hover { stroke-width: 23; }
+@keyframes fade-in { from { opacity: 0; } }
+.donut-center-num { fill: var(--fg); font-size: 19px; font-weight: 650; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.donut-center-label { fill: var(--faint); font-size: 10px; text-anchor: middle; }
+
+.model-list { display: flex; flex-direction: column; min-width: 0; }
+.model-row {
+  display: grid;
+  grid-template-columns: 20px minmax(100px, 210px) 1fr 112px;
+  gap: 9px;
+  align-items: center;
+  padding: 4px 0;
+}
+.model-rank { font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; }
+.model-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-track { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.model-bar { height: 100%; border-radius: 999px; background: var(--accent); animation: track-in .45s ease-out; transform-origin: left; }
+@keyframes track-in { from { transform: scaleX(0); } }
+.model-val {
+  font-size: 11.5px;
+  text-align: right;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.model-val .model-pct { color: var(--faint); font-size: 10px; margin-left: 5px; }
+
+@media (max-width: 560px) {
+  .model-row { grid-template-columns: 16px minmax(88px, 140px) 1fr 96px; gap: 7px; }
+}
+
+/* ---------- 加载骨架屏 ---------- */
+.skel .sk-line {
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2), var(--border), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  margin-top: 7px;
+}
+.skel .sk-line:first-child { margin-top: 0; }
+.skel .sk-big { height: 18px; }
+.w40 { width: 40%; } .w50 { width: 50%; } .w60 { width: 60%; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.sk-block {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--surface-2), var(--border), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+/* ---------- 提示与空态 ---------- */
+.alert {
+  border: 1px solid color-mix(in srgb, var(--err) 35%, transparent);
+  background: color-mix(in srgb, var(--err) 8%, transparent);
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 11.5px;
+}
+.hidden { display: none; }
+
+.empty {
+  color: var(--faint);
+  font-size: 11.5px;
+  padding: 14px 0;
+  text-align: center;
+}
+
+.page-foot {
+  color: var(--faint);
+  font-size: 10.5px;
+  text-align: center;
+  padding-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar, .donut-seg, .model-bar, .skel .sk-line, .sk-block, .icon-btn.spin svg { animation: none; }
+  .donut-seg { transition: none; }
+}

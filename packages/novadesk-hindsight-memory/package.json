@@ -1,0 +1,52 @@
+{
+  "name": "novadesk-hindsight-memory",
+  "version": "0.1.0",
+  "description": "把 Docker 里的 Hindsight 记忆库当成 novadesk 的一个 Agent：Agents 页选的模型自动同步进容器，断开时还原。",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "hindsight.agent.js",
+    "index.mjs",
+    "lib",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "hindsight",
+    "memory",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "name": "Hindsight 记忆库",
+    "summary": {
+      "zh": "把 Docker 里的 Hindsight 记忆库当成一个 Agent 接进 novadesk：Agents 页选的模型同步到容器的模型环境变量，断开时还原。",
+      "en": "Connect the Hindsight memory server (Docker) to NovaDesk as an Agent: the model picked in Agents is synced into the container's model env vars, and restored on disconnect."
+    },
+    "agent": "./hindsight.agent.js",
+    "options": {
+      "container": "hindsight",
+      "hindsightUrl": "http://127.0.0.1:8888",
+      "dryRun": false,
+      "roles": {}
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rock-ql/novadesk-hindsight-memory.git"
+  },
+  "homepage": "https://github.com/Rock-ql/novadesk-hindsight-memory#readme",
+  "bugs": {
+    "url": "https://github.com/Rock-ql/novadesk-hindsight-memory/issues"
+  }
+}

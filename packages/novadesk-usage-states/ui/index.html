@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>用量状态</title>
+<!--__KEY__-->
+<link rel="stylesheet" href="style.css">
+<script src="model.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="bar">
+      <div>
+        <h1 id="title">用量状态</h1>
+        <p id="count" class="muted"></p>
+      </div>
+      <div class="tools">
+        <span id="at" class="muted"></span>
+        <button id="refresh" class="text" type="button">刷新</button>
+      </div>
+    </header>
+    <p id="notice" class="notice" hidden></p>
+    <div id="scroller">
+      <div id="table"><p id="loading" class="muted" hidden>正在读取…</p></div>
+    </div>
+    <p id="legend" class="legend"></p>
+  </main>
+</body>
+</html>

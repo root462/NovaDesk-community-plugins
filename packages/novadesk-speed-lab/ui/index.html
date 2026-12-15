@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>性能与选型实验室 · NovaDesk Speed &amp; Effort Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Header & Mode Switcher -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.92 19.08a10 10 0 1 1 14.16 0"/>
+            <path d="M12 13l4-4.5" stroke="var(--accent)"/>
+            <circle cx="12" cy="13" r="1.8" fill="var(--accent)" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <h1>性能解耦与加权选型实验室 <span class="badge-sub">Speed &amp; Effort Lab</span></h1>
+          <p class="subtitle">基于第一性原理拆解「预填充 · 隐藏思考 · 流式吞吐 · 通道抖动」，多维加权生成客观排行榜</p>
+        </div>
+      </div>
+
+      <div class="nav-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="telemetry" role="tab" aria-selected="true">
+          🏆 真实工况加权排行与遥测 <span class="tab-pill" id="tabCallsCount">—</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="probe" role="tab" aria-selected="false">
+          ⚡ 多档位并发流式探针 <span class="tab-pill accent">主动压测排行</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB 1: PASSIVE TELEMETRY & WEIGHTED LEADERBOARD -->
+    <main id="view-telemetry" class="tab-view">
+      <!-- Filter Bar -->
+      <section class="toolbar card">
+        <div class="filter-group">
+          <span class="filter-label">时间窗口</span>
+          <div class="seg-group" id="periodFilters">
+            <button type="button" class="seg-btn" data-period="24h">最近 24 小时</button>
+            <button type="button" class="seg-btn active" data-period="7d">最近 7 天</button>
+            <button type="button" class="seg-btn" data-period="30d">最近 30 天</button>
+            <button type="button" class="seg-btn" data-period="all">全部账单</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">高频模型聚焦</span>
+          <div class="seg-group" id="quickModelFilters">
+            <button type="button" class="seg-btn active" data-qmodel="">全部模型</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="agentSelect">宿主 Agent</label>
+          <select id="agentSelect" class="select-ctrl">
+            <option value="">全部 Agent</option>
+          </select>
+        </div>
+
+        <button type="button" id="refreshTelemetryBtn" class="btn-secondary">↻ 刷新数据</button>
+      </section>
+
+      <!-- Actionable Diagnostic Insights -->
+      <section id="insightsBox" class="insights-list"></section>
+
+      <!-- Weighted Decision Leaderboard Section -->
+      <section class="card section-card leaderboard-card">
+        <div class="section-head">
+          <div>
+            <h2>🏆 场景化多维加权选型排行榜 (Weighted Decision Leaderboard)</h2>
+            <p class="section-desc" id="profileDesc">
+              没有脱离工作负载的“绝对最快”：选择你的目标任务场景，或拖动下方四维物理权重滑块，实时计算各 <code>[Provider × 模型 × 推理强度]</code> 的综合加权得分与推荐坐席。
+            </p>
+          </div>
+          <div class="seg-group" id="profileSelector">
+            <button type="button" class="seg-btn active" data-profile="agent_loop">🤖 多轮 Agent 工具协同</button>
+            <button type="button" class="seg-btn" data-profile="interactive_chat">💬 交互问答与长代码</button>
+            <button type="button" class="seg-btn" data-profile="deep_reasoning">🧠 复杂推理与边界攻坚</button>
+            <button type="button" class="seg-btn" data-profile="cost_efficiency">⚡ 高频批处理与性价比</button>
+          </div>
+        </div>
+
+        <!-- Interactive 4-Dimension Weight Sliders -->
+        <div class="weight-tuner">
+          <div class="weight-item">
+            <div class="weight-head">
+              <span>⚡ 首响敏捷度 (TTFT)</span>
+              <strong id="wValResp">45%</strong>
+            </div>
+            <input type="range" id="wSliderResp" min="0" max="100" step="5" value="45">
+          </div>
+          <div class="weight-item">
+            <div class="weight-head">
+              <span>🚀 流式吞吐率 (Decode tok/s)</span>
+              <strong id="wValTps">15%</strong>
+            </div>
+            <input type="range" id="wSliderTps" min="0" max="100" step="5" value="15">
+          </div>
+          <div class="weight-item">
+            <div class="weight-head">
+              <span>🛡️ 长尾稳定性 (P90/P50 抗抖动)</span>
+              <strong id="wValStab">25%</strong>
+            </div>
+            <input type="range" id="wSliderStab" min="0" max="100" step="5" value="25">
+          </div>
+          <div class="weight-item">
+            <div class="weight-head">
+              <span>🎯 推理效能比 (思考克制 &amp; 缓存)</span>
+              <strong id="wValEff">15%</strong>
+            </div>
+            <input type="range" id="wSliderEff" min="0" max="100" step="5" value="15">
+          </div>
+        </div>
+
+        <!-- Top 3 Podium Cards -->
+        <div id="podiumGrid" class="podium-grid"></div>
+      </section>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" id="kpiGrid">
+        <div class="kpi-card card">
+          <span class="kpi-label">统计请求总数</span>
+          <strong class="kpi-val" id="kpiTotalCalls">—</strong>
+          <span class="kpi-foot" id="kpiErrorSub">—</span>
+        </div>
+        <div class="kpi-card card">
+          <span class="kpi-label">Prompt Cache 命中率</span>
+          <strong class="kpi-val green" id="kpiCacheHit">—</strong>
+          <span class="kpi-foot" id="kpiTokensSub">—</span>
+        </div>
+        <div class="kpi-card card">
+          <span class="kpi-label">还原纯工具流速度</span>
+          <strong class="kpi-val accent" id="kpiRecoveredSpeed">—</strong>
+          <span class="kpi-foot" id="kpiHiddenSub">解决隐藏思考无正文时不显示 tok/s</span>
+        </div>
+        <div class="kpi-card card">
+          <span class="kpi-label">慢请求比例 (≥18s)</span>
+          <strong class="kpi-val amber" id="kpiSlowCount">—</strong>
+          <span class="kpi-foot" id="kpiRetrySub">—</span>
+        </div>
+      </section>
+
+      <!-- Main Matrix Table: Ranked Provider × Model × Effort + 4-Stage Latency Breakdown -->
+      <section class="card section-card">
+        <div class="section-head">
+          <div>
+            <h2>📊 全量候选 [Provider × 模型 × 推理强度] 加权总榜与四阶段拆解</h2>
+            <p class="section-desc">
+              按当前加权得分实时排序。右侧分段条展示每轮平均耗时的四阶段物理构成：
+              <span class="legend-dot c-gw"></span>网关开销 (<code>own_ms</code>)
+              <span class="legend-dot c-pre"></span>首包与预填充 (<code>Prefill</code>)
+              <span class="legend-dot c-think"></span>隐藏/可见思考 (<code>Reasoning</code>)
+              <span class="legend-dot c-dec"></span>流式生成传输 (<code>Decode</code>)
+            </p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="matrixTable">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>综合评分 (四维子分)</th>
+                <th>Provider / 模型</th>
+                <th>推理档位</th>
+                <th class="num">样本数</th>
+                <th class="num" title="收到首个内容/思考或工具调用块的延迟">首动作 TTFT (P50 / P90)</th>
+                <th class="num" title="完整单轮端到端耗时">单轮总耗时 (P50 / P90)</th>
+                <th class="num" title="结合 flow_ms 还原后的真实流式输出速率">流式速率 (P50 / P90)</th>
+                <th class="num" title="每轮平均与 P90 思考 Token 消耗">思考 Tok (均 / P90)</th>
+                <th class="num" title="前缀缓存读取占比与单轮平均上下文长度">缓存 / 均上下文</th>
+                <th style="min-width: 210px;">四阶段耗时构成拆解</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody">
+              <tr><td colspan="11" class="empty-cell">正在解析 usage.jsonl…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Two-Column Attribution & Variance Breakdown -->
+      <div class="two-col">
+        <!-- Slow Request Attribution Radar -->
+        <section class="card section-card">
+          <div class="section-head">
+            <div>
+              <h2>🔍 慢请求五大物理元凶归因雷达</h2>
+              <p class="section-desc">自动对单轮 ≥18s 或 TTFT ≥13s 的慢请求进行根因切片（单次慢请求可叠加多个诱因）</p>
+            </div>
+          </div>
+          <div id="attributionList" class="attr-bars"></div>
+        </section>
+
+        <!-- Reasoning & Context Bucket Impact -->
+        <section class="card section-card">
+          <div class="section-head">
+            <div>
+              <h2>📈 思考深度 &amp; 上下文膨胀对延迟的放大效应</h2>
+              <p class="section-desc">客观展示同一模型在不同思考 Token 量级与不同上下文水位下的真实耗时阶梯</p>
+            </div>
+            <div class="seg-group" id="bucketSwitch">
+              <button type="button" class="seg-btn active" data-btype="reasoning">按思考 Token 分组</button>
+              <button type="button" class="seg-btn" data-btype="context">按上下文体积分组</button>
+            </div>
+          </div>
+          <div class="table-wrap compact-wrap">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>模型</th>
+                  <th>分组区间</th>
+                  <th class="num">样本数</th>
+                  <th class="num">TTFT P50 / P90</th>
+                  <th class="num">总耗时 P50 / P90</th>
+                </tr>
+              </thead>
+              <tbody id="bucketBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Time of Day Heatmap & Recent Slow Calls -->
+      <div class="two-col">
+        <section class="card section-card">
+          <div class="section-head">
+            <div>
+              <h2>🕒 24 小时分时通道延迟波动 (上游拥堵监测)</h2>
+              <p class="section-desc">按小时聚合 P50 / P90 首字等待 (TTFT) 与流式速率，排查上游账号池高峰期拥堵</p>
+            </div>
+          </div>
+          <div id="hourlyChart" class="hourly-chart"></div>
+        </section>
+
+        <section class="card section-card">
+          <div class="section-head">
+            <div>
+              <h2>🐢 最近慢请求逐笔诊断记录</h2>
+              <p class="section-desc">最近发生的慢调用明细及其自动识别的减速标签</p>
+            </div>
+          </div>
+          <div class="table-wrap compact-wrap">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>时间 / Agent</th>
+                  <th>模型 &amp; 档位</th>
+                  <th class="num">TTFT / 总耗时</th>
+                  <th class="num">速率</th>
+                  <th>自动归因标签</th>
+                </tr>
+              </thead>
+              <tbody id="slowCallsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: ACTIVE MULTI-EFFORT CONCURRENT PROBE -->
+    <main id="view-probe" class="tab-view" hidden>
+      <section class="card section-card">
+        <div class="section-head">
+          <div>
+            <h2>⚡ 多模型 × 多推理强度 (Effort) 实时并发基准探针</h2>
+            <p class="section-desc">
+              向所选候选组合同时发送受控的标准化代码生成或边界推理载荷，剔除历史会话干扰，10–15 秒实测当前通道的真实 TTFT、思考开销、流式 <code>tok/s</code> 并产出加权排行榜。
+            </p>
+          </div>
+          <div class="probe-actions">
+            <button type="button" id="presetTopModelsBtn" class="btn-secondary">✨ 一键勾选主力推理模型多档位</button>
+            <button type="button" id="startProbeBtn" class="btn-primary">🚀 开始并发实测并生成排行</button>
+            <button type="button" id="stopProbeBtn" class="btn-danger" hidden>⏹ 停止测试</button>
+          </div>
+        </div>
+
+        <!-- Probe Configuration Controls -->
+        <div class="probe-config-bar">
+          <div class="filter-group">
+            <label class="filter-label" for="probeModeSelect">测试载荷模式</label>
+            <select id="probeModeSelect" class="select-ctrl">
+              <option value="code_stream">流式代码生成探针 (~280 tok 确定性代码 · 测纯流式 tok/s 与首响)</option>
+              <option value="bug_reasoning">边界推理 + 极速诊断探针 (测各 Effort 档位思考耗时与双漏洞检出率)</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="probeProtoSelect">请求协议</label>
+            <select id="probeProtoSelect" class="select-ctrl">
+              <option value="auto">自动匹配原生协议 (支持 Responses 优先)</option>
+              <option value="responses">强制 /v1/responses</option>
+              <option value="chat">强制 /v1/chat/completions</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="probeConcurrencySelect">并发度</label>
+            <select id="probeConcurrencySelect" class="select-ctrl">
+              <option value="4" selected>4 路并发</option>
+              <option value="6">6 路并发</option>
+              <option value="2">2 路并发</option>
+              <option value="1">顺序单路 (零排队干扰)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Target Model × Effort Picker Grid -->
+        <div id="targetPickerGrid" class="target-picker-grid"></div>
+      </section>
+
+      <!-- Sweet Spot Recommendation Banner -->
+      <section id="probeRecommendation" class="rec-banner card" hidden></section>
+
+      <!-- Live Racing Results Board -->
+      <section class="card section-card">
+        <div class="section-head">
+          <div>
+            <h2>🏁 实时并发实测排行榜</h2>
+            <p class="section-desc" id="probeRunMeta">选择上方要对比的模型与 Effort 档位，点击「开始并发实测并生成排行」即可实时观测流式赛马结果。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>实测排名</th>
+                <th>加权总分</th>
+                <th>模型 (Provider/Model)</th>
+                <th>推理档位</th>
+                <th>状态</th>
+                <th class="num">首动作 TTFT</th>
+                <th class="num">首正文延迟</th>
+                <th class="num">思考耗时</th>
+                <th class="num">总耗时</th>
+                <th class="num">流式速率 (Decode TPS)</th>
+                <th class="num">正文 / 思考 Tok</th>
+                <th>质量校验 / 实时流预览</th>
+              </tr>
+            </thead>
+            <tbody id="probeResultsBody">
+              <tr><td colspan="12" class="empty-cell">尚未发起实时探针测试</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Probe History -->
+      <section class="card section-card">
+        <div class="section-head">
+          <div>
+            <h2>🗂 历史实测批次归档</h2>
+            <p class="section-desc">保存在本机 <code>~/.config/novadesk/speed-lab-history.json</code>，点击任意批次可回看排行榜对比</p>
+          </div>
+        </div>
+        <div id="probeHistoryList" class="history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

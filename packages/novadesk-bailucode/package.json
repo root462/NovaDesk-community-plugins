@@ -1,0 +1,49 @@
+{
+  "name": "novadesk-bailucode",
+  "version": "0.7.1",
+  "description": "BAILU AI (白鹿, bailucode.com) for OpenCode and novadesk: an API key, a pasted portal cookie, or a browser sign-in that fetches the account's key; live models, the 白鹿通行证 quota (credits, tokens, per-protocol packs) on the card, and the portal's daily check-in",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE",
+    "icon.png"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "bailucode",
+    "bailu",
+    "白鹿",
+    "ai"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "novadesk": {
+    "name": "BAILU（白鹿）",
+    "summary": {
+      "zh": "白鹿 Open Platform（bailucode.com/openapi）接入 novadesk：可粘贴 API key，也可用浏览器登录自动取回账号里的 key；模型按 key 实时拉取，卡片显示通行证额度（积分 / Token / 定向额度），并接上门户的每日签到。",
+      "en": "BAILU Open Platform (bailucode.com/openapi) for novadesk: paste an API key, or sign in through the browser and let it fetch the account's key; models from the key, the 白鹿通行证 quota (credits, tokens, per-protocol packs) on the card, and the portal's daily check-in."
+    },
+    "icon": "https://bailucode.com/assets/svg/bailu-logo.svg"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/123panbingsen/novadesk-bailucode"
+  },
+  "homepage": "https://github.com/123panbingsen/novadesk-bailucode#readme",
+  "bugs": {
+    "url": "https://github.com/123panbingsen/novadesk-bailucode/issues"
+  }
+}

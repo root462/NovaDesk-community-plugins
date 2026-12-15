@@ -1,0 +1,58 @@
+{
+  "name": "novadesk-modelscope-videogen",
+  "version": "0.0.5",
+  "description": "ModelScope video generation tools for WAN, MiniMax-H3 and LTX through headless browser sessions",
+  "license": "MIT",
+  "homepage": "https://github.com/tviber/novadesk-modelscope-videogen#readme",
+  "bugs": {
+    "url": "https://github.com/tviber/novadesk-modelscope-videogen/issues"
+  },
+  "novadesk": {
+    "name": "novadesk-modelscope-videogen",
+    "summary": "ModelScope 视频生成：MiniMax-H3、LTX 2.3、WAN 2.2 / 2.1，支持 LoRA 与无头浏览器",
+    "icon": "data:image/png;base64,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"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tviber/novadesk-modelscope-videogen.git"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "dependencies": {
+    "@opencode-ai/plugin": "1.3.3"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/test_plugin.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "src/plugin/*.mjs",
+    "assets/modelscope-icon.png",
+    "assets/README.md",
+    "README.md",
+    "README.zh-CN.md",
+    "PRIVACY.md",
+    "LICENSE",
+    "ADVANCED.md",
+    "pyproject.toml",
+    "src/novadesk_videogen/*.py"
+  ],
+  "keywords": [
+    "novadesk",
+    "opencode",
+    "opencode-plugin",
+    "tools",
+    "modelscope",
+    "wan",
+    "videogen",
+    "ltx",
+    "minimax",
+    "novadesk-plugin"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

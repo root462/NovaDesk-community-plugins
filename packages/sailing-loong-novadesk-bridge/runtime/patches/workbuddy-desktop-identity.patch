@@ -1,0 +1,108 @@
+
+diff --git a/runtime/vendor/plugins/workbuddy/index.mjs b/runtime/vendor/plugins/workbuddy/index.mjs
+index 536ba75..0e9bb0b 100644
+--- a/runtime/vendor/plugins/workbuddy/index.mjs
++++ b/runtime/vendor/plugins/workbuddy/index.mjs
+@@ -442,6 +442,11 @@ function renew(site, a, save, client) {
+     // stored holds a token this host spent itself when its save failed
+     // (unsavedSignIns): a is newer then, and stored isn't taken
+     const spentHere = (r) => unsavedSignIns.has(site.id + "\n" + r) || renewed.has(site.id + "\n" + r)
++    // A replacement account in the same native slot is not this request's
++    // token rotation. Stop before taking its tokens or saving over it. The
++    // sign-in this host renewed and couldn't save is still this account's.
++    if (stored?.type === "oauth" && (stored.source === "desktop" || (!sameUidAndDomain(stored, a) && !spentHere(stored.refresh))))
++      throw Object.assign(new Error(`${site.name} account changed; sign in again for this account`), { accountChanged: true })
+     if (stored?.type === "oauth" && stored.access && stored.refresh && stored.refresh !== a.refresh && !spentHere(stored.refresh)) return merged(a, stored)
+     const done = renewed.get(key)
+     if (done && Date.now() - done.at < KEEP_RENEWED_MS) return merged(a, done.next)
+@@ -592,6 +597,7 @@ async function fresh(site, client, a) {
+     else aheadHeld.delete(key)
+     return next
+   } catch (e) {
++    if (e?.accountChanged) throw e
+     if (early) aheadFailed(key)
+     if (a.access) {
+       await keptSaid(site, client, e, early)
+@@ -3364,7 +3370,9 @@ function readDesktop(site) {
+   try {
+     const f = JSON.parse(readFileSync(desktopFile(site), "utf8"))
+     const t = f?.auth ?? {}
+-    if (typeof t.accessToken !== "string" || !t.accessToken || !f?.account?.uid) return null
++    if (typeof t.accessToken !== "string" || !t.accessToken ||
++        typeof f?.account?.uid !== "string" || !f.account.uid.trim() ||
++        typeof t.domain !== "string" || !t.domain.trim()) return null
+     const now = Date.now()
+     const acct = f.account
+     return {
+@@ -3410,7 +3418,7 @@ function desktopSignIn(site) {
+     async callback() {
+       const d = readDesktop(site)
+       if (!d) return { type: "failed", error: notDesktop(site) }
+-      return { type: "success", refresh: "", access: "", expires: 0, source: "desktop", accountId: d.name || site.name, uid: d.uid }
++      return { type: "success", refresh: "", access: "", expires: 0, source: "desktop", accountId: d.name || site.name, uid: d.uid, domain: d.domain }
+     },
+   }
+ }
+@@ -3556,6 +3564,9 @@ async function importSignIns(site, texts) {
+ // desktopHeld is what a desktop sign-in was renewed to here, by site and
+ // account: kept in memory only, never written where the app keeps it.
+ const desktopHeld = new Map()
++const desktopKey = (site, a) => JSON.stringify([site.id, a.domain, a.uid])
++const sameUidAndDomain = (a, b) => a.uid === b.uid && a.domain === b.domain
++const desktopChanged = (site) => `${site.name} desktop account changed; sign in again for this account`
+ 
+ // current is the sign-in a stored auth names, fresh: WorkBuddy desktop's,
+ // read where it keeps it, or one kept here.
+@@ -3563,9 +3574,13 @@ async function current(site, client, auth) {
+   if (auth?.source !== "desktop") return fresh(site, client, auth)
+   const d = readDesktop(site)
+   if (!d) throw new Error(notDesktop(site))
+-  const k = site.id + "|" + d.uid
++  // A saved desktop grant names an account, not whichever person is now in
++  // the app. Old grants without a domain must be authorized again.
++  if (!sameUidAndDomain(d, auth)) throw new Error(desktopChanged(site))
++  const k = desktopKey(site, d)
+   const h = desktopHeld.get(k)
+   const a = await fresh(site, null, h && h.expires >= d.expires ? h : d)
++  if (!sameUidAndDomain(a, auth)) throw new Error(desktopChanged(site))
+   desktopHeld.set(k, a)
+   return a
+ }
+@@ -3733,22 +3748,24 @@ const refreshRefused = (e) => e instanceof WBError && (e.status === 401 || /inva
+ // desktopSignIn).
+ async function reissued(site, client, getAuth, a, began) {
+   if (a.source === "desktop") {
+-    desktopHeld.delete(site.id + "|" + a.uid)
++    desktopHeld.delete(desktopKey(site, a))
+     const d = readDesktop(site)
+     if (!d) return { why: notDesktop(site), kind: "unknown" }
++    if (!sameUidAndDomain(d, a)) return { why: desktopChanged(site), kind: "unknown" }
+     if (d.access !== a.access) {
+-      desktopHeld.set(site.id + "|" + d.uid, d)
++      desktopHeld.set(desktopKey(site, d), d)
+       return { a: d }
+     }
+     return { why: `${site.name} desktop's own sign-in is the one refused`, kind: "unknown" }
+   }
+-  // settle: WorkBuddy has just turned the refresh token away as spent, so a
+-  // save another process of novadesk's is making of what it got is waited
+-  // for (SETTLE_MS) before the sign-in is taken as gone (plugins#1909)
+   const newer = async (settle = false) => {
+     for (const ms of settle ? [0, ..._internal.settleMs] : [0]) {
+       if (ms) await sleep(ms)
+       const now = await getAuth().catch(() => null)
++      // A replacement account in the same native slot is not this request's
++      // token rotation. Stop before retrying or saving a renewal over it.
++      if (now?.type === "oauth" && now.source !== "desktop" && !sameUidAndDomain(now, a))
++        throw new Error(`${site.name} account changed; sign in again for this account`)
+       if (now?.type === "oauth" && now.source !== "desktop" && now.access && now.access !== began && now.access !== a.access) return now
+     }
+     return null
+@@ -3760,6 +3777,7 @@ async function reissued(site, client, getAuth, a, began) {
+     const next = await renew(site, a, (n) => saveRenewed(site, client, n, a.refresh), client)
+     return next.access !== a.access ? { a: next } : { why: "renewing it gave the same token", kind: "unknown" }
+   } catch (e) {
++    if (e?.accountChanged) throw e
+     if (refreshRefused(e)) {
+       // spent by someone else, who saved what it gave, or is saving it;
+       // one refused before has been waited for already

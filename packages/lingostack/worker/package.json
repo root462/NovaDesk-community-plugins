@@ -1,0 +1,47 @@
+{
+  "name": "lingostack-worker",
+  "version": "0.8.0",
+  "private": true,
+  "description": "LingoStack for Cloudflare Workers: OpenAI-compatible /v1/chat/completions and /v1/models over Doubao web translation and anonymous Tencent Hy translation.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs && node --check worker.js && node test-hardening.mjs && node check-size.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node test-hardening.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "cloudflare": {
+    "bindings": {
+      "API_KEY": {
+        "description": "Required. A long random string (16+ chars, no spaces) that clients send as `Authorization: Bearer <key>`."
+      },
+      "DOUBAO_SESSION_ID": {
+        "description": "Required only for Doubao models. Accepts a sessionid value, Cookie header or exported Cookie JSON with sessionid/sessionid_ss. DOUBAO_COOKIE is a legacy fallback; Hy does not use this binding."
+      },
+      "DOUBAO_DEFAULT_TARGET_LANG": {
+        "description": "Optional. Default target language code, e.g. zh, en, ja. Defaults to zh."
+      },
+      "HY_DEFAULT_TARGET_LANG": {
+        "description": "Optional. Hy fallback target language, e.g. zh, zh-TR, yue, en. Defaults to zh."
+      },
+      "DOUBAO_DEFAULT_SCENE": {
+        "description": "Optional. Default translation scene, 1-6. Defaults to 2."
+      },
+      "DOUBAO_MAX_CONCURRENCY": {
+        "description": "Optional. Max concurrent upstream batches per request, 1-4. Defaults to 4."
+      }
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.148.0"
+  },
+  "overrides": {
+    "sharp": "0.35.5"
+  }
+}

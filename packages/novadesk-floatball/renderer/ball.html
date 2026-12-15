@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'">
+<title>NovaDesk 悬浮球</title>
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="ball.css">
+</head>
+<body data-i="0">
+<div id="ball" class="ball none">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <circle class="track" cx="32" cy="32" r="27"></circle>
+    <circle id="ring" class="ring" cx="32" cy="32" r="27"></circle>
+  </svg>
+  <div id="identity" hidden></div><small id="mode"></small><div class="label"><span id="pct">–</span><sup>%</sup></div>
+</div>
+<script src="art.js"></script><script src="ball.js"></script>
+</body>
+</html>
+

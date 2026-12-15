@@ -1,0 +1,14 @@
+{
+  "name": "novadesk-factory-plugin",
+  "version": "0.1.59",
+  "description": "Sign in to a Factory (Droid) subscription from OpenCode or novadesk",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": { ".": "./opencode2.mjs" },
+  "files": ["index.mjs", "opencode.mjs", "opencode2.mjs", "anthropic-tools.mjs", "tool-names.mjs", "client-phrases.json", "README.md"],
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "factory", "droid"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/MrLinWang/novadesk-factory-plugin.git" },
+  "scripts": { "test": "bun test --timeout 15000 ./*.test.mjs" },
+  "novadesk": { "name": "Factory" }
+}

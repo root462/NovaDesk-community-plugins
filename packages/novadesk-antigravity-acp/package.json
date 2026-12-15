@@ -1,0 +1,45 @@
+{
+  "name": "novadesk-antigravity-acp",
+  "version": "0.1.3",
+  "description": "NovaDesk/OpenCode model provider that connects your local Antigravity CLI (agy) through the Agent Client Protocol (agy acp) with isolated multi-account Google OAuth, HTTP MCP tool bridging, and quota reporting",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "antigravity",
+    "agy",
+    "acp"
+  ],
+  "author": "raiscui",
+  "license": "MIT",
+  "homepage": "https://github.com/raiscui/novadesk-antigravity-acp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raiscui/novadesk-antigravity-acp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/raiscui/novadesk-antigravity-acp/issues"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "novadesk": ">=0.1.5538"
+  },
+  "novadesk": {
+    "maxConcurrency": 4
+  }
+}

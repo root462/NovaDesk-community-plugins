@@ -1,0 +1,144 @@
+import fs from 'node:fs';
+
+// Log tailing and redaction live here so the control API and the diagnostics
+// bundle share one implementation. Logs are local, but they can contain
+// gateway keys and Authorization headers copied from failed requests, so every
+// byte that leaves the panel passes through redact().
+const MAX_LINES = 2000;
+const DEFAULT_BYTES = 512 * 1024;
+const MAX_BYTES = 2 * 1024 * 1024;
+
+export function tailFile(file, {lines = 200, maxBytes = DEFAULT_BYTES} = {}) {
+  const cap = Math.min(MAX_LINES, Math.max(1, Number(lines) || 200));
+  const limit = Math.min(MAX_BYTES, Math.max(4096, Number(maxBytes) || DEFAULT_BYTES));
+  let info;
+  try {
+    info = fs.statSync(file);
+  } catch {
+    return {exists: false, text: '', lines: 0, size: 0, updated: null, truncated: false};
+  }
+  if (!info.isFile()) {
+    return {exists: false, text: '', lines: 0, size: 0, updated: null, truncated: false};
+  }
+  const start = Math.max(0, info.size - limit);
+  const length = info.size - start;
+  const buffer = Buffer.alloc(length);
+  const fd = fs.openSync(file, 'r');
+  try {
+    if (length) fs.readSync(fd, buffer, 0, length, start);
+  } finally {
+    fs.closeSync(fd);
+  }
+  let text = buffer.toString('utf8');
+  // A tail that starts mid-line would show a partial record; drop it.
+  if (start > 0) {
+    const newline = text.indexOf('\n');
+    text = newline >= 0 ? text.slice(newline + 1) : '';
+  }
+  const all = text.split(/\r?\n/);
+  if (all.length && all[all.length - 1] === '') all.pop();
+  const selected = all.slice(-cap);
+  return {
+    exists: true,
+    text: selected.join('\n'),
+    lines: selected.length,
+    size: info.size,
+    updated: info.mtime.toISOString(),
+    truncated: start > 0 || all.length > cap
+  };
+}
+
+const SECRET_SEGMENTS = new Set(['key', 'apikey', 'token', 'accesstoken', 'secret', 'password']);
+
+// A name is secret when its *last* separator/camelCase segment is a secret
+// word: `apiKey`, `x-api-key` and `gateway_key` match, while `monkey`,
+// `hockey`, `apiBaseUrl` and `token_count` stay intact. The old whole-word
+// alternation only matched these at the end of a name too, so prefixed keys
+// gain coverage without redacting ordinary identifiers.
+function secretName(name) {
+  const parts = String(name)
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+  return parts.length > 0 && SECRET_SEGMENTS.has(parts[parts.length - 1].toLowerCase());
+}
+
+function redactOnce(text, depth) {
+  return String(text ?? '')
+    .replace(/(authorization\s*:\s*bearer\s+)[^\s"',}]+/gi, '$1[redacted]')
+    // Tolerate the quoted spellings a JSON request dump produces:
+    // `"Authorization": "Basic ..."`.
+    .replace(/(authorization["']?\s*:\s*["']?\s*basic\s+)[^\s"',}]+/gi, '$1[redacted]')
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+\/=-]{8,}/gi, '$1[redacted]')
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, 'sk-[redacted]')
+    // JSON keys can carry prefixes (`x-api-key`, `gateway_key`, `access_token`);
+    // match any quoted key and let the segment check decide. The separator is
+    // preserved so a pretty-printed log keeps its spacing.
+    .replace(/"([A-Za-z0-9_.-]+)"(\s*:\s*)"[^"]*"/g, (match, key, separator) => (
+      secretName(key) ? `"${key}"${separator}"[redacted]"` : match
+    ))
+    // Unquoted assignments (`gateway_key=...`, `x-auth-token: ...`) get the
+    // same segment check instead of the old whole-word alternation. A quoted
+    // value (`x-api-key: "..."`) is accepted as well. A non-secret key can
+    // still wrap a secret in its value (`https://h/v1?token=...`), so the
+    // remainder is scanned again instead of being skipped with the match.
+    .replace(/\b([A-Za-z][A-Za-z0-9_.-]*)\s*[:=]\s*("[^"]*"|'[^']*'|[^\s"',}]+)/g, (match, key) => {
+      if (secretName(key)) return `${key}=[redacted]`;
+      if (depth >= 4 || match.length <= key.length) return match;
+      return key + redactOnce(match.slice(key.length), depth + 1);
+    });
+}
+
+export function redact(text) {
+  return redactOnce(text, 0);
+}
+
+const HINTS = [
+  {
+    id: 'certificate',
+    pattern: /requires an already trusted CA|unknown certificate|certificate verify failed|certutil/i,
+    label: '证书信任',
+    hint: '桥接证书尚未受信任。重新运行 setup.command；Windows 在控制台点「启动」并确认一次管理员授权。'
+  },
+  {
+    id: 'port',
+    pattern: /EADDRINUSE|address already in use/i,
+    label: '端口占用',
+    hint: '代理端口或控制端口被其他进程占用。关闭重复的桥接实例，或在 NovaDesk 面板修改控制端口。'
+  },
+  {
+    id: 'gateway',
+    pattern: /NovaDesk gateway unavailable|ECONNREFUSED|HTTP 401|unauthorized|invalid api key/i,
+    label: 'NovaDesk 网关',
+    hint: 'NovaDesk 网关不可达或鉴权失败。确认 NovaDesk 正在运行，并在 Agents 页面重新连接模型。'
+  },
+  {
+    id: 'protocol',
+    pattern: /not part of the captured protocol|BidiAppend contains no AgentClientMessage|failed to decode|decode error/i,
+    label: '协议不匹配',
+    hint: 'Grok Build 私有协议与当前桥接不匹配。升级到最新桥接；若刚升级 Grok Build，先回退 Grok Build 或等待适配。'
+  },
+  {
+    id: 'stalled',
+    pattern: /connection stalled|stalled/i,
+    label: '连接停滞',
+    hint: '下行长时间没有数据。检查 engine.log 中是否有上行解码或网关错误，必要时重启后台。'
+  },
+  {
+    id: 'timeout',
+    pattern: /startup timed out|timed out/i,
+    label: '启动超时',
+    hint: '原生引擎未在 30 秒内就绪。查看 engine.log 的证书、端口与模型配置错误。'
+  },
+  {
+    id: 'proxy',
+    pattern: /Cursor proxy settings changed externally|代理设置由其他程序/i,
+    label: '代理被改动',
+    hint: 'Grok Build 的 http.proxy 被其他程序修改。关闭冲突的代理工具，并在 NovaDesk 中断开后重新连接。'
+  }
+];
+
+export function classify(text) {
+  const source = String(text ?? '');
+  return HINTS.filter((rule) => rule.pattern.test(source)).map(({id, label, hint}) => ({id, label, hint}));
+}

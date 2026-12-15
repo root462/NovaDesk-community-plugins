@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/ccx-hook.sh\"", "timeout": 30, "statusMessage": "ccx: syncing progress from the other app" }
+        ]
+      }
+    ]
+  }
+}

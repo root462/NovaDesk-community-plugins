@@ -1,0 +1,64 @@
+{
+  "name": "relay-turn-compaction",
+  "version": "0.3.3",
+  "description": "Relay Turn Compaction: NovaDesk hook + DSH plugin that compacts long conversation history for relay stations with session turn limits (Xingchi, King). Chat/Responses/Anthropic/Gemini, tool-call history included.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Juptu/relay-turn-compaction.git"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "compaction",
+    "summarization",
+    "novadesk",
+    "xingchi",
+    "long-task",
+    "conversation-history",
+    "100-turn-limit",
+    "中文"
+  ],
+  "files": [
+    "hooks.mjs",
+    "dsh",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs dsh/test/policy.test.mjs"
+  },
+  "novadesk": {
+    "name": "Relay Turn Compaction（中转站轮数压缩）",
+    "summary": {
+      "en": "Solves relay-station turn limits (e.g. Xingchi, King 100-turn cap) breaking long sessions: losslessly folds older history into one verbatim archive by default (summary mode optional). Supports Chat Completions, Responses, Anthropic Messages and Gemini; skips DSH by default.",
+      "zh": "解决星驰、King 等中转站 100 轮上限导致长会话中断：默认无损折叠旧历史为一条原文归档（不摘要、不降智），也可切摘要模式。支持 Chat Completions、Responses、Anthropic Messages、Gemini 四协议；默认跳过 DSH。"
+    },
+    "icon": "https://raw.githubusercontent.com/Juptu/relay-turn-compaction/main/icon.svg",
+    "hooks": "./hooks.mjs",
+    "options": {
+      "enabled": false,
+      "models": [],
+      "summaryBaseUrl": "",
+      "summaryModel": "",
+      "apiKeyEnv": "",
+      "directSummaryEndpoint": false,
+      "gatewayTimeoutMs": 30000,
+      "summaryProtocol": "chat",
+      "novadeskGateway": false,
+      "gatewayProvider": "",
+      "relayUrls": [
+        "https://api.xingchiapi.com",
+        "https://sub.omniai.cc"
+      ],
+      "autoDetectNovaDeskProviders": true,
+      "novadeskProvidersPath": "",
+      "mode": "flatten",
+      "logFailures": true
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "novadesk-agent-lake",
+  "version": "0.2.0",
+  "description": "在 NovaDesk 的 Agent 页面为 Lake 设置默认模型，并在 Lake 内切换 NovaDesk 可用模型。",
+  "type": "module",
+  "files": ["lake.agent.js", "lake-dev.agent.js", "icon.png", "README.md", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-agent", "lake", "llm-gateway"],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Clean-Lakes/novadesk-agent-lake.git"
+  },
+  "novadesk": {
+    "agent": "./lake.agent.js",
+    "icon": "https://raw.githubusercontent.com/Clean-Lakes/novadesk-agent-lake/main/icon.png"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "novadesk-stepthesis-provider-plugin",
+  "version": "0.1.0",
+  "description": "NovaDesk / OpenCode provider plugin for StepFun StepThesis research program (step-5, Chat/Messages/Responses & live CNY quota)",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "stepfun",
+    "stepthesis",
+    "step-5"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ch1y1z1/novadesk-stepthesis-provider-plugin.git"
+  },
+  "homepage": "https://github.com/ch1y1z1/novadesk-stepthesis-provider-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/ch1y1z1/novadesk-stepthesis-provider-plugin/issues"
+  },
+  "scripts": {
+    "test": "node --test index.test.mjs"
+  },
+  "novadesk": {
+    "name": "StepThesis（阶跃科研）",
+    "icon": "https://raw.githubusercontent.com/ch1y1z1/novadesk-stepthesis-provider-plugin/main/icon.svg",
+    "maxConcurrency": 5,
+    "options": {
+      "protocol": "openai",
+      "baseURL": "https://co.air-outer.com/v1",
+      "costURL": "https://co.air-outer.com/desk/v2/open/cost"
+    },
+    "summary": {
+      "zh": "阶跃星辰 StepThesis 科研助力计划接入 novadesk：ak-... API Key 登录、实时拉取 step-5 模型、支持 Chat/Messages/Responses 三协议切换与科研额度池实时用量卡片。",
+      "en": "StepFun StepThesis research program provider for novadesk: ak-... API key sign-in, live step-5 catalog, switchable Chat/Messages/Responses protocols, and live CNY budget pool usage card."
+    }
+  }
+}

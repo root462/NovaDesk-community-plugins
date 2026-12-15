@@ -1,0 +1,48 @@
+{
+  "name": "novadesk-antigravity-quota-readonly",
+  "version": "2.0.6",
+  "type": "module",
+  "main": "./index.mjs",
+  "description": "Read-only Antigravity quota card for NovaDesk. Displays agy CLI snapshots or desktop data from Agy Powertools, agy-max, Usage Monitor, and Context Viewer.",
+  "author": "DiYi1999",
+  "license": "MIT",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "antigravity",
+    "quota",
+    "readonly"
+  ],
+  "scripts": {
+    "setup": "node bin/setup.mjs install",
+    "uninstall-hook": "node bin/setup.mjs uninstall",
+    "doctor": "node bin/setup.mjs doctor",
+    "test": "node --test tests/plugin.test.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "bin",
+    "assets",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DiYi1999/novadesk-antigravity-quota-readonly.git"
+  },
+  "homepage": "https://github.com/DiYi1999/novadesk-antigravity-quota-readonly#readme",
+  "bugs": {
+    "url": "https://github.com/DiYi1999/novadesk-antigravity-quota-readonly/issues"
+  },
+  "engines": {
+    "novadesk": ">=0.1.2858"
+  },
+  "novadesk": {
+    "name": "novadesk-antigravity-quota-readonly",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHJ4PSIxNCIgZmlsbD0iIzBGMTcyQSIgc3Ryb2tlPSIjMzhCREY4IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8cGF0aCBkPSJNMTggNDNBMTYgMTYgMCAwIDEgNDYgNDMiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTggNDNBMTYgMTYgMCAwIDEgNDAgMjguNSIgc3Ryb2tlPSIjMzhCREY4IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNDMiIHI9IjQiIGZpbGw9IiNGOEZBRkMiLz4KICA8cGF0aCBkPSJNMzIgNDNMNDEgMzIiIHN0cm9rZT0iI0Y4RkFGQyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg=="
+  }
+}

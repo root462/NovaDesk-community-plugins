@@ -1,0 +1,60 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 2px 0;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.p-row input {
+  flex: 1 1 140px;
+  min-width: 110px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--novadesk-line, rgba(128, 128, 128, 0.28));
+  font-size: 12px;
+}
+
+.p-row select,
+.p-row button {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.p-row select {
+  border: 1px solid var(--novadesk-line, rgba(128, 128, 128, 0.28));
+}
+
+.p-row button {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.p-code {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-x: auto;
+  white-space: pre;
+  border: 1px solid var(--novadesk-line, rgba(128, 128, 128, 0.22));
+}
+
+.p-msg {
+  font-size: 11.5px;
+  color: var(--novadesk-accent, #6366f1);
+}

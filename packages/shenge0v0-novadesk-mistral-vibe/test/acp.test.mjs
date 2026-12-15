@@ -1,0 +1,1037 @@
+import assert from 'node:assert/strict'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { AcpBridge } from '../src/acp/runtime.mjs'
+import { buildChildEnv, isVibeAcpAvailable, prepareVibeHome, resolveVibeAcp, stableSessionsDir } from '../src/acp/config.mjs'
+
+const here = fileURLToPath(new URL('.', import.meta.url))
+const fake = join(here, '..', 'fixtures', 'fake-vibe-acp.mjs')
+const emptyHome = join(tmpdir(), 'novadesk-acp-test-home')
+
+function bridge(options = {}) {
+  return new AcpBridge({
+    apiKey: 'test-key',
+    options: {
+      vibeAcpPath: process.execPath,
+      vibeAcpArgs: [fake],
+      sourceVibeHome: emptyHome,
+      sessionsDir: join(tmpdir(), 'novadesk-acp-test-sessions'),
+      firstOutputMs: 5_000,
+      idleMs: 5_000,
+      relayAfterMs: 1_000,
+      ...options,
+    },
+  })
+}
+
+function request(body) {
+  return {
+    method: 'POST',
+    headers: new Headers({ 'content-type': 'application/json', 'x-session-id': body.session }),
+    body: JSON.stringify(body.payload),
+  }
+}
+
+function payload(extra = {}) {
+  return {
+    model: 'mistral-medium-latest',
+    messages: [{ role: 'user', content: 'hello' }],
+    stream: true,
+    ...extra,
+  }
+}
+
+test('ACP streams reasoning and text with usage', async () => {
+  const acp = bridge()
+  try {
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'text-1',
+      payload: payload(),
+    }))
+    assert.equal(res.status, 200)
+    const text = await res.text()
+    assert.match(text, /"reasoning_content":"thinking"/)
+    assert.match(text, /"content":"ok:turn=1/)
+    assert.match(text, /"finish_reason":"stop"/)
+    assert.match(text, /"prompt_tokens":100/)
+    assert.match(text, /data: \[DONE\]/)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP replaces the child when the client compacts history', async () => {
+  const acp = bridge()
+  try {
+    const first = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'compact-1',
+      payload: payload({ messages: [{ role: 'user', content: 'original request' }] }),
+    }))
+    assert.equal(first.status, 200)
+    assert.match(await first.text(), /ok:turn=1/)
+
+    const compacted = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'compact-1',
+      payload: payload({
+        messages: [
+          { role: 'user', content: 'compacted context summary' },
+          { role: 'user', content: 'continue after compaction' },
+        ],
+      }),
+    }))
+    assert.equal(compacted.status, 200)
+    assert.match(await compacted.text(), /ok:turn=1/)
+    assert.equal(acp.stats.live, 1)
+    assert.equal(acp.stats.conversations, 1)
+
+    const third = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'compact-1',
+      payload: payload({
+        messages: [
+          { role: 'user', content: 'compacted context summary' },
+          { role: 'user', content: 'continue after compaction' },
+          { role: 'assistant', content: 'ok:turn=1' },
+          { role: 'user', content: 'next request' },
+        ],
+      }),
+    }))
+    assert.equal(third.status, 200)
+    assert.match(await third.text(), /ok:turn=2/)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP reports current context and per-turn output instead of session totals', async () => {
+  for (const stream of [true, false]) {
+    const acp = bridge()
+    try {
+      const messages = [{ role: 'user', content: 'TRIGGER_CUMULATIVE_USAGE' }]
+      for (const expected of [20000, 12000]) {
+        const response = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+          session: `usage-${stream}`,
+          payload: payload({ messages, stream }),
+        }))
+        assert.equal(response.status, 200)
+        let usage
+        if (stream) {
+          const text = await response.text()
+          usage = text.split('\n').filter((line) => line.startsWith('data: {'))
+            .map((line) => JSON.parse(line.slice(6))).find((chunk) => chunk.usage)?.usage
+        } else {
+          usage = (await response.json()).usage
+        }
+        assert.equal(usage.prompt_tokens, expected)
+        assert.equal(usage.completion_tokens, 100)
+        assert.equal(usage.prompt_tokens_details.cached_tokens, 1000)
+        messages.push({ role: 'assistant', content: 'OK' }, { role: 'user', content: 'next' })
+      }
+    } finally {
+      await acp.dispose()
+    }
+  }
+})
+
+test('ACP scales cached_tokens proportionally when running sums exceed live context', async () => {
+  for (const stream of [true, false]) {
+    const acp = bridge()
+    try {
+      const messages = [{ role: 'user', content: 'TRIGGER_INFLATED_USAGE' }]
+      const expectedTurns = [
+        { prompt: 4_000, completion: 900, cached: 3_200, reply: 'inflated:turn=1' },
+        { prompt: 6_000, completion: 600, cached: 4_500, reply: 'inflated:turn=2' },
+      ]
+      for (const expected of expectedTurns) {
+        const response = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+          session: `inflated-${stream}`,
+          payload: payload({ messages, stream }),
+        }))
+        assert.equal(response.status, 200)
+        let usage
+        if (stream) {
+          const text = await response.text()
+          usage = text.split('\n').filter((line) => line.startsWith('data: {'))
+            .map((line) => JSON.parse(line.slice(6))).find((chunk) => chunk.usage)?.usage
+        } else {
+          usage = (await response.json()).usage
+        }
+        assert.equal(usage.prompt_tokens, expected.prompt)
+        assert.equal(usage.completion_tokens, expected.completion)
+        assert.equal(usage.prompt_tokens_details.cached_tokens, expected.cached)
+        assert.ok(usage.prompt_tokens_details.cached_tokens <= usage.prompt_tokens)
+        messages.push({ role: 'assistant', content: expected.reply }, { role: 'user', content: 'next' })
+      }
+    } finally {
+      await acp.dispose()
+    }
+  }
+})
+
+test('ACP checkpoints usage on each parked tool call so TPS and output deltas never accumulate', async () => {
+  const tools = [{
+    type: 'function',
+    function: {
+      name: 'read',
+      description: 'Read a file',
+      parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    },
+  }]
+  const readResponse = async (response, stream) => {
+    if (!stream) {
+      const json = await response.json()
+      return {
+        usage: json.usage,
+        toolCalls: json.choices[0].message.tool_calls ?? [],
+        content: json.choices[0].message.content ?? '',
+      }
+    }
+    const text = await response.text()
+    const chunks = text.split('\n').filter((line) => line.startsWith('data: {')).map((line) => JSON.parse(line.slice(6)))
+    const toolCalls = []
+    let content = ''
+    let usage
+    for (const chunk of chunks) {
+      if (chunk.usage) usage = chunk.usage
+      const delta = chunk.choices?.[0]?.delta
+      if (delta?.content) content += delta.content
+      for (const call of delta?.tool_calls ?? []) toolCalls.push(call)
+    }
+    return { usage, toolCalls, content }
+  }
+
+  for (const stream of [true, false]) {
+    const acp = bridge()
+    try {
+      const messages = [{ role: 'user', content: 'TRIGGER_MULTI_TOOL_USAGE' }]
+      const res1 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: `multi-park-${stream}`,
+        payload: payload({ messages, tools, stream }),
+      }))
+      assert.equal(res1.status, 200)
+      const step1 = await readResponse(res1, stream)
+      assert.equal(step1.toolCalls.length, 1)
+      assert.equal(step1.usage.prompt_tokens, 19_000)
+      assert.equal(step1.usage.completion_tokens, 300)
+      assert.equal(step1.usage.prompt_tokens_details.cached_tokens, 18_400)
+
+      messages.push(
+        { role: 'assistant', content: null, tool_calls: step1.toolCalls },
+        { role: 'tool', tool_call_id: step1.toolCalls[0].id, content: 'A' },
+      )
+      const res2 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: `multi-park-${stream}`,
+        payload: payload({ messages, tools, stream }),
+      }))
+      assert.equal(res2.status, 200)
+      const step2 = await readResponse(res2, stream)
+      assert.equal(step2.toolCalls.length, 1)
+      assert.equal(step2.usage.prompt_tokens, 19_400)
+      assert.equal(step2.usage.completion_tokens, 150)
+      assert.equal(step2.usage.prompt_tokens_details.cached_tokens, 19_000)
+
+      messages.push(
+        { role: 'assistant', content: null, tool_calls: step2.toolCalls },
+        { role: 'tool', tool_call_id: step2.toolCalls[0].id, content: 'B' },
+      )
+      const res3 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: `multi-park-${stream}`,
+        payload: payload({ messages, tools, stream }),
+      }))
+      assert.equal(res3.status, 200)
+      const step3 = await readResponse(res3, stream)
+      assert.equal(step3.content, 'done:A+B')
+      assert.equal(step3.usage.prompt_tokens, 19_700)
+      assert.equal(step3.usage.completion_tokens, 50)
+      assert.equal(step3.usage.prompt_tokens_details.cached_tokens, 19_400)
+    } finally {
+      await acp.dispose()
+    }
+  }
+})
+
+test('ACP keeps live context size when sequential parked tool calls emit no intervening usage_update', async () => {
+  const tools = [{
+    type: 'function',
+    function: {
+      name: 'read',
+      description: 'Read a file',
+      parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    },
+  }]
+  const readResponse = async (response, stream) => {
+    if (!stream) {
+      const json = await response.json()
+      return {
+        usage: json.usage,
+        toolCalls: json.choices[0].message.tool_calls ?? [],
+        content: json.choices[0].message.content ?? '',
+      }
+    }
+    const text = await response.text()
+    const chunks = text.split('\n').filter((line) => line.startsWith('data: {')).map((line) => JSON.parse(line.slice(6)))
+    const toolCalls = []
+    let content = ''
+    let usage
+    for (const chunk of chunks) {
+      if (chunk.usage) usage = chunk.usage
+      const delta = chunk.choices?.[0]?.delta
+      if (delta?.content) content += delta.content
+      for (const call of delta?.tool_calls ?? []) toolCalls.push(call)
+    }
+    return { usage, toolCalls, content }
+  }
+
+  for (const stream of [true, false]) {
+    const acp = bridge()
+    try {
+      const messages = [{ role: 'user', content: 'TRIGGER_SEQUENTIAL_PARK_USAGE' }]
+      const res1 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: `seq-park-${stream}`,
+        payload: payload({ messages, tools, stream }),
+      }))
+      assert.equal(res1.status, 200)
+      const step1 = await readResponse(res1, stream)
+      assert.equal(step1.usage.prompt_tokens, 42_500)
+      assert.equal(step1.usage.completion_tokens, 300)
+      assert.equal(step1.usage.prompt_tokens_details.cached_tokens, 34_400)
+
+      messages.push(
+        { role: 'assistant', content: null, tool_calls: step1.toolCalls },
+        { role: 'tool', tool_call_id: step1.toolCalls[0].id, content: 'S1' },
+      )
+      const res2 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: `seq-park-${stream}`,
+        payload: payload({ messages, tools, stream }),
+      }))
+      assert.equal(res2.status, 200)
+      const step2 = await readResponse(res2, stream)
+      assert.equal(step2.usage.prompt_tokens, 42_500)
+      assert.equal(step2.usage.completion_tokens, 0)
+      assert.equal(step2.usage.prompt_tokens_details.cached_tokens, 42_500)
+
+      messages.push(
+        { role: 'assistant', content: null, tool_calls: step2.toolCalls },
+        { role: 'tool', tool_call_id: step2.toolCalls[0].id, content: 'S2' },
+      )
+      const res3 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: `seq-park-${stream}`,
+        payload: payload({ messages, tools, stream }),
+      }))
+      assert.equal(res3.status, 200)
+      const step3 = await readResponse(res3, stream)
+      assert.equal(step3.content, 'seq:S1+S2')
+      assert.equal(step3.usage.prompt_tokens, 43_200)
+      assert.equal(step3.usage.completion_tokens, 120)
+      assert.equal(step3.usage.prompt_tokens_details.cached_tokens, 39_000)
+    } finally {
+      await acp.dispose()
+    }
+  }
+})
+
+test('ACP refuses an oversized replay with 413 and keeps the child warm', async () => {
+  const acp = bridge()
+  try {
+    const warm = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'overflow-1',
+      payload: payload({ messages: [{ role: 'user', content: 'warm up' }] }),
+    }))
+    assert.equal(warm.status, 200)
+    assert.match(await warm.text(), /ok:turn=1/)
+
+    await assert.rejects(
+      acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: 'overflow-1',
+        payload: payload({
+          messages: [
+            { role: 'user', content: 'x'.repeat(1024 * 1024 + 4096) },
+            { role: 'user', content: 'retry marker' },
+          ],
+        }),
+      })),
+      (error) => error?.status === 413 && error?.code === 'REPLAY_OVERFLOW',
+    )
+
+    const retry = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'overflow-1',
+      payload: payload({
+        messages: [
+          { role: 'user', content: 'warm up' },
+          { role: 'user', content: 'after overflow' },
+        ],
+      }),
+    }))
+    assert.equal(retry.status, 200)
+    assert.match(await retry.text(), /ok:turn=2/)
+    assert.equal(acp.stats.live, 1)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP scales replay budget to 4 MiB for 1M-context models without premature 413', async () => {
+  const acp = bridge()
+  try {
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'large-ctx-1m',
+      payload: payload({
+        model: 'deepseek-v4-1-flash-1017',
+        messages: [
+          { role: 'user', content: 'x'.repeat(1024 * 1024 + 64 * 1024) },
+          { role: 'user', content: 'continue' },
+        ],
+      }),
+    }))
+    assert.equal(res.status, 200)
+    assert.match(await res.text(), /ok:turn=1/)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('CONTEXT_WINDOW tears down the warm child so a retry cold-rebuilds', async () => {
+  const acp = bridge()
+  try {
+    const warm = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'ctx-1',
+      payload: payload({ messages: [{ role: 'user', content: 'warm up' }] }),
+    }))
+    assert.equal(warm.status, 200)
+    assert.match(await warm.text(), /ok:turn=1/)
+
+    await assert.rejects(
+      acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: 'ctx-1',
+        payload: payload({ messages: [{ role: 'user', content: 'TRIGGER_CONTEXT_WINDOW' }] }),
+      })),
+      (error) => error?.status === 400 && error?.code === 'CONTEXT_WINDOW',
+    )
+    assert.equal(acp.stats.live, 0)
+
+    const retry = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'ctx-1',
+      payload: payload({
+        messages: [
+          { role: 'user', content: 'warm up' },
+          { role: 'user', content: 'after the context window error' },
+        ],
+      }),
+    }))
+    assert.equal(retry.status, 200)
+    assert.match(await retry.text(), /ok:turn=1/)
+    assert.equal(acp.stats.live, 1)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('the incremental path refuses oversized single messages with 413', async () => {
+  const acp = bridge()
+  try {
+    const warm = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'overflow-2',
+      payload: payload({ messages: [{ role: 'user', content: 'warm up' }] }),
+    }))
+    assert.equal(warm.status, 200)
+    assert.match(await warm.text(), /ok:turn=1/)
+
+    await assert.rejects(
+      acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: 'overflow-2',
+        payload: payload({
+          messages: [
+            { role: 'user', content: 'warm up' },
+            { role: 'user', content: 'x'.repeat(1024 * 1024 + 4096) },
+            { role: 'user', content: 'retry marker' },
+          ],
+        }),
+      })),
+      (error) => error?.status === 413 && error?.code === 'REPLAY_OVERFLOW',
+    )
+    assert.equal(acp.stats.live, 1)
+
+    const retry = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'overflow-2',
+      payload: payload({
+        messages: [
+          { role: 'user', content: 'warm up' },
+          { role: 'user', content: 'after overflow' },
+        ],
+      }),
+    }))
+    assert.equal(retry.status, 200)
+    assert.match(await retry.text(), /ok:turn=2/)
+    assert.equal(acp.stats.live, 1)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP parks a client tool call and resumes with its result', async () => {
+  const acp = bridge({ relayAfterMs: 30_000 })
+  try {
+    const tool = {
+      type: 'function',
+      function: {
+        name: 'read',
+        description: 'Read a file',
+        parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+      },
+    }
+    const first = payload({ messages: [{ role: 'user', content: 'TRIGGER_TOOL' }], tools: [tool] })
+    const res1 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({ session: 'tool-1', payload: first }))
+    const text1 = await res1.text()
+    assert.match(text1, /"finish_reason":"tool_calls"/)
+    const match = /"tool_calls":\[\{"index":0,"id":"(call_[^"]+)","type":"function","function":\{"name":"read"/.exec(text1)
+    assert.ok(match, text1)
+    const id = match[1]
+
+    const second = payload({
+      messages: [
+        { role: 'user', content: 'TRIGGER_TOOL' },
+        { role: 'assistant', content: null, tool_calls: [{ id, type: 'function', function: { name: 'read', arguments: '{"path":"hello.txt"}' } }] },
+        { role: 'tool', tool_call_id: id, content: 'FILE CONTENTS' },
+      ],
+      tools: [tool],
+    })
+    const res2 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({ session: 'tool-1', payload: second }))
+    const text2 = await res2.text()
+    assert.match(text2, /"content":"tool:FILE CONTENTS"/)
+    assert.match(text2, /"finish_reason":"stop"/)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP answers a non-streaming request as one completion', async () => {
+  const acp = bridge()
+  try {
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'plain-1',
+      payload: payload({ stream: false }),
+    }))
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(body.object, 'chat.completion')
+    assert.match(body.choices[0].message.content, /ok:turn=1/)
+    assert.equal(body.choices[0].finish_reason, 'stop')
+    assert.equal(body.usage.prompt_tokens, 100)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP maps a 402 prompt failure to a quota error', async () => {
+  const acp = bridge()
+  try {
+    await assert.rejects(
+      acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: 'quota-1',
+        payload: payload({ messages: [{ role: 'user', content: 'TRIGGER_402' }] }),
+      })),
+      (error) => error?.status === 402 && error?.code === 'AUTH_OR_QUOTA',
+    )
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP rejects built-in tools and allows run_typescript', async () => {
+  const acp = bridge()
+  try {
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'perm-1',
+      payload: payload({ messages: [{ role: 'user', content: 'TRIGGER_PERMISSION' }] }),
+    }))
+    const text = await res.text()
+    assert.match(text, /perm:reject_once\/allow_once/)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP does not evict a session that is waiting on a client tool', async () => {
+  const acp = bridge({ maxSessions: 1, relayAfterMs: 30_000 })
+  try {
+    const tool = {
+      type: 'function',
+      function: {
+        name: 'read',
+        description: 'Read a file',
+        parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+      },
+    }
+    const first = payload({ messages: [{ role: 'user', content: 'TRIGGER_TOOL' }], tools: [tool] })
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'cap-1',
+      payload: first,
+    }))
+    assert.match(await res.text(), /"finish_reason":"tool_calls"/)
+
+    await assert.rejects(
+      acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: 'cap-2',
+        payload: payload(),
+      })),
+      (error) => error?.status === 503 && error?.code === 'MAX_SESSIONS',
+    )
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP truncates an oversized tool result before replaying it', async () => {
+  const acp = bridge({ relayAfterMs: 30_000 })
+  try {
+    const tool = {
+      type: 'function',
+      function: {
+        name: 'read',
+        description: 'Read a file',
+        parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+      },
+    }
+    const first = payload({ messages: [{ role: 'user', content: 'TRIGGER_TOOL' }], tools: [tool] })
+    const res1 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'big-tool-1',
+      payload: first,
+    }))
+    const text1 = await res1.text()
+    const id = /"tool_calls":\[\{"index":0,"id":"(call_[^"]+)"/.exec(text1)?.[1]
+    assert.ok(id, text1)
+
+    const second = payload({
+      messages: [
+        { role: 'user', content: 'TRIGGER_TOOL' },
+        { role: 'assistant', content: null, tool_calls: [{ id, type: 'function', function: { name: 'read', arguments: '{"path":"large.txt"}' } }] },
+        { role: 'tool', tool_call_id: id, content: 'x'.repeat(300 * 1024) },
+      ],
+      tools: [tool],
+    })
+    const res2 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'big-tool-1',
+      payload: second,
+    }))
+    const text2 = await res2.text()
+    assert.match(text2, /\[truncated 45056 bytes by NovaDesk ACP bridge\]/)
+    assert.ok(text2.length < 300 * 1024)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP forwards OpenAI image_url parts as image prompt blocks', async () => {
+  const acp = bridge()
+  try {
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'image-1',
+      payload: payload({
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: 'describe' },
+            { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
+          ],
+        }],
+      }),
+    }))
+    assert.equal(res.status, 200)
+    const text = await res.text()
+    assert.match(text, /\[image\]/)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP mutex recovers when a queued request aborts while waiting for the lock', async () => {
+  const acp = bridge({ relayAfterMs: 30_000 })
+  try {
+    const tool = {
+      type: 'function',
+      function: {
+        name: 'read',
+        description: 'Read a file',
+        parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+      },
+    }
+    const res1 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'mutex-1',
+      payload: payload({ messages: [{ role: 'user', content: 'TRIGGER_TOOL' }], tools: [tool] }),
+    }))
+    const text1 = await res1.text()
+    const id = /"tool_calls":\[\{"index":0,"id":"(call_[^"]+)"/.exec(text1)?.[1]
+    assert.ok(id, text1)
+
+    const second = payload({
+      messages: [
+        { role: 'user', content: 'TRIGGER_TOOL' },
+        { role: 'assistant', content: null, tool_calls: [{ id, type: 'function', function: { name: 'read', arguments: '{"path":"a.txt"}' } }] },
+        { role: 'tool', tool_call_id: id, content: 'DONE' },
+      ],
+      tools: [tool],
+    })
+    const res2 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({ session: 'mutex-1', payload: second }))
+    const reader2 = res2.body.getReader()
+
+    // Queue a third request while res2 stream is still holding the lock, then abort it.
+    const abortCtl = new AbortController()
+    const queued = acp.fetch('https://api.mistral.ai/v1/chat/completions', {
+      ...request({ session: 'mutex-1', payload: payload() }),
+      signal: abortCtl.signal,
+    })
+    setTimeout(() => abortCtl.abort(new DOMException('cancelled waiter', 'AbortError')), 20)
+    await assert.rejects(queued, (error) => error?.code === 'ABORTED')
+
+    // Drain res2 so it releases the lock.
+    while (!(await reader2.read()).done) {}
+
+    // A subsequent request on the same session must acquire the lock immediately and succeed.
+    const res4 = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'mutex-1',
+      payload: payload({ messages: [{ role: 'user', content: 'after abort' }] }),
+    }))
+    assert.equal(res4.status, 200)
+    assert.match(await res4.text(), /ok:turn=/)
+    assert.equal(acp.stats.activeRequests, 0)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('buildChildEnv puts an explicit proxyUrl ahead of the environment', () => {
+  const env = buildChildEnv({
+    vibeHome: join(tmpdir(), 'novadesk-acp-proxy-option'),
+    apiKey: 'test-key',
+    proxyUrl: 'http://127.0.0.1:1080',
+    base: { HTTPS_PROXY: 'http://127.0.0.1:7890', HTTP_PROXY: 'http://127.0.0.1:7890' },
+  })
+  assert.equal(env.HTTPS_PROXY, 'http://127.0.0.1:1080')
+  assert.equal(env.HTTP_PROXY, 'http://127.0.0.1:1080')
+  assert.equal(env.ALL_PROXY, 'http://127.0.0.1:1080')
+  const bypass = env.NO_PROXY.split(",")
+  for (const host of ['localhost', '127.0.0.1', '::1']) assert.ok(bypass.includes(host), env.NO_PROXY)
+})
+
+test('buildChildEnv follows the system proxy when nothing is configured', () => {
+  const env = buildChildEnv({
+    vibeHome: join(tmpdir(), 'novadesk-acp-proxy-system'),
+    apiKey: 'test-key',
+    probe: () => ({ proxy: '127.0.0.1:7899', bypass: ['internal.example'] }),
+    base: {},
+  })
+  assert.equal(env.HTTPS_PROXY, 'http://127.0.0.1:7899')
+  assert.equal(env.HTTP_PROXY, 'http://127.0.0.1:7899')
+  assert.equal(env.ALL_PROXY, 'http://127.0.0.1:7899')
+  const bypass = env.NO_PROXY.split(",")
+  assert.ok(bypass.includes('internal.example'), env.NO_PROXY)
+  assert.ok(bypass.includes('127.0.0.1'), env.NO_PROXY)
+})
+
+test('buildChildEnv stays direct when the option says none', () => {
+  const env = buildChildEnv({
+    vibeHome: join(tmpdir(), 'novadesk-acp-proxy-none'),
+    apiKey: 'test-key',
+    proxyUrl: 'none',
+    base: { HTTPS_PROXY: 'http://127.0.0.1:7890' },
+    probe: () => ({ proxy: '127.0.0.1:7899' }),
+  })
+  for (const key of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY']) assert.equal(env[key], undefined, key)
+  const bypass = env.NO_PROXY.split(",")
+  assert.ok(bypass.includes('127.0.0.1'), env.NO_PROXY)
+})
+
+test('buildChildEnv scrubs a lowercase no_proxy instead of leaking it to the child', () => {
+  const env = buildChildEnv({
+    vibeHome: join(tmpdir(), 'novadesk-acp-proxy-lowercase'),
+    apiKey: 'test-key',
+    proxyUrl: 'http://127.0.0.1:1080',
+    base: { http_proxy: 'http://127.0.0.1:7890', no_proxy: 'intranet.example' },
+  })
+  assert.equal(env.no_proxy, undefined, 'lowercase no_proxy must not survive')
+  assert.equal(env.http_proxy, undefined, 'lowercase http_proxy must not survive')
+  const bypass = env.NO_PROXY.split(',')
+  assert.ok(bypass.includes('intranet.example'), env.NO_PROXY)
+  for (const host of ['localhost', '127.0.0.1', '::1']) assert.ok(bypass.includes(host), env.NO_PROXY)
+})
+
+test('prepareVibeHome pins the session storage root for prefix-cache hits', () => {
+  const sessions = join(tmpdir(), 'novadesk-acp-prepare-sessions')
+  const first = join(tmpdir(), 'novadesk-acp-prepare-a')
+  const second = join(tmpdir(), 'novadesk-acp-prepare-b')
+  for (const dir of [first, second]) rmSync(dir, { recursive: true, force: true })
+  const shared = {
+    model: 'mistral-medium-latest',
+    effort: 'high',
+    serverName: 'novadesk_deadbeef',
+    sessionsDir: sessions,
+  }
+  prepareVibeHome({ vibeHome: first, ...shared })
+  prepareVibeHome({ vibeHome: second, ...shared })
+  const firstConfig = readFileSync(join(first, 'config.toml'), 'utf8')
+  const secondConfig = readFileSync(join(second, 'config.toml'), 'utf8')
+  assert.equal(firstConfig, secondConfig)
+  assert.match(firstConfig, /\[session_logging\]\nenabled = true\nsave_dir = /)
+  assert.ok(firstConfig.includes(JSON.stringify(sessions)), firstConfig)
+  assert.match(firstConfig, /generate_titles = false/)
+  const firstPrompt = readFileSync(join(first, 'prompts', 'novadesk_bridge.md'), 'utf8')
+  assert.equal(
+    firstPrompt,
+    readFileSync(join(second, 'prompts', 'novadesk_bridge.md'), 'utf8'),
+  )
+  assert.match(firstPrompt, /await tools\.mcp_novadesk_deadbeef\.<name>\(args\)/)
+  assert.match(firstPrompt, /search_tool_functions/)
+  assert.match(firstPrompt, /Never call built-in local Vibe tools \(`bash`, `read_file`, `write_file`, `edit`/)
+  assert.match(firstPrompt, /tool_denied/)
+})
+
+test('ACP forwards tool_choice on initial and incremental turns without rebuilding the warm child', async () => {
+  const acp = bridge()
+  const tools = [{
+    type: 'function',
+    function: {
+      name: 'rea:open-binary',
+      description: 'Open binary in REA',
+      parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    },
+  }]
+  try {
+    const first = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'tool-choice-1',
+      payload: payload({
+        messages: [{ role: 'user', content: 'analyze binary' }],
+        tools,
+        tool_choice: { type: 'function', function: { name: 'rea:open-binary' } },
+      }),
+    }))
+    assert.equal(first.status, 200)
+    const firstText = await first.text()
+    assert.match(firstText, /ok:turn=1:body=<\/novadesk_tool_choice>/)
+
+    const second = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'tool-choice-1',
+      payload: payload({
+        messages: [
+          { role: 'user', content: 'analyze binary' },
+          { role: 'assistant', content: 'done' },
+          { role: 'user', content: 'answer without tools' },
+        ],
+        tools,
+        tool_choice: 'none',
+      }),
+    }))
+    assert.equal(second.status, 200)
+    const secondText = await second.text()
+    assert.match(secondText, /ok:turn=2:body=<\/novadesk_tool_choice>/)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP delivers mid-conversation developer notices incrementally without rebuilding the warm child', async () => {
+  const acp = bridge()
+  try {
+    const first = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'codex-dev-1',
+      payload: payload({
+        messages: [
+          { role: 'system', content: 'base system' },
+          { role: 'user', content: 'turn 1' },
+        ],
+      }),
+    }))
+    assert.equal(first.status, 200)
+    assert.match(await first.text(), /ok:turn=1/)
+
+    const second = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'codex-dev-1',
+      payload: payload({
+        messages: [
+          { role: 'system', content: 'base system' },
+          { role: 'user', content: 'turn 1' },
+          { role: 'assistant', content: 'reply 1' },
+          { role: 'developer', content: 'approval mode updated' },
+          { role: 'user', content: 'turn 2' },
+        ],
+      }),
+    }))
+    assert.equal(second.status, 200)
+    assert.match(await second.text(), /ok:turn=2/)
+    assert.equal(acp.stats.live, 1)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('bridges reuse a deterministic server name and storage root per key', () => {
+  const one = bridge()
+  const two = bridge()
+  const other = new AcpBridge({
+    apiKey: 'another-key',
+    options: { sessionsDir: join(tmpdir(), 'novadesk-acp-other-sessions') },
+  })
+  assert.equal(one.serverName, two.serverName)
+  assert.notEqual(one.serverName, other.serverName)
+  assert.match(one.serverName, /^novadesk_[0-9a-f]{8}$/)
+  assert.equal(
+    one.sessionsDir,
+    stableSessionsDir(one.apiKey, join(tmpdir(), 'novadesk-acp-test-sessions')),
+  )
+  const base = join(tmpdir(), 'novadesk-acp-storage-base')
+  assert.equal(stableSessionsDir('key-a', base), stableSessionsDir('key-a', base))
+  assert.notEqual(stableSessionsDir('key-a', base), stableSessionsDir('key-b', base))
+})
+
+test('ACP keeps the child warm when the client cancels the stream mid-turn', async () => {
+  const acp = bridge()
+  try {
+    const warm = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'cancel-1',
+      payload: payload({ messages: [{ role: 'user', content: 'warm up' }] }),
+    }))
+    assert.equal(warm.status, 200)
+    assert.match(await warm.text(), /ok:turn=1/)
+
+    const slow = payload({
+      messages: [
+        { role: 'user', content: 'warm up' },
+        { role: 'user', content: 'TRIGGER_SLOW' },
+      ],
+    })
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'cancel-1',
+      payload: slow,
+    }))
+    const reader = res.body.getReader()
+    await reader.read()
+    await reader.cancel(new Error('client went away'))
+
+    const retry = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'cancel-1',
+      payload: slow,
+    }))
+    assert.equal(retry.status, 200)
+    const text = await retry.text()
+    assert.match(text, /slow:turn=3/)
+    assert.match(text, /"finish_reason":"stop"/)
+    assert.equal(acp.stats.activeRequests, 0)
+    assert.equal(acp.stats.live, 1)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP keeps the child warm when the caller aborts mid-turn', async () => {
+  const acp = bridge()
+  try {
+    const warm = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'abort-1',
+      payload: payload({ messages: [{ role: 'user', content: 'warm up' }] }),
+    }))
+    assert.equal(warm.status, 200)
+    assert.match(await warm.text(), /ok:turn=1/)
+
+    const slow = payload({
+      messages: [
+        { role: 'user', content: 'warm up' },
+        { role: 'user', content: 'TRIGGER_SLOW' },
+      ],
+    })
+    const abortCtl = new AbortController()
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', {
+      ...request({ session: 'abort-1', payload: slow }),
+      signal: abortCtl.signal,
+    })
+    const reader = res.body.getReader()
+    setTimeout(() => abortCtl.abort(new DOMException('cancelled mid-turn', 'AbortError')), 30)
+    await assert.rejects(
+      (async () => {
+        while (!(await reader.read()).done) {}
+      })(),
+      (error) => error?.code === 'ABORTED',
+    )
+
+    const retry = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'abort-1',
+      payload: slow,
+    }))
+    assert.equal(retry.status, 200)
+    assert.match(await retry.text(), /slow:turn=3/)
+    assert.equal(acp.stats.activeRequests, 0)
+    assert.equal(acp.stats.live, 1)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('ACP recycles the child if an abandoned prompt fails to settle in time', async () => {
+  const acp = bridge({ cancelSettleMs: 50 })
+  try {
+    const abortCtl = new AbortController()
+    const slow = payload({ messages: [{ role: 'user', content: 'TRIGGER_SLOW IGNORE_CANCEL' }] })
+    const res = await acp.fetch('https://api.mistral.ai/v1/chat/completions', {
+      ...request({ session: 'stuck-1', payload: slow }),
+      signal: abortCtl.signal,
+    })
+    const reader = res.body.getReader()
+    setTimeout(() => abortCtl.abort(new DOMException('cancelled', 'AbortError')), 20)
+    await assert.rejects(
+      (async () => {
+        while (!(await reader.read()).done) {}
+      })(),
+      (error) => error?.code === 'ABORTED',
+    )
+
+    const retry = await acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+      session: 'stuck-1',
+      payload: payload({ messages: [{ role: 'user', content: 'fresh child' }] }),
+    }))
+    assert.equal(retry.status, 200)
+    // Recycled child starts a fresh process at turn=1.
+    assert.match(await retry.text(), /ok:turn=1/)
+    assert.equal(acp.stats.activeRequests, 0)
+    assert.equal(acp.stats.live, 1)
+  } finally {
+    await acp.dispose()
+  }
+})
+
+test('resolveVibeAcp falls back to ~/.local/bin and isVibeAcpAvailable checks executability', () => {
+  const home = mkdtempSync(join(tmpdir(), 'novadesk-vibe-home-'))
+  try {
+    const localBin = join(home, '.local', 'bin')
+    mkdirSync(localBin, { recursive: true })
+    const binName = process.platform === 'win32' ? 'vibe-acp.exe' : 'vibe-acp'
+    const binPath = join(localBin, binName)
+    writeFileSync(binPath, '#!/bin/sh\nexit 0\n', 'utf8')
+    if (process.platform !== 'win32') chmodSync(binPath, 0o755)
+
+    const resolved = resolveVibeAcp(undefined, { env: { PATH: '' }, home })
+    assert.equal(resolved, binPath)
+    assert.equal(isVibeAcpAvailable(binPath, { env: { PATH: '' }, home }), true)
+    assert.equal(isVibeAcpAvailable(join(home, 'missing-vibe-acp'), { env: { PATH: '' }, home }), false)
+    assert.equal(isVibeAcpAvailable(home, { env: { PATH: '' }, home }), false)
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('AcpBridge maps spawn ENOENT to ACP_UNAVAILABLE (503)', async () => {
+  const acp = bridge({
+    vibeAcpPath: join(tmpdir(), `nonexistent-vibe-acp-${Date.now()}`),
+    vibeAcpArgs: [],
+  })
+  try {
+    await assert.rejects(
+      acp.fetch('https://api.mistral.ai/v1/chat/completions', request({
+        session: 'enoent-1',
+        payload: payload({ messages: [{ role: 'user', content: 'hello' }] }),
+      })),
+      (error) => error?.code === 'ACP_UNAVAILABLE' && error?.status === 503,
+    )
+  } finally {
+    await acp.dispose()
+  }
+})

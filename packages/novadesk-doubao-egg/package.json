@@ -1,0 +1,101 @@
+{
+  "name": "novadesk-doubao-egg",
+  "version": "0.0.5",
+  "description": "豆包工作（Doubao Work）NovaDesk 供应商插件：内嵌原生网关，多账号、每日签到、OpenAI 兼容接口，进程内启动零外部依赖。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "index.mjs",
+    "src/",
+    "native/",
+    "public/",
+    "page/",
+    "assets/",
+    "core.mjs",
+    "keys.mjs",
+    "nodes.mjs",
+    "ingress.mjs",
+    "platform.mjs",
+    "transfers.mjs",
+    "private-files.mjs",
+    "browser-login.mjs",
+    "cloud-sync.mjs",
+    "registry-entry.json",
+    "README.md",
+    "agent.md",
+    "CHANGELOG.md",
+    "install.md",
+    "docs/cloud-deploy.md",
+    "launcher.mjs",
+    "start.sh",
+    "start.cmd",
+    "start.command",
+    "stop.sh",
+    "stop.cmd",
+    "stop.command",
+    "scripts/",
+    "test/",
+    "SECURITY.md",
+    "THIRD_PARTY_NOTICES.md",
+    "docs/",
+    "LICENSE",
+    "LICENSES/"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "doubao",
+    "doubaowork",
+    "doubao-work"
+  ],
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ksmord/novadesk-doubao-egg.git"
+  },
+  "homepage": "https://github.com/ksmord/novadesk-doubao-egg#readme",
+  "bugs": {
+    "url": "https://github.com/ksmord/novadesk-doubao-egg/issues"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none test/*.test.mjs",
+    "check": "node --check index.mjs && node --check src/plugin.mjs",
+    "start": "node launcher.mjs start",
+    "stop": "node launcher.mjs stop",
+    "status": "node launcher.mjs status",
+    "doctor": "node launcher.mjs doctor",
+    "secure-cloud": "node launcher.mjs secure-cloud"
+  },
+  "novadesk": {
+    "name": "Doubao Work Egg",
+    "icon": "assets/icon.svg",
+    "providers": [
+      "doubaoegg"
+    ],
+    "maxConcurrency": 1,
+    "page": {
+      "title": "豆包 Egg",
+      "file": "page/index.html",
+      "icon": "page/logo.svg",
+      "titles": {
+        "zh": "豆包 Egg",
+        "en": "Doubao Egg"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "modelPort": "43861",
+      "panelPort": "43862",
+      "dataDir": "",
+      "bootstrapKey": ""
+    }
+  }
+}

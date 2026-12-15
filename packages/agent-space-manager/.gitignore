@@ -1,0 +1,82 @@
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+*.keystore
+id_rsa*
+id_ed25519*
+auth.json
+token.json
+tokens.json
+credentials.json
+secrets.json
+service-account*.json
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Logs & debugging
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Test & coverage reports
+coverage/
+.nyc_output/
+tests/report.xml
+
+# Runtime & cache
+.cache/
+.temp/
+temp/
+tmp/
+*.tmp
+*.bak
+*.asm-bak
+.asm-state/
+LAST_ERROR.json
+*.swp
+*.sqlite
+*.sqlite3
+*.db
+.agents/ck/
+.agents/cache/
+
+# Operating system artifacts
+Thumbs.db
+desktop.ini
+ehthumbs.db
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Editor & IDE artifacts
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln.docstates
+*.user
+*.userosv
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+CLAUDE.md

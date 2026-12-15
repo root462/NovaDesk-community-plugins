@@ -1,0 +1,81 @@
+{
+  "name": "novadesk-fleet-history",
+  "version": "0.9.0",
+  "description": "Keep every computer's novadesk usage forever, past the 90-day sync window, on one dashboard. Stored in your own private GitHub repo.",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LoganSelfCoder/novadesk-fleet-history.git"
+  },
+  "homepage": "https://github.com/LoganSelfCoder/novadesk-fleet-history#readme",
+  "bugs": {
+    "url": "https://github.com/LoganSelfCoder/novadesk-fleet-history/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "usage",
+    "multi-device",
+    "archive"
+  ],
+  "files": [
+    "index.mjs",
+    "hooks.mjs",
+    "page",
+    "src",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "CHANGELOG.zh-CN.md",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE"
+  ],
+  "novadesk": {
+    "name": "Fleet Usage History",
+    "summary": {
+      "en": "Keep every computer's novadesk usage forever, past the 90-day sync window, and see all your computers on one dashboard. Stored in your own private GitHub repo.",
+      "zh": "多台电脑的 novadesk 用量永久保存，不受同步 90 天的限制，一个页面看全部电脑。数据只存在你自己的私有 GitHub 仓库。"
+    },
+    "hooks": "./hooks.mjs",
+    "page": {
+      "title": "Fleet Usage History",
+      "titles": {
+        "en": "Fleet Usage History",
+        "zh": "多机长期用量",
+        "zh-TW": "多機長期用量"
+      },
+      "file": "page/index.html",
+      "service": {
+        "port": 18795,
+        "option": "port"
+      },
+      "icon": "page/icon.svg"
+    },
+    "permissions": [],
+    "options": {
+      "role": "reporter",
+      "repo": "",
+      "branch": "main",
+      "prefix": "archive",
+      "deviceName": "",
+      "intervalMinutes": 10,
+      "staleHours": 6,
+      "port": 18795,
+      "timeZone": "",
+      "dataDir": "",
+      "hostAliases": {},
+      "setupDone": false,
+      "language": "",
+      "githubToken": "",
+      "tokenSet": false
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMmIyYzQ3Ii8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTYgMTYpIHNjYWxlKDQpIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWI0ZmMiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPHBhdGggZD0iTTYgM2gxMmExLjUgMS41IDAgMCAxIDEuNSAxLjVWOSIvPgogICAgPHBhdGggZD0iTTEyLjUgMTcuNUg0QTEuNSAxLjUgMCAwIDEgMi41IDE2VjguNUExLjUgMS41IDAgMCAxIDQgN2gxMC41QTEuNSAxLjUgMCAwIDEgMTYgOC41VjEwIi8+CiAgICA8cGF0aCBkPSJNNyAyMWg0LjVNOS4yNSAxNy41VjIxIi8+CiAgICA8Y2lyY2xlIGN4PSIxNy41IiBjeT0iMTYuNSIgcj0iNC41IiBzdHJva2U9IiM2ZmQ5OWIiLz4KICAgIDxwYXRoIGQ9Ik0xNy41IDE0LjN2Mi4ybDEuNCAxIiBzdHJva2U9IiM2ZmQ5OWIiLz4KICA8L2c+Cjwvc3ZnPgo="
+  },
+  "scripts": {
+    "test": "bun test",
+    "check-version": "bun scripts/check-version.mjs"
+  }
+}

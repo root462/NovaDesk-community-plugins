@@ -1,0 +1,24 @@
+# Native auth snapshots retain the host-owned recovery decision.
+# Source: https://github.com/yetone/novadesk @ f534245f1c0893c5eaaa5b2a1c918ff27085a9c3
+diff --git a/runtime/vendor/novadesk/host.js b/runtime/vendor/novadesk/host.js
+index af45518..8a1c173 100644
+--- a/runtime/vendor/novadesk/host.js
++++ b/runtime/vendor/novadesk/host.js
+@@ -4671,6 +4671,17 @@ const handlers = {
+     const paths = new Map((p.plugins ?? []).filter((x) => x.path).map((x) => [x.spec, x.target]))
+     return { plugins: loaded.map(withProviders).map((l) => withFiles(l, paths.get(l.spec))) }
+   },
++  // Read the native owner's storage decision without renewing any account.
++  authSnapshot(p) {
++    const state = readAuthState()
++    if (!state.known) throw new Error("native auth storage is unknown")
++    if (p && Object.hasOwn(p, "account")) {
++      const key = p.account
++      if (typeof key !== "string" || !key) throw new Error("invalid account")
++      return Object.hasOwn(state.all, key) ? { [key]: structuredClone(state.all[key]) } : {}
++    }
++    return structuredClone(state.all)
++  },
+   providers: (p, signal) => providers(p ?? {}, signal),
+   prompt: async (p) => ({ prompt: await nextPrompt(p.provider, p.method, p.inputs ?? {}) }),
+   validate: (p) => ({ error: validate(p.provider, p.method, p.key, p.value) }),

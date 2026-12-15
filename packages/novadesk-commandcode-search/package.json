@@ -1,0 +1,18 @@
+{
+  "name": "novadesk-commandcode-search",
+  "version": "0.2.0",
+  "description": "A NovaDesk search provider backed by CommandCode CLI and DeepSeek",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "src/", "docs/", "README.md", "README.zh-CN.md", "LICENSE"],
+  "repository": {"type": "git", "url": "git+https://github.com/wanglz111/novadesk-commandcode-search.git"},
+  "homepage": "https://github.com/wanglz111/novadesk-commandcode-search#readme",
+  "bugs": {"url": "https://github.com/wanglz111/novadesk-commandcode-search/issues"},
+  "engines": {"node": ">=22"},
+  "os": ["linux"],
+  "license": "MIT",
+  "keywords": ["novadesk", "opencode", "opencode-plugin", "provider", "commandcode", "deepseek", "search"],
+  "scripts": {"test": "node --test test/*.test.mjs"},
+  "novadesk": {"maxConcurrency": 2}
+}

@@ -1,0 +1,15 @@
+{
+  "name": "novadesk-antigravity-enterprise",
+  "version": "1.1.1",
+  "private": true,
+  "description": "Antigravity enterprise browser sign-in and native Keychain renewal for NovaDesk",
+  "repository": { "type": "git", "url": "https://github.com/SteinX/novadesk-antigravity-enterprise.git" },
+  "homepage": "https://github.com/SteinX/novadesk-antigravity-enterprise#readme",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "auth.mjs", "login.mjs", "cli-metadata.mjs", "transport.mjs", "protocol.mjs", "usage.mjs", "keychain.mjs", "keychain-helper.swift", "README.md", "CHANGELOG.md"],
+  "scripts": { "test": "node --test *.test.mjs" },
+  "keywords": ["novadesk", "novadesk-plugin", "antigravity", "enterprise"],
+  "novadesk": { "name": "Antigravity Enterprise", "maxConcurrency": 4 }
+}

@@ -1,0 +1,82 @@
+{
+  "name": "novadesk-prompt",
+  "version": "0.2.0",
+  "description": "Enhanced prompt orchestration & regex rewriting gateway middleware for novadesk: filter by provider ID, model, or agent; inject, append, prepend, or replace system prompts; arrange arbitrary system/user/assistant/original blocks in Advanced Mode; and apply regex find-and-replace across outgoing requests, incoming responses, custom prompts, original messages, or specific entries.",
+  "type": "module",
+  "files": [
+    "novadesk-prompt.middleware.js",
+    "page/*.html",
+    "page/*.css",
+    "page/*.js",
+    "page/*.svg",
+    "README.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-middleware",
+    "system-prompt",
+    "prompt-orchestration",
+    "regex",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/foamcold/novadesk-prompt.git"
+  },
+  "homepage": "https://github.com/foamcold/novadesk-prompt#readme",
+  "bugs": {
+    "url": "https://github.com/foamcold/novadesk-prompt/issues"
+  },
+  "novadesk": {
+    "name": "Prompt Studio",
+    "summary": {
+      "en": "Prompt Studio (提示词工作室) — Visual prompt orchestration & bidirectional regex middleware for novadesk: provider/model/agent filters, multi-role blocks, request/response regex.",
+      "zh": "提示词工作室 (Prompt Studio) — 按供应商/模型/Agent 过滤，自由编排系统/用户/助手提示词与原对话顺序，支持双向细粒度正则替换。"
+    },
+    "middleware": "./novadesk-prompt.middleware.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlByb21wdCBTdHVkaW8iPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE1IiBmaWxsPSIjMTgyMjJjIi8+CiAgPHJlY3QgeD0iMTQiIHk9IjE0IiB3aWR0aD0iMzYiIGhlaWdodD0iOSINCiAgICAgICAgcng9IjQuNSIgZmlsbD0iIzM4YmRmOCIvPgogIDxyZWN0IHg9IjE0IiB5PSIyNy41IiB3aWR0aD0iMjYiIGhlaWdodD0iOSINCiAgICAgICAgcng9IjQuNSIgZmlsbD0iIzM0ZDM5OSIvPgogIDxyZWN0IHg9IjI0IiB5PSI0MSIgd2lkdGg9IjI2IiBoZWlnaHQ9IjkiDQogICAgICAgIHJ4PSI0LjUiIGZpbGw9IiNmYmJmMjQiLz4KPC9zdmc+Cg==",
+    "page": {
+      "title": "Prompt Studio",
+      "titles": {
+        "zh": "提示词工作室",
+        "zh-TW": "提示詞工作室"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": [
+      "providers:list"
+    ],
+    "actions": [
+      {
+        "id": "configure-provider",
+        "menu": "provider",
+        "title": "Configure prompts",
+        "titles": {
+          "zh": "配置提示词",
+          "zh-TW": "配置提示詞"
+        }
+      }
+    ],
+    "options": {
+      "enabled": true,
+      "active_preset": "default",
+      "presets": [
+        {
+          "id": "default",
+          "name": "Default",
+          "scope_mode": "global",
+          "advanced": false,
+          "system_prompt": "Reply in the language the user writes in.",
+          "override": true,
+          "position": "append"
+        }
+      ]
+    }
+  }
+}

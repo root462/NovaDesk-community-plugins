@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WorkBuddy Plus</title>
+  <link rel="stylesheet" href="/board.css"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/usage.css">
+  <script src="/board.js" defer></script><script src="/usage.js" defer></script><script src="/app.js" defer></script>
+</head>
+<body class="wb-board">
+<main>
+  <header>
+    <div class="wb-header-brand">
+      <button type="button" class="wb-nav-toggle" id="wb-nav-toggle" aria-label="显示侧边栏" aria-pressed="false" title="显示侧边栏" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2.2"/><path d="M6.5 2.8v10.4"/></svg></button>
+      <div>
+        <div class="brand-title">
+          <div class="wb-brand-identity"><h1>WorkBuddy Plus</h1><a class="wb-repo-link" href="https://github.com/sabercomo/novadesk-workbuddy-plus" target="_blank" rel="noopener noreferrer">GitHub<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4m0-4L7 9m5-1v5H3V4h5"/></svg></a></div>
+          <button type="button" class="sched-pill" id="sched-pill" title="查看今日定时与执行记录" hidden></button>
+        </div>
+        <p class="muted"><span id="plugin-version" class="wb-plugin-version" title="WorkBuddy Plus 运行版本" hidden></span><span id="board-state">读取中…</span><button type="button" class="inline" id="board-refresh"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>刷新</button></p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <details class="run-menu" id="run-menu"><summary><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"/></svg>立即执行<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg></summary>
+        <div class="menu" role="menu">
+          <button type="button" role="menuitem" data-action="all">执行所有任务<small>连登活跃、成长任务、猫猫旅行、连登福利；国际版含网页会话</small></button>
+          <hr>
+          <button type="button" role="menuitem" data-action="travel">猫猫旅行<small>领回归来的猫猫，再出发</small></button>
+          <button type="button" role="menuitem" data-action="tasks">成长任务<small>上报能模拟的任务，领已完成的奖励</small></button>
+          <button type="button" role="menuitem" data-action="sweep">补领奖励<small>只接取待接受任务，领取已达标奖励；不发行为事件</small></button>
+          <button type="button" role="menuitem" data-action="web">国际版网页会话<small>为 WorkBuddy AI 跑一次每日网页会话</small></button>
+          <hr>
+          <p class="menu-note" id="run-scope-note">将作用于全部已启用账号；可在「定时与记录」勾选指定账号。</p>
+        </div>
+      </details>
+      <details class="run-menu add-menu" id="add-menu"><summary><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>添加账号<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg></summary>
+        <div class="menu" role="menu">
+          <button type="button" role="menuitem" data-login="cn">国内版<small>WorkBuddy · 在浏览器里登录</small></button>
+          <button type="button" role="menuitem" data-login="intl">国际版<small>WorkBuddy AI · 在浏览器里登录</small></button>
+          <hr>
+          <p class="menu-note">登录由 NovaDesk 的 WorkBuddy 插件完成并保存，本插件只是打开它的登录页。</p>
+        </div>
+      </details>
+      <button type="button" class="quiet" id="open-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>设置</button>
+    </div>
+  </header>
+
+  <p id="error" role="alert" hidden></p>
+
+  <div id="main-view">
+    <section id="board" aria-label="账号看板"></section>
+
+    <div id="schedule-extras">
+      <details class="panel-card" aria-labelledby="accounts-title">
+        <summary>选择账号执行</summary>
+        <div class="section-head"><h2 id="accounts-title">账号作用域与单项操作</h2><span class="muted">勾选账号后执行；空选使用全部已启用账号</span></div>
+        <div id="accounts" class="accounts"></div>
+        <div class="actions" aria-label="手动操作">
+          <button type="button" class="primary" data-action="all">执行所有任务</button>
+          <button type="button" data-action="activity">连登活跃</button>
+          <button type="button" data-action="tasks">成长任务</button>
+          <button type="button" data-action="sweep">补领奖励</button>
+          <button type="button" data-action="travel">猫猫旅行</button>
+          <button type="button" data-action="bonus">连登福利</button>
+          <button type="button" data-action="night">夜猫子任务</button>
+          <button type="button" data-action="web">国际版网页会话</button>
+          <button type="button" data-action="inspect">查询上游状态</button>
+        </div>
+      </details>
+
+    </div>
+  </div>
+
+  <section id="settings" hidden aria-label="设置">
+    <div class="settings-head"><button type="button" class="back" id="close-settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>返回</button></div>
+    <form id="config-form">
+      <div class="group">
+        <h3>定时安排</h3>
+        <p class="hint">同类多个时段用逗号分隔，清空可关闭该类定时。国内版和国际版的开关在「定时与记录」页面，暂停只停定时，手动执行照样能用。</p>
+        <div class="settings-schedules">
+          <section class="settings-schedule" aria-label="国内版定时"><h4>国内版 <span class="muted" id="cn-state"></span></h4><div id="schedule-fields" class="settings-time-grid"></div></section>
+          <section class="settings-schedule" id="intl-fields" aria-label="国际版定时"><h4>国际版 <span class="muted" id="intl-state"></span></h4><div id="intl-schedule-fields" class="settings-time-grid"></div></section>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>任务与对话</h3>
+        <p class="hint">这些开关控制会实际创建内容或调用模型的操作；普通成长任务的上报不受影响。</p>
+        <div class="switches">
+          <label class="toggle"><input type="checkbox" name="campaignApp"><span class="knob" aria-hidden="true"></span><span>自动完成活动 App 对话<small>国内版活动的「解锁 App 强大能力」会创建真实云端会话，调用模型并可能扣除积分；模型由上游选择。默认关闭，关闭后定时和「执行所有任务」跳过此项。</small></span></label>
+          <label class="toggle"><input type="checkbox" name="skillShare"><span class="knob" aria-hidden="true"></span><span>自动分享技能给好友<small>会在 WorkBuddy 创建真实分享链接；关掉后批量任务跳过，可在「任务」页单项执行。</small></span></label>
+        </div>
+        <div id="intl-conversation" class="settings-conversation">
+          <label class="toggle"><input type="checkbox" name="intlWeb"><span class="knob" aria-hidden="true"></span><span>国际版每天跑一次网页会话<small>每日活跃奖励只认网页端会话；关掉后连登照常，但拿不到这份奖励。</small></span></label>
+          <div class="field settings-model-field"><span>网页会话用的模型</span><div id="intl-model-pick"></div><small>自动时优先当前免费模型；没有免费模型或建会话被模型额度拒绝时，改用 DeepSeek-V4.1-Flash，可能扣除积分。</small></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>通用设置</h3>
+        <div class="settings-general-grid">
+          <label>随机错开（分钟，0 关闭）<input name="spread" type="number" min="0" max="60" step="1"></label>
+          <label>时区<input name="timezone" required></label>
+          <label class="settings-proxy">默认 HTTP 代理（可留空）<input name="proxy" placeholder="http://127.0.0.1:7890"></label>
+          <label class="settings-intl-proxy">国际版代理（可留空）<input name="intlProxy" placeholder="留空跟随默认；direct 直连"></label>
+        </div>
+        <p class="hint">国内版使用默认代理，留空即直连；国际版留空时跟随默认，填 <code>direct</code> 表示国际版直连。</p>
+      </div>
+
+      <section class="group wb-nav-order-settings" id="nav-order-settings" aria-labelledby="nav-order-title">
+        <div class="wb-nav-order-head">
+          <div><h3 id="nav-order-title">导航顺序</h3><p class="hint">拖动手柄，或用右侧箭头调整。</p></div>
+          <button type="button" class="wb-link-btn" data-nav-reset>恢复默认</button>
+        </div>
+        <ol class="wb-nav-order-list" data-nav-list aria-label="导航标签顺序"></ol>
+        <span class="wb-nav-order-live" data-nav-status role="status"></span>
+      </section>
+      <div class="save"><button type="submit" class="primary">保存设置</button><span id="saved" role="status"></span></div>
+    </form>
+  </section>
+</main>
+</body>
+</html>

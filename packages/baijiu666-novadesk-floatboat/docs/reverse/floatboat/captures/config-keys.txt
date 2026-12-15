@@ -1,0 +1,32 @@
+2026-12-09 POST https://floatboat.ai/api/config/get-configs
+authorization: Bearer <access token>
+body: {}
+
+HTTP/1.1 200
+data keys:
+DOWNLOAD_WINDOWS_BASE_INSTALLER_URL
+DOWNLOAD_MAC_ARM_INSTALLER_URL
+google_client_id
+DOWNLOAD_MAC_X86_INSTALLER_URL
+google_one_tap_enabled
+google_auth_enabled
+github_auth_enabled
+aoe_download_windows_url
+user_protection_program_end_at_utc
+landing_user_protection_program_popup_enabled
+landing_user_protection_program_link_enabled
+aoe_download_macos_url
+email_auth_enabled
+email_verification_enabled
+select_payment_enabled
+default_payment_provider
+credit_campaigns_config
+newapi_first_login_credits_amount
+user_protection_program_supported_version
+stripe_enabled
+user_protection_program_supported_version_en
+DOWNLOAD_UOS_AMD64_INSTALLER_URL
+web_signup_enabled
+DOWNLOAD_UOS_ARM64_INSTALLER_URL
+
+结论：没有模型目录，也没有模型目录的 URL。

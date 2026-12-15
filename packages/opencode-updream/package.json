@@ -1,0 +1,48 @@
+{
+  "name": "opencode-updream",
+  "version": "0.4.0",
+  "description": "Unofficial NovaDesk / OpenCode tools & multi-account provider plugin for UPdream (video & image generation: Seedance, Kling, Wan, Vidu, Hailuo, GPT Image 2.6/2.5/2, 绘梦 Nano Banana, Seedream 5.5/5.0, Qwen Image 3.0, MiniMax H3 Image, Midjourney)",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "skills",
+    "docs/API.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "novadesk",
+    "novadesk-tools",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "mcp",
+    "updream",
+    "seedance",
+    "seedream",
+    "video-generation",
+    "image-generation"
+  ],
+  "novadesk": {
+    "name": "UPdream 视频与图片生成",
+    "summary": {
+      "en": "Generate AI videos & images with UPdream (multi-account provider UI + OpenAI /v1/videos & /v1/images gateway + MCP tools)",
+      "zh": "通过 UPdream 多账号调用视频与图片生成模型（Seedance/可灵/万相 + 画境 GPT Image/绘梦/Seedream/Qwen Image/MiniMax H3/Midjourney），支持 OpenAI /v1/videos 与 /v1/images 网关及 MCP 工具"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "check": "node --check index.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KasenRi/novadesk-plugin-updream.git"
+  },
+  "homepage": "https://github.com/KasenRi/novadesk-plugin-updream#readme"
+}

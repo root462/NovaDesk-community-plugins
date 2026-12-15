@@ -1,0 +1,5295 @@
+/* 组件：标签、按钮、提示条、确认卡、错误条。
+   只引用变量，不出现颜色字面量。 */
+
+/* TASK-FIX17-U：全局按钮基线边界。原 --term-border（= --novadesk-line #e3e3e8）
+   在浅色 --novadesk-bg 上只有 1.16:1，过不了 WCAG 非文本对比度 3:1。
+   --term-line-3 实测浅色 3.09:1（vs bg）/ 3.39:1（vs card）、深色 4.42–4.99:1，
+   符合 F 批定下的控件边界惯例（见 .settings-block [data-role="update-check"]）。 */
+button,
+[data-role="tab"] {
+  font: inherit;
+  color: var(--term-fg);
+  background: transparent;
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+button:hover,
+[data-role="tab"]:hover {
+  background: var(--term-selection);
+}
+
+:focus-visible {
+  outline: 2px solid var(--term-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--term-selection);
+}
+
+button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+[data-role="tab"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 210px;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 0 8px 0 10px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  color: var(--term-muted);
+  font-size: 12.5px;
+  background: transparent;
+}
+
+[data-role="tab"]:hover {
+  background: var(--term-panel-bg);
+  color: var(--term-fg);
+}
+
+/* 选中态只用底色 + 文字色 + 图标色；border 是 tab 与终端的接缝轮廓，不是标记线。 */
+[data-role="tab"][aria-selected="true"] {
+  background: var(--term-bg);
+  border-color: var(--term-line);
+  color: var(--term-fg-2);
+  font-weight: 600;
+}
+
+[data-role="tab"][aria-selected="true"] [data-role="tab-kind"] {
+  color: var(--term-accent);
+}
+
+[data-role="tab-new"] {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  /* F-14：修的是一整个 2px 垂直偏差，不只是左边距。
+     实测（1600×1000，浅色/深色一致）：
+       [data-role=tab]      y 4 → 39，中心 y 21.5（它自己有 margin-top: 4px）
+       [data-role=tab-new]  原来的中心 y 19.5 → 差 **-2px**
+     原因：tabbar 是 40px 高 + 底部 1px 边框，内容盒 39px；tab 因为
+     margin-top: 4px 被压到 4…39，而 `align-self: center` 把 tab-new 在
+     39px 里居中 → 19.5。只改左右间距（2px→4px）/只改 height 都不解决这 2px，
+     所以给 tab-new 同样的 `margin-top: 4px`：margin 盒（4+28=32）在 39px 里居中
+     → 内容 y 7.5…35.5，中心 y 21.5，与 tab 完全对齐（复测 delta = 0）。 */
+  margin: 4px 0 0 4px;
+  padding: 0;
+  border: none;
+  border-radius: var(--term-radius);
+  color: var(--term-muted);
+  background: transparent;
+}
+
+[data-role="tab-new"]:hover {
+  background: var(--term-panel-2);
+  color: var(--term-fg-2);
+}
+
+[data-role="tab-title"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="tab-close"] {
+  position: relative;
+  border: none;
+  padding: 0 4px;
+  line-height: 1;
+  font-size: 14px;
+}
+
+/* TASK-FIX-ACCEPT3：标签栏 34→40 后，关闭按钮的视觉（×、14px、4px padding）
+   完全不动；用透明 ::before 把命中区补到 28×28，保证「关闭按钮仍可点、
+   28×28 热区」在 40px 标签条里成立。 */
+[data-role="tab-close"]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: var(--term-radius);
+}
+
+[data-role="tabbar"] {
+  overflow-x: auto;
+}
+
+[data-role="status-item"] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-role="status-item"][data-tone="warn"] {
+  color: var(--term-warn);
+  font-weight: 600;
+}
+
+[data-role="status-item"][data-tone="error"] {
+  color: var(--term-danger);
+  font-weight: 600;
+}
+
+/* TASK-FIX17-F（F-08）：状态栏「立即重连」修前 68×23.3（高度 <24，
+   低于 skill 引用的 Web 目标尺寸下限）。只调高度与内边距，状态栏高度 26px 不变。 */
+[data-role="status-retry"] {
+  display: inline-grid;
+  place-items: center;
+  height: 24px;
+  padding: 0 10px;
+}
+
+[data-role="banner"] {
+  margin: 4px var(--term-gap) 0;
+  padding: 6px 10px;
+  border: 1px solid var(--term-warn);
+  border-radius: var(--term-radius);
+  color: var(--term-warn);
+  font-weight: 600;
+}
+
+[data-role="banner"][hidden] {
+  display: none;
+}
+
+/* 图标栏（rail，48px 固定左） */
+
+[data-role="rail"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4) 0 var(--space-3);
+  width: var(--term-rail-width);
+  box-sizing: border-box;
+  border-right: 1px solid var(--term-line);
+  background: var(--term-bg);
+  overflow: hidden;
+}
+
+[data-role="rail"] button {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--term-radius);
+  background: transparent;
+  color: var(--term-muted);
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+[data-role="rail"] button[hidden] {
+  display: none;
+}
+
+[data-role="rail"] button:hover {
+  background: var(--term-selection);
+  color: var(--term-fg);
+}
+
+[data-role="rail"] button[data-active="true"],
+[data-role="rail"] button[aria-pressed="true"] {
+  /* 选中态只用底色 + 文字色 + 图标色，不画竖条 / 顶条 / 边框发光。 */
+  background: var(--term-rail-active-bg);
+  color: var(--term-accent);
+}
+
+/* 按钮自带的可见文字标签：图标栏只有 48px，标签只留给读屏（视觉隐藏）。 */
+[data-role="rail"] .rail-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+[data-role="rail"] .rail-spacer {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* TASK-FIX-ACCEPT4：图标是内联描边 SVG（16×16，stroke 跟随 currentColor）。
+   显式给盒尺寸，既不依赖 SVG 的 width/height 属性，也挡住 emoji 字体的
+   彩色回退；hover / active 的颜色变化完全由 button 的 color 继承。 */
+[data-role="rail"] .rail-ico {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex: 0 0 auto;
+  pointer-events: none;
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------ *
+ * AI 抽屉（TASK-V3-C §6.2）：标题栏 / 时间线 / 步骤 / 审批卡 / 输入条
+ * 旧的底部 AI 条（aibar）与浮层（ai-layer）在 V3 已整体删除，规则一并删掉，
+ * 不留半套。颜色一律走变量。
+ * ------------------------------------------------------------------ */
+
+[data-role="ai-drawer"] .drawer-head {
+  flex: 0 0 auto;
+  height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--term-line);
+  background: var(--term-panel-bg);
+}
+
+[data-role="ai-drawer"] .drawer-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--term-fg-2);
+}
+
+/* 模型菜单的触发器在输入区底栏；抽屉头部不再放下拉，也没有「收起」按钮。 */
+
+/* 时间线：唯一的滚动区域。 */
+[data-role="agent-timeline"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  font-size: 12.5px;
+}
+
+/* 空态（CC13）：没提问过时给一句引导。 */
+.agent-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 4px;
+  color: var(--term-muted);
+}
+
+.agent-empty-icon {
+  font-size: 20px;
+  color: var(--term-accent);
+}
+
+.agent-empty-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--term-fg);
+}
+
+.agent-empty-hint {
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.agent-question {
+  align-self: flex-end;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--term-radius);
+  background: var(--term-selection);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-thinking {
+  color: var(--term-muted);
+  font-style: italic;
+}
+
+/* 一轮对话：问题 → 思考块 → 工具卡 → 总结（TASK-V4-H §5.6）。 */
+[data-role="agent-timeline"] .agent-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+[data-role="agent-timeline"] .agent-turn + .agent-turn {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--term-line);
+}
+
+/* 思考块：折叠，标题「思考过程 · N 字」，默认收起（§5.6）。 */
+[data-role="agent-reasoning"] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+[data-role="agent-reasoning"] .think-btn {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--term-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+[data-role="agent-reasoning"] .think-btn:hover {
+  color: var(--term-fg-2);
+}
+
+[data-role="agent-reasoning"] .think-chev {
+  color: var(--term-muted);
+  font-size: 12px;
+}
+
+[data-role="agent-reasoning"] .think-body {
+  border-left: 2px solid var(--term-line);
+  padding: 1px 0 1px 9px;
+  color: var(--term-muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+[data-role="agent-reasoning"] .think-body[hidden] {
+  display: none;
+}
+
+/* 工具卡（data-role="agent-step"）：状态图标 / 命令 / 耗时 / 输出折叠。 */
+[data-role="agent-step"] {
+  border: 1px solid var(--term-line);
+  border-radius: var(--term-radius-lg);
+  background: var(--term-panel-2);
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* 左侧状态图标（等/跑/成/败）：形状 + 颜色双通道。 */
+[data-role="agent-step"] .tool-status-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: 4px;
+  border: 1px solid var(--term-line);
+  background: var(--term-bg);
+  color: var(--term-muted);
+}
+
+[data-role="agent-step"] .tool-status-icon.s-done {
+  color: var(--term-ok);
+  border-color: var(--term-ok);
+}
+
+[data-role="agent-step"] .tool-status-icon.s-running {
+  color: var(--term-accent);
+  border-color: var(--term-accent);
+}
+
+[data-role="agent-step"] .tool-status-icon.s-awaiting {
+  color: var(--term-warn);
+  border-color: var(--term-warn);
+}
+
+[data-role="agent-step"] .tool-status-icon.s-failed,
+[data-role="agent-step"] .tool-status-icon.s-denied {
+  color: var(--term-danger);
+  border-color: var(--term-danger);
+}
+
+[data-role="agent-step"] .tool-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+[data-role="agent-step"] .tool-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--term-fg-2);
+}
+
+[data-role="agent-step"] .tool-sep {
+  color: var(--term-dim);
+}
+
+[data-role="agent-step"] .tool-sub {
+  font-family: var(--term-mono);
+  font-size: 12px;
+  color: var(--term-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="agent-step"] .tool-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+[data-role="agent-step"] .tool-time {
+  font-size: 12px;
+  color: var(--term-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 状态点：形状（dot）+ 颜色，不是仅颜色单一通道。 */
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--term-muted);
+}
+
+.dot-ok {
+  background: var(--term-ok);
+}
+
+.dot-run {
+  background: var(--term-accent);
+  box-shadow: 0 0 0 3px var(--term-accent-soft);
+}
+
+.dot-err {
+  background: var(--term-danger);
+}
+
+.dot-warn {
+  background: var(--term-warn);
+}
+
+/* 命令：等宽一行，超长省略（点开输出能看完整命令）。 */
+[data-role="agent-step"] [data-role="agent-step-cmd"].tool-cmd {
+  display: block;
+  margin: 0;
+  padding: 0 8px 8px 30px;
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--term-fg);
+  /* L1-10：长命令必须换行展示，不再单行省略（与 v4.css 的 pre-wrap 一致）。 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  user-select: all;
+}
+
+[data-role="agent-step"] .step-why {
+  padding: 0 8px 6px 30px;
+  color: var(--term-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+[data-role="agent-step"] .step-usertext {
+  padding: 0 8px 6px 30px;
+  color: var(--term-warn);
+  font-size: 12.5px;
+}
+
+/* 输出：默认只露 3 行（卡片 §5.6），点「展开输出」看全部。 */
+[data-role="agent-step-out"] {
+  margin: 0;
+  border-top: 1px solid var(--term-line);
+  background: var(--term-bg);
+  padding: 6px 9px;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow: auto;
+}
+
+[data-role="agent-step-out"][data-collapsed="true"] {
+  max-height: calc(10.5px * 1.6 * 3 + 12px);
+  overflow: hidden;
+}
+
+[data-role="agent-step-out"][hidden] {
+  display: none;
+}
+
+[data-role="agent-step"] .tool-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-top: 1px solid var(--term-line);
+  background: var(--term-panel-2);
+  color: var(--term-dim);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-role="agent-step"] .tool-foot:hover {
+  color: var(--term-muted);
+}
+
+[data-role="agent-step"] .tool-foot .foot-chev {
+  font-size: 12px;
+}
+
+/* 确认卡（TASK-V4-H §5.6）：overflow 必须 visible（角标 tooltip 要出卡）。 */
+[data-role="agent-approval"] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 10px;
+  border: 1px solid var(--term-warn-border);
+  border-radius: var(--term-radius-lg);
+  background: var(--term-warn-bg);
+  overflow: visible;
+}
+
+[data-role="agent-approval"][data-highlight="true"] {
+  outline: 2px solid var(--term-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--term-selection);
+}
+
+[data-role="agent-approval"] .approval-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--term-warn);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+[data-role="agent-approval"] .approval-head-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  font-size: 12px;
+  line-height: 1;
+}
+
+[data-role="agent-approval"] .approval-cmd {
+  display: block;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--term-line);
+  background: var(--term-bg);
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--term-fg-2);
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
+}
+
+[data-role="agent-approval"] .approval-why {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--term-muted);
+}
+
+[data-role="agent-approval"] .approval-path {
+  margin: 0;
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--term-fg-2);
+  word-break: break-all;
+  user-select: all;
+}
+
+/* 「在确认卡上常显 AI 的效果评估」开启后出现在按钮上方的一行。 */
+[data-role="agent-approval"] .approval-effect {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px dashed var(--term-line-2);
+  background: var(--term-panel-2);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-muted);
+}
+
+[data-role="agent-approval"] .approval-effect b {
+  color: var(--term-fg-2);
+  font-weight: 600;
+}
+
+/* TASK-FIX17-J R5：审阅中一行（60 秒的等待必须有可见的「在干活」提示）。
+   只加规则、只用颜色令牌，不引入任何颜色字面量。 */
+.agent-reviewing {
+  margin: 0;
+  padding: 2px 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--term-muted);
+  font-style: normal;
+}
+
+[data-role="agent-step"] .agent-reviewing {
+  margin-top: 2px;
+}
+
+/* TASK-FIX17-J R5：确认卡上的「审阅判断：…」一行（没有 justification 就不画）。 */
+[data-role="agent-approval"] .approval-justification {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px dashed var(--term-line-2);
+  background: var(--term-panel-2);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-muted);
+}
+
+[data-role="agent-approval"] .approval-justification b {
+  color: var(--term-fg-2);
+  font-weight: 600;
+}
+
+[data-role="agent-approval"] .agent-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  /* 右侧留 40px 给右下角角标（L1-05：与设计稿的 40px 等效留白对齐）。 */
+  padding: 2px 40px 2px 0;
+}
+
+[data-role="agent-approval"] .agent-approval-actions button {
+  font-size: 12.5px;
+  padding: 3px 10px;
+}
+
+[data-role="agent-approval"] [data-role="approval-run"] {
+  background: var(--term-ok-soft);
+  border-color: var(--term-ok);
+  font-weight: 600;
+}
+
+[data-role="agent-approval"] [data-role="approval-rest"] {
+  border-color: var(--term-line-2);
+}
+
+[data-role="agent-approval"] [data-role="approval-skip"] {
+  border-color: var(--term-line-2);
+  color: var(--term-muted);
+}
+
+/* ---------------------------------------------------------------- *
+ * 审核角标四态（CHANGES-V4 §1.2 / §4 第 3 条：data-review 值不许改名）
+ * ok=绿 / caution=琥珀 / danger=红 / none=灰（审阅不可用必须是 none）
+ * ---------------------------------------------------------------- */
+
+[data-role="agent-approval"] [data-role="approval-review"] {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-radius: 5px;
+  border: 1px solid var(--term-line);
+  background: var(--term-panel-2);
+  color: var(--term-dim);
+  font-size: 12px;
+  line-height: 1;
+  cursor: help;
+}
+
+[data-role="approval-review"] .review-glyph {
+  pointer-events: none;
+}
+
+/* L1-13：20×20 的视觉不变，用透明 ::before 把命中区扩到 28×28。
+   注意包含块是按钮的 padding box（20 − 2×1px 边框 = 18px）：
+   inset:-4px 只有 26×26，必须是 -5px 才得到 18 + 2×5 = 28×28。 */
+[data-role="agent-approval"] [data-role="approval-review"]::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+[data-role="approval-review"][data-review="ok"] {
+  color: var(--term-ok);
+  border-color: var(--term-ok);
+  background: var(--term-ok-soft);
+}
+
+[data-role="approval-review"][data-review="caution"] {
+  color: var(--term-warn);
+  border-color: var(--term-warn);
+  background: var(--term-warn-soft);
+}
+
+[data-role="approval-review"][data-review="danger"] {
+  color: var(--term-danger);
+  border-color: var(--term-danger);
+  background: var(--term-danger-soft);
+}
+
+[data-role="approval-review"][data-review="none"] {
+  color: var(--term-dim);
+  border-color: var(--term-line);
+  background: var(--term-panel-2);
+}
+
+/* tooltip 两段：标题逐字「执行后会发生什么」「为什么需要你确认」。 */
+[data-role="approval-review-tip"] {
+  position: absolute;
+  right: -2px;
+  bottom: calc(100% + 8px);
+  width: 254px;
+  display: none;
+  padding: 9px 10px 10px;
+  border: 1px solid var(--term-line-2);
+  border-radius: var(--term-radius-lg);
+  background: var(--term-panel-2);
+  box-shadow: 0 18px 44px var(--term-shadow);
+  z-index: 90;
+  text-align: left;
+  cursor: default;
+  color: var(--term-fg);
+}
+
+[data-role="approval-review"]:hover [data-role="approval-review-tip"],
+[data-role="approval-review"]:focus-visible [data-role="approval-review-tip"],
+[data-role="approval-review"][data-open="true"] [data-role="approval-review-tip"] {
+  display: block;
+}
+
+[data-role="approval-review-tip"] b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--term-accent);
+}
+
+[data-role="approval-review-tip"] p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.68;
+  color: var(--term-fg);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+[data-role="approval-review-tip"] .rt-sep {
+  height: 1px;
+  background: var(--term-line);
+  margin: 8px 0;
+}
+
+[data-role="approval-review-tip"] .rt-foot {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--term-line);
+  font-family: var(--term-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--term-dim);
+}
+
+/* 总结块（data-role="agent-summary"）：字号大一号，前面一条细横线（§5.6）。 */
+[data-role="agent-summary"] {
+  padding: 8px 0 0;
+  border-top: 1px solid var(--term-line);
+  line-height: 1.7;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--term-fg);
+}
+
+[data-role="agent-summary"] .summary-lead {
+  font-size: 12px;
+  color: var(--term-muted);
+  margin-bottom: 4px;
+}
+
+/* 流式增量（AC13）：等宽但底色更淡，总结到来后消失。 */
+.agent-stream {
+  padding: 6px 8px;
+  border-radius: var(--term-radius);
+  background: var(--term-panel-2);
+  color: var(--term-fg-2);
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-error {
+  padding: 8px 10px;
+  border: 1px solid var(--term-danger);
+  border-radius: var(--term-radius);
+  color: var(--term-danger);
+  background: var(--term-danger-soft);
+  line-height: 1.5;
+}
+
+.agent-legacy {
+  border: 1px solid var(--term-border);
+  border-left: 3px solid var(--term-warn);
+  border-radius: var(--term-radius);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.agent-legacy[data-tone="auto"] {
+  border-left-color: var(--term-ok);
+}
+
+.agent-legacy[data-tone="error"] {
+  border-left-color: var(--term-danger);
+  color: var(--term-danger);
+}
+
+.agent-legacy .legacy-lead {
+  font-size: 12px;
+}
+
+.agent-legacy .legacy-meta {
+  font-size: 12px;
+  color: var(--term-muted);
+  font-family: var(--term-mono);
+}
+
+/* ------------------------------------------------------------------ *
+ * TASK-FIX17-D 新增的两个变量（问题 8 的「不透明浮层」+ 问题 10 的「红环黑心」）
+ *
+ * 为何写在这里而不是 tokens.css：本卡的「涉及文件/不许改」白名单明确写了
+ * `app/tokens.css` 不可改（B 批刚重写过那份文件，本批只能改 components.css /
+ * layout.css / ai-drawer.js / index.html）。PRD R2 同时要求「新增
+ * `--term-panel-solid` 并显式用它」——所以变量声明落在 components.css 的 `:root`。
+ * `:root` 规则不分位置都全页生效；components.css 在 tokens.css 之后加载，
+ * 且两个名字都不在 tokens.css 里，不会覆盖 B 批的任何派生量。
+ *
+ * 颜色依旧不写死：两个值都由现有 --novadesk-* / --term-* 派生（theme-tokens.md §5）。
+ * ------------------------------------------------------------------ */
+
+:root {
+  /* 浮层（下拉菜单）专用的**不透明**底色。
+     为何不能用 --term-panel-2：它在亮色下的历史值是 rgba(120,120,120,0.12)
+     （88% 透明），三处菜单叠在它上面就是「透明看不清」（问题 8 的根因）。
+     本卡不依赖 B 批把 --term-panel-2 改成实色：我们另起一个名字、从 novadesk 的
+     card 实色派生 —— card 往 fg 方向压 4%，仍是不透明实色（alpha == 1）。 */
+  --term-panel-solid: color-mix(in srgb, var(--novadesk-card) 96%, var(--novadesk-fg));
+
+  /* 忙碌态动作按钮的「深色圆心」（用户原话「红色周边黑色圆心」）。
+     两套主题都要接近黑：浅色主题的 fg 本身就是近黑（#1c1c21），深色主题
+     则用 bg 那侧的深色（#1a1a1e）。不写死 #000（theme-tokens.md §5 禁止）。 */
+  --term-busy-core: color-mix(in srgb, var(--novadesk-fg) 94%, var(--novadesk-bg));
+}
+
+/* 深色主题下的深色圆心：从 bg 侧取，避免拿浅色的 fg（#ededf1）当圆心。 */
+:root:where(.is-dark) {
+  --term-busy-core: color-mix(in srgb, var(--novadesk-bg) 88%, var(--novadesk-fg));
+}
+
+/* ------------------------------------------------------------------ *
+ * 输入区（TASK-FIX17-D R3/R4，重写 843-1126 段）
+ *
+ * 结构（ai-drawer.js 的 buildShell）：
+ *   .composer
+ *     .composer-topbar   ← flex 一行：模型下拉（左） / 动作按钮（右）
+ *     [data-role="model-menu"]  ← 绝对定位，锚点 = .composer（向上弹）
+ *     .composer-box      ← 只有 textarea（撑满，无内嵌按钮、无 grid、无 hint 行）
+ *
+ * 相对 V4-E 的三处删除：
+ *   * `.composer-box` 的 grid-template-areas（"model input send" / "hint hint send"）
+ *   * `.composer-hint` 的全部规则（提示现在是 textarea 的 placeholder）
+ *   * `[data-role="agent-send"]` / `[data-role="agent-stop"]`（合成 `composer-action`）
+ * ------------------------------------------------------------------ */
+
+[data-role="ai-drawer"] .composer {
+  position: relative;
+  flex: 0 0 auto;
+  border-top: 1px solid var(--term-line);
+  /* TASK-FIX17-F2（F-13）：原来是非对称的 9/10/8；换成令牌后左右对称（刻意）。 */
+  padding: var(--space-4) var(--space-5) var(--space-4);
+  background: var(--term-panel-bg);
+}
+
+/* 顶栏：模型下拉靠左、动作按钮靠右，同一行。
+   `justify-content: space-between` + 左项 `min-width: 0` 保证模型名过长时
+   只截断自己，不把按钮挤出抽屉。 */
+[data-role="ai-drawer"] .composer-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 var(--space-3);
+  min-width: 0;
+}
+
+/* 输入框外框：**不再是 grid**。块级容器 + 一个撑满的 textarea。 */
+[data-role="ai-drawer"] .composer-box {
+  position: relative;
+  min-width: 0;
+  /* TASK-FIX17-F2（F-09）：textarea 单行只有 19.375px 高，低于 24px 的命中下限。
+     给外框一个 32px 的下限，让整个框（含 1px 边框与上下 padding）成为可点区。
+     不用 `display:flex; align-items:center` 去居中：那会把 textarea 的内容盒
+     钉死，多行时外框不再跟内容长高（autoGrow 写的是 textarea 的 style.height）。
+     上下 padding 取 5px 而不是 4px：5 + 19.375 + 5 + 2 = 31.375，离 32 只差
+     0.6px，单行时文字看起来就是垂直居中的（4px 时差 2.6px，明显偏上）；
+     两行起 textarea 自己就超过 min-height，外框继续跟着长。 */
+  min-height: 32px;
+  box-sizing: border-box;
+  display: block;
+  padding: 5px 8px;
+  /* TASK-FIX17-F（F-05）：输入框边界必须 ≥3:1（skill：control boundaries need 3:1）。
+     修前 --term-line-2 在浅底只有 1.82:1、深底 2.61:1，输入框看起来“没有边”。
+     --term-line-3 浅底 3.09:1、深底 4.73:1。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius-lg);
+  background: var(--term-bg);
+  transition: border-color 0.12s ease;
+}
+
+[data-role="ai-drawer"] .composer-box:focus-within {
+  /* TASK-FIX17-F（F-06）：聚焦态必须比常态更显眼。原来 accent-line 在浅/深底
+     只有 2.5/1.9:1，比修好后的常态 3.09/4.73 还淡；焦点环直接用 accent。 */
+  border-color: var(--term-focus);
+}
+
+[data-role="ai-drawer"] [data-role="agent-input"] {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 19.375px;
+  box-sizing: content-box;
+  max-height: none;
+  border: 0;
+  outline: none;
+  background: none;
+  resize: none;
+  font: 12.5px / 1.55 var(--novadesk-font);
+  color: var(--term-fg-2);
+  padding: 0;
+  overflow-y: auto;
+}
+
+/* R3（AC4）：提示就是 placeholder —— 空输入时可见，一打字就被浏览器原生覆盖。
+   颜色用 --term-dim（比正文弱一档），不能靠透明度叠色（quality-guidelines 门槛四）。 */
+[data-role="ai-drawer"] [data-role="agent-input"]::placeholder {
+  color: var(--term-dim);
+  opacity: 1;
+}
+
+/* 顶部拖拽把手：与设计稿的 composer-grip 同一套语言。 */
+[data-role="ai-drawer"] .composer-grip {
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 10px;
+  display: grid;
+  place-items: center;
+  cursor: ns-resize;
+  z-index: 2;
+  touch-action: none;
+}
+
+[data-role="ai-drawer"] .composer-grip::before {
+  content: "";
+  width: 36px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--term-dim);
+  /* 加宽用 scaleX：过渡 width 会重排，scale 只合成。 */
+  transform: scaleX(1);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+[data-role="ai-drawer"] .composer-grip:hover::before,
+[data-role="ai-drawer"] .composer[data-resizing="true"] .composer-grip::before {
+  transform: scaleX(1.1667); /* 42 / 36：视觉宽度与原来一致 */
+  background: var(--term-accent);
+}
+
+/* 模型名：纯文本按钮，无边框、无常态底色，只有一枚 9px 下箭头。
+   TASK-FIX17-D R3：从输入框里搬到了顶栏左侧；**高度与右侧动作按钮一致（34px）**，
+   否则两者垂直居中对齐后 `top` 相差 6px，AC3（同一行 ≤ 2px）就不成立。
+   仍然最多占顶栏 60% 宽度（`min-width: 0` + `.model-label` 的 text-overflow 才生效）。 */
+[data-role="ai-drawer"] [data-role="model-select"] {
+  flex: 0 1 auto;
+  justify-self: start;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 34px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--term-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  max-width: 60%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+[data-role="ai-drawer"] [data-role="model-select"] .model-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="ai-drawer"] [data-role="model-select"]:hover,
+[data-role="ai-drawer"] [data-role="model-select"][aria-expanded="true"] {
+  background: var(--term-raise);
+  color: var(--term-fg-2);
+}
+
+[data-role="ai-drawer"] [data-role="model-select"][data-gateway="down"] {
+  color: var(--term-warn);
+}
+
+[data-role="ai-drawer"] .model-caret {
+  flex: 0 0 auto;
+  /* F-15：9px → 11px。caret 是几何符号不是正文，11px 与旁边 12px 的模型名搭配
+     不显重（实拍核对过 composer 局部图），所以不降到 10px。 */
+  font-size: 12px;
+  line-height: 1;
+  color: var(--term-dim);
+}
+
+/* TASK-FIX17-L4 R4：推理强度下拉（模型按钮**右侧**，同一行，宽约 96px）。
+   只新增规则，不改上面既有的模型按钮几何。颜色全走变量（F 批规矩）：
+   边界 --term-line-3（浅 3.09:1 / 深 4.73:1），聚焦 --term-focus。 */
+[data-role="ai-drawer"] .composer-topbar [data-role="conversation-reasoning"] {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 96px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--term-muted);
+  background: var(--term-bg);
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+}
+
+[data-role="ai-drawer"] .composer-topbar [data-role="conversation-reasoning"]:focus-visible {
+  border-color: var(--term-focus);
+  outline: none;
+}
+
+/* 不支持推理 / 清单为空时整个下拉隐藏（不给禁用态：虚线灰框会被误读成坏控件）。 */
+[data-role="ai-drawer"] .composer-topbar [data-role="conversation-reasoning"][hidden] {
+  display: none;
+}
+
+/* 顶栏现在有三个子项（模型 / 推理 / 动作）。`justify-content: space-between`
+   会把中间项推到中间；auto margin 先吃掉剩余空间，让动作按钮仍靠右、
+   推理下拉紧贴模型按钮右侧。 */
+[data-role="ai-drawer"] .composer-topbar [data-role="composer-action"] {
+  margin-left: auto;
+}
+
+/* 模型菜单：锚点是 `.composer`（position:relative），向上弹。
+   bottom: calc(100% - 6px) 让菜单底边落在顶栏之上；
+   `--term-panel-solid` 是**显式的不透明实色**（见 tokens.css 的说明）：
+   这里不能用 `--term-panel-2` 这类可能带 alpha 的派生色 —— 问题 8 的根因就是
+   菜单底色 88% 透明，底下的抽屉文字透上来，亮色下完全看不清。 */
+[data-role="ai-drawer"] [data-role="model-menu"] {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 2px;
+  left: 10px;
+  right: auto;
+  min-width: 236px;
+  max-width: calc(100% - 20px);
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 5;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--term-border);
+  border-radius: var(--term-radius-lg);
+  background: var(--term-panel-solid);
+  box-shadow: 0 8px 24px var(--term-shadow);
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"][hidden] {
+  display: none;
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"] .menu-label {
+  padding: 6px 8px 4px;
+  font-size: 12px;
+  color: var(--term-dim);
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"] .model-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--term-radius);
+  background: transparent;
+  color: var(--term-fg);
+  text-align: left;
+  font-size: 12px;
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"] .model-item:hover {
+  background: var(--term-raise);
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"] .model-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"] .model-item b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"] .model-item small {
+  color: var(--term-dim);
+  font-size: 12px;
+}
+
+[data-role="ai-drawer"] [data-role="model-menu"] .model-item .model-check {
+  flex: 0 0 auto;
+  color: var(--term-accent);
+}
+
+/* ------------------------------------------------------------------ *
+ * 单一动作按钮（TASK-FIX17-D R4 / 问题 10 / AC6 / AC7）
+ *
+ * 一个元素两种形态，靠 `.is-busy` 切换。**不做两个按钮互相显隐**：
+ * 那样 DOM 一变，焦点会掉、页读会重报一次，视觉上还会「跳一下」。
+ *
+ *   空闲（无 .is-busy）：实心圆 --term-accent + ↑
+ *   忙碌（.is-busy）    ：3px --term-danger 环 + 「深色圆心」——深色圆心由
+ *                        background: var(--term-busy-core) 提供（浅色主题取自 fg 那侧、
+ *                        深色主题取自 bg 那侧，均见本文件顶部的 :root 声明），
+ *                        图标本身用 --term-danger，让「点它能停」在两种主题下都一眼看见。
+ * ------------------------------------------------------------------ */
+
+[data-role="ai-drawer"] .composer-action {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--term-accent);
+  color: var(--term-accent-fg);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+[data-role="ai-drawer"] .composer-action > svg {
+  display: block;
+  pointer-events: none;
+}
+
+[data-role="ai-drawer"] .composer-action:hover:not(:disabled) {
+  background: var(--term-fg-2);
+  color: var(--term-bg);
+}
+
+[data-role="ai-drawer"] .composer-action.is-busy {
+  /* 红环：border 参与盒模型，所以内径 = 34 - 2×3 = 28px 的深色圆心。 */
+  background: var(--term-busy-core);
+  border: 3px solid var(--term-danger);
+  color: var(--term-danger);
+}
+
+[data-role="ai-drawer"] .composer-action.is-busy:hover {
+  background: var(--term-busy-core);
+  box-shadow: 0 0 0 3px var(--term-danger-soft);
+}
+/* 只有「输入为空且不在跑」会 disabled（R4 逐字：忙碌时永远可点 = 能停）。
+   视觉上**仍然保持发送形态**（实心主色圆 + ↑）：全局 `button[disabled]` 已经给了
+   `opacity: .6`，再换底色会让它变成一个「看不出是什么」的灰块，反而更差。 */
+[data-role="ai-drawer"] .composer-action:disabled {
+  background: var(--term-accent);
+  color: var(--term-accent-fg);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * toast（§6.3）：右下角，常驻不自动消失。
+ * ------------------------------------------------------------------ */
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--term-warn);
+  border-left: 3px solid var(--term-warn);
+  border-radius: var(--term-radius);
+  background: var(--term-panel-bg);
+  color: var(--term-fg);
+  box-shadow: 0 6px 18px var(--term-shadow);
+  font-size: 12px;
+}
+
+.toast-dot {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--term-danger);
+  color: var(--term-danger-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.toast-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+[data-role="toast-text"] {
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.toast-command {
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--term-selection);
+  word-break: break-all;
+}
+
+.toast-why {
+  font-size: 12px;
+  color: var(--term-muted);
+  line-height: 1.5;
+}
+
+.toast-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toast-actions [data-role="toast-action"] {
+  padding: 2px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--term-warn-soft);
+  border-color: var(--term-warn);
+}
+
+.toast-close {
+  min-width: 28px;
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1.4;
+  border: none;
+  font-size: 14px;
+  color: var(--term-muted);
+}
+
+/* ------------------------------------------------------------------ *
+ * 设置模态（§6.4）
+ * ------------------------------------------------------------------ */
+
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: var(--term-backdrop);
+}
+
+.settings-backdrop[hidden] {
+  display: none;
+}
+
+.settings-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  box-sizing: border-box;
+  border: 1px solid var(--term-border);
+  border-radius: var(--term-panel-radius);
+  background: var(--term-panel-bg);
+  color: var(--term-fg);
+  box-shadow: 0 12px 40px var(--term-shadow);
+  overflow: hidden;
+}
+
+.settings-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--term-gap);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--term-border);
+}
+
+.settings-title {
+  margin: 0;
+  font-size: 14px;
+}
+
+.settings-x {
+  /* TASK-FIX17-F（F-08）：Web 指针目标最小 24 CSS px（skill：Web 24 CSS px）。
+     修前高度只有 22.4px。改高度不改变头部的其它几何，眼睛不受影响。 */
+  height: 24px;
+  min-width: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  border: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--term-muted);
+}
+
+.settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+}
+
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-block-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.settings-block-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--term-muted);
+  line-height: 1.5;
+}
+
+.autonomy-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 6px;
+}
+
+.autonomy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  padding: 8px;
+  border-radius: var(--term-radius);
+}
+
+.autonomy-card[data-selected="true"] {
+  border-color: var(--term-focus);
+  background: var(--term-selection);
+  box-shadow: 0 0 0 2px var(--term-selection);
+}
+
+.autonomy-title {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.autonomy-desc {
+  font-size: 12px;
+  color: var(--term-muted);
+  line-height: 1.5;
+  white-space: normal;
+}
+
+/* TASK-FIX17-F（F-04）：选中卡的底色是 accent 32% 叠白（浅色下 #c8c8cb），
+   弱文字压在上面只有 2.9:1（skill：正文 ≥ 4.5:1）。未选中卡不变；
+   选中卡里的说明文字换 fg-2 → 5.18:1，标题/正文层级不受影响。 */
+.autonomy-card[data-selected="true"] .autonomy-desc {
+  color: var(--term-fg-2);
+}
+
+.allowlist-add-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.allowlist-add-row [data-role="allowlist-input"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+  color: var(--term-fg);
+  background: var(--term-bg);
+  /* TASK-FIX17-F（F-05）：控件边界 ≥3:1（原 --term-border 浅色 1.16:1）。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+}
+
+.allowlist-add-row [data-role="allowlist-mode"],
+.settings-block [data-role="review-model-select"] {
+  flex: 0 0 auto;
+  height: 26px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  color: var(--term-fg);
+  background: var(--term-bg);
+  /* TASK-FIX17-F（F-05）：同 allowlist-input。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+}
+
+.settings-block [data-role="review-model-select"] {
+  align-self: flex-start;
+  min-width: 200px;
+  max-width: 100%;
+}
+
+/* TASK-FIX17-L4 R5：审阅模型的「推理强度」一行（模型选择下方）。
+   只新增规则；边界同样用 --term-line-3，聚焦用 --term-focus。 */
+.settings-block .settings-reasoning-row {
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-block .settings-reasoning-label {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--term-fg);
+}
+
+.settings-block [data-role="review-reasoning"] {
+  flex: 0 0 auto;
+  height: 26px;
+  box-sizing: border-box;
+  min-width: 132px;
+  max-width: 100%;
+  font: inherit;
+  font-size: 12px;
+  color: var(--term-fg);
+  background: var(--term-bg);
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+}
+
+.settings-block [data-role="review-reasoning"]:focus-visible {
+  border-color: var(--term-focus);
+  outline: none;
+}
+
+/* 模型不支持推理时禁用：与 allowlist 的禁用项同一套视觉（只降不透明度）。 */
+.settings-block [data-role="review-reasoning"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+[data-role="allowlist-list"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.allowlist-empty {
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+[data-role="allowlist-item"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--term-border);
+  border-radius: var(--term-radius);
+  min-width: 0;
+}
+
+[data-role="allowlist-item"][data-enabled="false"] {
+  opacity: 0.6;
+}
+
+[data-role="allowlist-item"] .allowlist-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-role="allowlist-item"] .allowlist-pattern {
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="allowlist-item"] .allowlist-mode-badge {
+  flex: 0 0 auto;
+  font-size: 12px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--term-accent-soft);
+  color: var(--term-muted);
+}
+
+[data-role="allowlist-item"] .allowlist-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+
+[data-role="allowlist-item"] .allowlist-actions button {
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+[data-role="allowlist-item"] [data-role="allowlist-remove"] {
+  border-color: var(--term-danger);
+  color: var(--term-danger);
+}
+
+/* ---- 内置只读白名单（TASK-FIX17-I R3）----
+   只在本段内新增；颜色一律用 --term-* 变量，不写字面量。 */
+
+.builtin-allowlist-add-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.builtin-allowlist-add-row [data-role="builtin-input"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 清单自身滚动：内置条目有 60+ 条，撑高整个设置模态会让下面的
+   审阅模型 / 下载目录 / 保存按钮全部跑出视口（PRD R3 明确要求）。 */
+[data-role="builtin-allowlist-list"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.builtin-allowlist-empty {
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+[data-role="builtin-allowlist-item"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--term-border);
+  border-radius: var(--term-radius);
+  min-width: 0;
+}
+
+[data-role="builtin-allowlist-item"] .builtin-allowlist-rule {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="builtin-allowlist-item"] .builtin-edit-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+}
+
+[data-role="builtin-allowlist-item"] .builtin-allowlist-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+
+[data-role="builtin-allowlist-item"] .builtin-allowlist-actions button {
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+[data-role="builtin-allowlist-item"] [data-role="builtin-remove"] {
+  border-color: var(--term-danger);
+  color: var(--term-danger);
+}
+
+.builtin-allowlist-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.builtin-allowlist-count {
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+.settings-block [data-role="builtin-allowlist-status"] {
+  min-height: 16px;
+  margin: 4px 0 0;
+}
+
+.settings-block [data-role="builtin-allowlist-status"][data-tone="error"] {
+  color: var(--term-danger);
+}
+
+.settings-block [data-role="base-prompt"] {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 88px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 6px 8px;
+  color: var(--term-fg);
+  background: var(--term-bg);
+  /* TASK-FIX17-F（F-05）：多行输入框边界 ≥3:1。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+}
+
+[data-role="gateway-info"] {
+  font-family: var(--term-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-muted);
+  padding: 6px 8px;
+  border: 1px dashed var(--term-border);
+  border-radius: var(--term-radius);
+  word-break: break-all;
+}
+
+.settings-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--term-gap);
+  padding: 8px 12px;
+  border-top: 1px solid var(--term-border);
+}
+
+[data-role="settings-status"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--term-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.5s ease;
+}
+
+[data-role="settings-status"][data-fading="true"] {
+  opacity: 0;
+}
+
+[data-role="settings-status"][data-tone="ok"] {
+  color: var(--term-ok);
+}
+
+[data-role="settings-status"][data-tone="error"] {
+  color: var(--term-danger);
+}
+
+[data-role="settings-status"][data-tone="info"] {
+  color: var(--term-muted);
+}
+
+[data-role="settings-save"] {
+  padding: 3px 16px;
+  font-weight: 600;
+  background: var(--term-selection);
+}
+
+/* 设置页「日志」block（TASK-FIX17-E R4）：两个按钮靠左、同一行。
+   只新增这一段，不改动上面的既有段落；颜色一律走变量（不引入任何字面量）。 */
+.settings-block .settings-log-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-block .settings-log-actions button {
+  flex: 0 0 auto;
+  padding: 2px 12px;
+}
+
+.settings-block [data-role="logs-status"] {
+  font-family: var(--term-mono);
+  font-size: 12px;
+  color: var(--term-muted);
+  word-break: break-word;
+}
+
+/* 设置页「关于 / 更新」block（TASK-FIX17-G R2）。
+   只新增这一段；颜色全部走现有变量（F 批规矩：不引入字面量）。 */
+.settings-about-row {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-fg);
+  word-break: break-all;
+}
+
+.settings-about-row a {
+  color: var(--term-accent);
+  text-underline-offset: 2px;
+}
+
+.settings-about-muted {
+  color: var(--term-muted);
+}
+
+.settings-block .settings-update-row {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-block [data-role="update-check"] {
+  flex: 0 0 auto;
+  padding: 2px 12px;
+  /* F 批定下的控件边界：--term-line-3 浅色 3.09:1 / 深色 4.73:1。 */
+  border: 1px solid var(--term-line-3);
+}
+
+.settings-block [data-role="update-check"]:focus-visible {
+  border-color: var(--term-focus);
+}
+
+[data-role="update-status"] {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--term-muted);
+  word-break: break-word;
+}
+
+[data-role="update-status"][data-tone="ok"] {
+  color: var(--term-ok);
+}
+
+[data-role="update-status"][data-tone="error"] {
+  color: var(--term-danger);
+}
+
+[data-role="update-status"][data-tone="info"] {
+  color: var(--term-muted);
+}
+
+[data-role="update-status"] a {
+  color: var(--term-accent);
+}
+
+.settings-howto {
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+.settings-howto summary {
+  width: fit-content;
+  cursor: pointer;
+  border-radius: var(--term-radius);
+}
+
+.settings-howto-text {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border: 1px dashed var(--term-border);
+  border-radius: var(--term-radius);
+  background: var(--term-bg);
+  color: var(--term-fg-2);
+  font-family: var(--term-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 确认卡（模态）：Esc 关闭、焦点陷阱由 JS 负责。 */
+
+[data-role="confirm-backdrop"] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--term-selection);
+  z-index: 20;
+}
+
+[data-role="confirm-backdrop"][hidden] {
+  display: none;
+}
+
+[data-role="confirm-card"] {
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 16px;
+  border: 2px solid var(--term-danger);
+  border-radius: var(--term-radius);
+  background: var(--term-panel-bg);
+  color: var(--term-fg);
+}
+
+[data-role="confirm-card"] h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+[data-role="confirm-card"] .ai-command {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+/* ------------------------------------------------------------------ *
+ * 主机面板 / 连接表单 / 指纹核对卡 / 文件树（TASK-V2-B §2.6）
+ *
+ * 关键：`.hosts-panel` 是 position: fixed 的**覆盖层**（从 rail 右侧滑出），
+ * 不是 .main 的 flex 子项 —— 所以打开面板不会改变 xterm 的可用宽度，
+ * A 卡 829x721 下 106 列的基线不会被破坏（验收 E8）。
+ * ------------------------------------------------------------------ */
+
+[data-role="rail"] button[data-connected="true"]::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--term-ok);
+}
+
+[data-role="hosts-panel"] {
+  position: fixed;
+  /* top 由 hosts-panel.js 按标签栏底边现算（不遮标签栏），这里只给兜底值。 */
+  top: 0;
+  left: var(--term-rail-width);
+  bottom: 0;
+  width: var(--term-hosts-width);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+  border-right: 1px solid var(--term-border);
+  border-radius: 0 var(--term-panel-radius) var(--term-panel-radius) 0;
+  background: var(--term-panel-bg);
+  box-shadow: 0 8px 24px var(--term-shadow);
+}
+
+[data-role="hosts-panel"][hidden] {
+  display: none;
+}
+
+[data-role="hosts-panel"] .hosts-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--term-gap);
+  padding: 8px;
+  border-bottom: 1px solid var(--term-border);
+}
+
+[data-role="hosts-panel"] .hosts-title {
+  flex: 1 1 auto;
+  font-size: 13px;
+}
+
+[data-role="hosts-panel"] .hosts-header button {
+  padding: 1px 8px;
+  font-size: 12px;
+}
+
+/* TASK-FIX17-C R4（问题 16）：原来的 `.hosts-tabs` 与它里面的
+   「文件面板」按钮（`hosts-open-files`）已删。那个容器里只有这一个按钮，
+   删按钮后就是个空条 —— 所以样式一并去掉，不留真空。
+   文件面板的唯一入口是左侧 rail 的 `rail-files`。 */
+
+[data-role="hosts-panel"] .hosts-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+  /* TASK-G U04：把 body 变成 flex 列，让 host-list 撑满、空态在里面垂直居中。
+     列表非空时 host-list 也只是「撑满 + 顶部排」，视觉不变。 */
+  display: flex;
+  flex-direction: column;
+}
+
+[data-role="hosts-panel"] [data-role="host-list"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-role="hosts-panel"] .hosts-footer {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border-top: 1px solid var(--term-border);
+}
+
+[data-role="hosts-panel"] .hosts-footer button {
+  width: 100%;
+}
+
+/* TASK-G U04：主机面板空态。原来只有一行 12px 灰字贴在 body 顶部，而
+   「+ 添加主机」按钮在面板最底部（实测相隔约 630px），文案里的「点下面」
+   在空间上失效；最弱的一行字又承担了最重要的信息。改成 body 内整体居中
+   的「标题 + 一句说明 + 主按钮」，提示与动作在一起。 */
+.hosts-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  /* body 有确定高度（flex: 1 1 auto）→ 百分比 min-height 能解析，空态在整块
+     可用高度里居中，而不是贴在顶部、按钮留在 600px 之外的面板底部。 */
+  min-height: 100%;
+  padding: var(--space-4) var(--space-3);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.hosts-empty-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--term-fg);
+}
+
+.hosts-empty-hint {
+  margin: 0;
+  max-width: 26ch;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-muted);
+}
+
+.hosts-empty-cta {
+  margin-top: var(--space-1);
+  border: 1px solid var(--term-accent);
+  background: var(--term-accent);
+  color: var(--term-accent-fg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.hosts-empty-cta:hover {
+  background: var(--term-fg-2);
+  border-color: var(--term-fg-2);
+  color: var(--term-bg);
+}
+
+.hosts-empty-cta:focus-visible {
+  border-color: var(--term-fg);
+}
+
+/* 主机列表项：默认只显示 name + addr；工具按钮 hover / focus / 右键时出现。 */
+[data-role="host-item"] {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-radius: var(--term-radius);
+}
+
+[data-role="host-item"]:hover,
+[data-role="host-item"]:focus-within,
+[data-role="host-item"][data-tools="true"] {
+  background: var(--term-selection);
+}
+
+[data-role="host-item"] [data-role="host-open"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border: none;
+  text-align: left;
+  background: transparent;
+}
+
+[data-role="host-item"] .host-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--term-border);
+}
+
+[data-role="host-item"][data-connected="true"] .host-dot {
+  background: var(--term-ok);
+}
+
+[data-role="host-item"] .host-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+[data-role="host-item"] .host-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="host-item"] .host-addr {
+  font-size: 12px;
+  color: var(--term-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="host-item"] .host-item-tools {
+  /* L1-03：工具默认可见（弱化），hover/focus/右键时提亮；触控设备没有 hover。 */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+}
+
+[data-role="host-item"]:hover .host-item-tools,
+[data-role="host-item"]:focus-within .host-item-tools,
+[data-role="host-item"][data-tools="true"] .host-item-tools {
+  opacity: 1;
+}
+
+[data-role="host-item"] .host-item-tools button {
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  font-size: 12px;
+  border-color: transparent;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* 连接表单（复用 confirm-backdrop 模态壳）。 */
+[data-role="host-form-card"],
+[data-role="host-trust-card"] {
+  width: min(460px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--term-border);
+  border-radius: var(--term-radius);
+  background: var(--term-panel-bg);
+  color: var(--term-fg);
+  font-size: 13px;
+}
+
+[data-role="host-trust-card"] {
+  border: 2px solid var(--term-warn);
+}
+
+[data-role="host-trust-card"][data-mismatch="true"] {
+  border-color: var(--term-danger);
+}
+
+[data-role="host-form-card"] h2,
+[data-role="host-trust-card"] h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.host-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.host-field-label {
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.host-field input,
+.host-field select,
+.host-field textarea {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  color: var(--term-fg);
+  background: var(--term-bg);
+  /* TASK-FIX17-F（F-05）：同 .composer-box / .file-panel-path，
+     表单控件的边界是它唯一的可见标识，必须 ≥3:1。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+}
+
+.host-field-hint {
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.host-key-row {
+  display: flex;
+  gap: 4px;
+}
+
+.host-key-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[data-role="host-form-status"] {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  min-height: 1.2em;
+}
+
+[data-role="host-form-status"][data-tone="ok"] {
+  color: var(--term-ok);
+  font-weight: 600;
+}
+
+[data-role="host-form-status"][data-tone="error"] {
+  color: var(--term-danger);
+  font-weight: 600;
+}
+
+.host-form-actions {
+  display: flex;
+  gap: var(--term-gap);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* 指纹核对卡 */
+.host-trust-lead {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.host-trust-label {
+  display: block;
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.host-trust-fingerprint {
+  display: block;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  word-break: break-all;
+  user-select: all;
+  margin-bottom: 10px;
+}
+
+/* 文件树 */
+[data-role="file-tree"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 6px;
+  overflow: hidden;
+}
+
+.file-tree-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--term-border);
+}
+
+.file-tree-bar button {
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.file-tree-bar [data-role="file-path"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.file-tree-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-top: 4px;
+}
+
+.file-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 3px 4px;
+  border: none;
+  border-radius: var(--term-radius);
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+}
+
+.file-tree-row:hover {
+  background: var(--term-selection);
+}
+
+.file-tree-icon {
+  flex: 0 0 auto;
+}
+
+.file-tree-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-tree-meta {
+  flex: 0 0 var(--term-file-meta-width);
+  text-align: right;
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.file-tree-empty {
+  margin: 8px 2px;
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.file-tree-empty[data-tone="error"] {
+  color: var(--term-danger);
+}
+
+/* 标签上的本地/远程图标 */
+[data-role="tab-kind"] {
+  flex: 0 0 auto;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+[data-role="tab"][data-kind="remote"] [data-role="tab-kind"] {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ *
+ * 「+」新建菜单（0.3.0：只剩主机分组，本机条目与 shell 下拉已删）
+ * 只引用变量；置灰的「未安装」项靠 [disabled] 的既有样式（opacity）。
+ * ------------------------------------------------------------------ */
+
+/* 「+」下拉：body 级浮层（tabbar 是 overflow-x:auto，裁不了它） */
+[data-role="tab-new-menu"] {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 232px;
+  max-width: 320px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 5px;
+  box-sizing: border-box;
+  border: 1px solid var(--term-border);
+  border-radius: var(--term-radius);
+  background: var(--term-panel-bg);
+  color: var(--term-fg);
+  box-shadow: 0 8px 24px var(--term-shadow);
+  font-size: 12.5px;
+}
+
+.tab-new-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tab-new-group + .tab-new-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--term-border);
+}
+
+/* TASK-G U03：单分组时不再输出「主机」分组标题（.tab-new-group-label 已随
+   createGroupLabel 一起删掉，那条规则留给将来多分组时恢复用不到就不留），
+   无主机时的「+ 添加主机」是菜单里的兜底动作，不是一条主机条目 ——
+   给它显式按钮外观，别和上面的说明文字糊成三行一样的东西。 */
+[data-role="tab-new-menu"] .tab-new-action {
+  justify-content: center;
+  gap: 0;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--term-line-3);
+  background: var(--term-panel-2);
+  color: var(--term-fg);
+  font-weight: 600;
+}
+
+[data-role="tab-new-menu"] button.tab-new-action:hover:not([disabled]) {
+  background: var(--term-selection);
+  border-color: var(--term-focus);
+}
+
+[data-role="tab-new-menu"] button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--term-radius);
+  text-align: left;
+  background: transparent;
+  color: inherit;
+}
+
+[data-role="tab-new-menu"] button:hover:not([disabled]) {
+  background: var(--term-selection);
+}
+
+.tab-new-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-new-meta {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.tab-new-hint {
+  margin: 2px 6px 4px;
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+/* ------------------------------------------------------------------ *
+ * TASK-V4-G：文件面板（终端下方的常驻区域）
+ *
+ * 分界必须同时有三样（CHANGES-V4 §4 第 15 条）：
+ *   ① 1px 亮线 `--term-line-3`
+ *   ② `inset 0 7px 14px` 内投影
+ *   ③ 常显的 46×4 把手
+ * 少一样就退回「看不出能拖」。
+ *
+ * 选中态只用底色 + 文字色 + 图标色（不带竖条 / 边框发光）。
+ * ------------------------------------------------------------------ */
+
+[data-role="file-panel-host"] {
+  flex: 0 0 auto;
+  min-width: 0;
+  position: relative;
+}
+
+[data-role="file-panel"] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 224px;
+  box-sizing: border-box;
+  min-height: 150px;
+  max-height: 520px;
+  background: var(--term-panel-bg);
+  border-top: 1px solid var(--term-line-3);
+  box-shadow: inset 0 7px 14px var(--term-shadow);
+  min-width: 0;
+  overflow: hidden;
+}
+
+[data-role="file-panel"][hidden] {
+  display: none;
+}
+
+[data-role="file-panel"][data-drop="true"] {
+  outline: 1px dashed var(--term-accent-line);
+  outline-offset: -5px;
+}
+
+/* 拖拽把手：常显，不再只在 hover 时冒出来。 */
+.file-panel-grip {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 11px;
+  cursor: ns-resize;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+}
+
+.file-panel-grip::before {
+  content: "";
+  width: 46px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--term-dim);
+  opacity: 1;
+  /* 加宽用 scaleX：过渡 width 会重排，scale 只合成。 */
+  transform: scaleX(1);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.file-panel-grip:hover::before,
+[data-role="file-panel"][data-drag="true"] .file-panel-grip::before {
+  transform: scaleX(1.5652); /* 72 / 46：视觉宽度与原来一致 */
+  background: var(--term-accent);
+}
+
+.file-panel-toolbar {
+  flex: 0 0 auto;
+  height: 34px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  /* TASK-FIX17-F2（F-13）：原来是非对称的 8/9；换成令牌后左右对称（刻意）。 */
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--term-line);
+  min-width: 0;
+}
+
+.file-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--term-fg-2);
+  padding: 0 2px;
+  flex: 0 0 auto;
+}
+
+.file-panel-path {
+  flex: 1 1 auto;
+  min-width: 60px;
+  /* TASK-FIX17-F2（F-09）：24 → 28，与 .file-panel-icon-btn（已 28）对齐，
+     同时正好填满 28px 高的 .file-panel-slot（切换路径 / 批量时高度不变）。
+     输入框默认是 content-box：不写这一行时 28px 只是内容高，加上 1px 边框
+     实际占 30px，在 28px 的 slot 里上下各溢出 1px，「正好填满」就不成立。 */
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 7px;
+  /* TASK-FIX17-F（F-05）：路径输入框的边界在浅色下修前是 #e3e3e8（1.16:1），
+     在深色下也是同一条线（1.15:1）—— 框看起来是“消失”的。line-3 是 3.09/4.73:1。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: 5px;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font: 12px / 1.5 var(--term-mono);
+  text-overflow: ellipsis;
+}
+
+.file-panel-path:focus {
+  /* TASK-FIX17-F（F-06）：这条 :focus 的 outline:none 会盖掉全局 :focus-visible 环，
+     所以边框本身就是唯一的焦点指示器，必须高对比（accent 在两种主题下 7:1+）。 */
+  outline: none;
+  border-color: var(--term-focus);
+}
+
+/* TASK-FIX17-C R1：定位按钮（常显内联 SVG，三态）。
+   TASK-FIX17-F2（F-09）：24 → 28，与路径框 / .file-panel-icon-btn 同高，
+   命中高度不再低于 24px 下限；图标字号不变，视觉上仍是一枚小按钮。 */
+.file-panel-locate {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  color: var(--term-muted);
+}
+
+.file-panel-locate:hover:not([disabled]) {
+  background: var(--term-raise);
+  color: var(--term-fg);
+}
+
+/* 三态：[data-state] 由 renderLocateButton() 写。
+   current = 「已经在这个目录」→ 弱化但仍在（AC2 要求「不能完全隐藏」）；
+   away = 可用，强调它是可点的（accent 色）；
+   no-terminal = 禁用（opacity 由全局 [disabled] 规则再压一层）。 */
+.file-panel-locate[data-state="current"] {
+  color: var(--term-dim);
+  opacity: 1;
+}
+
+.file-panel-locate[data-state="away"] {
+  color: var(--term-accent);
+}
+
+.file-panel-locate[data-state="away"]:hover {
+  color: var(--term-accent);
+}
+
+.file-panel-locate[data-state="no-terminal"] {
+  color: var(--term-dim);
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* R2 / AC4：路径输入框与批量操作条共用的槽位。
+   两个分支高度一致（28px）→ 切换时 `getBoundingClientRect().height` 不变。 */
+.file-panel-slot {
+  flex: 1 1 auto;
+  min-width: 60px;
+  height: 28px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+
+.file-panel-slot > .file-panel-path {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 批量操作条：已选 N 项 + 移动 / 删除 / 下载 + 取消。 */
+.file-panel-batch {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* TASK-FIX17-F2（F-09）：24 → 28，与 .file-panel-path 同高 ——
+     两个分支都填满 28px 的 .file-panel-slot，切换时高度完全不变。 */
+  height: 28px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--term-accent-line);
+  border-radius: 5px;
+  background: var(--term-accent-soft);
+  color: var(--term-accent);
+  overflow: hidden;
+}
+
+.file-panel-batch-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--term-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 批量条里的图标按钮：24×24，比工具栏默认的 28×28 小一档（行高 28px）。 */
+.file-panel-batch-btn,
+.file-panel-batch-cancel {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: var(--term-accent);
+  flex: 0 0 auto;
+}
+
+.file-panel-batch-btn:hover:not([disabled]),
+.file-panel-batch-cancel:hover {
+  background: var(--term-raise);
+  color: var(--term-fg);
+}
+
+.file-panel-batch-btn[data-tone="danger"] {
+  color: var(--term-danger);
+}
+
+.file-panel-batch-btn[data-tone="danger"]:hover:not([disabled]) {
+  background: var(--term-danger-soft);
+  color: var(--term-danger);
+}
+
+.file-panel-batch-cancel {
+  color: var(--term-muted);
+}
+
+.file-panel-batch[aria-busy="true"] {
+  opacity: 0.7;
+}
+
+.file-panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.file-panel-btn {
+  /* TASK-FIX17-F2（F-09）：24 → 28。工具栏 34px 高，28px 控件上下各 2.5px，不裁切。 */
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--term-line-3);
+  border-radius: 5px;
+  background: var(--term-panel-2);
+  color: var(--term-fg);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-panel-btn:hover {
+  background: var(--term-raise);
+}
+
+.file-panel-btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--term-muted);
+}
+
+.file-panel-btn-quiet:hover {
+  background: var(--term-panel-2);
+  color: var(--term-fg);
+}
+
+.file-panel-btn-accent {
+  background: var(--term-accent-soft);
+  border-color: var(--term-accent-line);
+  color: var(--term-accent);
+}
+
+.file-panel-btn-primary {
+  background: var(--term-accent);
+  border-color: var(--term-accent);
+  color: var(--term-bg);
+  font-weight: 600;
+}
+
+.file-panel-btn-danger {
+  border-color: var(--term-danger);
+  color: var(--term-danger);
+  background: var(--term-danger-soft);
+}
+
+.file-panel-btn[disabled] {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.file-panel-icon-btn {
+  /* L1-13：可点区 ≥28×28；图标字号不变，视觉上仍是一枚小按钮。 */
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--term-muted);
+  font-size: 12px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.file-panel-icon-btn:hover {
+  background: var(--term-raise);
+  color: var(--term-fg);
+}
+
+.file-panel-picker {
+  display: none;
+}
+
+/* 网格：横向铺开，列宽自适应（设计稿 D2：左 9px、右 14px 安全边距）。 */
+.file-panel-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  grid-auto-rows: 74px;
+  gap: 2px 4px;
+  /* TASK-FIX17-F2（F-13）：6/14/8/9 → 令牌。右边距从 14 收到 12 是刻意的
+     （滚动条占位仍在，见下面 overflow-y）；左右两边现在对称，条目不再贴边。 */
+  padding: var(--space-3) var(--space-6) var(--space-4) var(--space-4);
+  /* TASK-FIX-ACCEPT4：网格自己是滚动容器（滚动条高度按全量条目算，
+     由渲染层的上下 spacer 撑住）。overflow-y:auto + overflow-x:hidden：
+     横向永不滚动，纵向只滚这一块。 */
+  overflow-y: auto;
+  overflow-x: hidden;
+  align-content: start;
+  /* 滚到底时最后一行不要被 padding-bottom 挡；滚动锚定会干扰窗口重铺。 */
+  overflow-anchor: none;
+}
+
+/* 虚拟滚动的占位块：跨满整行，只贡献高度（不画任何东西）。
+   `grid-row: span N` 由 file-panel.js 按行数写；0 行时整块从 DOM 移除。 */
+.file-panel-grid > .file-panel-spacer {
+  grid-column: 1 / -1;
+  height: 100%;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.file-panel-entry {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--term-radius);
+  background: transparent;
+  text-align: left;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.file-panel-entry:hover {
+  background: var(--term-panel-2);
+}
+
+/* 选中态：只有底色 + 文字/图标提亮，没有竖条、没有发光描边。
+   TASK-FIX17-C R2：多选时同样只靠底色区分（`data-selected` 逐条写），
+   不给选中项加框 —— 一屏选十项会变成十个框，噪声盖过信息。 */
+.file-panel-entry[data-selected="true"] {
+  background: var(--term-accent-soft);
+}
+
+.file-panel-entry[data-selected="true"]:hover {
+  background: var(--term-accent-soft);
+}
+
+.file-panel-entry[data-selected="true"] .file-panel-fname {
+  color: var(--term-fg-2);
+}
+
+.file-panel-entry[data-selected="true"] .file-panel-ftype {
+  color: var(--term-accent);
+}
+
+.file-panel-ftype {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: var(--term-muted);
+  background: var(--term-panel-2);
+  flex: 0 0 auto;
+}
+
+.file-panel-ftype[data-kind="dir"] {
+  color: var(--term-accent);
+  background: var(--term-accent-soft);
+}
+
+.file-panel-ftype[data-kind="json"],
+.file-panel-ftype[data-kind="md"] {
+  color: var(--term-ok);
+}
+
+.file-panel-ftype[data-kind="js"],
+.file-panel-ftype[data-kind="ts"] {
+  color: var(--term-warn);
+}
+
+.file-panel-fname {
+  width: 100%;
+  font-size: 12.5px;
+  color: var(--term-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-panel-fmeta {
+  width: 100%;
+  font-size: 12px;
+  color: var(--term-dim);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: -2px;
+}
+
+/* L1-03：文件条目的「更多」入口常显（⋯），悬浮/选中时提亮。
+   TASK-FIX-UI-REST：点它不再在格子里展开一条 5 个文字按钮的横条（156px 宽，
+   比 110px 的格子还宽，左侧溢出 50px 盖住图标），而是弹面板级菜单
+   `.file-panel-action-menu`（见下方 .file-panel-action-menu 段）。 */
+.file-panel-more-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--term-muted);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.file-panel-entry:hover .file-panel-more-toggle,
+.file-panel-entry[data-selected="true"] .file-panel-more-toggle,
+.file-panel-entry .file-panel-more-toggle[aria-expanded="true"] {
+  opacity: 1;
+  color: var(--term-fg);
+  background: var(--term-raise);
+}
+
+/* TASK-FIX-UI-REST §6.3：文件条目的动作菜单。
+   挂在 `.file-panel` 根（不是 card、不是 grid）→ 不被 grid 的 overflow-y:auto
+   裁剪，也不会被虚拟滚动重渲染丢掉；坐标由 file-panel.js 的 clampMenuPosition
+   钳在面板 rect 内（宽度固定 120px，高度 = 项数 × 26 + 4，不依赖测量）。
+
+   TASK-FIX17-D R2（问题 8）：底色改 `--term-panel-solid`（不透明实色）。
+   为何不能用 `--term-panel-2`：它在亮色下的历史值是 rgba(120,120,120,0.12)，
+   叠在文件面板上就是「透明看不清」。边框 + 阴影给浮层边界感。 */
+.file-panel-action-menu {
+  position: absolute;
+  z-index: 12;
+  min-width: 120px;
+  box-sizing: border-box;
+  padding: 1px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--term-border);
+  border-radius: 6px;
+  background: var(--term-panel-solid);
+  box-shadow: 0 12px 30px var(--term-shadow);
+}
+
+.file-panel-action-menu[hidden] {
+  display: none;
+}
+
+.file-panel-action-menu[data-placement="above"] {
+  box-shadow: 0 -12px 30px var(--term-shadow);
+}
+
+.file-panel-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--term-fg);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-panel-menu-item:hover,
+.file-panel-menu-item:focus-visible {
+  outline: none;
+  background: var(--term-raise);
+  color: var(--term-fg-2);
+}
+
+.file-panel-menu-item[data-action="delete"]:hover,
+.file-panel-menu-item[data-action="delete"]:focus-visible {
+  background: var(--term-danger-soft);
+  color: var(--term-danger);
+}
+
+.file-panel-status {
+  flex: 0 0 auto;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  /* L1-16：与工具栏/网格统一 9px 左内边距。 */
+  padding: 0 10px 0 9px;
+  border-top: 1px solid var(--term-line);
+  font-size: 12px;
+  color: var(--term-dim);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.file-panel-empty {
+  grid-column: 1 / -1;
+  margin: 8px 2px;
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+.file-panel-empty[data-tone="error"] {
+  color: var(--term-danger);
+}
+
+/* 上传进度 */
+.file-panel-uploads {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 14px 6px 9px;
+  border-bottom: 1px solid var(--term-line);
+  background: var(--term-bg);
+  max-height: 96px;
+  overflow: auto;
+}
+
+.file-panel-upload {
+  display: grid;
+  grid-template-columns: minmax(90px, 190px) minmax(120px, 1fr) 48px;
+  align-items: center;
+  gap: 9px;
+  min-height: 22px;
+  padding: 1px 0;
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.file-panel-upload-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-panel-upload-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--term-raise);
+  overflow: hidden;
+}
+
+.file-panel-upload-bar i {
+  display: block;
+  height: 100%;
+  background: var(--term-accent);
+  transition: width 0.1s linear;
+}
+
+.file-panel-upload[data-state="done"] .file-panel-upload-bar i {
+  background: var(--term-ok);
+}
+
+.file-panel-upload[data-state="error"] .file-panel-upload-bar i {
+  background: var(--term-danger);
+}
+
+.file-panel-upload-pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 查看器 / 编辑器模态（复用 confirm-backdrop 壳） */
+/* 查看器 / 编辑器内层（外层仍是 confirm-card 的卡片壳）。 */
+.file-panel-modal {
+  width: min(820px, 84vw);
+  max-height: 74vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.file-panel-modal-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.file-panel-modal-head h2 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.file-panel-modal-path {
+  font: 12px / 1.5 var(--term-mono);
+  color: var(--term-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.file-panel-textarea {
+  flex: 1 1 auto;
+  min-height: 260px;
+  max-height: 56vh;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 8px 10px;
+  /* TASK-FIX17-F（F-05）：与路径框同一类控件，边界 ≥3:1。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font: 12px / 1.55 var(--term-mono);
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+
+.file-panel-textarea:focus {
+  outline: none;
+  border-color: var(--term-focus);
+}
+
+.file-panel-modal-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--term-muted);
+  word-break: break-all;
+}
+
+.file-panel-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.file-panel-modal-hint {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--term-dim);
+}
+
+.file-panel-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  /* TASK-FIX17-F（F-05）：同上。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font-size: 12px;
+}
+
+.file-panel-input:focus {
+  outline: none;
+  border-color: var(--term-focus);
+}
+
+.file-panel-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--term-muted);
+}
+
+/* TASK-FIX17-C R2：批量操作的确认卡里列出即将处理的路径。
+   最多 8 行（file-panel.js 截断并补「…另外 N 项」），超过就在这里滚。 */
+.file-panel-batch-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  max-height: 132px;
+  overflow: auto;
+  font: 12px / 1.6 var(--term-mono);
+  color: var(--term-muted);
+  word-break: break-all;
+}
+
+.file-panel-batch-more {
+  list-style: none;
+  margin-left: -16px;
+  color: var(--term-dim);
+}
+
+/* 批量移动的「用当前目录 / 用终端目录」快捷键那一行。 */
+.file-panel-batch-quick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 0.4.0：这里原本有一条 `html[data-files-open="true"] [data-role="ai-handle"]`
+   的位移规则 —— 旧的右缘竖条把手垂直居中，文件面板展开后会压住工具条的
+   「关闭」按钮。把手改成终端右上角的图标后，它离文件面板永远隔着整个终端区，
+   这条规则失去存在理由，删掉比留一条假的约束好。 */
+
+/* 文件面板内部：[hidden] 必须真的隐藏。
+   （作者样式里的 display: inline-flex / flex 会盖掉 UA 的 [hidden] { display:none }，
+   实测「回到终端目录」按钮与上传进度区都因此常显。） */
+[data-role="file-panel"] [hidden] {
+  display: none !important;
+}
+
+/* 文件面板的非危险模态（查看器 / 编辑器 / 新建 / 重命名）不要危险红框。 */
+[data-role="confirm-card"][data-tone="neutral"] {
+  border-color: var(--term-line-2);
+  width: auto;
+  max-width: min(880px, calc(100vw - 48px));
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------------ *
+ * V4-H：会话选择（抽屉头部）+ 会话下拉 + 上下文条 + 设置开关
+ * 规则来源：docs/mockups-v4/assets/v4.css（.ai-head / .sess / .sess-group /
+ * .src-badge / .menu-note）与 CHANGES-V4 §1.1（当前项只用底色，无竖线）。
+ * ------------------------------------------------------------------ */
+
+[data-role="ai-drawer"] .ai-head {
+  position: relative;
+  /* 抽屉头必须自成一层：会话下拉 z-index 40，时间线里的确认卡/角标不能盖到它上面。 */
+  z-index: 20;
+  gap: 4px;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions"] {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 会话选择按钮：标题 = 当前终端，副标题 = 当前会话。 */
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--term-radius);
+  background: transparent;
+  color: var(--term-fg-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"]:hover,
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"][aria-expanded="true"] {
+  background: var(--term-panel-2);
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-mark {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--term-accent-soft);
+  color: var(--term-accent);
+  font-size: 12px;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-main {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--term-fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-count {
+  font-size: 12px;
+  color: var(--term-dim);
+  flex: 0 0 auto;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-sep,
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-caret {
+  color: var(--term-dim);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-toggle"] .sess-sub {
+  font-size: 12px;
+  color: var(--term-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 新建会话按钮：图标尺寸与把手一致。 */
+[data-role="ai-drawer"] [data-role="agent-new"] {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--term-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+[data-role="ai-drawer"] [data-role="agent-new"]:hover {
+  background: var(--term-panel-2);
+  border-color: var(--term-line);
+  color: var(--term-fg-2);
+}
+
+/* 会话下拉：锚定头部下方，按终端分组。
+   TASK-FIX17-D R2（问题 8）：底色改 `--term-panel-solid`（不透明实色）——
+   `--term-panel-2` 在亮色下的历史值 88% 透明，会话下拉会透出下面的时间线文字。 */
+[data-role="ai-drawer"] [data-role="agent-sessions-menu"] {
+  position: absolute;
+  top: 46px;
+  left: 8px;
+  right: 8px;
+  z-index: 40;
+  max-height: min(58vh, 430px);
+  overflow: auto;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--term-border);
+  border-radius: var(--term-radius-lg);
+  background: var(--term-panel-solid);
+  box-shadow: 0 18px 44px var(--term-shadow);
+}
+
+[data-role="ai-drawer"] [data-role="agent-sessions-menu"][hidden] {
+  display: none;
+}
+
+[data-role="agent-sessions-menu"] .menu-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px 5px;
+  font-size: 12px;
+  color: var(--term-dim);
+}
+
+[data-role="agent-sessions-menu"] .menu-empty {
+  padding: 8px 9px;
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+[data-role="agent-sessions-menu"] .sess-group {
+  border-radius: 6px;
+}
+
+[data-role="agent-sessions-menu"] .sess-group + .sess-group {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid var(--term-line);
+}
+
+/* 当前分组：只用极淡底色 + 标题提亮，没有竖线（CHANGES-V4 §1.1 硬约束）。 */
+[data-role="agent-sessions-menu"] .sess-group[data-current="true"] {
+  background: var(--term-accent-soft);
+}
+
+[data-role="agent-sessions-menu"] .sess-group[data-current="true"] .gr-main b {
+  color: var(--term-fg-2);
+}
+
+[data-role="agent-sessions-menu"] .sess-group-head {
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--term-fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-role="agent-sessions-menu"] .sess-group-head:hover {
+  background: var(--term-raise);
+}
+
+[data-role="agent-sessions-menu"] .gr-chev {
+  flex: 0 0 auto;
+  color: var(--term-dim);
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+[data-role="agent-sessions-menu"] .sess-group-head[aria-expanded="false"] .gr-chev {
+  transform: rotate(-90deg);
+}
+
+[data-role="agent-sessions-menu"] .gr-ico {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  border: 1px solid var(--term-line);
+  background: var(--term-bg);
+  color: var(--term-muted);
+  font-size: 12px;
+}
+
+[data-role="agent-sessions-menu"] .sess-group[data-current="true"] .gr-ico {
+  color: var(--term-accent);
+  border-color: var(--term-accent-line);
+  background: var(--term-accent-soft);
+}
+
+[data-role="agent-sessions-menu"] .gr-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+[data-role="agent-sessions-menu"] .gr-main b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--term-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="agent-sessions-menu"] .gr-main small {
+  font-family: var(--term-mono);
+  font-size: 12px;
+  color: var(--term-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="agent-sessions-menu"] .gr-count {
+  margin-left: auto;
+  flex: 0 0 auto;
+  min-width: 24px;
+  text-align: center;
+  padding: 0 5px;
+  border: 1px solid var(--term-line);
+  border-radius: 999px;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--term-muted);
+}
+
+[data-role="agent-sessions-menu"] .sess-items {
+  padding: 1px 0 3px;
+}
+
+[data-role="agent-sessions-menu"] .sess-items[hidden] {
+  display: none;
+}
+
+/* 会话条目：当前项只用底色 + 文字色（data-current，无竖线）。 */
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--term-fg);
+  cursor: pointer;
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"]:hover {
+  background: var(--term-raise);
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"][data-current="true"] {
+  background: var(--term-accent-soft);
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"][data-current="true"] .mi-main b {
+  color: var(--term-fg-2);
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] .si-mark {
+  width: 16px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: var(--term-accent);
+  font-size: 12px;
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] .mi-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] .mi-main b,
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] .mi-main small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] .mi-main b {
+  font-size: 12px;
+  font-weight: 600;
+  /* L1-08：长标题最多两行，并用 title 提供全文。 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] .mi-main small {
+  font-size: 12px;
+  color: var(--term-dim);
+}
+
+/* 悬浮菜单（重命名 / 删除）：默认可见但弱化，hover/focus 时提亮（L1-03）。 */
+[data-role="agent-sessions-menu"] .sess-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"]:hover .sess-actions,
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"]:focus-within .sess-actions {
+  opacity: 1;
+}
+
+[data-role="agent-sessions-menu"] .sess-action {
+  /* L1-13：按钮视觉不变，命中区 ≥28×28。 */
+  min-width: 28px;
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--term-line);
+  border-radius: 4px;
+  background: var(--term-panel-2);
+  color: var(--term-muted);
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 5px;
+  cursor: pointer;
+}
+
+[data-role="agent-sessions-menu"] .sess-action:hover {
+  color: var(--term-fg-2);
+  border-color: var(--term-line-2);
+}
+
+[data-role="agent-sessions-menu"] .sess-action.danger:hover {
+  color: var(--term-danger);
+  border-color: var(--term-danger);
+}
+
+/* 来源徽标（AC4）：本机 `bash 5.2.37`；远程两行且宽度 ≤120px（D5）。 */
+[data-role="agent-sessions-menu"] [data-role="agent-session-badge"] {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  border: 1px solid var(--term-line);
+  background: var(--term-panel-bg);
+  color: var(--term-muted);
+  font-family: var(--term-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  min-width: 0;
+  max-width: 120px;
+  overflow: hidden;
+}
+
+[data-role="agent-session-badge"].k-local {
+  color: var(--term-ansi-cyan);
+  border-color: var(--term-ansi-cyan);
+  background: var(--term-panel-2);
+}
+
+[data-role="agent-session-badge"].k-ssh {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  height: 26px;
+  padding: 3px 6px;
+  line-height: 1.15;
+  color: var(--term-ansi-magenta);
+  border-color: var(--term-ansi-magenta);
+  background: var(--term-panel-2);
+}
+
+[data-role="agent-session-badge"] .sb-t,
+[data-role="agent-session-badge"] .addr {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-role="agent-session-badge"] .addr {
+  color: var(--term-dim);
+}
+
+[data-role="agent-sessions-menu"] .menu-note {
+  margin-top: 3px;
+  padding: 7px 9px 8px;
+  border-top: 1px solid var(--term-line);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--term-dim);
+}
+
+/* 上下文条：告诉用户 AI 在哪儿执行（本机 / 主机名 + shell + cwd）。 */
+[data-role="ai-drawer"] .ai-ctx {
+  flex: 0 0 auto;
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--term-line);
+  background: var(--term-panel-bg);
+  color: var(--term-muted);
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 0.3.0：无终端时整条隐藏。display:flex 特异性高于 [hidden]，必须显式兜底。 */
+[data-role="ai-drawer"] .ai-ctx[hidden] {
+  display: none;
+}
+
+[data-role="ai-drawer"] .ai-ctx b {
+  color: var(--term-fg-2);
+  font-weight: 600;
+}
+
+[data-role="ai-drawer"] .ai-ctx .ctx-path {
+  font-family: var(--term-mono);
+  color: var(--term-dim);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 设置页开关（data-role="setting-show-effect"）：默认关。 */
+.settings-block .settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.settings-block .settings-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-block .settings-row-main b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-block .settings-row-main small {
+  font-size: 12.5px;
+  color: var(--term-muted);
+  line-height: 1.5;
+}
+
+/* TASK-FIX17-F2（F-09）：轨道视觉 34×18 一点不能动（像素对位已验收），
+   但这个高度只有 18px，低于 24px 的命中下限。用透明 ::before 把命中盒补到
+   34×(18+6)=24px 高：上下各外扩 3px。开关在设置行里是孤立的（右侧没有邻接
+   可点目标，行高 34px > 24px），所以外扩不会盖住别人。
+   left/right 也各留 4px（就是卡片的命中宽 42px）—— 左右方向同样没有邻居。 */
+.settings-block [data-role="setting-show-effect"] {
+  flex: 0 0 auto;
+  position: relative;
+  width: 34px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--term-line-2);
+  border-radius: 999px;
+  background: var(--term-panel-2);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.settings-block [data-role="setting-show-effect"]::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -3px;
+  bottom: -3px;
+  border-radius: inherit;
+}
+
+.settings-block [data-role="setting-show-effect"] .switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--term-muted);
+  transition: transform 0.14s ease, background 0.12s ease;
+}
+
+.settings-block [data-role="setting-show-effect"][aria-checked="true"] {
+  background: var(--term-accent-soft);
+  border-color: var(--term-accent);
+}
+
+.settings-block [data-role="setting-show-effect"][aria-checked="true"] .switch-knob {
+  transform: translateX(16px);
+  background: var(--term-accent);
+}
+
+.settings-block [data-role="setting-show-effect"]:focus-visible {
+  outline: 2px solid var(--term-focus);
+  outline-offset: 2px;
+}
+
+/* 会话行内重命名输入（TASK-V4-H：不用 window.prompt，沙箱里会阻塞）。 */
+[data-role="agent-sessions-menu"] .sess-rename-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--term-accent);
+  border-radius: 4px;
+  background: var(--term-bg);
+  color: var(--term-fg-2);
+  font: 12px / 1.4 var(--novadesk-font);
+  outline: none;
+}
+
+/* 会话删除的行内二次确认（不用 window.confirm）。 */
+[data-role="agent-sessions-menu"] .sess-confirm {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 1px solid var(--term-danger);
+  border-radius: 5px;
+  background: var(--term-panel-2);
+  box-shadow: 0 6px 18px var(--term-shadow);
+  z-index: 2;
+}
+
+[data-role="agent-sessions-menu"] .sess-confirm-text {
+  font-size: 12px;
+  color: var(--term-danger);
+  white-space: nowrap;
+}
+
+[data-role="agent-sessions-menu"] [data-role="agent-session-item"] {
+  position: relative;
+}
+
+/* 触控设备没有 hover：主机工具、会话操作、文件「⋯」一律常显且不弱化。 */
+@media (hover: none) {
+  [data-role="host-item"] .host-item-tools,
+  [data-role="agent-sessions-menu"] .sess-actions,
+  .file-panel-more-toggle {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * markdown 渲染（TASK-FIX17-D R5，问题 12）
+ *
+ * 作用域收在 `[data-role="agent-summary-md"]`（ai-drawer.js 的 buildSummaryText
+ * 只在 markdown 真渲染成功时才写这个 data-role）。纯文本降级路径不受影响，
+ * 用户消息（agent-question）也不走这里。
+ *
+ * 硬要求（PRD R5）：代码块等宽 + 横向可滚动、不撑破抽屉；表格可读；链接主题色。
+ * 颜色一律用变量，不写死字面量（theme-tokens.md §5）。
+ * ------------------------------------------------------------------ */
+
+[data-role="agent-summary"] .summary-text[data-role="agent-summary-md"] {
+  /* markdown 出来的块级元素自己带换行，父规则里的 pre-wrap 会把 HTML 源码的
+     换行也画出来（每个 <li> 之间多一个空行），所以这里改回 normal。 */
+  white-space: normal;
+}
+
+[data-role="agent-summary-md"] > :first-child {
+  margin-top: 0;
+}
+
+[data-role="agent-summary-md"] > :last-child {
+  margin-bottom: 0;
+}
+
+[data-role="agent-summary-md"] p {
+  margin: 0 0 8px;
+  line-height: 1.7;
+}
+
+[data-role="agent-summary-md"] h1,
+[data-role="agent-summary-md"] h2,
+[data-role="agent-summary-md"] h3,
+[data-role="agent-summary-md"] h4,
+[data-role="agent-summary-md"] h5,
+[data-role="agent-summary-md"] h6 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--term-fg);
+}
+
+[data-role="agent-summary-md"] h1 {
+  font-size: 15px;
+}
+
+[data-role="agent-summary-md"] h2 {
+  font-size: 14px;
+}
+
+[data-role="agent-summary-md"] strong,
+[data-role="agent-summary-md"] b {
+  font-weight: 600;
+  color: var(--term-fg);
+}
+
+[data-role="agent-summary-md"] em,
+[data-role="agent-summary-md"] i {
+  font-style: italic;
+}
+
+[data-role="agent-summary-md"] del,
+[data-role="agent-summary-md"] s {
+  color: var(--term-muted);
+}
+
+/* 行内代码：等宽 + 淡底，和正文分开；`code` 在 `pre` 里时下面单独覆盖。 */
+[data-role="agent-summary-md"] code {
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--term-panel-solid);
+  color: var(--term-fg-2);
+  word-break: break-word;
+}
+
+/* 围栏代码块：等宽 + 主题化实色底 + **横向滚动**（不撑破 384px 的抽屉）。
+   不用 `white-space: pre-wrap`：代码换行会改变语义（复制的命令就废了）。 */
+[data-role="agent-summary-md"] pre {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--term-line);
+  border-radius: var(--term-radius);
+  background: var(--term-panel-solid);
+}
+
+[data-role="agent-summary-md"] pre code {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--term-fg);
+  /* 显式再写一次等宽：`pre code` 会覆盖 `code` 的 font-size/line-height，
+     字体族靠继承也能推到，但显式写死可以躲开「将来有人改了 code 的 font-family」
+     这种回归（AC8.4 直接断言这条 computed 值）。 */
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre;
+  word-break: normal;
+}
+
+/* 有序 / 无序列表：缩进 + 项目符号，列表项之间不额外空行。 */
+[data-role="agent-summary-md"] ul,
+[data-role="agent-summary-md"] ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+[data-role="agent-summary-md"] li {
+  margin: 2px 0;
+  line-height: 1.65;
+}
+
+[data-role="agent-summary-md"] li > p {
+  margin: 0;
+}
+
+/* 引用：左侧一条竖线 + 弱化文字。 */
+[data-role="agent-summary-md"] blockquote {
+  margin: 0 0 8px;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--term-line-2);
+  color: var(--term-muted);
+}
+
+/* 表格：`border-collapse` + 横向滚动容器（宽表不能把抽屉撑开）。 */
+[data-role="agent-summary-md"] table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 8px;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+[data-role="agent-summary-md"] th,
+[data-role="agent-summary-md"] td {
+  padding: 4px 8px;
+  border: 1px solid var(--term-line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+[data-role="agent-summary-md"] th {
+  background: var(--term-panel-solid);
+  font-weight: 600;
+  color: var(--term-fg);
+}
+
+/* 分隔线。 */
+[data-role="agent-summary-md"] hr {
+  height: 1px;
+  margin: 10px 0;
+  border: 0;
+  background: var(--term-line);
+}
+
+/* 链接：主题主色 + 下划线（不靠颜色当唯一载体，quality-guidelines 门槛三）。 */
+[data-role="agent-summary-md"] a {
+  color: var(--term-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+}
+
+[data-role="agent-summary-md"] a:hover {
+  color: var(--term-fg);
+}
+
+/* =====================================================================
+ * 下载与导出目录（TASK-FIX17-L1 R4）—— 只新增，不改上面任何既有规则。
+ *
+ * 颜色全部走既有 --term-* 变量（F 批规矩：不引入颜色字面量）。
+ * ===================================================================== */
+
+.settings-block[data-block="downloads"] .settings-download-row {
+  gap: 6px;
+  align-items: center;
+}
+
+.settings-block [data-role="download-dir"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  font-family: var(--term-mono);
+  padding: 2px 8px;
+  color: var(--term-fg);
+  background: var(--term-bg);
+  /* 与 allowlist-input 同一档边界（≥3:1）。 */
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+}
+
+.settings-block [data-role="download-dir-default"] {
+  flex: 0 0 auto;
+  padding: 2px 12px;
+}
+
+.settings-block [data-role="download-dir-default"]:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-block [data-role="download-dir-hint"] {
+  font-family: var(--term-mono);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+/* 文件面板底部的「已保存到 … / 打开所在文件夹」（只在下载到目录之后出现）。 */
+.file-panel-saved-hint {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 9px;
+  border-top: 1px solid var(--term-line);
+  background: var(--term-accent-soft);
+  min-width: 0;
+}
+
+.file-panel-saved-hint[hidden] {
+  display: none;
+}
+
+.file-panel-saved-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  color: var(--term-fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-panel-saved-reveal {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--term-fg);
+  background: var(--term-panel-2);
+  border: 1px solid var(--term-line-3);
+  border-radius: var(--term-radius);
+  cursor: pointer;
+}
+
+.file-panel-saved-reveal:hover,
+.file-panel-saved-reveal:focus-visible {
+  background: var(--term-raise);
+  color: var(--term-fg-2);
+}
+
+/* ------------------------------------------------------------------ *
+ * 终端空态（0.3.0）：没有主机会话时占住终端区。
+ *
+ * 本机 PTY 已删，所以「打开页面必须自动有一个标签」不再成立：空态要顶住
+ * 主区，明确告诉用户终端只能连远程主机。
+ * 约束（有测试锁）：颜色只用 var(--term-*)，间距只用 var(--space-*)。
+ * 居中用 flex，不写死高度，所以不会撑出滚动条。
+ *
+ * 垂直居中（TASK-G U01）：terminal-host 里只有绝对定位的 pane，没有静态内容，
+ * 但它也是 flex: 1 1 auto —— 空态可见时两者会平分剩余高度，把空态压到下半区
+ * （实测 1280×820：空态中心 y≈572，主区中心 y≈400，偏下 ~170px）。
+ * 所以空态可见时把 terminal-host 收成 0 高，让空态独占终端区。
+ * 不支持 :has 的环境退回上面那条老规则的行为（偏下但不破版）。
+ * ------------------------------------------------------------------ */
+[data-role="main"]:has(> .terminal-empty:not([hidden])) > [data-role="terminal-host"] {
+  flex: 0 0 0;
+  min-height: 0;
+}
+
+.terminal-empty {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--term-bg);
+  color: var(--term-fg);
+  text-align: center;
+  overflow: hidden;
+}
+
+.terminal-empty[hidden] {
+  display: none;
+}
+
+.terminal-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--term-fg);
+}
+
+.terminal-empty-hint {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--term-muted);
+}
+
+.terminal-empty-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.terminal-empty-cta {
+  appearance: none;
+  /* TASK-G U01：唯一主操作必须是**主**按钮。原来的 accent-soft 底在两套主题下
+     都渲成近似中性灰（实测浅色 srgb .891/.891/.897），和说明文字抢不到注意力，
+     读起来像「次要按钮」。实心 accent + accent-fg 是仓里既有的主按钮写法
+     （components.css 的 .composer-action / .orb-action），两套主题的配对由
+     tokens.css 的 --term-accent / --term-accent-fg 保证。 */
+  border: 1px solid var(--term-accent);
+  border-radius: var(--term-radius);
+  background: var(--term-accent);
+  color: var(--term-accent-fg);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: var(--space-3) var(--space-6);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.terminal-empty-cta:hover {
+  background: var(--term-fg-2);
+  border-color: var(--term-fg-2);
+  color: var(--term-bg);
+}
+
+.terminal-empty-cta:focus-visible {
+  border-color: var(--term-fg);
+}
+
+/* ------------------------------------------------------------------ *
+ * 空态主机列表（0.4.0 A 卡）：空态中间直接列出已配置主机，点一台就连。
+ *
+ * 为什么在这里而不是只留「添加主机」按钮：用户打开插件的第一眼就该看到
+ * 「我能连什么」。让人先开主机面板再挑一台，是两次点击换一个确定的答案。
+ *
+ * 高度上限 46vh：主机多时列表自己滚，不把标题 / 说明 / 底部 CTA 顶出屏幕。
+ * 颜色一律走 var(--term-*)，宽度用 min(460px, 100%) —— 窄窗不与页面 CTA 打架。
+ * ------------------------------------------------------------------ */
+.terminal-empty-hosts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* 父级是居中的 flex 列：不加这个，主机多时列表会被压扁（而不是自己滚），
+     标题与「添加主机」反而纹丝不动 —— 用户看到的是半个条目。 */
+  flex: 0 0 auto;
+  width: min(460px, 100%);
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  /* 上下留一点，避免第一行贴住 hint、最后一行贴住「添加主机」；
+     左右为 0：条目自己整宽，与下方 CTA 同一条视觉中线。 */
+  margin: 10px 0 4px;
+  /* 列表本身不吞滚轮：滚动条只在这个盒子里出现。 */
+  overscroll-behavior: contain;
+  text-align: left;
+}
+
+.terminal-empty-host {
+  appearance: none;
+  /* 整宽、左对齐：每台主机是一条可点的横条，不是一个居中的胶囊。 */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--term-line-2);
+  border-radius: var(--term-radius-md);
+  background: var(--term-panel-2);
+  color: var(--term-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* flex-shrink:0：条目在可滚的列里会被压扁，10px 内边距会被吃掉。 */
+  flex: 0 0 auto;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.terminal-empty-host:hover {
+  background: var(--term-raise);
+  border-color: var(--term-line);
+}
+
+/* 焦点环复用全局 :focus-visible（2px --term-focus + --term-selection 光晕），
+   这里只补一条边色 —— 与下方 .terminal-empty-cta:focus-visible 同一个写法，
+   键盘用户在两个控件之间移动时看到的是同一圈，不用重新找。 */
+.terminal-empty-host:focus-visible {
+  border-color: var(--term-fg);
+}
+
+/* 已连接的那台：绿点 + 右侧「已连接」。用 data-connected 而不是 :has()，
+   旧 WebView2 没有 :has。 */
+.terminal-empty-host-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--term-dim);
+}
+
+.terminal-empty-host[data-connected="true"] .terminal-empty-host-dot {
+  background: var(--term-ok);
+}
+
+.terminal-empty-host-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.terminal-empty-host-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--term-fg);
+  /* 主机名可能是很长的 FQDN：单行省略，完整值在 addr 那行的 title 里。 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-empty-host-addr {
+  font-size: 12.5px;
+  color: var(--term-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 缺凭据：不是错误，但点下去会先弹表单 —— 用警示色提前说清楚。 */
+.terminal-empty-host-addr[data-nocred="true"] {
+  color: var(--term-danger);
+}
+
+.terminal-empty-host-go {
+  font-size: 12.5px;
+  color: var(--term-dim);
+  /* 被推到最右：一眼看出这一整条都是「连接」这一个动作。 */
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.terminal-empty-host[data-connected="true"] .terminal-empty-host-go {
+  color: var(--term-ok);
+}
+
+.terminal-empty-hosts-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--term-dim);
+  text-align: center;
+}
+
+/* =====================================================================
+ * 卡片放大（0.4.0 需求 9：ai 会话栏内的各种卡片可以放大看完整内容）
+ *
+ * 一层遮罩 + 中央一个白板（.card-zoom / .card-zoom-box）：点任意卡片右上角的
+ * 「⤢」把命令、完整输出、diff 铺进来，点遮罩 / ✕ / Esc 关闭。
+ *
+ * 挂在抽屉根节点 `[data-role="ai-drawer"]` 里（position:absolute; inset:0），
+ * 所以只盖抽屉、不盖终端；抽屉一关它跟着走（visibility 由抽屉统一控制）。
+ *
+ * 颜色全部走变量：`--term-*` 是本仓的既有令牌（见 tokens.css），不新定义全局变量。
+ * diff 的增/删用 `--term-ok` / `--term-danger`（主题跟着 novadesk 走）。
+ * ===================================================================== */
+
+.card-zoom-btn {
+  margin-left: auto;
+  border: 1px solid var(--term-line-2);
+  background: transparent;
+  color: var(--term-muted);
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 12px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.card-zoom-btn:hover {
+  color: var(--term-fg);
+  border-color: var(--term-accent);
+}
+
+.card-zoom {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--term-panel-bg) 70%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.card-zoom[hidden] { display: none; }
+
+.card-zoom-box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 860px;
+  max-height: 100%;
+  background: var(--term-panel-bg);
+  border: 1px solid var(--term-line-2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.card-zoom-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--term-line);
+}
+
+.card-zoom-title {
+  flex: 1 1 auto;
+  font-size: 12px;
+  color: var(--term-muted);
+}
+
+.card-zoom-close {
+  border: 0;
+  background: transparent;
+  color: var(--term-muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 4px;
+}
+
+.card-zoom-close:hover { color: var(--term-fg); }
+
+.card-zoom-body {
+  overflow: auto;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--term-fg-2);
+}
+
+.card-zoom-body pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0 0 8px;
+}
+
+.zoom-cmd,
+.zoom-out { font-family: var(--term-mono); }
+
+.zoom-why,
+.zoom-path,
+.zoom-empty {
+  color: var(--term-muted);
+  margin-bottom: 8px;
+}
+
+.agent-diff {
+  margin: 6px 0;
+  border: 1px solid var(--term-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.diff-head {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--term-line);
+  font-size: 12px;
+}
+
+.diff-add-count { color: var(--term-ok); }
+.diff-del-count { color: var(--term-danger); }
+.diff-note { color: var(--term-muted); }
+
+.diff-body {
+  margin: 0;
+  padding: 6px 8px;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  overflow: auto;
+  max-height: 320px;
+}
+
+.diff-line {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff-add { color: var(--term-ok); }
+.diff-del { color: var(--term-danger); }
+.diff-ctx { color: var(--term-muted); }
+.diff-empty { padding: 6px 8px; font-size: 12px; color: var(--term-muted); }
+
+/* =====================================================================
+ * 已执行步骤的审阅结论（0.4.0 需求 10：命令跑完也要能看出 AI 怎么判的）
+ *
+ * 两条用户原话落到这里的形状：
+ *   1. 「审阅结果执行完都要保留」→ 这一行是 step.review 的唯一可见出口，
+ *      历史步骤（重开抽屉从会话文件接回来的）也走同一条渲染；
+ *   2. 「ai 自动放行也要显示为什么能够自动放行」→ 自动放行那一支必须**明显**，
+ *      所以用自己的底色 + 左侧竖线，而不是一行灰字。
+ *
+ * 颜色全部走变量（本仓规矩：不许颜色字面量）：
+ *   自动放行 --term-accent-soft / --term-accent（它是「省了你一次确认」的好事，
+ *   **不用**红/危险色）；问过你 --term-warn-soft / --term-warn（与确认卡同色系）。
+ * 角标复用既有的 .review-mark / .review-tip（见上方「审核角标四态」段），
+ * 这里只给它归位（靠右、不撑高这一行）。
+ * ===================================================================== */
+
+/* 有审阅结论的卡片不能被 `overflow: hidden` 裁掉角标的悬停说明。
+   —— 只对带 `data-has-review` 的卡片生效（老会话没有这个属性，布局一个像素不变）。
+   卡片内部可滚动的块（diff / 输出）自己有 overflow，不受这一行影响。 */
+[data-role="agent-step"][data-has-review="true"] {
+  overflow: visible;
+}
+
+[data-role="agent-step"] .step-review {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 5px 8px 5px 10px;
+  border-top: 1px solid var(--term-line);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-fg-2);
+  /* 卡片为了 tooltip 改成了 overflow:visible（见上），靠父级 overflow 收的圆角
+     要自己补回来：这一行是卡片里最后一个块。 */
+  border-radius: 0 0 var(--term-radius-lg) var(--term-radius-lg);
+}
+
+/* 自动放行：最需要被看见的一条，用左侧竖线 + 淡底色，且不用危险色。 */
+[data-role="agent-step"] .step-review-auto {
+  border-left: 2px solid var(--term-accent);
+  background: var(--term-accent-soft);
+  color: var(--term-fg);
+}
+
+/* 问过用户：与确认卡同色系（不是为了警告，只是「这一步经你同意」）。 */
+[data-role="agent-step"] .step-review-confirm {
+  border-left: 2px solid var(--term-warn);
+  background: var(--term-warn-bg);
+  color: var(--term-fg-2);
+}
+
+.step-review-glyph {
+  flex: 0 0 auto;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--term-muted);
+}
+
+.step-review-auto .step-review-glyph {
+  color: var(--term-accent);
+}
+
+.step-review-confirm .step-review-glyph {
+  color: var(--term-warn);
+}
+
+.step-review-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 角标在这一行里只占位：不脱离文档流（不然会浮到卡片外面）。
+   注意必须限定在 `.step-review` 里 —— 确认卡里的角标（[data-role="agent-approval"]
+   那个）是 absolute 定位在卡片右下角的，那条规则一个像素都不能被盖掉。 */
+.step-review [data-role="approval-review"] {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+  margin-top: -1px;
+}
+
+/* 放大层里的审阅全文（.zoom-review 是 .step-review 的变体）。 */
+.card-zoom-body .zoom-review {
+  display: block;
+  border-top: 0;
+  border-left: 2px solid var(--term-line-2);
+  border-radius: 0;
+  background: transparent;
+  padding: 0 0 0 8px;
+  margin: 8px 0 0;
+  color: var(--term-fg-2);
+}
+
+.zoom-review-head {
+  font-size: 12px;
+  color: var(--term-fg);
+  margin-bottom: 6px;
+}
+
+/* =====================================================================
+ * 卡片分型（0.4.0 需求 9：按命令特征认出读文件 / 看目录 / 搜索 / git / 改文件）
+ *
+ * 用户原话：「ai会话的卡片种类很少，看看还需要加一些什么类型的卡片」
+ * 这里是那张卡的前端一半：服务端仍然只有 run_command / edit_file，卡片种类只由
+ * `app/ui/step-kinds.js` 的 classifyStep() 从命令头认出来，落到卡片的
+ * `data-view` 与 `className: "tool step-view-<view>"` 上。
+ *
+ * 只改三处视觉（卡的范围就这么大，不钺开）：
+ *   1. read：输出区就是代码块（等宽已经在 [data-role="agent-step-out"] 里了，
+ *      这里只把底色/左线定下来，不做行号）；
+ *   2. search：输出上方一行「命中 N 行」；
+ *   3. git diff / git show：`+` 行 .git-add、`-` 行 .git-del。
+ *
+ * 配色规矩：全部走变量，能复用就复用 ——
+ *   .git-add / .git-del **直接复用 .diff-add / .diff-del 同一对变量**
+ *   （--term-ok / --term-danger），与放大层里的 diff 看起来是同一套颜色，
+ *   不新造任何颜色。
+ *
+ * 一条硬约束：本段**不得改动**现有 DOM 结构约定 —— `agent-step-out` /
+ * `agent-step-out-toggle` / `agent-step-cmd` / data-status / data-step-id 一个不动，
+ * 新选择器都限定在 [data-view] 或新增的 .step-* / .git-* 类上。
+ * ===================================================================== */
+
+/* 卡片头的对象名（文件名 / 目录 / 搜索词 / git 子命令）：等宽、可省略，
+   但悬停有完整 title。宽度是弹性的 —— 工具名 + 对象 + 状态三段挤在一行里。 */
+[data-role="agent-step"] .tool-target {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  color: var(--term-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 分型后卡片左侧一条细线，一眼能分出「看」与「改」（不换底色，卡片框不变）。 */
+[data-role="agent-step"][data-view="read"],
+[data-role="agent-step"][data-view="list"],
+[data-role="agent-step"][data-view="search"],
+[data-role="agent-step"][data-view="git"] {
+  border-left: 2px solid var(--term-line-2);
+}
+[data-role="agent-step"][data-view="edit"] {
+  border-left: 2px solid var(--term-warn);
+}
+
+/* 1. 读文件卡：输出区当代码块看（等宽已继承，这里只管底色不透明、可横向滚动）。 */
+.step-view-read [data-role="agent-step-out"] {
+  background: var(--term-panel-solid);
+  overflow-x: auto;
+}
+
+/* 2. 搜索卡：「命中 N 行」在输出上方，用强调色而不是危险色（命中是结果，不是错误）。 */
+.step-search-count {
+  padding: 4px 8px 4px 30px;
+  border-top: 1px solid var(--term-line);
+  background: var(--term-bg);
+  font-size: 12px;
+  color: var(--term-accent);
+}
+
+/* 3. git diff / git show：+ / - 行上色，颜色与放大层的 .diff-add / .diff-del 同一套。 */
+.git-out {
+  padding: 6px 9px;
+}
+.git-line {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.git-add { color: var(--term-ok); }
+.git-del { color: var(--term-danger); }
+
+/* =====================================================================
+ * 终端悬浮球（TASK-FIX17-L2，用户问题清单第 2 条）
+ *
+ * 一条铁律：**只允许追加**，不许改上面任何一行。本段的选择器以
+ * `.command-orb` / `.orb-` 开头（只有两条定位/隐藏规则例外：
+ * `html[data-files-open="true"]`、`[data-role="app"][data-ai-open="true"]`、
+ * `[data-role="main"]:has(...)`，它们只以「后代 .command-orb」结尾，不命中其它元素）。
+ *
+ * 几何（0.4.0 起）：
+ *   挂在 `[data-role="main"]` 内、position:absolute + right:16px + bottom:16px
+ *   → 贴**终端区**右下角；`.main` 本身就是定位上下文（position:relative），
+ *     且它是 `overflow:clip`，所以球既不会越出终端区、也永远撑不出滚动条。
+ *   文件面板展开时整体上移 `var(--file-panel-h)`（由 file-panel.js 写在 :root）。
+ *   抽屉展开 / 终端空态时整球隐藏（opacity + visibility + pointer-events 三件套）。
+ *   收起 38×38 圆球；展开 360×40 胶囊；右对齐 → 展开自然向左长，不产生横向滚动。
+ *   过渡 160ms ease 只动 width/opacity（visibility 的延迟见下面的规则）。
+ *
+ * 三条用户原话（PRD R3）在 CSS 里的落点：
+ *   1. 鼠标移上去必定展开 —— 展开只由 [data-state] 决定，与有没有内容无关；
+ *   2. 有内容移开不收回，只变半透明 —— [data-state="open-muted"] 仍是胶囊宽度，只降 opacity；
+ *   3. 球里发送不打开 AI 栏 —— 纯 JS 行为（app.js 的 askAgent 第三参），CSS 不参与。
+ *
+ * 颜色全部走变量（F 批规矩：本段不许出现任何颜色字面量）：
+ *   底色 --term-panel-solid / 边框 --term-line-3 / 聚焦 --term-focus /
+ *   忙碌红环 --term-danger + 深心 --term-busy-core。
+ * ===================================================================== */
+
+.command-orb {
+  /* 0.4.0：挂进 `[data-role="main"]`（见 app.js 的 mount:），用 absolute 贴终端右下角。
+     `.main` 是 position:relative 的定位上下文，所以 right/bottom 都相对**终端区**算，
+     不再需要「视口中心 + rail/2 - 把手/2」那条折算公式，也不会像 fixed 那样
+     越过状态栏跑到窗口边缘。absolute 参与的是 `.main` 的包含块、不参与文档流，
+     而 `.main` 是 overflow:clip（见 layout.css），永远撑不出横向/纵向滚动条。 */
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30; /* 终端之上、AI 抽屉（30+）/设置（40）之下 */
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  display: block;
+  /* 只过渡宽度 / 不透明度 / visibility。绝不过渡 height，也不会引起布局位移。
+     显示方向 visibility 用 0s（立刻可见），隐藏方向在上面的隐藏规则里改成
+     0.16s 延迟 —— 与 AI 抽屉同款手感：先淡出再摘掉可命中性。 */
+  transition: width 0.16s ease, opacity 0.16s ease, visibility 0s linear 0s;
+  visibility: visible;
+  opacity: 0.72;
+  /* 关掉纵向滚动：容器永远是 40px 高的定高块，内部不许把自己撑高。 */
+  overflow: hidden;
+}
+
+/* 文件面板展开时整体上移让位：面板在 `.main` 内部、贴底部，球不能压在上面。
+   `--file-panel-h` 由 app/ui/file-panel.js 写在 `:root`（applyHeight），
+   兜底 224px = 面板默认高度；收起时回到上面的 16px。 */
+html[data-files-open="true"] .command-orb {
+  bottom: calc(var(--file-panel-h, 224px) + 16px);
+}
+
+/* 抽屉展开时整球隐藏：抽屉盖住终端区，球留在下面既看不到也点不到（还会抢焦点）。
+   `data-ai-open` 已由 app.js 的 applyAiOpen 维护在 `#root[data-role="app"]` 上。 */
+[data-role="app"][data-ai-open="true"] .command-orb {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: width 0.16s ease, opacity 0.16s ease, visibility 0s linear 0.16s;
+}
+
+/* 空态：terminal-host 高度为 0（见下面 :has 那段收折规则），球贴着「没有终端」的画面
+   没有意义。`:has` 不支持的环境退回可见——只是多一个球，不破版。 */
+[data-role="main"]:has(> .terminal-empty:not([hidden])) .command-orb {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: width 0.16s ease, opacity 0.16s ease, visibility 0s linear 0.16s;
+}
+
+/* 展开态：360×40 胶囊。右对齐，所以展开是**向左长**，不会把右侧挤出终端区。
+   宽度/高度只改绝对定位元素自身的盒尺寸，不影响文档流。 */
+.command-orb[data-state="open"],
+.command-orb[data-state="open-muted"] {
+  width: 360px;
+  height: 40px;
+  opacity: 1;
+}
+
+/* 用户原话 2 的落点：有内容 + 鼠标/焦点都不在 → 只降不透明度到 .55，**保持胶囊**。 */
+.command-orb[data-state="open-muted"] {
+  opacity: 0.55;
+}
+
+/* 收起态的圆球：整块可点（触屏 / 键盘都能触发）。 */
+.orb-ball {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--term-line-3);
+  border-radius: 50%;
+  background: var(--term-panel-solid);
+  color: var(--term-fg-2);
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.orb-ball > svg {
+  display: block;
+  pointer-events: none;
+}
+
+.orb-ball:hover {
+  color: var(--term-fg);
+  border-color: var(--term-focus);
+}
+
+.orb-ball:focus-visible {
+  outline: 2px solid var(--term-focus);
+  outline-offset: 2px;
+}
+
+/* 展开态隐藏圆球、显示表单；收起态反之。两者始终都在 DOM 里（不重建节点）。 */
+.command-orb[data-state="open"] .orb-ball,
+.command-orb[data-state="open-muted"] .orb-ball,
+.command-orb[data-state="ball"] .orb-form {
+  display: none;
+}
+
+/* 展开态的外形：胶囊。圆角取 20px（= 高度 40 的一半），收起时仍是 50%（正圆）。 */
+.command-orb[data-state="open"] .orb-form,
+.command-orb[data-state="open-muted"] .orb-form {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--term-line-3);
+  border-radius: 20px;
+  background: var(--term-panel-solid);
+  color: var(--term-fg);
+}
+
+/* 展开态聚焦：边框换 --term-focus（F 批：焦点环不能拿 accent 当前景）。 */
+.command-orb[data-state="open"] .orb-form:focus-within,
+.command-orb[data-state="open-muted"] .orb-form:focus-within {
+  border-color: var(--term-focus);
+}
+
+/* 单行自适应输入框：高度锁定在 40px 胶囊的内径里，不出滚动条。 */
+.orb-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: 10px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  resize: none;
+  overflow: hidden;
+  font: 12.5px / 1.4 var(--novadesk-font);
+  color: var(--term-fg);
+}
+
+.orb-input::placeholder {
+  color: var(--term-dim);
+  opacity: 1;
+}
+
+/* 动作按钮：与抽屉 `composer-action` 同一套视觉语言（空闲实心主色圆 + ↑）。 */
+.orb-action {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--term-accent);
+  color: var(--term-accent-fg);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.orb-action > svg {
+  display: block;
+  pointer-events: none;
+}
+
+.orb-action:hover {
+  background: var(--term-fg-2);
+  color: var(--term-bg);
+}
+
+/* 忙碌：红环 + 深色圆心（与抽屉停止按钮完全同一套变量，R5）。 */
+.orb-action[data-state="busy"] {
+  background: var(--term-busy-core);
+  border: 3px solid var(--term-danger);
+  color: var(--term-danger);
+}
+
+.orb-action[data-state="busy"]:hover {
+  background: var(--term-busy-core);
+  box-shadow: 0 0 0 3px var(--term-danger-soft);
+}
+
+/* 忙碌态把圆球本身也变成「红环 + 深色圆心」的停止按钮（R5：收起时也能一眼看出在跑）。 */
+.command-orb[data-busy="true"] .orb-ball {
+  background: var(--term-busy-core);
+  border: 3px solid var(--term-danger);
+  color: var(--term-danger);
+}
+
+.command-orb[data-busy="true"] .orb-ball:hover {
+  box-shadow: 0 0 0 3px var(--term-danger-soft);
+}
+
+/* 窄窗：360px 胶囊放不下时收到视口内（仍是悬浮层，不产生横向滚动）。 */
+@media (max-width: 420px) {
+  .command-orb[data-state="open"],
+  .command-orb[data-state="open-muted"] {
+    width: calc(100vw - 24px);
+  }
+}
+
+/* 减少动态效果偏好：去掉过渡，形态直接切换。 */
+@media (prefers-reduced-motion: reduce) {
+  .command-orb {
+    transition: none;
+  }
+}
+
+/* =====================================================================
+ * 气泡列（0.4.0 需求 4/5：抽屉收起时 AI 过程贴终端右侧显示）
+ *
+ * 0.5.0 前端·气泡重写：交互按用户定稿的原话改了口径 ——
+ *   「鼠标不放过去只展示消息类型，不用展示内容，鼠标放过去展示所有信息，
+ *     包括卡片，确认卡，等等等等展示完整的信息，还有用户操作起来一定要感到顺滑」。
+ * 所以本段的前提和下面这些声明一起重写（0.4.0 的 60% 宽度、三行裁剪、整列不接鼠标
+ * 全部作废）：
+ *
+ * 收起态（鼠标不在气泡列上）：每条气泡只露「谁说的 + 类型标签 + 状态符号」，
+ *   正文 `.bubble-body` 整块 display:none（一个字正文都不露），高度约 18–22px。
+ * 展开态（`:hover` / `:focus-within`）：先展开正文，再显示完整信息 —— 命令全文、
+ *   Markdown 正文、diff 卡、审阅角标与自动放行理由、确认卡的「执行 / 跳过」。
+ *
+ * 顺滑的三条硬约束（别改回去）：
+ *   1. **全段不许出现宽高过渡与关键帧动画**：宽高动画是反模式，
+ *      25% ↔ 45% 必须瞬间切换（带过渡就会来回闪）。
+ *   2. **整列接鼠标**（不是穿透）：鼠标落在气泡之间的 gap 里仍然算「在列上」，
+ *      不会因为丢了 :hover 而缩回去。气泡自己也接鼠标。
+ *   3. **没有最小宽度**：静止宽就是四分之一终端宽，不靠它撑。
+ *
+ * 几何：挂在 `[data-role="main"]` 内的挂载点里、position:absolute + right:16px
+ *   → 贴**终端区**右侧；`.main` 本身就是定位上下文（position:relative）
+ *   且 `overflow:clip`，所以气泡列既不会越出终端区、也撑不出滚动条。
+ *   bottom = 16px + 38px（悬浮球高）+ 10px → 正好落在球的上方，不压球。
+ *   文件面板展开时整体上移 `var(--file-panel-h)`（由 file-panel.js 写在 :root）。
+ *   抽屉展开 / 终端空态 / 没有可看的内容时整列隐藏。
+ *
+ * 颜色全部走变量 + color-mix 半透明（本段不许出现任何颜色字面量）：
+ *   底色 --term-panel-solid / 边框 --term-line-3 / 人的话 --term-selection + --term-focus /
+ *   确认 --term-warn / 出错 --term-danger / 成功 --term-ok / 文字 --term-fg / --term-fg-2 / --term-muted。
+ * ===================================================================== */
+
+.agent-bubbles {
+  position: absolute;
+  right: 16px;
+  /* 0.5.0-X1：toast 弹出时整列上移让位；--toast-stack-h 由 app/ui/toast.js 实测写入（默认 0px）。 */
+  bottom: calc(16px + 38px + 10px + var(--toast-stack-h, 0px));
+  z-index: 29;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  width: 25%;
+  max-height: calc(100% - 110px - var(--toast-stack-h, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 0.5.0-X6：关掉滚动锚定。展开/收起会改内容高度，Chrome 的滚动锚定会顺手改
+     scrollTop 去「保持画面不动」，那和下面 JS 的单条展开 / 锚点补偿互相打架
+     （实测 S1：只加这一条就把目标条的 dy 从 524 压到 0）。 */
+  overflow-anchor: none;
+  padding: 2px;
+  pointer-events: auto;
+}
+/* 展开：瞬间变宽（45%），没有过渡所以不闪；缝隙里的鼠标也算「在列上」。 */
+.agent-bubbles:hover,
+.agent-bubbles:focus-within {
+  width: 45%;
+  max-height: calc(100% - 110px - var(--toast-stack-h, 0px));
+}
+/* 0.5.0 N4：钉住（Enter / Space）的气泡要一直看着，列宽也得跟着展开 ——
+   否则焦点一移开就缩回 25%，三个按钮被压成一行一个字（真浏览器实测 31×33）。 */
+.agent-bubbles[data-pinned="true"] {
+  width: 45%;
+}
+html[data-files-open="true"] .agent-bubbles { bottom: calc(var(--file-panel-h, 224px) + 16px + 38px + 10px + var(--toast-stack-h, 0px)); }
+[data-role="app"][data-ai-open="true"] .agent-bubbles,
+[data-role="main"]:has(> .terminal-empty:not([hidden])) .agent-bubbles,
+.agent-bubbles[data-visible="false"] { display: none; }
+
+.agent-bubble {
+  max-width: 100%;
+  box-sizing: border-box;
+  /* 列是 flex 容器且有 max-height：子项必须按自然高度排，否则 40 条会被等比压成一堆 13px 的细条（0.5.0 走查实测），收起态也就永远滚不动。 */
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--term-line-3) 70%, transparent);
+  background: color-mix(in srgb, var(--term-panel-solid) 78%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--term-fg-2);
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+  /* 单条太长时自己滚，不把整列顶出可视区。 */
+  max-height: 56vh;
+  overflow-y: auto;
+  /* 0.5.0-X5：这里绝不能用 contain。气泡内容没溢出时它自己滚不动，contain 又禁止
+     把滚动冒泡给列 —— 鼠标压在正文上打滚轮，整列 1px 都不动（X4V 实测 4×dy120
+     合计 0px；鼠标压列 padding 上则是 480px）。用 auto：气泡自己先滚，滚到头
+     再按浏览器原生滚动链交给列。列的 contain（4960 行）保留，它挡的是列滚到头
+     继续滚 .main。 */
+  overscroll-behavior: auto;
+  /* 0.5.0-X6：单条气泡自己也不做滚动锚定 —— 它展开时高度暴涨，锚定会把列里的
+     其它气泡挪走，用户看到的就是「整列在闪」。 */
+  overflow-anchor: none;
+}
+.agent-bubble[data-kind="human"] {
+  background: color-mix(in srgb, var(--term-selection) 72%, transparent);
+  border-color: color-mix(in srgb, var(--term-focus) 45%, transparent);
+  color: var(--term-fg);
+}
+.agent-bubble[data-kind="approval"] { border-color: color-mix(in srgb, var(--term-warn) 48%, transparent); }
+.agent-bubble[data-kind="error"] { border-color: color-mix(in srgb, var(--term-danger) 48%, transparent); }
+.agent-bubble[data-status="failed"] .bubble-glyph,
+.agent-bubble[data-status="denied"] .bubble-glyph,
+.agent-bubble[data-status="skipped"] .bubble-glyph { color: var(--term-danger); }
+.agent-bubble[data-status="done"] .bubble-glyph { color: var(--term-ok); }
+.agent-bubble[data-status="awaiting"] .bubble-glyph { color: var(--term-warn); }
+
+/* 气泡头就是「收起态的全部内容」：谁说的 + 状态符号 + 类型标签。 */
+.bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--term-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* 类型标签已经自带说话人（「AI · 命令」/「你」），who 再显示一遍就成了
+   「AI · AI · 命令」。who 仍按契约留在 DOM 里，视觉上让位给 tag。 */
+.bubble-who { display: none; }
+.bubble-glyph { font-family: var(--term-mono); }
+.bubble-tag { color: var(--term-warn); font-weight: 600; }
+.agent-bubble[data-kind="human"] .bubble-tag { color: var(--term-fg); }
+.agent-bubble[data-kind="error"] .bubble-tag { color: var(--term-danger); }
+
+.bubble-body {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.bubble-command {
+  margin: 0 0 4px;
+  font-family: var(--term-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--term-fg);
+}
+.bubble-text {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--term-fg-2);
+}
+
+/* 0.5.0-X6：收起/展开从「列级 hover」下放到「单条级」——
+   只有指针真正指到的那一条展开，其余保持标签行，整列不再重排（实测 dy 524 → 0）。
+   收起态写在 .agent-bubble 主块之后：否则主块的 padding:6px 8px 会盖掉 3px 8px。 */
+.agent-bubble .bubble-body { display: none; }
+.agent-bubble .bubble-actions { display: none; }
+.agent-bubble { padding: 3px 8px; }
+
+/* 三个展开开关：指针指向(data-open，JS 维护) / 键盘焦点 / 钉住。 */
+.agent-bubble[data-open="true"] .bubble-body,
+.agent-bubble:focus-within .bubble-body,
+.agent-bubble[data-pinned="true"] .bubble-body { display: block; }
+
+.agent-bubble[data-open="true"] .bubble-actions,
+.agent-bubble:focus-within .bubble-actions,
+.agent-bubble[data-pinned="true"] .bubble-actions { display: flex; }
+
+.agent-bubble[data-open="true"],
+.agent-bubble:focus-within,
+.agent-bubble[data-pinned="true"] { padding: 6px 8px; }
+
+/* 0.5.0 D4：键盘路径。
+   收起态里唯一能聚焦的是气泡自己（按钮在 display:none 的 .bubble-actions 里），
+   所以气泡自己的 :focus-within 就是「键盘展开」的开关（列上的 :focus-within 随之成立）。
+   下面两条是「固定展开」（Enter / Space 切 data-pinned）：即使鼠标和焦点都不在，
+   这一条也保持展开 —— 否则键盘用户一 Tab 走开，按钮就跟着消失了。 */
+/* 特异性必须压过上面的「收起态」两条：`.agent-bubbles:not(:hover):not(:focus-within) X`
+   是 4 个 class（0,4,0），所以这里加上 `.agent-bubbles` 前缀凑到 5 个，
+   否则钉住的气泡一失焦，正文和按钮就又缩回去了。 */
+.agent-bubbles .agent-bubble[data-pinned="true"] .bubble-body { display: block; }
+.agent-bubbles .agent-bubble[data-pinned="true"] .bubble-actions { display: flex; }
+
+/* 气泡自己的焦点环（全局 :focus-visible 在 components.css 顶部，这里显式写一条，
+   避免被 .agent-bubble 的圆角/背景盖掉；颜色只用令牌）。 */
+.agent-bubble:focus-visible {
+  outline: 2px solid var(--term-focus);
+  outline-offset: 2px;
+}
+
+/* 触屏（无 hover）：没有「悬停」这回事，默认就展开正文与按钮（不必再先点一下）。
+   气泡里没有单独的「悬停查看」提示元素（上线提示只有一个原生 title 属性，触屏上
+   系统自己会忽略），所以这里只需要把正文打开这一件事。 */
+@media (hover: none) {
+  /* 0.5.0-X6：收起态下放到单条级后特异性变成 (0,2,0)，与这里相同 —— 靠文件顺序
+     （媒体块在后面）胜出。padding 那条必须一起写，否则触屏永远停在 3px 内边距。 */
+  .agent-bubble .bubble-body { display: block; }
+  .agent-bubble .bubble-actions { display: flex; }
+  .agent-bubble { padding: 6px 8px; }
+}
+
+.bubble-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  /* 0.5.0 D5：窄窗不把按钮压扁 —— 放不下就换行，不许把每个字挤成一行。 */
+  flex-wrap: wrap;
+}
+.bubble-btn {
+  min-height: 32px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--term-line-3);
+  background: var(--term-panel-2);
+  color: var(--term-fg-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  /* 0.5.0 D5：不换行、不伸缩 —— 宽度由文字撑，列窄时整行换到下一行而不是压成竖条。 */
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* 0.5.0 D5：380px 视口下确认卡三按钮原来是 42×163（每字一行）且 .bubble-actions
+   横向溢出（scrollWidth 142 > clientWidth 97）。窄窗时改成一列铺满：每个按钮都
+   拿到整行宽度，命中盒不再被压。
+   内边距同步收到 4px：列宽 149px 时气泡内容区只有 97px（实测 .bubble-actions
+   clientWidth=97），而「剩下的都自动执行」八个 12px 汉字在 12.5px 字号下排版宽
+   约 96px —— 6px 内边距仍会溢出 110 > 97（K5 实测），4px 才能塞进 97px。
+   数字与判定线见 .dispatch/0.5.0/r2/REPORT.md。 */
+@media (max-width: 480px) {
+  .bubble-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bubble-btn {
+    /* 0 内边距：380px 视口下气泡内容区只剩 97px（列 149 − 列 padding 4 − 气泡
+       padding 16 − 滚动条 15 − 边框 2 ≈ 112，悬浮时滚动条常驻再吃掉 15px），
+       而「剩下的都自动执行」横向排版就要 ~96px；任何左右内边距都会溢出
+       （4px → 101 > 97，实测）。高度靠 min-height:32px 撑住命中盒。 */
+    padding: 6px 0;
+    /* 极端窄列（远小于 380px 视口）时也不许撑出气泡：让按钮自己按列宽收敛。 */
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+.bubble-btn:hover { background: var(--term-raise); color: var(--term-fg); }
+[data-role="bubble-approve"] {
+  border-color: color-mix(in srgb, var(--term-ok) 50%, transparent);
+  color: var(--term-ok);
+}
+[data-role="bubble-rest"] {
+  border-color: var(--term-line-2);
+  color: var(--term-fg-2);
+}
+
+/* 审阅角标 / 自动放行理由：一句话，四态只用颜色区分（data-review = safe / caution / danger / none，
+   与 toReviewView().risk 的四态一一对应）。 */
+.bubble-review {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--term-muted);
+}
+.bubble-review[data-review="safe"] { color: var(--term-ok); }
+.bubble-review[data-review="caution"] { color: var(--term-warn); }
+.bubble-review[data-review="danger"] { color: var(--term-danger); }
+.bubble-review[data-review="none"] { color: var(--term-dim); }
+
+/* 确认卡里的补充行（为什么问你 / 审阅判断 / 可回退与审核 AI）。 */
+.bubble-note {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--term-fg-2);
+  white-space: pre-wrap;
+}
+.bubble-meta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--term-dim);
+}
+
+/* diff 卡（渲染器仍是抽屉的 buildDiffBlock，这里只给一块等宽区域）。 */
+.bubble-diff {
+  margin-top: 6px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--term-line-3) 60%, transparent);
+  background: color-mix(in srgb, var(--term-panel-2) 70%, transparent);
+  font-family: var(--term-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+.bubble-diff-sum {
+  padding: 3px 6px;
+  font-size: 12px;
+  color: var(--term-muted);
+  cursor: pointer;
+}
+.bubble-diff .agent-diff,
+.bubble-diff .diff-body {
+  margin: 0;
+  padding: 0 6px 4px;
+  white-space: pre-wrap;
+  color: var(--term-fg-2);
+}
+.bubble-diff .diff-head {
+  display: flex;
+  gap: 6px;
+  padding: 0 6px 2px;
+  font-size: 12px;
+}
+
+/* Markdown 正文（renderMarkdown 的安全 HTML；渲染不可用时是纯文本）。 */
+.bubble-md {
+  margin: 0;
+  white-space: normal;
+  color: var(--term-fg-2);
+}
+.bubble-md p { margin: 0 0 4px; white-space: pre-wrap; }
+.bubble-md p:last-child { margin-bottom: 0; }
+.bubble-md code {
+  font-family: var(--term-mono);
+  font-size: 12.5px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--term-panel-2) 80%, transparent);
+  color: var(--term-fg);
+}
+.bubble-md pre {
+  margin: 4px 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--term-panel-2) 80%, transparent);
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+.bubble-md pre code { padding: 0; background: none; }
+.bubble-md ul,
+.bubble-md ol { margin: 0 0 4px; padding-left: 18px; }
+.bubble-md li { margin: 0; }
+.bubble-md h1,
+.bubble-md h2,
+.bubble-md h3,
+.bubble-md h4 {
+  margin: 4px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--term-fg);
+}
+.bubble-md a { color: var(--term-focus); }
+.bubble-md blockquote {
+  margin: 4px 0;
+  padding-left: 8px;
+  border-left: 2px solid color-mix(in srgb, var(--term-line-3) 70%, transparent);
+  color: var(--term-muted);
+}
+
+/* ===== 0.5.0-X3：≤480px 视口收起态列宽 40% =====
+ * 25% 在 380px 视口只剩 83px，类型标签与按钮全部折行；40% 起，hover/固定态 60%。
+ * 选择器用 [data-role="agent-bubbles"]（根节点属性，见 app/ui/agent-bubbles.js:245），
+ * 避免在媒体查询里再写一个 .agent-bubbles 字面量块。 */
+@media (max-width: 480px) {
+  [data-role="agent-bubbles"] {
+    width: 40%;
+  }
+
+  [data-role="agent-bubbles"]:hover,
+  [data-role="agent-bubbles"]:focus-within,
+  [data-role="agent-bubbles"][data-pinned="true"] {
+    width: 60%;
+  }
+
+  /* 0.5.0-X3A：窄窗收起态把放大按钮也收起来 —— 头右侧 24×24 按钮占掉 42px
+     （按钮 24 + 一个 6px 间隙），在 380px 视口把「要你确认改文件」挤成两行
+     （tagH 37.2，其余 6 条标签 18.6 单行；实测见
+     .dispatch/0.5.0/x3a/artifacts/x3-tag-wrap.json 的 x3_collapsed_badRows）。
+     只在 ≤480px 生效：宽窗收起态列宽 348px（main 1392 的 25%；悬停态才是 626.4 / 45%），
+     标签本来就单行，行为零变化。
+     钉住态（键盘 Enter）不在此列 —— 那已是展开态，按钮必须还能用。
+     抽屉里的 .card-zoom-btn 不受影响：选择器限定了 .agent-bubbles 祖先。 */
+  [data-role="agent-bubbles"]:not(:hover):not(:focus-within):not([data-pinned="true"]) .card-zoom-btn {
+    display: none;
+  }
+}

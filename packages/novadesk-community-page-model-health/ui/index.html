@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>模型体检 · NovaDesk</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5"/><path d="M6.1 8a7 7 0 0 1 11.5-2L20 11M4 13l2.4 5a7 7 0 0 0 11.5-2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 20h14"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark"><svg><use href="#i-pulse"/></svg></div>
+      <div class="brand-copy"><h1>模型体检</h1><span>Model health</span></div>
+      <div class="topbar-note"><span class="local-dot"></span>通过本地 NovaDesk 网关测试</div>
+      <div class="topbar-actions">
+        <button class="button ghost" id="history-button" title="查看最近体检"><svg><use href="#i-history"/></svg><span>历史</span></button>
+        <button class="button ghost" id="export-button" disabled><svg><use href="#i-download"/></svg><span>导出报告</span></button>
+      </div>
+    </header>
+
+    <div id="gateway-banner" class="banner hidden" role="alert">
+      <span id="gateway-error"></span><button id="gateway-retry" class="text-button">重新连接</button>
+    </div>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="side-heading">供应商 <span id="provider-total"></span></div>
+        <nav id="provider-list" class="provider-list" aria-label="按供应商筛选"></nav>
+        <div class="sidebar-settings">
+          <div class="side-heading">测试设置</div>
+          <label class="setting-row" for="timeout"><span>单模型超时</span><span class="input-suffix"><input id="timeout" type="number" min="3" max="120" step="1"><span>秒</span></span></label>
+          <label class="setting-row" for="concurrency"><span>同时测试</span><span class="input-suffix"><input id="concurrency" type="number" min="1" max="8" step="1"><span>个</span></span></label>
+          <p>仅手动触发，不会自动消耗额度。</p>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="control-section">
+          <div class="control-row">
+            <label class="search-box"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="搜索模型或供应商…" autocomplete="off"><kbd>/</kbd></label>
+            <button id="refresh-models" class="icon-button" title="刷新模型列表" aria-label="刷新模型列表"><svg><use href="#i-refresh"/></svg></button>
+            <button id="run-button" class="button primary" disabled><svg><use href="#i-play"/></svg><span>开始体检</span></button>
+          </div>
+          <div class="selection-row">
+            <div class="selection-left">
+              <button id="select-visible" class="text-button">全选当前</button><span class="separator">·</span><button id="clear-selection" class="text-button">清空</button>
+              <span id="selected-label" class="selected-label">已选 0 个模型</span>
+            </div>
+            <div class="filter-actions">
+              <button id="favorites-filter" class="chip" aria-pressed="false"><svg><use href="#i-star"/></svg>仅收藏</button>
+              <button id="failures-filter" class="chip" aria-pressed="false" disabled>只看异常</button>
+              <label class="sort-control"><span>排序</span><select id="sort"><option value="name">模型名称</option><option value="ttft">首字最快</option><option value="total">总耗时最短</option><option value="issues">异常优先</option></select></label>
+            </div>
+          </div>
+        </section>
+
+        <section id="summary" class="summary" aria-label="体检概览">
+          <div class="summary-intro"><span class="eyebrow">READY WHEN YOU ARE</span><h2>给常用模型做个快速体检</h2><p>发送一条极短消息，检查可用性与响应速度。</p></div>
+          <div class="stat"><span>可用</span><strong id="stat-ok">—</strong><small id="stat-ok-note">等待测试</small></div>
+          <div class="stat"><span>异常</span><strong id="stat-failed">—</strong><small id="stat-failed-note">等待测试</small></div>
+          <div class="stat"><span>平均首字</span><strong id="stat-ttft">—</strong><small>流式首个正文 token</small></div>
+        </section>
+
+        <section class="results-section">
+          <div class="results-header"><div><h2 id="results-title">模型列表</h2><span id="results-meta"></span></div><span id="run-state" class="run-state"></span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th class="check-cell"><input id="check-visible" type="checkbox" aria-label="选择当前列表全部模型"></th><th>模型</th><th>状态</th><th class="number">首字延迟</th><th class="number">总耗时</th><th class="favorite-cell"></th></tr></thead>
+              <tbody id="model-rows"></tbody>
+            </table>
+            <div id="empty-state" class="empty-state hidden"><div class="empty-icon"><svg><use href="#i-search"/></svg></div><h3>没有匹配的模型</h3><p>换个关键词，或清除供应商与收藏筛选。</p><button id="reset-filters" class="button secondary">清除筛选</button></div>
+          </div>
+          <div class="table-footer"><span id="visible-count"></span><span>TTFT = Time To First Token · 速度受网络与账户状态影响</span></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="report-dialog" class="dialog report-dialog">
+    <div class="dialog-head"><div><h2>体检报告</h2><p>Markdown 格式，可保存或粘贴到 issue。</p></div><button class="icon-button dialog-close" aria-label="关闭"><svg><use href="#i-x"/></svg></button></div>
+    <textarea id="report-text" readonly spellcheck="false"></textarea>
+    <div class="dialog-actions"><button id="copy-report" class="button secondary"><svg><use href="#i-copy"/></svg>复制 Markdown</button><button id="download-report" class="button primary"><svg><use href="#i-download"/></svg>下载 .md</button></div>
+  </dialog>
+
+  <dialog id="history-dialog" class="dialog history-dialog">
+    <div class="dialog-head"><div><h2>最近体检</h2><p>本机保留最近 20 次记录。</p></div><button class="icon-button dialog-close" aria-label="关闭"><svg><use href="#i-x"/></svg></button></div>
+    <div id="history-list" class="history-list"></div>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

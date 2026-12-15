@@ -1,0 +1,23 @@
+{
+  "name": "novadesk-quota-estimator",
+  "version": "0.1.0",
+  "description": "Read-only quota capacity estimates for local Codex, verified Claude Code native logs, and Remote novadesk",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/ZiHao256/novadesk-quota-estimator.git" },
+  "homepage": "https://github.com/ZiHao256/novadesk-quota-estimator#readme",
+  "bugs": { "url": "https://github.com/ZiHao256/novadesk-quota-estimator/issues" },
+  "keywords": ["novadesk", "novadesk-plugin", "novadesk-page", "quota", "codex", "claude-code", "tokens", "cost"],
+  "files": ["index.mjs", "collector.mjs", "claude-native.mjs", "estimate.mjs", "page/index.html", "page/app.js", "page/style.css", "README.md", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "type": "module",
+  "main": "index.mjs",
+  "scripts": { "test": "node --test test/*.test.mjs", "collect": "node collector.mjs" },
+  "novadesk": {
+    "page": {
+      "title": "Quota estimates",
+      "titles": { "zh": "额度预估", "zh-TW": "額度預估" },
+      "file": "page/index.html"
+    },
+    "permissions": []
+  }
+}

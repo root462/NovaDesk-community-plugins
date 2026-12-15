@@ -1,0 +1,57 @@
+{
+  "name": "coffusio",
+  "version": "0.4.0",
+  "private": false,
+  "type": "module",
+  "description": "NovaDesk Gateway middleware plus an optional scoped ColdCoffee-derived MCP toolbox",
+  "files": [
+    "src/",
+    "docs/",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md",
+    "THIRD_PARTY_LICENSES/"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "toolbox:mcp": "node src/toolbox/mcp.js",
+    "preview": "node src/cli.js"
+  },
+  "novadesk": {
+    "middleware": "./src/middleware.js",
+    "options": {
+      "enabled": true,
+      "profile": "standard",
+      "channel": "auto",
+      "workMode": "auto",
+      "activationMode": "always",
+      "activationAliases": [
+        "cold coffee"
+      ],
+      "deactivationAliases": [
+        "冷咖啡关闭",
+        "coldcoffee off"
+      ],
+      "activationHistoryTurns": 40,
+      "activationSessionTtlMs": 1800000,
+      "activationMaxSessions": 1000,
+      "modelProfiles": {},
+      "modelSeats": {},
+      "modelAllowlist": [],
+      "agentAllowlist": [],
+      "enabledPacks": [
+        "core",
+        "activation",
+        "workflow",
+        "router",
+        "skills",
+        "tooling",
+        "output",
+        "seats"
+      ],
+      "maxLeafSkills": 4,
+      "maxInstructionChars": 5000,
+      "debug": false
+    }
+  }
+}

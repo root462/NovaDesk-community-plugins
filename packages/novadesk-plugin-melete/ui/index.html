@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Melete</title>
+  <script src="/ui/theme-init.js"></script>
+  <style>
+    html, body, #root {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    html, body {
+      color-scheme: light;
+      background: #f7f4ee;
+      color: #24221f;
+    }
+    html[data-ds-dark-theme],
+    html[data-ds-dark-theme] body,
+    body[data-ds-dark-theme] {
+      color-scheme: dark;
+      background: #141518;
+      color: #f1ece3;
+      --dsw-alias-bg-base: #141518;
+      --dsw-alias-surface-panel: #1d1f24;
+      --dsw-alias-label-primary: #f1ece3;
+      --dsw-alias-label-secondary: #cfc8bc;
+      --dsw-alias-label-tertiary: #9a9387;
+      --dsw-alias-border-l2: rgba(255, 255, 255, 0.14);
+      --dsw-alias-danger: #ffb4ab;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="/ui/react-runtime.js"></script>
+  <script src="/ui/shared-bridge.js"></script>
+  <script src="/ui/client.js"></script>
+</body>
+</html>

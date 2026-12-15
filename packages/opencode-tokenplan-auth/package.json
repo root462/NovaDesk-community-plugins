@@ -1,0 +1,17 @@
+{
+  "name": "opencode-tokenplan-auth",
+  "version": "0.1.1",
+  "description": "书生 TokenPlan API Key provider for NovaDesk / OpenCode",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": { ".": "./index.mjs", "./server": "./index.mjs" },
+  "files": ["index.mjs", "models.mjs", "transport.mjs", "README.md", "CHANGELOG.md", "LICENSE"],
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "engines": { "node": ">=20" },
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "tokenplan", "intern"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/kasisama/novadesk-intern-tokenplan.git" },
+  "homepage": "https://github.com/kasisama/novadesk-intern-tokenplan#readme",
+  "bugs": { "url": "https://github.com/kasisama/novadesk-intern-tokenplan/issues" },
+  "novadesk": { "maxConcurrency": 4 }
+}

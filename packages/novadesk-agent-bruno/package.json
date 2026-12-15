@@ -1,0 +1,62 @@
+{
+  "name": "novadesk-agent-bruno",
+  "version": "0.1.0",
+  "description": "NovaDesk agent plugin for Bruno: sync NovaDesk's OpenAI-compatible gateway and model list into Bruno AI, with clean restore on disconnect.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "bruno.agent.mjs",
+    "index.mjs",
+    "lib/",
+    "tools/",
+    "assets/",
+    "install.sh",
+    "install.ps1",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/d0ngyu/novadesk-agent-bruno.git"
+  },
+  "homepage": "https://github.com/d0ngyu/novadesk-agent-bruno#readme",
+  "bugs": {
+    "url": "https://github.com/d0ngyu/novadesk-agent-bruno/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-agent",
+    "bruno",
+    "api-client",
+    "ai-agent",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "doctor": "node tools/doctor.mjs",
+    "check": "node --check index.mjs && node --check bruno.agent.mjs && node --check lib/paths.mjs && node --check lib/bruno-store.mjs && node --check tools/doctor.mjs"
+  },
+  "novadesk": {
+    "agent": "./bruno.agent.mjs",
+    "name": "Bruno",
+    "summary": {
+      "en": "Point Bruno AI at NovaDesk's local gateway, with all NovaDesk models and clean restore on disconnect. Restart Bruno after picking a model.",
+      "zh": "让 Bruno AI 直连 NovaDesk 本机网关并同步全部模型，断开时还原原配置。选模型后需重启 Bruno。"
+    },
+    "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAE60lEQVR4Aa3BC0zUdQAH8O///+e44/54xymSB5wKCCeYTj0Bm2ilDUQntlYzaQLRMsiFLVlNN2xAgIYZZaDiWTR0gTXwVaKpDFLjlcZ1Io7XIcjjuIPjTh73/HW3uI2RGFafD4UZIoTAaDTSXC6XUBRFMEMUnqCvr49JTU3d0t3dvaNL1RpuGx+aC8bVKJy74J5UKr0YFRUlT0xM7MUTUHiMiooKYUlJyRu1NbfeDPd5JItfL8bKAAEYmoJDv86E83UDOHFVPSJd8UK2TCYrSUlJ6RAIBJiKwhS5ublrTuR/dmZbOF8cEzYXwRIW0zFZbDh8thNVd4fQZ5xT+/r22MTMzMx7mITCJHl5eWEnv8y8diZVyko8eXgat9v0ePuYajAhac+6vXv3NmECjQlVVVWC40cOlXz3QRAr8eThaa0MEOD07oDZRfJjpQqFgosJDOwIIYiLizuQHGHdGBEiwr/lKXCFefyR19Efag3t7e23YEfDrry8fL5p4G7ytrXz8F/t3OiLfpVyT319PQ92DOw6Ozv3736JFyH1ZeGQdaYdESEesFiBzRl3IPXhw2cOD1Ml5ClhI4B+1IKfGwexwn8WGJqC3jDKFl28c7+trU1BKxQK3qhWFb9plSccjGYbrisGQVMUAAI3Vxo0ReFxWB4DEIJAbz7O1agpABTstj8/D22tLTsIIXBJS0vbFL2MN5uhKTh0acbhP48PB44LjfJ9yzGd/KRgOOnHLJhAiUVc4sPXv1BYWCiglUpl6LolIjiNjFvBchlMRQhgtRFYbQSE4G8oUAR/IbAL8XXjFBQUSFxYlh0ZM1nhxOcyGDFaMZnZShCeWocenQ0Ogc9wUJ2zChSFSQjsCCZo9CYik8kGaT8/v7qb93RwEotc0TtoxGTVyiHozCwCgxZjUaAUnToX/Nqsg9PwqAUCvguczFYCxUO0pKen99JZWVmVl5WmHqPZBgd3NxfoRixwaGjVQ2swI0DshjX+gAelBd+qQfRSVyz2ZdE7ZERjhwFNDx5B6sPC6VyNGnyR9ymJRAKmoKDAtnRFGIY13ZFhQUI4lNWosVHmiaJrPfDgc7Bs4Sy88pwXBFwrXlzijpQt8+HGZXCzSYdbzcMgBOC40AgLEsJiJXj3hEp/8POjccXFxaM07HJycgqOX9e3dGvHoTWYoeofg8idg9VSIUpu9MHp/sNRtPaOwqn0Rj9WS4VY7ueO0l/64JB3vhPeQWE5kZGRGtgxsJPL5ZZd773fePTU5bjWnhG6ScPvkAitoi2hXjhbo8aPDRo0dY3gwlUtbjcboLdYcLyiG6JZHLwT5Yvs7zvQPCRs6x/Qzi5rZOpOfl20Mz8/3wY7BhOqq6sflF26ofqjy9SRlZX11r7Dpa9ueNbdI2GDD45VdMNbw+LT0BC8tsAbJXV9EC/kIDchCBW/aVDc4HoxOyfn5a9OX1cnJe9Ki4mJ0WEChWlkZGSEfFN45NJHMZ6SK3e0SPMKhg/Lg0OZqhcG6RhMFoLiGtvv+9M/2RAbGzuEx2AwjcrKyoHsA4e+NVtsYwb9kL94nBH6sm5wuNqjgc8ycdsDhBza/eHHSVu3btVjGhRmIDo6erNXi/LCwdBgUBSFmGv1luSDh30TEhLU+Ac0ZkAul//Uv2jJF6uuNGjCLtUOS9auz4iPj1fj/0YIASEET+NP1mwPUDa9r0oAAAAASUVORK5CYII=",
+    "dir": "~/.config/novadesk/bruno-home",
+    "config": "~/.config/novadesk/bruno-agent.json",
+    "format": "json",
+    "model": "model",
+    "ua": [
+      "Bruno/"
+    ],
+    "notice": "Restart Bruno after selecting a model. Disconnecting restores your previous AI endpoint and model. 选模型后重启 Bruno，断开连接会还原原有 AI 配置。"
+  }
+}
+

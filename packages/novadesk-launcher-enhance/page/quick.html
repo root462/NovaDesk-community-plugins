@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN" data-launcher-view="quick">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent 快速启动</title><link rel="stylesheet" href="quick.css"><script src="_novadesk/bridge.js"></script><script src="host.js" defer></script><script src="boot.js" defer></script><script src="quick.js" defer></script></head>
+<body>
+<header><p>直接启动已配置的 Agent。Codex 桌面端会联动 DreamSkin。</p><button id="refresh" type="button">刷新</button></header>
+<p id="boot-error" role="status" hidden></p><p id="feedback" role="status" aria-live="polite">正在读取启动入口…</p>
+<div id="quick-agents" class="agents" aria-label="Agent 快速启动按钮"></div>
+<dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">重启 Codex 并应用主题？</h2><p id="restart-message"></p><p>请先保存工作。只有确认后才关闭并重新打开 Codex。</p><div class="actions"><button id="cancel-restart" type="button" autofocus>取消</button><button id="confirm-restart" type="button">确认重启</button></div></dialog>
+</body></html>

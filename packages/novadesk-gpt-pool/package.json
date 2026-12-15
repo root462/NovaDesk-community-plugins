@@ -1,0 +1,80 @@
+{
+  "name": "novadesk-gpt-pool",
+  "version": "1.0.0",
+  "description": "GPT 生图号池：清爽极简的 NovaDesk 多账号生图与文本号池管理与额度调度插件",
+  "author": "jm866866",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jm866866/novadesk-gpt-pool.git"
+  },
+  "homepage": "https://github.com/jm866866/novadesk-gpt-pool#readme",
+  "bugs": {
+    "url": "https://github.com/jm866866/novadesk-gpt-pool/issues"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "novadesk-gpt-pool": "./bin/import.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "bin",
+    "gui",
+    "python",
+    "!python/test_*.py",
+    "!python/**/__pycache__/**",
+    "!python/**/*.pyc",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:python": "node -e \"import('node:child_process').then(({spawnSync})=>{for(const b of process.platform==='win32'?['python','python3']:['python3','python']){const r=spawnSync(b,['-m','unittest','discover','-s','python','-p','test_*.py','-v'],{stdio:'inherit'});if(!r.error)process.exit(r.status??1);}console.error('Python 3 not found');process.exit(1);})\"",
+    "check": "node --check index.mjs && node --check lib/http-proxy.mjs && node --check lib/pool-events.mjs && node --check lib/dsh-http-auth.mjs && node --check lib/chatgpt-web-image.mjs && node --check lib/chatgpt-web-text.mjs && node --check lib/pool-stats.mjs && node --check bin/import.mjs && node --check lib/importer.mjs && node --check lib/credentials.mjs && node --check lib/pool-vault.mjs && node --check lib/codex-pool.mjs && node --check lib/gui-service.mjs && node --check gui/app.js && node --check gui/entry.js && node --check lib/pool-connection.mjs && node --check lib/native-file-dialog.mjs && node --check lib/provider-native-signin.mjs && node --check lib/pool-settings.mjs && node --check lib/quota-sweep.mjs && node --check lib/web-oauth.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {},
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "chatgpt",
+    "codex",
+    "auth",
+    "batch-import"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "name": "GPT 生图号池",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3AtYmciIHgxPSI2IiB5MT0iNCIgeDI9IjU4IiB5Mj0iNjAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzFFMjkzQiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUwJSIgc3RvcC1jb2xvcj0iIzExMTgyNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwOTBEMTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImdwLWFjY2VudCIgeDE9IjE0IiB5MT0iMTQiIHgyPSI1MCIgeTI9IjUwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM4MThDRjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiM2MzY2RjEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMjJEM0VFIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHJ4PSIxNiIgZmlsbD0idXJsKCNncC1iZykiLz4KICA8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iNTgiIGhlaWdodD0iNTgiIHJ4PSIxNSIgc3Ryb2tlPSJ1cmwoI2dwLWFjY2VudCkiIHN0cm9rZS1vcGFjaXR5PSIwLjQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxwYXRoIGQ9Ik0zMiAxNEw0Ny41IDIzVjQxTDMyIDUwTDE2LjUgNDFWMjNMMzIgMTRaIiBzdHJva2U9InVybCgjZ3AtYWNjZW50KSIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMzIgMjMuNUwzOS41IDI4VjM2TDMyIDQwLjVMMjQuNSAzNlYyOEwzMiAyMy41WiIgZmlsbD0idXJsKCNncC1hY2NlbnQpIiBmaWxsLW9wYWNpdHk9IjAuMjIiIHN0cm9rZT0iI0UwRTdGRiIgc3Ryb2tlLXdpZHRoPSIxLjc1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIxNCIgcj0iMy40IiBmaWxsPSIjMjJEM0VFIiBzdHJva2U9IiMwOTBEMTYiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGNpcmNsZSBjeD0iNDcuNSIgY3k9IjQxIiByPSIzLjQiIGZpbGw9IiM4MThDRjgiIHN0cm9rZT0iIzA5MEQxNiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8Y2lyY2xlIGN4PSIxNi41IiBjeT0iNDEiIHI9IjMuNCIgZmlsbD0iI0E1QjRGQyIgc3Ryb2tlPSIjMDkwRDE2IiBzdHJva2Utd2lkdGg9IjEuNSIvPgo8L3N2Zz4K",
+    "page": {
+      "title": "GPT 生图号池",
+      "titles": {
+        "zh": "GPT 生图号池",
+        "zh-TW": "GPT 生圖號池"
+      },
+      "file": "gui/entry.html",
+      "service": {
+        "port": 37988,
+        "option": "port"
+      },
+      "keepAlive": true
+    },
+    "actions": [
+      {
+        "id": "batch-import",
+        "menu": "provider",
+        "title": "打开 GPT 生图号池",
+        "titles": {
+          "zh": "打开 GPT 生图号池",
+          "zh-TW": "開啟 GPT 生圖號池"
+        }
+      }
+    ]
+  }
+}

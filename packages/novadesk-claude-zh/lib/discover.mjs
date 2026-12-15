@@ -1,0 +1,228 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { readJSON, sha256 } from './common.mjs';
+
+const storeFamilies = new Map(['Claude_pzs8sxrjxfjjc', 'AnthropicPBC.Claude_fnn82j28hfe8t']
+  .map(name => [name.toLowerCase(), name]));
+
+function familyFromLocation(location) {
+  const match = path.basename(location).match(/^([^_]+)_[\d.]+_(?:x64|arm64|x86|neutral)__([a-z0-9]+)$/i);
+  const family = match && (match[1] + '_' + match[2]).toLowerCase();
+  return storeFamilies.get(family) ?? null;
+}
+
+// An injected environment is a complete fixture: never mix it with live AppX data.
+export function discoverInstall(env, store = env === undefined ? storeLocations : () => [], platform = process.platform) {
+  const live = env === undefined;
+  env ??= platform === 'win32' ? windowsEnv() : process.env;
+  const found = [];
+  for (const location of store()) consider(found, platform === 'darwin' ? location : path.join(location, 'app'), 'store', platform);
+  if (live) {
+    for (const directory of runningAppDirectories(platform)) consider(found, directory, 'running', platform);
+  }
+  if (platform === 'darwin') {
+    for (const directory of macAppCandidates(env)) consider(found, directory, 'applications', platform);
+  }
+  const local = env.LOCALAPPDATA;
+  if (local && platform === 'win32') {
+    for (const name of ['Claude', 'claude', 'AnthropicClaude']) consider(found, path.join(local, name), 'local', platform);
+    const programs = path.join(local, 'Programs');
+    if (fs.existsSync(programs)) {
+      for (const name of safeNames(programs)) {
+        if (!/claude/i.test(name)) continue;
+        consider(found, path.join(programs, name), 'user-programs', platform);
+        consider(found, path.join(programs, name, 'app'), 'user-programs', platform);
+      }
+    }
+  }
+  found.sort((a, b) => a.source.localeCompare(b.source));
+  if (!found.length) throw new Error('No readable Claude Desktop installation found. Install Claude, or pass --source.');
+  if (found.length > 1) throw new Error('More than one Claude installation found. Pass --source. Candidates: ' + found.map(item => item.source).join('; '));
+  return found[0];
+}
+
+export function runtimeSourceBinding(source = discoverInstall().source) {
+  source = path.resolve(source);
+  const executable = fs.statSync(path.join(source, 'Claude.exe'), { bigint: true });
+  if (!executable.isFile()) throw new Error('No readable Claude Desktop executable found.');
+  // AppX upgrades change the installation path. File identities also catch
+  // unpacked installations and replacements made at the same path.
+  const resources = ['app.asar', 'ion-dist.asar', 'ion-dist', 'ion-dist/assets', 'ion-dist/i18n/en-US.json'];
+  const files = resources.map(name => {
+    try { return fs.statSync(path.join(source, 'resources', name), { bigint: true }); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
+  });
+  const revision = sha256(JSON.stringify([source.toLowerCase(), ...[executable, ...files].map(stat =>
+    stat && [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].map(String))]));
+  return { source, revision };
+}
+
+export function discoverProfiles(env = windowsEnv(), explicitDirectory) {
+  const profiles = [];
+  for (const directory of uniquePaths(explicitDirectory ? [explicitDirectory] : profileCandidates(env))) {
+    const configPath = path.join(directory, 'claude_desktop_config.json');
+    if (!fs.existsSync(configPath)) continue;
+    let config;
+    try { config = readJSON(configPath); } catch { continue; }
+    if (config.deploymentMode !== '3p') continue;
+    const metaPath = path.join(directory, 'configLibrary', '_meta.json');
+    if (!fs.existsSync(metaPath)) continue;
+    let meta;
+    try { meta = readJSON(metaPath); } catch { continue; }
+    if (typeof meta.appliedId !== 'string' || !/^[a-f0-9-]{36}$/i.test(meta.appliedId)) continue;
+    const profilePath = path.join(directory, 'configLibrary', meta.appliedId + '.json');
+    if (!fs.existsSync(profilePath)) continue;
+    let profile;
+    try { profile = readJSON(profilePath); } catch { continue; }
+    if (profile.inferenceProvider !== 'gateway') continue;
+    profiles.push({ directory, profilePath, provider: 'gateway' });
+  }
+  profiles.sort((a, b) => a.directory.localeCompare(b.directory));
+  if (!profiles.length) throw new Error('No 3p Gateway profile found. Configure Claude Desktop for third-party Gateway mode first.');
+  if (profiles.length > 1) throw new Error('More than one 3p Gateway profile found. Pass --profile-dir. Candidates: ' + profiles.map(item => item.directory).join('; '));
+  return profiles[0];
+}
+
+export function discoverCaches(env, store = env === undefined ? storeLocations : () => []) {
+  env ??= windowsEnv();
+  const profiles = profileCandidates(env);
+  const local = env.LOCALAPPDATA;
+  if (local) profiles.push(path.join(local, 'Claude'));
+  if (process.platform === 'darwin') {
+    const home = env.HOME || os.homedir();
+    profiles.push(path.join(home, 'Library', 'Application Support', 'Claude'));
+    profiles.push(path.join(home, 'Library', 'Application Support', 'Claude-3p'));
+  }
+  for (const location of store()) {
+    const family = familyFromLocation(location);
+    if (local && family) {
+      const roaming = path.join(local, 'Packages', family, 'LocalCache', 'Roaming');
+      profiles.push(path.join(roaming, 'Claude'), path.join(roaming, 'Claude-3p'));
+    }
+  }
+  return uniquePaths(profiles.map(directory => path.join(directory, 'Cache', 'Cache_Data'))).filter(isDirectory);
+}
+
+export function defaultLayout(env) {
+  const home = env === undefined ? os.homedir() : env.USERPROFILE || env.HOME || '.';
+  env ??= windowsEnv();
+  const base = path.resolve(env.LOCALAPPDATA || path.join(home, '.local'), 'claude-desktop-3p-zh');
+  return { managedRoot: path.join(base, 'copy'), catalogDirectory: path.join(base, 'catalogs'), originalStateDirectory: path.join(base, 'original') };
+}
+
+// Discovery is a read-only report. Missing installations or profiles must not
+// prevent a controller from recovering an existing managed copy.
+export function discover(options = {}, env, store, platform = process.platform) {
+  const result = {
+    source: options.source ? path.resolve(options.source) : null,
+    profileDirectory: options.profileDirectory ? path.resolve(options.profileDirectory) : null,
+    gatewayProfile: options.gatewayProfile ? path.resolve(options.gatewayProfile) : null,
+    managedRoot: path.resolve(options.managedRoot ?? defaultLayout(env).managedRoot),
+    catalogDirectory: path.resolve(options.catalogDirectory ?? '.catalogs'),
+    caches: [],
+    issues: []
+  };
+  function attempt(field, callback) {
+    try { callback(); } catch (error) { result.issues.push({ field, message: error.message }); }
+  }
+  if (!result.source) attempt('source', () => { result.source = discoverInstall(env, store, platform).source; });
+  if (!result.gatewayProfile) attempt('profileDirectory', () => {
+    const profile = discoverProfiles(env, result.profileDirectory);
+    result.profileDirectory = profile.directory;
+    result.gatewayProfile = profile.profilePath;
+  });
+  attempt('caches', () => { result.caches = options.cache ? [path.resolve(options.cache)] : discoverCaches(env, store); });
+  return result;
+}
+
+function profileCandidates(env) {
+  const values = [];
+  const local = env.LOCALAPPDATA, roaming = env.APPDATA;
+  if (local) {
+    values.push(path.join(local, 'Claude-3p'));
+    const packages = path.join(local, 'Packages');
+    if (fs.existsSync(packages)) {
+      for (const name of safeNames(packages)) {
+        if (!storeFamilies.has(name.toLowerCase())) continue;
+        values.push(path.join(packages, name, 'LocalCache', 'Roaming', 'Claude-3p'));
+        values.push(path.join(packages, name, 'LocalCache', 'Roaming', 'Claude'));
+      }
+    }
+  }
+  if (roaming) values.push(path.join(roaming, 'Claude-3p'), path.join(roaming, 'Claude'));
+  if (process.platform === 'darwin') {
+    const home = env.HOME || os.homedir();
+    values.push(path.join(home, 'Library', 'Application Support', 'Claude-3p'));
+    values.push(path.join(home, 'Library', 'Application Support', 'Claude'));
+  }
+  return values;
+}
+function pathKey(value, platform = process.platform) {
+  const resolved = path.resolve(value);
+  return platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+function uniquePaths(values) {
+  const seen = new Set();
+  return values.map(value => path.resolve(value)).filter(value => {
+    const key = pathKey(value);
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+function isDirectory(directory) {
+  try { return fs.statSync(directory).isDirectory(); } catch { return false; }
+}
+function consider(found, source, kind, platform = process.platform) {
+  const location = path.dirname(source);
+  if (platform === 'win32' && path.basename(path.dirname(location)).toLowerCase() === 'windowsapps' && !familyFromLocation(location)) return;
+  if (found.some(item => pathKey(item.source, platform) === pathKey(source, platform))) return;
+  const mac = platform === 'darwin';
+  const executable = mac ? path.join(source, 'Contents', 'MacOS', 'Claude') : path.join(source, 'claude.exe');
+  const resources = mac ? path.join(source, 'Contents', 'Resources') : path.join(source, 'resources');
+  const frontend = fs.existsSync(path.join(resources, 'ion-dist.asar'))
+    || isDirectory(path.join(resources, 'ion-dist'));
+  if (fs.existsSync(executable) && frontend) found.push({ source: path.resolve(source), kind });
+}
+function windowsEnv(env = process.env) {
+  if (process.platform !== 'win32') return env;
+  const home = env.USERPROFILE || os.homedir();
+  return { ...env, LOCALAPPDATA: env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), APPDATA: env.APPDATA || path.join(home, 'AppData', 'Roaming') };
+}
+function storeLocations() {
+  if (process.platform !== 'win32') return [];
+  try {
+    const query = 'ConvertTo-Json -Compress -InputObject @(Get-AppxPackage -Name "*Claude*" | Select-Object PackageFamilyName,InstallLocation)';
+    const output = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    return JSON.parse(output).filter(pkg => storeFamilies.has(pkg.PackageFamilyName?.toLowerCase()) && pkg.InstallLocation)
+      .map(pkg => pkg.InstallLocation);
+  } catch { return []; }
+}
+function runningAppDirectories(platform = process.platform) {
+  if (platform === 'win32') {
+    try {
+      const script = "Get-CimInstance Win32_Process -Filter \"name = 'claude.exe'\" | Select-Object -ExpandProperty ExecutablePath";
+      const output = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+      return uniquePaths(output.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(file => path.dirname(file)));
+    } catch { return []; }
+  }
+  if (platform === 'darwin') {
+    try {
+      const output = execFileSync('ps', ['-axo', 'comm='], { encoding: 'utf8', timeout: 15000 });
+      return uniquePaths(output.split(/\r?\n/).map(line => line.trim()).filter(file => file.endsWith('/Contents/MacOS/Claude')).map(file => file.slice(0, -'/Contents/MacOS/Claude'.length)));
+    } catch { return []; }
+  }
+  return [];
+}
+function macAppCandidates(env) {
+  const home = env.HOME || os.homedir();
+  return uniquePaths([
+    '/Applications/Claude.app',
+    path.join(home, 'Applications', 'Claude.app'),
+    path.join(home, 'Applications', 'Claude Desktop.app')
+  ]);
+}
+function safeNames(directory) {
+  try { return fs.readdirSync(directory); } catch { return []; }
+}

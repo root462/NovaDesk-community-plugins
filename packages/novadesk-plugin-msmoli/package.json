@@ -1,0 +1,47 @@
+{
+  "name": "novadesk-plugin-msmoli",
+  "version": "0.3.0",
+  "description": "ModelScope daily credits check-in and balance for novadesk, for modelscope.cn and modelscope.ai — one check-in a day instead of opening the site",
+  "author": "MisonL",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MisonL/novadesk-plugin-msmoli.git"
+  },
+  "homepage": "https://github.com/MisonL/novadesk-plugin-msmoli",
+  "bugs": {
+    "url": "https://github.com/MisonL/novadesk-plugin-msmoli/issues"
+  },
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "bin": {
+    "novadesk-plugin-msmoli": "./bin/sync.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "bin/sync.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode-plugin",
+    "modelscope",
+    "magicube",
+    "checkin"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.19"
+  },
+  "novadesk": {
+    "icon": "https://modelscope.cn/favicon.ico"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:clock": "node --import ./tools/ticking-clock.mjs --test",
+    "prepack": "node tools/prepublish.mjs",
+    "prepublishOnly": "node tools/prepublish.mjs"
+  }
+}

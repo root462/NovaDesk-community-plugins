@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作日志</title>
+<style>
+  :root { color-scheme: light dark; }
+  html, body { margin:0; background: var(--novadesk-bg, Canvas); color: var(--novadesk-fg, CanvasText);
+    font: 13px/1.5 var(--novadesk-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+    -webkit-font-smoothing: antialiased; }
+  body { padding: 18px 22px 26px; max-width: 1060px; margin: 0 auto; }
+  header { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  h1 { font-size:17px; font-weight:600; margin:0; letter-spacing:-.01em; }
+  .chip { font-size:11px; color:var(--novadesk-muted, GrayText); border:1px solid var(--novadesk-line, ButtonBorder); border-radius:999px; padding:1px 9px; }
+  .spacer { flex:1; }
+  button { font:inherit; color:inherit; background:var(--novadesk-card, ButtonFace); border:1px solid var(--novadesk-line, ButtonBorder); border-radius:6px; padding:4px 12px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--novadesk-muted, ButtonBorder); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--novadesk-accent-soft, Highlight); border-color:transparent; color:var(--novadesk-accent, HighlightText); font-weight:500; }
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  select, input[type=text] { font:inherit; color:inherit; background:var(--novadesk-card, ButtonFace);
+    border:1px solid var(--novadesk-line, ButtonBorder); border-radius:6px; padding:3px 8px; max-width:240px; }
+  .mtable { width:100%; border-collapse:collapse; margin-bottom:14px; font-size:12px; }
+  .mtable th, .mtable td { text-align:left; padding:5px 10px; border-bottom:1px solid var(--novadesk-line, ButtonBorder); }
+  .mtable th { color:var(--novadesk-muted, GrayText); font-weight:500; }
+  .mtable .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { display:inline-block; height:8px; border-radius:99px; background:var(--novadesk-accent, Highlight); vertical-align:middle; min-width:2px; }
+  .timeline { display:flex; flex-direction:column; gap:6px; }
+  .ev { display:flex; gap:10px; align-items:baseline; background:var(--novadesk-card, Canvas);
+    border:1px solid var(--novadesk-line, ButtonBorder); border-radius:8px; padding:7px 11px; }
+  .ev .model { flex:none; font-size:10px; font-weight:600; padding:1px 7px; border-radius:99px; background:var(--novadesk-accent-soft, Highlight); color:var(--novadesk-accent, HighlightText); }
+  .src.claude { background:#d97757; } .src.codex { background:#4f6ef7; } .src.omp { background:#2f9e6e; } .src.opencode { background:#6b7280; }
+  .ev .meta { flex:none; font-size:11px; color:var(--novadesk-muted, GrayText); min-width:130px; }
+  .ev .body { word-break:break-all; }
+  h2 { font-size:13px; font-weight:600; margin:18px 0 8px; }
+  pre { background:var(--novadesk-card, Canvas); border:1px solid var(--novadesk-line, ButtonBorder); border-radius:8px;
+    padding:10px 12px; overflow:auto; max-height:320px; font:11px/1.55 var(--novadesk-code, ui-monospace, Menlo, monospace);
+    white-space:pre-wrap; word-break:break-all; color:var(--novadesk-muted, GrayText); }
+  .stat { font-size:11px; color:var(--novadesk-muted, GrayText); }
+  .genbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0 12px; }
+  .spin { display:inline-block; width:11px; height:11px; border:2px solid var(--novadesk-line, ButtonBorder);
+    border-top-color:var(--novadesk-accent, Highlight); border-radius:99px; animation:sp .7s linear infinite; vertical-align:-1px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--novadesk-card, ButtonFace);
+    border:1px solid var(--novadesk-line, ButtonBorder); border-radius:8px; padding:7px 14px; font-size:12px;
+    box-shadow:0 4px 16px rgba(0,0,0,.18); display:none; max-width:80vw; word-break:break-all; z-index:9; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📋 工作日志</h1>
+  <span class="chip" id="stat">…</span>
+  <span class="spacer"></span>
+</header>
+
+<h2>会话库规模（novadesk 会话索引）</h2>
+<table class="mtable" id="mtable"></table>
+
+<div class="toolbar">
+  <select id="f-agent">
+    <option value="">全部 agent</option>
+    <option value="claude">claude</option>
+    <option value="codex">codex</option>
+    <option value="omp">omp</option>
+    <option value="opencode">opencode</option>
+    <option value="cursor">cursor</option>
+    <option value="zcode">zcode</option>
+    <option value="workbuddy">workbuddy</option>
+    <option value="grok">grok</option>
+    <option value="dsh">dsh</option>
+    <option value="antigravity">antigravity</option>
+    <option value="qoder">qoder</option>
+  </select>
+  <input type="text" id="f-q" placeholder="搜索会话内容（单词匹配最准）…" style="width:230px">
+  <button id="refresh">🔍 搜索</button>
+  <span class="stat" id="count"></span>
+</div>
+<div class="timeline" id="timeline"></div>
+
+<h2>周报生成</h2>
+<div class="genbar">
+  <label>工具 <select id="g-runner"></select></label>
+  <label>模型 <select id="g-model"></select></label>
+  <label>主题 <input type="text" id="g-q" placeholder="如：宝盒 / 货车 / ztocc" style="width:150px"></label>
+  <label>范围 <select id="g-agent">
+    <option value="">全部</option>
+    <option value="claude">claude</option>
+    <option value="codex">codex</option>
+    <option value="omp">omp</option>
+    <option value="opencode">opencode</option>
+    <option value="cursor">cursor</option>
+    <option value="zcode">zcode</option>
+    <option value="workbuddy">workbuddy</option>
+    <option value="grok">grok</option>
+    <option value="dsh">dsh</option>
+    <option value="antigravity">antigravity</option>
+    <option value="qoder">qoder</option>
+  </select></label>
+  <button class="primary" id="g-gen">✨ 生成周报</button>
+  <button id="g-ctx">👀 看上下文</button>
+  <span class="stat" id="g-note"></span>
+</div>
+<pre id="report"></pre>
+<div id="toast"></div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  function toast(msg, ms = 4200) {
+    const el = $("toast");
+    el.textContent = msg; el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => (el.style.display = "none"), ms);
+  }
+  async function api(method, path, body) {
+    const res = await fetch(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await res.json().catch(() => ({ error: "HTTP " + res.status }));
+    if (!res.ok) throw new Error(j.error || "HTTP " + res.status);
+    return j;
+  }
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  try {
+    const q = new URLSearchParams(location.search);
+    const t = q.get("tokens");
+    if (t) {
+      const slim = JSON.parse(decodeURIComponent(escape(atob(t))));
+      for (const [k, v] of Object.entries(slim || {}))
+        document.documentElement.style.setProperty("--novadesk-" + k, v);
+    }
+    if (q.get("theme")) document.documentElement.style.colorScheme = q.get("theme");
+  } catch { }
+
+  async function loadUsage() {
+    const r = await api("GET", "/api/models").catch(() => null);
+    if (!r || !r.ok) { $("stat").textContent = "novadesk 会话接口不可用"; return; }
+    const total = r.models.reduce((a, m) => a + m.sessions, 0);
+    $("stat").textContent = `已索引 ${total} 个会话 · 11 家 agent 会话`;
+    const max = Math.max(1, ...r.models.map((m) => m.sessions));
+    $("mtable").innerHTML = `<tr><th>agent</th><th class="num">会话数</th><th class="num">已扫描</th><th></th></tr>` +
+      r.models.map((m) => `<tr><td>${esc(m.model)}</td>
+        <td class="num">${m.sessions}</td><td class="num">${m.msgs}</td>
+        <td><span class="bar" style="width:${Math.round(m.sessions / max * 140)}px"></span></td></tr>`).join("");
+  }
+
+  async function loadHits() {
+    const q = $("f-q").value.trim();
+    const agent = $("f-agent").value;
+    const qs = new URLSearchParams({ limit: "200" });
+    if (q) qs.set("q", q);
+    if (agent) qs.set("agents", agent);
+    if (!q) { $("count").textContent = "输入关键词再搜（novadesk 接口按内容匹配）"; $("timeline").innerHTML = ""; return; }
+    $("count").innerHTML = '<span class="spin"></span> 搜索中（跨 agent 索引，最长约 30s）…';
+    const r = await api("GET", "/api/hits?" + qs);
+    if (!r.ok) { $("count").textContent = "接口错误: " + (r.error || "?"); return; }
+    const scope = Object.entries(r.meta || {}).filter(([, v]) => !v.error).map(([k, v]) => `${k}:${v.searched}`).join(" ");
+    $("count").textContent = `${r.hits.length} 命中（扫描 ${scope}）`;
+    const html = [];
+    for (const h of r.hits) {
+      html.push(`<div class="ev"><span class="model src ${h.agent}">${h.agent}</span>
+        <span class="meta">${esc(h.role)}/${esc(h.kind)}</span>
+        <span class="body">${esc(h.text.slice(0, 260))}</span></div>`);
+    }
+    $("timeline").innerHTML = html.join("") || '<div class="stat">无命中</div>';
+  }
+
+  async function loadRunners() {
+    const rs = await api("GET", "/api/runners");
+    const sel = $("g-runner");
+    sel.innerHTML = "";
+    for (const [k, r] of Object.entries(rs)) {
+      const o = document.createElement("option");
+      o.value = k;
+      o.textContent = r.label + (r.available ? "" : "（未安装）");
+      if (!r.available) o.disabled = true;
+      sel.appendChild(o);
+    }
+    sel.value = "local";
+    sel.onchange = syncModels;
+    syncModels();
+    function syncModels() {
+      const r = rs[sel.value];
+      const m = $("g-model");
+      m.innerHTML = "";
+      for (const x of r?.models || ["—"]) {
+        const o = document.createElement("option");
+        o.value = x; o.textContent = x;
+        m.appendChild(o);
+      }
+    }
+  }
+
+  $("refresh").onclick = () => loadHits().catch((e) => toast("搜索失败: " + e.message));
+  $("g-ctx").onclick = async () => {
+    const r = await api("POST", "/api/context-preview", { q: $("g-q").value.trim(), agents: $("g-agent").value ? [$("g-agent").value] : undefined }).catch((e) => ({ error: e.message }));
+    $("report").textContent = r.error ? "错误: " + r.error : `（${r.count} 命中 · 约 ${r.tokens} tokens）\n\n` + r.text;
+  };
+  $("g-gen").onclick = async () => {
+    const b = $("g-gen");
+    b.disabled = true; b.innerHTML = '<span class="spin"></span> 生成中…';
+    $("g-note").textContent = "";
+    try {
+      const r = await api("POST", "/api/generate", {
+        runner: $("g-runner").value,
+        model: $("g-model").value.startsWith("默认") ? undefined : $("g-model").value,
+        q: $("g-q").value.trim() || undefined,
+        agents: $("g-agent").value ? [$("g-agent").value] : undefined,
+      });
+      if (r.ok) {
+        $("report").textContent = r.text;
+        $("g-note").textContent = `已存 ${(r.file || "").split("/").pop()} · ${r.events} 命中`;
+      } else $("report").textContent = "生成失败: " + (r.error || "?");
+    } catch (e) { toast("生成失败: " + e.message, 6000); }
+    finally { b.disabled = false; b.textContent = "✨ 生成周报"; }
+  };
+
+  (async () => {
+    await loadRunners().catch(() => { });
+    await loadUsage().catch(() => { });
+    await loadHits().catch(() => { });
+  })();
+})();
+</script>
+</body>
+</html>

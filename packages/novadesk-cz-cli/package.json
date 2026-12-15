@@ -1,0 +1,36 @@
+{
+  "name": "novadesk-cz-cli",
+  "version": "0.1.0",
+  "description": "cz-cli (ClickZetta Lakehouse's agent CLI) as a novadesk agent: pick one of novadesk's models for it in ~/.clickzetta/llm.json",
+  "type": "module",
+  "files": [
+    "cz-cli.agent.js",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-agent",
+    "cz-cli",
+    "clickzetta",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "author": "tf431",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tf431/novadesk-cz-cli.git"
+  },
+  "novadesk": {
+    "agent": "./cz-cli.agent.js",
+    "name": "cz-cli",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLkupHmoJbnrKblj7ciPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMjIuNTY4OCkgc2NhbGUoMS4yMTg1NjUpIiBmaWxsPSIjMDk2NkYyIiBmaWxsLXJ1bGU9Im5vbnplcm8iPgogICAgPHBhdGggZD0iTTM0IDM0IEw1OC4wNDE2IDkuOTU4NCBBMzQgMzQgMCAxIDAgNTguMDQxNiA1OC4wNDE2IFoiLz4KICAgIDxwYXRoIGQ9Ik04MSAzNCBMNTYuOTU4NCA5Ljk1ODQgQTM0IDM0IDAgMCAxIDEwNS4wNDE2IDkuOTU4NCBaIE04MSAzNCBMNTYuOTU4NCA1OC4wNDE2IEEzNCAzNCAwIDAgMCAxMDUuMDQxNiA1OC4wNDE2IFoiLz4KICA8L2c+Cjwvc3ZnPg==",
+    "summary": {
+      "en": "cz-cli, ClickZetta Lakehouse's agent CLI, on novadesk: its OpenCode config gets a `novadesk` provider with novadesk's whole model catalog, and its active model is set to the one you pick.",
+      "zh": "把 ClickZetta Lakehouse 的 agent CLI（cz-cli）接到 novadesk：在它的 OpenCode 配置里加一个 `novadesk` provider，写入 novadesk 的完整模型目录，并把当前模型设为你选的那个。"
+    }
+  },
+  "scripts": {
+    "test": "bun test"
+  }
+}

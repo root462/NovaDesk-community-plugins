@@ -1,0 +1,65 @@
+{
+  "name": "novadesk-prompt-regex",
+  "version": "0.1.0",
+  "description": "NovaDesk 网关中间件：按供应商（可选按模型）对系统提示词或消息文本做正则替换",
+  "type": "module",
+  "files": [
+    "prompt-regex.middleware.js",
+    "page/",
+    "tools/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node tools/build-page.mjs",
+    "test": "node --test tests/middleware.test.mjs tests/page.test.mjs tests/boot.test.mjs tests/pack.test.mjs",
+    "check": "npm run build && npm test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-middleware",
+    "gateway-middleware",
+    "opencode",
+    "opencode-plugin",
+    "prompt",
+    "system-prompt",
+    "regex",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "novadesk": {
+    "middleware": "./prompt-regex.middleware.js",
+    "page": {
+      "title": "Prompt regex",
+      "titles": {
+        "zh": "提示词正则替换",
+        "zh-TW": "提示詞正則替換",
+        "ja": "プロンプト正規表現置換"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": [
+      "providers:list"
+    ],
+    "options": {
+      "enabled": false,
+      "rules": []
+    },
+    "summary": {
+      "en": "Regex rules per provider (and model) that rewrite system prompts or message text before they reach the upstream.",
+      "zh": "按供应商（可选按模型）用正则改写系统提示词或消息文本，只在发往该供应商的请求上生效。"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LIPiston/novadesk-prompt-regex.git"
+  },
+  "homepage": "https://github.com/LIPiston/novadesk-prompt-regex#readme",
+  "bugs": {
+    "url": "https://github.com/LIPiston/novadesk-prompt-regex/issues"
+  }
+}

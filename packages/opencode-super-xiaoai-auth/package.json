@@ -1,0 +1,23 @@
+{
+  "name": "opencode-super-xiaoai-auth",
+  "version": "0.1.0",
+  "description": "OpenCode/NovaDesk provider plugin: Xiaomi Super XiaoAI (MiMo), signed in with a Xiaomi account",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "src", "assets", "README.md"],
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "xiaomi", "xiaoai", "mimo"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leset0ng/opencode-super-xiaoai-auth.git"
+  },
+  "homepage": "https://github.com/leset0ng/opencode-super-xiaoai-auth#readme",
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/leset0ng/opencode-super-xiaoai-auth/main/assets/super-xiaoai.png"
+  },
+  "scripts": {
+    "login": "bun tools/login.mjs",
+    "test": "bun test"
+  }
+}

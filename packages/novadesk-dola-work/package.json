@@ -1,0 +1,39 @@
+{
+  "name": "novadesk-dola-work",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "files": [
+    "index.mjs",
+    "cdp.mjs",
+    "doubao.mjs",
+    "openai.mjs",
+    "prompt.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "README.md",
+    "icon.png"
+  ],
+  "description": "Dola Work (Dola, formerly Cici) as a model provider, by driving the Dola desktop app the way a person does",
+  "novadesk": {
+    "maxConcurrency": 1,
+    "icon": "https://raw.githubusercontent.com/gpboyer2/novadesk-dola-work/main/icon.png"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "dola",
+    "dola-work",
+    "cici",
+    "bytedance"
+  ],
+  "license": "MIT",
+  "exports": {
+    ".": "./opencode2.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gpboyer2/novadesk-dola-work.git"
+  }
+}

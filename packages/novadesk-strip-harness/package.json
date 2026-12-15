@@ -1,0 +1,24 @@
+{
+  "name": "novadesk-strip-harness",
+  "version": "0.1.0",
+  "description": "novadesk gateway middleware: strip DeepSeek Harness identity prompt from the system role of agent requests",
+  "type": "module",
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "middleware", "deepseek"],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aqiu817/novadesk-strip-harness.git"
+  },
+  "homepage": "https://github.com/aqiu817/novadesk-strip-harness#readme",
+  "bugs": {
+    "url": "https://github.com/aqiu817/novadesk-strip-harness/issues"
+  },
+  "novadesk": {
+    "middleware": "./strip.middleware.js",
+    "options": {
+      "patterns": ["/deepseek[\\s_-]*harness/i"],
+      "stripAll": false,
+      "debug": false
+    }
+  }
+}

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="prompt-hub-token" content="__PROMPT_HUB_TOKEN__">
+<meta name="prompt-hub-max-import" content="__PROMPT_HUB_MAX_IMPORT__">
+<title>PromptHub</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-pane="list">
+<div id="appShell" class="app-shell" data-pane="list">
+  <header class="topbar">
+    <button id="backButton" class="btn btn-sm" type="button" aria-label="返回提示词列表" hidden>
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>返回</span>
+    </button>
+
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>
+      </span>
+      <h1 class="brand-title">PromptHub</h1>
+    </div>
+
+    <div class="search-wrap" role="search">
+      <svg class="icon icon-sm search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input
+        id="searchInput"
+        class="search-input"
+        type="search"
+        placeholder="搜索标题、正文、分类或标签（支持多词空格组合）"
+        aria-label="搜索提示词"
+        autocomplete="off"
+      >
+      <div class="search-right">
+        <button id="searchClearButton" class="search-clear" type="button" title="清空搜索" aria-label="清空搜索" hidden>
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <span class="kbd search-shortcut-hint" aria-hidden="true">/</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="status" class="status" role="status" aria-live="polite" hidden></span>
+
+      <button id="commandButton" class="btn btn-sm" type="button" title="快速跳转与复制 (Ctrl/⌘ + K)">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+        <span class="cmd-btn-label">快速跳转</span>
+        <span class="kbd search-shortcut-hint">⌘K</span>
+      </button>
+
+      <button id="newButton" class="btn btn-primary btn-sm" type="button">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>新建</span>
+      </button>
+
+      <button id="themeButton" class="btn btn-ghost btn-icon btn-sm" type="button" title="切换浅色 / 深色主题" aria-label="切换浅色或深色主题">
+        <svg id="themeIconSun" class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg id="themeIconMoon" class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="narrow-bar" aria-label="快捷筛选">
+    <button id="narrowFilterButton" class="btn btn-sm" type="button">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+      <span id="narrowFilterLabel">分类与标签</span>
+    </button>
+    <button id="narrowFavButton" class="btn btn-sm" type="button" aria-pressed="false">★ 仅收藏</button>
+    <button id="narrowCategoriesButton" class="btn btn-sm" type="button">分类管理</button>
+    <button id="narrowBackupButton" class="btn btn-sm" type="button">备份</button>
+  </div>
+
+  <main class="workspace">
+    <aside class="rail" aria-label="分类与标签筛选">
+      <div class="rail-scroll">
+        <div>
+          <div class="rail-section-head"><span>视图</span></div>
+          <div class="nav-list">
+            <button id="navAllButton" class="nav-item" type="button" aria-current="true">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+              <span class="nav-label">全部提示词</span>
+              <span id="allCount" class="nav-count">0</span>
+            </button>
+            <button id="navFavButton" class="nav-item" type="button" aria-pressed="false">
+              <svg class="icon icon-sm nav-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span class="nav-label">仅看收藏</span>
+              <span id="favCount" class="nav-count">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="rail-section-head">
+            <span>分类</span>
+            <button id="categoriesButton" class="rail-head-btn" type="button">管理</button>
+          </div>
+          <div id="categoryNavList" class="nav-list"></div>
+        </div>
+
+        <div>
+          <div class="rail-section-head"><span>标签（可叠加）</span></div>
+          <div id="tagCloud" class="tag-cloud"></div>
+        </div>
+      </div>
+
+      <div class="rail-footer">
+        <button id="backupButton" class="btn btn-sm rail-backup-btn" type="button">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>备份与恢复 (JSON)…</span>
+        </button>
+        <div class="rail-footer-hint">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>数据仅保存在本机</span>
+        </div>
+      </div>
+    </aside>
+
+    <section id="listPane" class="list-pane" aria-label="提示词结果列表">
+      <div id="activeFiltersBar" class="active-filters" hidden></div>
+      <div class="list-meta">
+        <span id="listMeta">共 0 条</span>
+        <span>更新时间倒序</span>
+      </div>
+      <ul id="list" class="prompt-list" aria-label="匹配的提示词"></ul>
+      <div id="emptyState" class="empty-state" hidden></div>
+    </section>
+
+    <section id="detailPane" class="detail-pane" aria-label="提示词详情与编辑">
+      <div id="placeholder" class="empty-state" hidden></div>
+
+      <article id="detailView" class="detail-view" hidden>
+        <header class="detail-header">
+          <div class="detail-title-group">
+            <h2 id="detailTitle" class="detail-title"></h2>
+            <div id="detailMeta" class="detail-meta-row"></div>
+          </div>
+
+          <div class="detail-actions">
+            <button id="detailFavButton" class="btn btn-sm btn-fav" type="button" aria-pressed="false" title="收藏或取消收藏">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span id="detailFavText">收藏</span>
+            </button>
+            <button id="detailEditButton" class="btn btn-sm" type="button">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>编辑</span>
+            </button>
+            <button id="detailDeleteButton" class="btn btn-sm btn-danger" type="button" title="删除此提示词">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <span>删除</span>
+            </button>
+            <button id="detailCopyButton" class="btn btn-primary btn-sm" type="button">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="detailCopyLabel">复制正文</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="body-card">
+          <div class="body-card-head">
+            <div class="body-card-head-left">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>提示词正文</span>
+            </div>
+            <div class="body-card-head-right">
+              <span id="detailBodyStats" class="body-stat"></span>
+              <button id="selectAllBodyButton" class="btn btn-ghost btn-sm select-all-btn" type="button">全选文本</button>
+            </div>
+          </div>
+          <pre id="detailBodyPre" class="prompt-body-pre" tabindex="0" aria-label="提示词完整正文"></pre>
+          <div class="body-card-foot">
+            <span>保留原始空格、Tab、多行换行与 Markdown 符号，可直接选中手动复制</span>
+          </div>
+        </div>
+      </article>
+
+      <section id="editorView" class="editor-view" hidden aria-label="编辑提示词">
+        <div class="editor-head">
+          <div class="editor-head-title">
+            <span id="editorHeading">新建提示词</span>
+            <span id="dirtyBadge" class="dirty-badge" hidden>未保存</span>
+          </div>
+          <button id="editorCloseButton" class="btn btn-ghost btn-sm" type="button">取消</button>
+        </div>
+
+        <div id="editor" class="editor-form" novalidate>
+          <div class="editor-card">
+            <div class="field">
+              <label class="field-label" for="titleInput">
+                <span>标题 <span class="required-mark">*</span></span>
+                <span class="field-hint">允许与其他提示词同名</span>
+              </label>
+              <input id="titleInput" class="input input-lg" type="text" maxlength="500" placeholder="例如：PR 代码审查清单（安全与边界条件）" autocomplete="off" required>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <span id="categoryLabel" class="field-label">分类</span>
+                <div id="categoryPicker" class="select-wrap">
+                  <button
+                    id="categoryTrigger"
+                    class="select-trigger"
+                    type="button"
+                    role="combobox"
+                    aria-labelledby="categoryLabel categoryValueText"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                  >
+                    <span class="select-trigger-main">
+                      <svg class="icon icon-sm select-folder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                      <span id="categoryValueText" class="select-value">未分类</span>
+                    </span>
+                    <svg class="icon icon-sm select-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div id="categoryPopover" class="popover-panel" hidden>
+                    <div class="popover-search-row">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                      <input id="categorySearchInput" class="popover-search-input" type="text" placeholder="筛选分类…" aria-label="筛选分类" autocomplete="off">
+                    </div>
+                    <ul id="categoryListbox" class="popover-list" role="listbox" aria-labelledby="categoryLabel"></ul>
+                    <div class="popover-foot">
+                      <button id="categoryQuickManageButton" class="popover-foot-btn" type="button">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>管理分类…</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <span id="favoriteSwitchLabel" class="field-label">收藏状态</span>
+                <button
+                  id="favoriteSwitch"
+                  class="switch-card"
+                  type="button"
+                  role="switch"
+                  aria-checked="false"
+                  aria-labelledby="favoriteSwitchLabel"
+                >
+                  <span class="switch-card-main">
+                    <svg class="icon icon-sm switch-star-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span id="favoriteSwitchText">设为收藏</span>
+                  </span>
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="tagInput">
+                <span>标签</span>
+                <span class="field-hint">回车或逗号添加 · 单条内自动去重</span>
+              </label>
+              <div id="tagCombobox" class="tag-combobox">
+                <div id="tagFieldBox" class="tag-field-box">
+                  <div id="tagChips" class="tag-chips-row"></div>
+                  <div class="tag-input-row">
+                    <input
+                      id="tagInput"
+                      class="tag-bare-input"
+                      type="text"
+                      maxlength="100"
+                      placeholder="输入标签名或从已有标签选择…"
+                      autocomplete="off"
+                      aria-autocomplete="list"
+                      aria-controls="tagSuggestionList"
+                    >
+                    <button id="addTagButton" class="btn btn-sm tag-add-btn" type="button">添加</button>
+                  </div>
+                </div>
+                <div id="tagPopover" class="popover-panel" hidden>
+                  <ul id="tagSuggestionList" class="popover-list" role="listbox" aria-label="已有标签建议"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-body-card">
+            <div class="body-card-head">
+              <label class="body-card-head-left" for="bodyInput">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>正文 <span class="required-mark">*</span></span>
+              </label>
+              <div class="body-card-head-right">
+                <span id="editorBodyStats" class="body-stat">0 行 · 0 字符</span>
+                <span class="field-hint">支持多行、Markdown 与代码块，原样保存</span>
+              </div>
+            </div>
+            <textarea id="bodyInput" class="textarea editor-textarea" spellcheck="false" placeholder="在此输入或粘贴提示词完整正文…" required></textarea>
+          </div>
+
+          <p id="editorError" class="form-error" role="alert" hidden></p>
+
+          <div class="editor-foot">
+            <button id="saveButton" class="btn btn-primary" type="button">保存</button>
+            <button id="cancelButton" class="btn" type="button">取消</button>
+            <button id="copyButton" class="btn" type="button">复制正文</button>
+            <span id="editorMeta" class="field-hint editor-meta"></span>
+            <span class="spacer"></span>
+            <button id="deleteButton" class="btn btn-danger" type="button" hidden>删除</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal-backdrop" hidden>
+  <div id="modalDialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="dialog-head">
+      <div class="dialog-head-title">
+        <span id="modalIconWrap" class="dialog-icon-badge" hidden aria-hidden="true"></span>
+        <h2 id="modalTitle" class="dialog-title"></h2>
+      </div>
+      <button id="modalCloseButton" class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="关闭弹窗">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="modalBody" class="dialog-body"></div>
+    <div id="modalActions" class="dialog-foot"></div>
+  </div>
+</div>
+
+<div id="commandBackdrop" class="modal-backdrop" hidden>
+  <div class="dialog command-dialog" role="dialog" aria-modal="true" aria-label="快速检索与复制命令面板">
+    <div class="command-search-row">
+      <svg class="icon icon-sm command-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="commandInput" class="command-input" type="text" placeholder="键入关键词跳转到提示词，或输入动作…" autocomplete="off">
+      <span class="kbd">ESC</span>
+    </div>
+    <div id="commandList" class="command-list" role="listbox" aria-label="快速命令结果"></div>
+    <div class="command-foot">
+      <span><span class="kbd">↑</span> <span class="kbd">↓</span> 移动 · <span class="kbd">Enter</span> 打开 · <span class="kbd">Ctrl/⌘+Enter</span> 直接复制</span>
+      <span id="commandCount"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast-region" aria-live="polite" aria-atomic="true">
+  <div id="toast" class="toast" role="status" hidden></div>
+</div>
+
+<input id="filePicker" class="file-picker" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+
+<script src="search.cjs" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

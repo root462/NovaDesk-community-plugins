@@ -1,0 +1,118 @@
+# novadesk-accio-auth
+
+把 **Accio（阿里 Accio Work）** 接入 [novadesk](https://usenovadesk.ai) / OpenCode。
+
+一个插件装完出现两条独立供应商，各自开关、各自额度：
+
+| 供应商 | 站点 | 对话模型 |
+| --- | --- | --- |
+| `accio` · Accio (阿里) | `www.accio-ai.com`（国内版） | GLM、DeepSeek、Kimi、Qwen 等 13 个 |
+| `accio-global` · Accio 国际版 | `www.accio.com`（国际版） | Claude、GPT、Gemini、Grok 等 31 个 |
+
+两条供应商共用同一个网关和同一套 token，**同一个 Accio 账号只登录一次**即可，
+另一条会自动复用。
+
+## 能做什么
+
+- 浏览器登录（Accio 官方 PKCE 流程，回调落在本机 `127.0.0.1`）。
+- 真实额度：每日 / 每月 / 推荐积分三个桶。
+- 商户空间切换：个人空间与商户空间（team）之间切换，额度和模型目录跟着走。
+- 对话、流式、思维链（映射为 `reasoning_content`）、图片输入、工具调用。
+- 画图 / 画视频：8 个档位，见下一节。
+
+## 安装与更新
+
+```bash
+novadesk plugin add github:haijiaoye/novadesk-accio-auth
+```
+
+装好后 novadesk 会比对 `main` 的最新提交（最多每 10 分钟一次），有新提交时
+「插件」页出现小红点，点 **更新** 或运行：
+
+```bash
+novadesk plugin update
+```
+
+安装地址不要带 `#提交号`，固定提交的安装收不到更新提示。
+
+## 登录与切换空间
+
+1. 供应商页选 **Accio (阿里)** 或 **Accio 国际版** → 登录，浏览器里完成后即已登录。
+2. 切换到商户空间：
+   - 界面：供应商 → 对应 Accio → **添加另一个账号** →
+     **切换 Accio 空间（个人 / 商户）**；
+   - 命令行：`novadesk plugin login accio 2`（国际版 `accio-global`）。
+     第二个参数是登录方式序号，`1` 是浏览器登录，`2` 是切换空间。
+
+切换是**原地更新**同一个账号槽，不会多出一个账号。
+
+## 画图与画视频
+
+Accio 的生图、生视频不在对话模型目录里，插件把它们做成 8 个档位（默认不勾选）：
+
+| 档位 | 实际模型 / 接口 |
+| --- | --- |
+| `image-auto`、`image-standard` | `gpt-image-2`（失败回落 `gemini-3.1-flash-image`） |
+| `image-pro`、`image-ultra` | `gemini-3-pro-image` |
+| `video-auto` / `video-standard` / `video-pro` / `video-ultra` | 先 route 决策真实模型，再提交异步任务 |
+
+用法：
+
+1. 供应商页勾选要用的档位；
+2. novadesk 设置 → 模型 → 图片生成，选 `Accio 国际版/image-standard` 之类，或用 `Automatic`；
+3. 也可以直接调网关：
+
+```bash
+curl -s http://127.0.0.1:3425/v1/images/generations \
+  -H 'content-type: application/json' \
+  -d '{"model":"accio-global/image-standard","prompt":"a red apple","size":"1024x1024"}'
+```
+
+视频是异步任务：插件最多等 10 分钟，没生成完就把 `taskId` 返回，之后在 Accio
+客户端里看结果。出图、出片都按账号积分计费。
+
+## 从 Providers Hub 迁移
+
+之前用 `novadesk-providers-hub` 的 `hub-accio` 登录过的，本插件首次加载且还没有
+accio 账号时会自动导入，无需重新登录。导入后旧槽不动，可自行移除旧插件。
+
+## 实现要点
+
+只记几个改代码时必须知道的坑：
+
+- **区域决定目录**：国际版每个请求带 `x-package-region: GLOBAL`，拿到的是另一套
+  目录，同名模型两边的 `modelCode` 也不同。所以模型映射表按区域分开存。
+- **token 在 body**：对话请求的 `token` 放 `Authorization` 头会流内 402；
+  续期、视频接口同理（`accessToken` 也放 body）。
+- **`properties` 只放 `normalized_response`**：多放 `utdid` / `version` / `appKey`
+  会让国际版的 GPT / Claude 拒收。`utdid` 只走请求头。
+- **商户空间就是 team**：所有请求带 `x-team-id`，额度类端点还要 `?teamId=`
+  （只带头会 406）。空间选择存进账号槽，续期时原样保留。
+- **`refresh_token` 一次性轮换**：进程内去重 + 按 token 指纹加跨进程锁 +
+  国内 / 国际两个槽之间同步新凭据，避免并发续期把账号标死。
+- **风控拦截页**：网关回 `401/403 + text/html` 时直接报 `PERMISSION_DENIED`，
+  不续期、不重试。
+
+## 隐私
+
+- 插件不写 novadesk 的配置文件，账号只存在 novadesk 的账号槽里。
+- 切换空间和续期同步需要读当前 token，因此以**只读**方式读 `plugin-auth.json`
+  里本插件自己的槽，不碰其它供应商。
+- 状态都放在 `~/.cache/novadesk-accio/`：设备指纹 `utdid`、续期锁（均 `0600`）。
+
+| 环境变量 | 作用 |
+| --- | --- |
+| `NOVADESK_ACCIO_STATE_DIR` | 状态目录整体搬家 |
+| `NOVADESK_ACCIO_UTDID` | 直接指定设备指纹 |
+| `NOVADESK_ACCIO_VIDEO_WAIT_MS` | 视频任务最长等待时间（默认 600000，即 10 分钟） |
+| `NOVADESK_ACCIO_DEBUG` | 设为 `1` 输出诊断日志 |
+
+## 测试
+
+```bash
+npm test
+```
+
+## 许可
+
+MIT

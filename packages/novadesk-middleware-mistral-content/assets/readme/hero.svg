@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="460" viewBox="0 0 1200 460"
+     role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">novadesk-mistral-middleware</title>
+  <desc id="heroDesc">NovaDesk 网关中间件：把客户端回放的 assistant 内容块补上 type，
+  让 Mistral 不再返回 422。右侧是同一段消息改写前后的真实对比。</desc>
+
+  <defs>
+    <clipPath id="frame">
+      <rect width="1200" height="460" rx="28"/>
+    </clipPath>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D8D0C1" opacity="0.42"/>
+    </pattern>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="460" fill="#F6F2E9"/>
+    <rect width="1200" height="460" fill="url(#dots)"/>
+    <path d="M0 442 C 240 420, 430 454, 660 438 C 900 422, 1030 456, 1200 440 L1200 460 L0 460 Z"
+          fill="#EEE7DA" opacity="0.72"/>
+  </g>
+
+  <!-- 左侧：是什么 / 解决什么 / 边界 -->
+  <g id="title-block">
+    <rect x="62" y="58" width="232" height="32" rx="16" fill="#E7ECE5"/>
+    <circle cx="80.5" cy="74" r="4.5" fill="#2F5D50"/>
+    <text x="96" y="79.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-size="14" font-weight="650" letter-spacing="1.5" fill="#2F5D50">NOVADESK · MIDDLEWARE</text>
+
+    <text x="60" y="162" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-size="62" font-weight="760" letter-spacing="-1.6" fill="#2B2822">Mistral 422 修复</text>
+
+    <text x="62" y="209" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-size="27" font-weight="520" fill="#47423B">客户端回放的 assistant 内容块</text>
+    <text x="62" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-size="27" font-weight="520" fill="#47423B">缺 type，Mistral 就报 422</text>
+
+    <text x="62" y="283" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-size="18" font-weight="400" fill="#777064">只改 Mistral 的那几个字段，其他供应商不动</text>
+
+    <g id="trust-points" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+       font-size="14" font-weight="600">
+      <rect x="62" y="326" width="150" height="44" rx="12" fill="#FFFDF8" stroke="#DDD5C8"/>
+      <text x="80" y="353" fill="#47423B">仅 mistral</text>
+
+      <rect x="224" y="326" width="150" height="44" rx="12" fill="#FFFDF8" stroke="#DDD5C8"/>
+      <text x="242" y="353" fill="#47423B">~3.3 ms / 次</text>
+
+      <rect x="386" y="326" width="150" height="44" rx="12" fill="#FFFDF8" stroke="#DDD5C8"/>
+      <text x="404" y="353" fill="#47423B">0 失败</text>
+    </g>
+
+    <text x="62" y="416" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="14" fill="#8A8377">novadesk plugin add ./novadesk-mistral-middleware</text>
+  </g>
+
+  <!-- 右侧：同一段消息，改写前后 -->
+  <g id="project-proof">
+    <rect x="666" y="38" width="490" height="392" rx="20" fill="#F1ECE2" stroke="#DAD2C5"/>
+    <path d="M666 58 a20 20 0 0 1 20 -20 h450 a20 20 0 0 1 20 20 v30 h-490 z" fill="#FFFDF8"/>
+    <line x1="666" y1="88" x2="1156" y2="88" stroke="#DAD2C5"/>
+    <circle cx="690" cy="63" r="4" fill="#D6D2C7"/>
+    <circle cx="706" cy="63" r="4" fill="#D6D2C7"/>
+    <circle cx="722" cy="63" r="4" fill="#D6D2C7"/>
+    <text x="744" y="69" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="17" font-weight="700" fill="#2B2822">messages[2].assistant.content</text>
+
+    <rect x="690" y="112" width="442" height="96" rx="12" fill="#FFFDF8" stroke="#E3D3B0"/>
+    <text x="708" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="12" font-weight="600" letter-spacing="0.8" fill="#C49B45">BEFORE · 422 string_type</text>
+    <text x="708" y="163" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="17" fill="#47423B">{ "annotations": [],</text>
+    <text x="708" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="17" fill="#47423B">  "text": "你好" }</text>
+
+    <path d="M911 214 L911 234" stroke="#2F5D50" stroke-width="2"/>
+    <path d="M905 230 L911 238 L917 230" fill="none" stroke="#2F5D50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="690" y="246" width="442" height="96" rx="12" fill="#FFFDF8" stroke="#B9D2C8"/>
+    <text x="708" y="270" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="12" font-weight="600" letter-spacing="0.8" fill="#2F5D50">AFTER · 200</text>
+    <text x="708" y="297" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="17" fill="#47423B">{ "type": "text",</text>
+    <text x="708" y="322" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="17" fill="#47423B">  "text": "你好" }</text>
+
+    <text x="690" y="376" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-size="14" fill="#777064">thinking、图片、音频、文件、视频块原样保留</text>
+    <text x="690" y="402" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="13" fill="#8A8377">onProvider · provider.id contains "mistral"</text>
+  </g>
+</svg>

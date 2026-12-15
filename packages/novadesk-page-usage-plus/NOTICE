@@ -1,0 +1,23 @@
+用量速览Pro（novadesk-page-usage-plus）
+=====================================
+
+本包是原创作品，其中下列部分改自 @novadesk-community/page-usage（MIT）：
+
+- ui/style.css
+  主题变量（--novadesk-* 映射）、卡片与列表的基础样式沿用了它的写法。
+
+- ui/view.js
+  count() / money() / pct() 的数字格式化规则，以及「纯逻辑、不碰 DOM、
+  挂到 globalThis 供测试」的组织方式。
+
+- package.json
+  novadesk.page 的字段结构（title / titles / file / icon）按它的示例来。
+
+原项目：https://github.com/novadesk-community/plugins/tree/main/packages/usage
+原项目许可证：MIT，Copyright (c) novadesk-community contributors
+
+其余代码（宿主服务、数据装配、账号树、搜索渠道与额度、生图、MCP、Agent
+维度、页面交互）为本项目原创。
+
+novadesk 本体（https://github.com/yetone/novadesk）同样是 MIT；本包只是它的
+插件，不包含它的代码。

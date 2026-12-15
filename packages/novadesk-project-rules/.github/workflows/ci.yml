@@ -1,0 +1,39 @@
+name: Verify plugin
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --registry=https://registry.npmjs.org/
+      - name: Install test browser on the disposable runner
+        run: npx playwright install chrome
+      - name: Validate API contract
+        run: npm run check:contract
+      - name: Run unit, API and browser regressions
+        run: npm run test:coverage
+      - name: Verify clean Git installation using NovaDesk's no-scripts flow
+        run: npm run check:install
+      - name: Inspect distributable contents
+        run: npm run check:package

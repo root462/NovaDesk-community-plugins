@@ -1,0 +1,28 @@
+{
+  "name": "agent-notify-hooks",
+  "version": "2.6.0",
+  "description": "Tiered gateway notifications for NovaDesk",
+  "type": "module",
+  "files": [
+    "adapters/novadesk/",
+    "plugins/cc-notify-hooks/scripts/",
+    "plugins/cc-notify-hooks/config/",
+    "plugins/cc-notify-hooks/assets/icon.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "author": "MarioZZJ",
+  "keywords": ["novadesk", "novadesk-hooks", "notifications", "claude-code", "codex", "dsh"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MarioZZJ/cc-notify-hooks.git"
+  },
+  "novadesk": {
+    "hooks": "./adapters/novadesk/hooks.mjs",
+    "icon": "./plugins/cc-notify-hooks/assets/icon.png",
+    "options": {
+      "gatewayTimeoutMs": 3000
+    }
+  }
+}

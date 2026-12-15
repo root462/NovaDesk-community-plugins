@@ -1,0 +1,330 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { usageWindow } from "../board.mjs";
+import { dayRange, missingWindows, UsageHistory } from "../usage-history.mjs";
+
+const config = { novadeskDir: "/isolated/novadesk", timezone: "Asia/Shanghai" };
+const person = { id: "cn:fixture", realm: "cn", key: "fake-personal-key", auth: { domain: "fake-domain", access: "fake-access" } };
+const date = "2026-12-03";
+const snap = { date, credit: 13.25, count: 2, charges: 1, models: [{ model: "Fixture Model", credit: 13.25, count: 2 }] };
+const directory = t => {
+  const dir = mkdtempSync(join(tmpdir(), "wb-usage-history-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  return dir;
+};
+
+test("daily usage replaces overlapping observations and never persists account or request secrets", t => {
+  const dir = directory(t), archive = new UsageHistory(dir), intl = { ...person, id: "intl:fixture", realm: "intl" };
+  archive.observe(config, person, { days: [{ ...snap, input: "private-request-body", rid: "private-request-id" }],
+    grants: [{ at: Date.parse(date + "T03:00:00Z"), credit: 4.5 }], stamp: date + "T10:00:00Z" });
+  archive.observe(config, person, { days: [{ ...snap, credit: 14 }] });
+  archive.observe(config, person, { days: [{ ...snap, credit: 200 }], source: "backfill" });
+  archive.observe(config, intl, { days: [{ ...snap, credit: 7 }] });
+  archive.flush();
+  const file = join(dir, "usage-history.json"), raw = readFileSync(file, "utf8");
+  assert.doesNotMatch(raw, /fake-personal-key|fake-domain|fake-access|private-request|\/isolated\/novadesk|cn:fixture|intl:fixture/);
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+  const restored = new UsageHistory(dir);
+  assert.deepEqual(restored.read(config, person)[date], { credit: 14, count: 2, charges: 1, models: snap.models, gained: 4.5, source: "live" });
+  assert.equal(restored.read(config, intl)[date].credit, 7);
+  assert.deepEqual(restored.read({ ...config, novadeskDir: "/isolated/other" }, person), {});
+  assert.deepEqual(Object.keys(restored.public(config, [intl])), [intl.id]);
+  assert.equal(restored.read(config, person)["2026-12-02"].gained, 0);
+});
+
+test("same enterprise has one team key, separate from personal history or a different enterprise", t => {
+  const archive = new UsageHistory(directory(t));
+  const enterprise = (id, enterpriseId) => ({ ...person, id, enterprise: true, auth: { ...person.auth, enterpriseId } });
+  const a = enterprise("team-user-a", "fictional-team"), b = enterprise("team-user-b", "fictional-team"), c = enterprise("team-user-c", "different-team");
+  archive.observe(config, a, { days: [snap], grants: [{ at: Date.parse(date), credit: 90 }], stamp: date, source: "backfill" });
+  const views = archive.public(config, [a, b, c, person]);
+  assert.equal(views[a.id].team, views[b.id].team);
+  assert.notEqual(views[a.id].team, views[c.id].team);
+  assert.equal(views[a.id].days[date].gained, undefined);
+  assert.equal(views[person.id].team, undefined);
+  assert.deepEqual(views[person.id].days, {});
+});
+
+test("unreadable or incompatible archive is preserved, and an isolated in-memory fallback still works", t => {
+  const dir = directory(t), file = join(dir, "usage-history.json");
+  for (const before of ["null", "{broken", '{"version":9,"accounts":{}}']) {
+    writeFileSync(file, before);
+    const archive = new UsageHistory(dir);
+    assert.equal(archive.readOnly, true);
+    archive.observe(config, person, { days: [snap] });
+    archive.flush();
+    assert.equal(archive.read(config, person)[date].credit, snap.credit);
+    assert.equal(readFileSync(file, "utf8"), before);
+  }
+});
+
+test("bounded backfill groups missing credit dates and rejects reversed, impossible and excessive ranges", () => {
+  assert.throws(() => dayRange("2026-02-30", "2026-03-05"), /有效/);
+  assert.throws(() => dayRange("2026-12-04", "2026-12-01"), /有效/);
+  assert.throws(() => dayRange("2024-01-01", "2026-12-01"), /有效/);
+  const days = dayRange("2026-11-01", "2026-12-04");
+  const windows = missingWindows({ "2026-11-02": { credit: 0 }, "2026-12-04": { gained: 0 } }, days);
+  assert.deepEqual(windows.map(d => d.length), [1, 30, 2]);
+  assert.deepEqual(windows.flat(), days.filter(d => d !== "2026-11-02"));
+});
+
+test("read-only backfill archives only observed days with per-model totals and charged-request counts", async () => {
+  const start = "2026-12-01", observed = "2026-12-02", calls = [];
+  const fixture = { requestId: "request-1", requestTime: observed + " 09:00:00", model: "A", credit: 3.5, input: "never expose" };
+  const client = { request: async (path, { body }) => {
+    calls.push([path, body]);
+    return { data: [fixture, fixture, { ...fixture, requestId: "request-2", credit: 0, model: "B" }] };
+  } };
+  const out = await usageWindow(client, dayRange(start, date), { historical: true });
+  assert.deepEqual(calls, [["/billing/meter/get-user-request-usage",
+    { startTime: start + " 00:00:00", endTime: date + " 23:59:59", pageNum: 1, pageSize: 3000 }]]);
+  assert.deepEqual(out.archiveDays, [{ date: observed, credit: 3.5, count: 2, charges: 1,
+    models: [{ model: "A", credit: 3.5, count: 1 }, { model: "B", credit: 0, count: 1 }] }]);
+  assert.doesNotMatch(JSON.stringify(out.archiveDays), /request-1|never expose/);
+  const empty = await usageWindow({ request: async () => ({ data: [] }) }, [observed], { historical: true });
+  assert.deepEqual(empty.archiveDays, []);
+});
+
+test("truncated request pagination is not archived as complete", async () => {
+  const sameSecond = Array.from({ length: 3000 }, (_, i) => ({ requestId: String(i), requestTime: date + " 00:00:00", credit: 1, model: "A" }));
+  const out = await usageWindow({ request: async () => ({ data: sameSecond }) }, [date], { historical: true });
+  assert.equal(out.incomplete, true);
+  assert.deepEqual(out.archiveDays, []);
+});
+
+test("runner handles explicit backfill for known accounts only, preserves gaps, and never queues execution", async t => {
+  const { Runner } = await import("../runner.mjs");
+  const { billingTimezone } = await import("../usage-history.mjs");
+  const shift = offset => new Intl.DateTimeFormat("en-CA", { timeZone: billingTimezone }).format(Date.now() - offset * 86400_000);
+  const [first, last] = [shift(10), shift(8)], calls = [];
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const r = new Runner(directory(t), { fetcher: async (url, options) => {
+    calls.push(new URL(url).pathname);
+    const body = JSON.parse(options.body);
+    assert.equal(body.startTime, first + " 00:00:00");
+    assert.equal(body.endTime, last + " 23:59:59");
+    await held;
+    return Response.json({ code: 0, data: { data: [{ requestId: "fixture", requestTime: first + " 20:00:00", model: "Test Model", credit: 9, inputTrunc: "not-published" }] } });
+  } });
+  r.config = () => ({ ...config, timezone: "America/Los_Angeles" });
+  r.list = () => [person];
+  r.publish = () => {};
+  assert.throws(() => r.requestUsageHistory({ from: first, to: shift(0), accounts: [person.id] }), /已结束/);
+  assert.throws(() => r.requestUsageHistory({ from: first, to: last, accounts: ["missing"] }), /账号列表/);
+  assert.equal(calls.length, 0);
+  const receipt = r.pageRequest({ action: "usage-history", id: "history-fixture", at: Date.now(), from: first, to: last, accounts: [person.id] });
+  assert.equal(receipt.ok, true);
+  assert.equal(r.working(), true);
+  assert.throws(() => r.requestUsageHistory({ from: first, to: last, accounts: [person.id] }), /正在补读/);
+  const pending = r.usageBackfill; release(); await pending;
+  assert.deepEqual(calls, ["/billing/meter/get-user-request-usage"]);
+  const published = r.usageHistory.public(r.config(), [person]);
+  assert.equal(published[person.id].days[first].credit, 9);
+  assert.equal(published[person.id].days[last], undefined);
+  assert.doesNotMatch(JSON.stringify(published), /not-published|fake-access/);
+  assert.equal(r.working(), false);
+  assert.equal(r.state.jobs.length, 0);
+  assert.throws(() => r.requestUsageHistory({ from: first, to: last, accounts: [person.id] }), /刚检查过/);
+});
+
+test("an ambiguous billed row does not turn an unknown day into zero", async () => {
+  const client = { request: async () => ({ data: [{ requestId: "fixture", requestTime: date + " 00:01:00", model: "A", credit: null }] }) };
+  const { archiveDays, partialDays } = await usageWindow(client, [date], { usageIds: true });
+  assert.deepEqual(archiveDays, []);
+  assert.deepEqual(partialDays, [date]);
+});
+
+test("shared renderer combines observed totals without inventing missing days or double-counting archive and live", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const sandbox = { document: { addEventListener() {} } };
+  runInNewContext(readFileSync(new URL("../page/usage.js", import.meta.url), "utf8"), sandbox);
+  const { WBUsage } = sandbox;
+  const one = { id: "account-1", usage: { days: [{ date, credit: 100, count: 5 }, { date: "2026-12-02", credit: 88 }], partialDays: ["2026-12-02"] } };
+  const team = { id: "account-2", enterprise: true }, other = { ...team, id: "account-3" };
+  const view = { usageHistory: { [one.id]: { days: { [date]: { credit: 7.5, gained: 2.5, count: 3, charges: 1 } } },
+    [team.id]: { team: "fixture-team" }, [other.id]: { team: "fixture-team" } } };
+  const totals = WBUsage.stats(view, one, ["2026-12-01", "2026-12-02", date]);
+  assert.equal(totals.credit, 7.5);
+  assert.equal(totals.gained, 2.5);
+  assert.equal(totals.charges, 1);
+  assert.equal(totals.seen, 1);
+  assert.equal(WBUsage.stats(view, one, ["2026-12-02"]).credit, null);
+  assert.equal(WBUsage.teams(view, [one, team, other]).length, 1);
+});
+
+test("Usage defaults to all realms including deduplicated enterprise spending, keeps subtotals, and supports switching to Enterprise or International", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const unfold = node => [node, ...(node?.children || []).flatMap(unfold)];
+  const classed = (root, cls) => unfold(root).filter(n => n?.className?.split(" ").includes(cls));
+  const sandbox = { document: { addEventListener() {}, createElement(tag) {
+    return { tag, children: [], dataset: {}, addEventListener() {}, style: { setProperty() {} }, attrs: {}, textContent: "",
+      append(...nodes) { this.children.push(...nodes); }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } };
+  } } };
+  runInNewContext(readFileSync(new URL("../page/usage.js", import.meta.url), "utf8"), sandbox);
+  const { WBUsage } = sandbox;
+  const cn = { id: "cn:a", realm: "cn", name: "示例 A" }, intl = { id: "intl:a", realm: "intl", name: "示例 B" };
+  const team = { id: "cn:team", realm: "cn", name: "示例团队", enterprise: true };
+  const peer = { id: "cn:team2", realm: "cn", name: "示例同事", enterprise: true };
+  const snapshot = (credit, gained, model = "Fixture") => ({ days: { [date]: { credit, gained, charges: 1, models: [{ model, credit, count: 1 }] } } });
+  const view = { usageHistory: {
+    [cn.id]: snapshot(18.5, 40),
+    [intl.id]: snapshot(3, 5),
+    [team.id]: { ...snapshot(500, 200, "EntModel"), team: "same-team" },
+    [peer.id]: { ...snapshot(500, 200, "EntPeer"), team: "same-team" }
+  } };
+  const paint = (rows, data = view) => WBUsage.render(rows, data, Date.parse(date + "T01:00:00Z"));
+  const root = paint([cn, intl, team, peer]), [spend, gain] = classed(root, "ua-kpi");
+  const text = n => unfold(n).map(x => typeof x === "string" ? x : x?.textContent || "").join(" ").replace(/\s+/g, " ").replace(/(\d) (\.\d)/g, "$1$2");
+  assert.match(text(spend), /今日消耗合计.*521\.5.*国内 18\.5.*国际 3.*企业 500/);
+  assert.match(text(gain), /今日获得.*\+45/);
+  assert.doesNotMatch(text(spend), /1,021\.5/);
+  assert.match(text(root), /示例团队.*企业.*500 积分/);
+  assert.match(text(root), /EntModel.*500 积分/);
+
+  const incomplete = paint([cn, intl, team], { usageHistory: { [cn.id]: snapshot(18.5, 40), [team.id]: { ...snapshot(500, 0), team: "same-team" } } });
+  assert.match(text(classed(incomplete, "ua-kpi")[0]), /国内 18\.5.*国际 —.*企业 500/);
+  assert.match(text(classed(incomplete, "ua-banner")[0]), /部分日期缺少账单/);
+  assert.doesNotMatch(text(incomplete), /仅汇总已有记录|未留存历史入账|按已记录请求汇总|不保存扣分明细/);
+
+  WBUsage.enter("enterprise");
+  const onlyEnt = paint([cn, intl, team, peer]);
+  const [entSpend, entGain, entNet] = classed(onlyEnt, "ua-kpi");
+  assert.match(text(entSpend), /今日消耗.*500/);
+  assert.match(text(entGain), /无每日入账/);
+  assert.doesNotMatch(text(entGain), /—\s*积分/);
+  assert.doesNotMatch(text(entNet), /—\s*积分/);
+  assert.match(text(onlyEnt), /每天的消耗/);
+  assert.match(text(onlyEnt), /消耗柱图/);
+  assert.match(text(onlyEnt), /EntModel.*500 积分/);
+
+  WBUsage.enter("intl");
+  const onlyIntl = paint([cn, intl, team]);
+  assert.doesNotMatch(text(classed(onlyIntl, "ua-kpi")[0]), /合计|18\.5|500/);
+  assert.match(text(classed(onlyIntl, "ua-kpi")[0]), /今日消耗.*3/);
+});
+
+test("enterprise usageWindow archives team daily credit alongside login charges and per-model totals without secrets", async () => {
+  const client = {
+    request: async path => {
+      if (path === "/billing/meter/get-user-daily-usage") return { data: [{ date, credit: 120.5 }] };
+      return { data: [{ requestId: "ent-req-1", requestTime: date + " 10:00:00", model: "EntModel", credit: 12.5, input: "secret-prompt" }] };
+    }
+  };
+  const out = await usageWindow(client, [date], { enterprise: true, usageIds: true });
+  assert.deepEqual(out.archiveDays, [{
+    date, credit: 120.5, count: 1, charges: 1,
+    models: [{ model: "EntModel", credit: 12.5, count: 1 }]
+  }]);
+  assert.doesNotMatch(JSON.stringify(out.archiveDays), /ent-req-1|secret-prompt/);
+});
+
+test("Usage pure-SVG chart supports diverging bars, curve mode with honest gap breaks, consistent model tones, and custom range", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const unfold = node => [node, ...(node?.children || []).flatMap(unfold)];
+  const classed = (root, cls) => unfold(root).filter(n => n?.className?.split(" ").includes(cls));
+  const text = n => unfold(n).map(x => typeof x === "string" ? x : x?.textContent || "").join(" ").replace(/\s+/g, " ").replace(/(\d) (\.\d)/g, "$1$2");
+  let current = null;
+  const makeEl = tag => ({
+    tag, children: [], dataset: {}, addEventListener() {}, style: { setProperty() {} }, attrs: {}, textContent: "", isConnected: true,
+    classList: { add() {}, remove() {}, toggle() {} },
+    append(...nodes) { this.children.push(...nodes); }, prepend(...nodes) { this.children.unshift(...nodes); },
+    replaceChildren(...nodes) { this.children = [...nodes]; }, remove() {},
+    setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
+    replaceWith(next) { current = next; }
+  });
+  const sandbox = { document: { addEventListener() {}, createElement: makeEl, querySelectorAll: () => [] } };
+  runInNewContext(readFileSync(new URL("../page/usage.js", import.meta.url), "utf8"), sandbox);
+  const { WBUsage } = sandbox;
+  const a = { id: "cn:a", realm: "cn", name: "主力号", balance: { balance: 1200 } };
+  const models = ["M1", "M2", "M3", "M4"].map((model, i) => ({ model, credit: 40 - i * 8, count: 4 - i }));
+  const view = { usageHistory: { [a.id]: { days: {
+    "2026-11-29": { credit: 30, count: 3, charges: 3, models },
+    "2026-12-01": { credit: 50, count: 5, charges: 5, models },
+    [date]: { credit: 100, gained: 140, count: 10, charges: 8, models }
+  } } } };
+  current = WBUsage.render([a], view, Date.parse(date + "T01:00:00Z"));
+
+  // Today's SVG column is active with both gain & spend bars; 2026-12-01 has spend without recorded gain
+  // so no gain bar is fabricated; 2026-11-30 is missing so neither bar is drawn.
+  const groups = classed(current, "ua-svg-col-group");
+  const todayGrp = groups.find(g => g.getAttribute("data-bucket") === date);
+  const pastGrp = groups.find(g => g.getAttribute("data-bucket") === "2026-12-01");
+  const gapGrp = groups.find(g => g.getAttribute("data-bucket") === "2026-11-30");
+  const todayHit = classed(todayGrp, "ua-svg-hit")[0];
+  assert.equal(todayHit.getAttribute("aria-pressed"), "true");
+  assert.equal(classed(todayGrp, "ua-svg-bar-gain").length, 1);
+  assert.equal(classed(todayGrp, "ua-svg-bar-spend").length, 1);
+  assert.equal(classed(pastGrp, "ua-svg-bar-gain").length, 0);
+  assert.equal(classed(pastGrp, "ua-svg-bar-spend").length, 1);
+  assert.equal(classed(gapGrp, "ua-svg-bar-spend").length, 0);
+
+  // Switching to smooth curve mode renders SVG paths cleanly and does not bridge across missing dates.
+  const curveBtn = unfold(current).find(n => n?.dataset?.usageControl === "chart-mode:curve");
+  curveBtn.onclick();
+  assert.equal(classed(current, "ua-chart-svg")[0].getAttribute("data-chart-mode"), "curve");
+  // Spend exists on 11-29, 12-01, 12-03 with missing days in between => 3 single-point nodes, 0 bridged segments.
+  const spendSeries = unfold(current).find(n => n?.getAttribute?.("data-series") === "is-spend");
+  assert.equal(classed(spendSeries, "ua-svg-curve").length, 0);
+  assert.equal(classed(spendSeries, "ua-svg-node").length, 3);
+
+  // Switch back to bars mode cleanly.
+  const barsBtn = unfold(current).find(n => n?.dataset?.usageControl === "chart-mode:bars");
+  barsBtn.onclick();
+  assert.equal(classed(current, "ua-chart-svg")[0].getAttribute("data-chart-mode"), "bars");
+
+  // All 4 model ranking bars keep the consistent neutral slate tone (no wrap-around back to accent at #4).
+  const modelFills = classed(current, "ua-rank-track").slice(1).map(t => t.children[0]?.className);
+  assert.deepEqual(modelFills, ["is-model", "is-model", "is-model", "is-model"]);
+
+  // Custom date range updates both desktop custom trigger and single narrow period menu without duplicating "自选".
+  const inputs = unfold(current).filter(n => n?.tag === "input" && n.type === "date");
+  inputs[0].value = "2026-12-01"; inputs[1].value = date;
+  const apply = unfold(current).find(n => n?.dataset?.usageControl === "period:apply");
+  apply.onclick();
+  const customPop = classed(current, "ua-custom")[0];
+  assert.equal(customPop.dataset.active, "true");
+  assert.match(text(customPop.children[0]), /12\/01–12\/03/);
+  assert.equal(classed(current, "ua-period-narrow").length, 1);
+  assert.match(text(classed(current, "ua-period-narrow")[0].children[0]), /12\/01–12\/03/);
+});
+
+test("Board realm summary strip orders earned today first, spend second, and 7-day trend third", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const unfold = node => [node, ...(node?.children || []).flatMap(unfold)];
+  const classed = (root, cls) => unfold(root).filter(n => n?.className?.split(" ").includes(cls));
+  const text = n => unfold(n).map(x => typeof x === "string" ? x : x?.textContent || "").join(" ");
+  const makeEl = tag => ({
+    tag, children: [], dataset: {}, addEventListener() {}, style: { setProperty() {} }, attrs: {}, textContent: "",
+    get lastChild() { return this.children.at(-1); },
+    classList: { toggle() {}, add() {}, remove() {} },
+    append(...nodes) { this.children.push(...nodes); }, replaceChildren(...nodes) { this.children = [...nodes]; },
+    setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
+    removeAttribute(k) { delete this.attrs[k]; }, querySelectorAll: () => []
+  });
+  const doc = { addEventListener() {}, createElement: makeEl, createElementNS: (_, tag) => makeEl(tag), getElementById: () => null, body: { dataset: {} }, activeElement: null };
+  const sandbox = { document: doc, localStorage: { getItem: () => null, setItem() {} }, globalThis: null };
+  sandbox.globalThis = sandbox;
+  runInNewContext(readFileSync(new URL("../page/usage.js", import.meta.url), "utf8"), sandbox);
+  runInNewContext(readFileSync(new URL("../page/board.js", import.meta.url), "utf8"), sandbox);
+  const host = makeEl("section");
+  const now = Date.parse(date + "T03:00:00Z");
+  const view = {
+    accounts: [{
+      id: "cn:a", name: "主力号", realm: "cn", enterprise: false, errors: {},
+      balance: { balance: 500, size: 1000, packages: [] },
+      usage: { days: [{ date, credit: 25, count: 3 }], credit: 25, count: 3, models: [], recent: [] },
+      ledger: { earned: { day: date, total: 100, modules: { checkin: 100 } }, entries: [] }
+    }],
+    usageHistory: { "cn:a": { days: { [date]: { credit: 25, gained: 100, count: 3, charges: 3 } } } }
+  };
+  sandbox.WBBoard.render(host, view, now);
+  const cells = classed(host, "wb-realm-cell");
+  assert.equal(cells.length, 3);
+  assert.match(text(cells[0]), /今日获得.*\+100.*积分/);
+  assert.match(text(cells[1]), /今日消耗.*25.*积分/);
+  assert.match(text(cells[2]), /近 7 天趋势/);
+});

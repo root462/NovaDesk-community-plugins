@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 单元测试
+        run: npm test
+
+      - name: 检查包形状（中间件、面板、默认开关）
+        run: |
+          node --input-type=module -e "
+          import { readFileSync, existsSync } from 'node:fs'
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+          const mwFile = pkg.novadesk?.middleware
+          if (!mwFile) throw new Error('package.json does not declare novadesk.middleware')
+          if (!existsSync(mwFile)) throw new Error('middleware file missing: ' + mwFile)
+          const panel = (pkg.novadesk?.panels ?? []).find((p) => p.slot === 'settings')
+          if (!panel) throw new Error('no settings panel declared')
+          if (!existsSync(panel.file)) throw new Error('panel file missing: ' + panel.file)
+          if (pkg.novadesk?.options?.peakEnabled !== false) throw new Error('peakEnabled must default to false')
+          const mw = await import('./' + mwFile)
+          for (const hook of ['onRequest', 'onAccount']) {
+            if (typeof mw[hook] !== 'function') throw new Error(mwFile + ' does not export ' + hook + '()')
+          }
+          console.log('ok', pkg.name, pkg.version, 'middleware =', mwFile)
+          "

@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "kind": "mocked enterprise provider integration; no live QwenWork requests",
+  "checks": [
+    "Verified enterprise defaults produce a single-host login URL without network access",
+    "Only a single https host is accepted; loopback, ports and paths are refused",
+    "Endpoint, RSA key, suffix and preset validation reject invalid inputs",
+    "Enterprise sign-in, the recorded host and device login all use the one host",
+    "Usage reports organisation, plan and both credit pools from the host",
+    "An account without a host is refused instead of using the public gateway",
+    "Chat is rewritten as QwenWork's agent request with the host's system message",
+    "The host's tools ride along and a tool call comes back structured",
+    "Inline <tool_call> text is lifted into structured tool calls",
+    "Tool results ride back as tool messages",
+    "Stream requests return one SSE completion",
+    "Invalid novadesk access token fails before another chat request",
+    "Client-facing errors carry no token-shaped text",
+    "An upstream hiccup is retried inside the adapter, not shown to the caller",
+    "A hiccup outlasting the retries comes back retryable, not as a bad request",
+    "QWENWORK_ENT_DOMAIN (and the VPC_INSTANCE alias) make the sign-in non-interactive"
+  ],
+  "sourceSha256": "557582423d13f9d2d116313aa0eef1549e62fa5aae7969103bc5a3efddbe264e",
+  "adapterSha256": "f9bb4e609dbfbebd134259d6c51c4460372c754f7000e0da44f7ab9ee9805c9c"
+}

@@ -1,0 +1,38 @@
+{
+  "name": "novadesk-freepi-inference",
+  "version": "0.1.0",
+  "description": "OpenCode provider plugin: FreePi Inference (inference.freepi.ai) OpenAI-compatible API with a dashboard key for novadesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "freepi",
+    "inference",
+    "provider"
+  ],
+  "license": "Apache-2.0",
+  "author": "aqiu817",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aqiu817/novadesk-freepi-inference.git"
+  },
+  "homepage": "https://github.com/aqiu817/novadesk-freepi-inference#readme",
+  "bugs": "https://github.com/aqiu817/novadesk-freepi-inference/issues",
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBiMGIwYiIvPjxwYXRoIGQ9Ik04IDIyIDggMTAgbDggNCB6IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjkiLz48cGF0aCBkPSJNMTMgMjIgMTMgMTAgbDExIDEyIHoiIGZpbGw9IiM3Y2Y0ZmYiLz48L3N2Zz4=",
+    "maxConcurrency": 4
+  }
+}

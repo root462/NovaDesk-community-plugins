@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>悬浮球</title>
+<script src="_novadesk/bridge.js"></script>
+<script src="app.js" defer></script>
+<style>
+main {max-width:540px; margin:24px auto; padding:0 18px}
+label {display:flex; align-items:center; justify-content:space-between; padding:16px 0; border-bottom:1px solid #8884}
+select,input {width:150px; accent-color:#25986d}
+button {margin-top:20px; padding:7px 16px}
+p,output {font-size:13px; line-height:1.7; opacity:.8}
+</style>
+<main>
+  <h2>桌面悬浮球</h2>
+  <p>圆环显示已用比例最高的额度窗口。悬停 1 秒查看额度、用量和路由。鼠标离开悬浮球和面板后自动收起。单击悬浮球可持续展开，再次单击收起。拖动悬浮球可改变位置。</p>
+  <form>
+    <fieldset disabled style="border:0;padding:0">
+      <label>悬浮球大小<select id="size"><option value="48">48 像素</option><option value="56">56 像素</option><option value="64" selected>64 像素</option><option value="80">80 像素</option></select></label>
+      <label>悬浮球不透明度 <span id="percent"></span><input type="range" min="40" max="100" step="1" value="100" id="opacity"></label>
+      <label>面板底色透明度 <span id="panelPercent"></span><input type="range" min="0" max="95" step="1" value="85" id="panelTransparency"></label>
+      <label>额度刷新间隔<select id="seconds"><option value="30">30 秒</option><option value="60" selected>1 分钟</option><option value="120">2 分钟</option><option value="300">5 分钟</option></select></label>
+      <button type="submit">保存设置</button>
+      <output aria-live="polite">正在读取设置…</output>
+    </fieldset>
+  </form>
+  <p>在插件管理中禁用悬浮球即可关闭桌面窗口。重新启用后，悬浮球会恢复显示。</p>
+</main>
+</html>

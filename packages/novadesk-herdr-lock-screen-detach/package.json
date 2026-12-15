@@ -1,0 +1,52 @@
+{
+  "name": "novadesk-herdr-lock-screen-detach",
+  "version": "1.1.0",
+  "description": "Zero-dependency headless macOS NovaDesk plugin that cleanly detaches local GUI Herdr TUI clients on Lock Screen or sleep without touching herdr server or SSH/Mosh sessions.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "novadesk-herdr-lock-screen-detach": "./lib/cli.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "lint": "node --check index.mjs && node --check lib/supervisor.mjs && node --check lib/cli.mjs",
+    "test": "bun test test/",
+    "test:sanitization": "bun test test/sanitization.test.mjs",
+    "build:native": "node lib/cli.mjs build",
+    "dry-run": "node lib/cli.mjs dry-run"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "native",
+    "docs/assets",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "herdr",
+    "macos",
+    "lock-screen",
+    "iokit",
+    "terminal",
+    "tmux"
+  ],
+  "novadesk": {
+    "name": "Herdr Lock Screen Detach",
+    "permissions": [],
+    "options": {
+      "enabled": true,
+      "dryRun": false,
+      "watchSleep": true,
+      "debounceMs": 1500
+    }
+  }
+}

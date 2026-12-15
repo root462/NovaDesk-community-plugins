@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dim-session" content="__SESSION__">
+  <title>DimAgent</title>
+  <link rel="stylesheet" href="account.css">
+  <script src="account.js" defer></script>
+</head>
+<body>
+<main>
+  <header><div class="account-heading"><img class="app-icon" src="icon.png" width="44" height="44" alt=""><div><h1>DimAgent</h1><p class="muted">套餐与用量，一目了然</p></div></div><button id="refresh">刷新</button></header>
+  <div class="account-picker"><label class="account-label" for="account">当前账号</label><select id="account" aria-label="当前账号"></select></div>
+  <p id="message" role="status" aria-live="polite"></p>
+  <div id="empty" hidden>请先在 NovaDesk 的 DimAgent 服务商中登录，并刷新一次用量。</div>
+  <div id="content" hidden>
+    <section class="plan"><div class="plan-heading"><div><p class="plan-label">当前套餐</p><h2 id="plan-name">套餐</h2><p id="plan-meta" class="muted"></p></div><span id="plan-status" class="badge"></span></div>
+      <div class="actions"><button id="purchase" class="primary">购买套餐</button><button id="renew">续期套餐</button><button id="pricing" class="quiet">查看价格</button></div>
+      <p class="purchase-note muted">购买和续期将在官网完成。</p>
+      <details class="links"><summary>获取购买链接</summary>
+      <label class="link-label" for="purchase-url">套餐链接</label><input id="purchase-url" readonly aria-label="套餐购买及续期链接">
+      <label class="link-label" for="pricing-url">价格链接</label><input id="pricing-url" readonly aria-label="价格页面链接"></details>
+    </section>
+    <section class="usage-section"><h2>套餐用量</h2><div id="windows"></div></section>
+    <section class="reset-section"><h2>额度重置</h2><p class="muted">手动重置消耗 1 次重置次数，操作前会请你确认。</p>
+      <div class="reset-row"><div><strong>重置用量窗口</strong><p id="window-count" class="muted"></p></div><button data-reset="window">重置窗口</button></div>
+      <div class="reset-row"><div><strong>恢复月度额度</strong><p id="monthly-count" class="muted"></p></div><button data-reset="monthly_full">恢复月度额度</button></div>
+      <div class="reset-row"><div><strong>Auto Reset（自动重置）</strong><p id="auto-reset-description" class="muted">开启后，NovaDesk 运行时会在当前账号的套餐用量窗口用满后自动消耗 1 次窗口重置次数。</p><p id="auto-reset-status" class="muted" aria-live="polite"></p></div><button id="auto-reset" aria-label="自动重置用量窗口" aria-describedby="auto-reset-description" aria-pressed="false">已关闭</button></div>
+    </section>
+  </div>
+  <dialog id="confirmation" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">确认重置</h2><p id="confirm-summary"></p><ul id="batches"></ul><p id="confirm-notice" class="muted"></p><p id="confirm-error" role="alert"></p>
+    <div class="actions"><button id="cancel">取消</button><button id="apply" class="primary">消耗 1 次并重置</button></div>
+  </dialog>
+</main>
+</body>
+</html>

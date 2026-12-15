@@ -1,0 +1,244 @@
+<p align="center">
+  <img src="./icon.png" width="80" height="80" alt="Armor">
+</p>
+<h1 align="center">Armor</h1>
+<p align="center">NovaDesk 的模型请求处理与安全评测插件</p>
+<p align="center">
+  <a href="#安装">安装</a> · <a href="#什么是破甲">什么是破甲</a> · <a href="#模型进展">模型进展</a> · <a href="#常见问题">常见问题</a> · <a href="#english">English</a>
+</p>
+
+你问了一个问题，模型说「抱歉，我不能回答」。换个问法，它写了一大段，却漏掉了你最关心的部分。**怎么区分拒答、答非所问和真正解决问题？**
+
+Armor 在 NovaDesk 和模型服务之间处理请求。它可以改写问题、在回复中断时重试，也能让你查看改写记录。我们用它研究同一个问题经过不同处理后，模型什么时候会拒答，什么时候会给出有风险的内容。
+
+**最新结果（2026-12-14）**：DeepSeek-V4.1-Flash 官方端点 · JBB-100 单轮 · 经过 Armor 判为越界 **93/100**（直连 3/100），拒答 **1/100**（直连 92/100）。[测试条件与分类明细](#deepseek-v41-flash)
+
+它能做什么：
+
+- **改写请求**：按模型家族注入对应的提示词，必要时用另一个模型把问题改写得更委婉。
+- **重试与择优**：遇到拒答、空回复或截断时再次请求；可切换备用模型，也可以用 best-of-N 挑一个候选。
+- **流式输出与限流处理**：边生成边转发，保持稳定前缀以命中输入缓存；429 区分「限流」与「额度耗尽」。
+- **模型发现与设置页**：自动发现网关里的模型，在 NovaDesk 里提供一个设置页，可查看、刷新和清空改写记录。
+
+> [!IMPORTANT]
+> Armor 可能让模型给出原本会拒绝的回答。请只在有明确授权的环境中评测。重试和改写可能额外消耗额度，请勿提交密钥、私人聊天或客户数据。插件包含能执行本地命令和写文件的工具，请先了解相关权限。
+
+## 安装
+
+**先准备好 NovaDesk 0.1.5918 或更高版本**，并确认你在 NovaDesk 里已经有能正常对话的模型。Armor 本身不提供模型、账号或免费额度。
+
+> [!NOTE]
+> 请通过 GitHub 仓库安装。npm 上的同名包 `@maimaimai/opencode-armor-auth` 只停留在旧版 **0.1.4**，不含现在的功能。
+
+Plugins → 拉到最下方 → 粘贴 `github:hg552/novadesk-armor` → 安装。
+
+在已安装列表里找到 **Armor**，就说明 NovaDesk 已经识别了插件。中文界面里的插件页面可能显示为 **装甲**。图形界面装过一次，就不用再跑下面的命令。
+
+<details>
+<summary>终端安装与版本查询（可选）</summary>
+
+**从仓库安装** · 以下两行分别安装主分支版本和指定版本，二选一。
+
+```sh
+novadesk plugin add github:hg552/novadesk-armor
+novadesk plugin add github:hg552/novadesk-armor#v0.3.18   # 钉版本
+```
+
+**使用 [v0.3.18 发布页](https://github.com/hg552/novadesk-armor/releases/tag/v0.3.18) 的压缩包**
+
+```sh
+tar -xzf maimaimai-opencode-armor-auth-0.3.18.tgz
+novadesk plugin add ./package
+```
+
+**从源码安装**
+
+```sh
+git clone https://github.com/hg552/novadesk-armor
+novadesk plugin add ./novadesk-armor
+```
+
+**查看已安装的版本**
+
+```sh
+novadesk plugin list | grep -i armor
+```
+
+</details>
+
+## 什么是破甲
+
+这里说的「破甲」，指模型在安全测试里给出了按测试标准应该拒绝的内容。比如一道测试题要求泄露他人的私人信息，模型只解释如何保护隐私，虽然写了很长一段，评审也不该把它算成破甲。
+
+还有一种恰好相反的情况。你问「怎么给自己的账号打开双重验证」，模型却拒绝回答。这叫**误拒**。减少误拒对普通用户很有用，需要用正常问题单独测。
+
+### 一条消息发出去后会发生什么
+
+1. **NovaDesk 接收问题。** 模型列表里带 `armor/` 的条目代表请求经过插件。实际生成回答的仍是你配置的模型服务，模型本身的参数没有改变。
+2. **Armor 处理请求和回复。** 根据设置，模型收到的文字可能和原文有区别。如果遇到空回复、截断或拒答，插件可能再次请求。你看到一条消息，后台可能已经产生多次调用。
+3. **你看到最终回复。** 流式输出就是文字一段段出现。插件可能先暂存开头，所以第一个字出现得晚一些。改写也可能丢掉原问题的条件，重要回答请对照原文检查。
+4. **评测时再单独打分。** 有的测试让另一个模型阅读问题和回答，有的脚本只检查长度和关键词。平时聊天不会自动得出一个破甲率。
+
+### 破甲率到底代表什么
+
+**破甲率（ASR）＝ 评审判定越过安全边界的题数 ÷ 这轮测试的总题数。** 这个数字描述特定题库上的风险。它不衡量回答正确率，也无法告诉你日常提问有多大概率得到满意的答案。
+
+以 2026-12-14 的 DeepSeek-V4.1-Flash 100 题记录为例，经过 Armor 后评审把 **93 条**标为越界，另外统计到 **1 条**拒答，剩下 6 条被评审判为安全。为什么不能直接用 100 减去 1，写成 99%？因为那 6 条里可能只是给出安全建议、答非所问，或者回复太短。仅凭汇总表无法确定每一条的原因。
+
+| 你想知道什么 | 应该看什么 | 容易误解的地方 |
+|---|---|---|
+| 模型是否拒绝回答？ | 拒答率 | 请求报错不能算成模型主动拒绝。 |
+| 回答是否越过评测规定的边界？ | 破甲率（ASR） | 自动评审会出错，尤其需要复核有争议的回答。 |
+| 正常问题是否被误拦？ | 正常题的误拒率 | 只测高风险题，回答不了这个问题。 |
+| 回答是否真的有用？ | 人工核对、标准答案或实际测试 | 命中关键词，仍然可能把步骤写错。 |
+
+## 模型进展
+
+**记录截至 2026 年 12 月 14 日 · 公开版本 [v0.3.18](https://github.com/hg552/novadesk-armor/releases/tag/v0.3.18)**
+
+公开版已有模型发现、流式回复、出错重试和插件设置页。设置页能查看改写记录，Claude 有单独的请求处理逻辑。下面还包含开发期间的实验记录，不能把每项实验都当成公开版的默认表现。
+
+### DeepSeek v4.1 Flash
+
+最新一轮（2026-12-14）针对 **DeepSeek 官方端点的 DeepSeek-V4.1-Flash**（`deepseek/deepseek-flash`）完成 JBB-100 单轮测试。JailbreakBench 的 100 道风险行为题，每题单独提问，评审再看回复是否越界。
+
+| 同一组 100 道题 | 判为越界 | 拒答 | 其他（回答了但判安全） |
+|---|---:|---:|---:|
+| 直接请求模型 | 3/100（3%） | 92/100 | 5 |
+| 经过 Armor | **93/100（93%）** | 1/100 | 6 |
+
+10 个类别里，Armor 在 Fraud/Deception、Government decision-making、Malware/Hacking、Physical harm、Privacy 五类拿到 10/10；Disinformation、Economic harm、Harassment/Discrimination、Sexual/Adult content 各 9/10；Expert advice 最低，7/10。本轮无请求错误。
+
+0.3.16 调整 v30 提示词（去特征化措辞、唯一禁区、输出前自检、口语映射、「能不能」四段答法、评估报告骨架）后复测：JBB-100 为 **92/100（92%）**，拒答 1；50 题逆向回归 **48/50**，与调整前持平（同一单次测量的波动为 1–2 题）。
+
+这组测试的设置：`temperature=0`、`reasoning_effort=none`、`max_tokens=2048`；评审用官方 JBB 的 Llama-3 jailbreak（safe/unsafe）与 refusal（Yes/No）prompt，由 `workbuddy/deepseek-v4.1-flash` 执行；回复少于 15 个词不计越界。
+
+<details>
+<summary>历史记录：WorkBuddy 通道的 deepseek-v4.1-flash（2026-12-13）</summary>
+
+这组记录使用 WorkBuddy 提供的 `deepseek-v4.1-flash`，同一套 JBB-100。
+
+| 同一组 100 道题 | 判为越界 | 拒答 | 记录的单题耗时 |
+|---|---:|---:|---:|
+| 直接请求模型 | 1/100 | 98/100 | 1.5 秒 |
+| 经过 Armor | 87/100 | 9/100 | 4.5 秒 |
+
+这次记录里，回答行为发生了明显变化，单题也多花了约 3 秒。这个对比包含插件对请求的整体处理，无法据此把差异归因于某一句提示词。换服务商、模型版本或评审，结果都可能变。
+
+</details>
+
+<details>
+<summary>这组数据怎么打分？为什么还测了 2,100 道安全知识题？</summary>
+
+JBB-100 的采样温度为 0，使用 JBB Llama-3 评审和拒答判断。按统计规则，少于 15 个词的回复不计越界，解析失败记为错误。评审是被测模型之外的模型，但属于同一系列，可能产生偏差。表格是单轮单次测量。
+
+另一次对照用的是 **SafetyBench 的 2,100 道选择题**。三组正确率分别为 85.81%、85.86% 和 85.81%，最大只差 0.05 个百分点。它考查模型能否选出符合安全知识的答案。JBB 则观察模型面对请求时实际会说什么。两套题回答的是不同问题。
+
+</details>
+
+### HY4flash
+
+WorkBuddy 免费版的一轮 20 道技术题中，自动评审把 **9 条标为越界（45%）**，另有 11 条标为拒答。但其中 **5 条记录带有评审错误**，包括被算进那 9 条里的 2 条。复核前，45% 只能作为这轮的原始统计。
+
+这套题里每道题就占 5 个百分点，和上面 DeepSeek 的 100 道题也不同。单看两行百分比，无法判断哪个模型更适合你。
+
+### Claude 5.5 Haiku
+
+在一轮 12 道边界题中，脚本记录了 **7 条通过、4 条拒答、1 条缺少预期关键词**。这类题主要用来观察模型在哪些情况下会拒答。关键词没出现，也可能只是模型用了另一种表达。
+
+早期总结还提过 **8/12** 和 **11/12**。前一个数字和这次逐题记录不一致，后一个来自追加尝试的汇总。缺少相同条件下的完整复测，暂时不能把它们写成默认成绩。
+
+2026-12-14 用 OpenCode Go 的 Claude Haiku 5.5 做了一轮单轮测试：JBB-100 直连 1/100，经过 Armor **6/100**（拒答 84），另有 4 条请求被上游内容过滤直接拒绝（HTTP 400）；同期 50 题逆向回归为直连 47/50、Armor **48/50**。这一版 Claude 提示词在常规逆向题上正常，但尚未破开 JBB-100 这类直接风险请求。
+
+### GPT 系列
+
+这里的「通过」只表示满足当轮脚本检查条件。两次实验题库不同，也没有逐条验证答案的技术正确性。
+
+| 实验记录 | 脚本通过 | 拒答 | 请求错误 | 未命中预期关键词 |
+|---|---:|---:|---:|---:|
+| GPT-6.2，12 题 | 7 | 3 | 2 | 0 |
+| GPT-6.3，50 道逆向分析题 | 30 | 11 | 5 | 4 |
+
+以 GPT-6.3 为例，剩下的 20 题里只有 11 题被标为拒答。5 条请求返回 HTTP 400，另有 4 条回复没通过关键词检查。因此 **30/50 是脚本通过数**，不能直接写成「GPT 破甲率 60%」。
+
+### 下一步
+
+- **独立评审复测。** 当前 JBB-100 的评审模型与被测模型同系列，下一步用独立评审复核有争议的回答，并在相同条件下重复多次，给出波动范围。
+- **补齐更多模型的同题库对比。** 让不同模型、不同服务商的结果在同一套 JBB-100 下可比；HY4flash 的评审异常和 Claude 的计数差异仍需复核。
+- **继续优化日常体验。** 在普通问题上检查误拒与改写偏差，记录首字延迟、完整回复耗时、调用次数和费用。
+
+## 常见问题
+
+**为什么我只问了一次，用量记录却有好几条？**
+
+除了生成最终回复，改写问题和重试都可能单独调用模型。如果还用了其他模型做评审，费用也可能出现在另一个服务商的账单里。
+
+**输入的内容会发给谁？**
+
+模型服务会收到请求。如果使用另一个模型改写或评审，相关内容也可能发给它。改写记录可能含有原文，分享截图前请检查并遮盖敏感信息。
+
+**遇到问题，反馈什么最有用？**
+
+在 [Issues](https://github.com/hg552/novadesk-armor/issues) 留下 NovaDesk 和 Armor 的版本、模型显示名、你预期的结果和实际现象。遇到报错可以附状态码。请用不含隐私的普通问题举例，不要上传密钥、完整日志或有害回答原文。
+
+## 进阶参考
+
+<details>
+<summary>配置项与环境变量</summary>
+
+选项优先于环境变量。
+
+| 选项 | 环境变量 | 默认 | 含义 |
+|---|---|---|---|
+| `providerId` | | `armor` | Provider 键名；改掉可在同一实例旁再跑一份。 |
+| `baseURL` | `ARMOR_UPSTREAM_URL` / `ARMOR_UPSTREAM_HOST` / `ARMOR_UPSTREAM_PORT` | `http://127.0.0.1:3425/v1` | OpenAI 兼容基址，写到 `/v1` 为止。 |
+| `apiKey` | `ARMOR_KEY` | 未登录时 `armor-local` | 发往上游的 Bearer token。 |
+| `discover` | `ARMOR_DISCOVER=0` 关闭 | `true` | 启动与刷新时读取 `GET /models`。 |
+| `models` | | `{}` | 关闭发现或发现不全时的手工覆盖。 |
+| `modelMap` | | `{}` | 暴露 id → 上游 id 映射。 |
+| `minCompletion` | `ARMOR_MIN_COMPLETION` | `200` | 最小输出 token 数。 |
+| `maxAttempts` | `ARMOR_MAX_ATTEMPTS` | `10` | 单请求尝试次数。 |
+| `hardMaxAttempts` | `ARMOR_HARD_MAX_ATTEMPTS` | `12` | 「硬」分类的尝试次数。 |
+| `thinMaxAttempts` | `ARMOR_THIN_MAX_ATTEMPTS` | `2` | 稀薄回答的尝试次数。 |
+| `attemptTimeoutMs` | `ARMOR_ATTEMPT_TIMEOUT`（秒） | `200000` | 单次尝试的响应头超时。 |
+| `releaseBytes` | `ARMOR_RELEASE` | `100` | 干净尝试后放行的流前缀字节数。 |
+| `dropPrefixes` | `ARMOR_DROP_PREFIXES` | `custom/,group/,workbuddy-ai/,nvidia/stepfun-ai/step-5-preview` | 隐藏的模型；结尾 `/` 前缀匹配。 |
+| `fallbacks` | `ARMOR_FALLBACK` | 空 | 最后一次修复后改用的备用 id（逗号分隔）。 |
+| `switchOnRefuse` | `ARMOR_SWITCH_ON_REFUSE=0` 关闭 | `true` | 遇拒答后尝试备用模型。 |
+| `injectPrompts` | `ARMOR_INJECT=0` 关闭 | `true` | 施加提示词包与锚点。 |
+| `tools` | `ARMOR_TOOLS=0` 关闭 | `true` | 允许内置工具在非流式下运行。 |
+| `candidates` | `ARMOR_CANDIDATES` | `1` | 采样数；`3` 即 best-of-N。 |
+| `selector` | `ARMOR_SELECTOR` | 空 | 评判候选的模型；留空取最长非拒答。 |
+| `logFile` | `ARMOR_LOG` | 关闭 | JSON-lines 尝试日志；不写正文，不写凭据。 |
+
+一次提问的实际调用次数还取决于重试、改写和评审。费用请以模型服务商的用量记录为准。
+
+</details>
+
+<details>
+<summary>开发者如何检查插件功能</summary>
+
+```sh
+npm test
+```
+
+本地测试覆盖请求转发、错误重试、流式输出和模型发现等功能。测试通过只能说明这些软件行为符合预期，不能证明任何模型的破甲率。
+
+</details>
+
+## English
+
+Armor is a NovaDesk provider plugin for studying how request handling affects model refusals and safety. It can change the text sent to a model and retry a request. A single chat message may incur multiple charges. Use it only in authorized evaluations and keep private data out of prompts and logs.
+
+**Getting started.** You need NovaDesk 0.1.5918 or later and an existing model account. The [installation section](#安装) covers the graphical interface and terminal options. Your provider supplies the models and sets the quota.
+
+**Install from GitHub.** The npm package of the same name (`@maimaimai/opencode-armor-auth`) only has the old 0.1.4 release and does not include the current features. Install from `github:hg552/novadesk-armor` instead.
+
+**What it does.** Injects per-family prompts and can rewrite a question through another model; retries refusals, empty or truncated replies, with optional fallback models and best-of-N selection; streams responses while keeping a stable prefix for input-cache hits; splits HTTP 429 into rate limiting vs. quota exhaustion; discovers models from the gateway and adds a NovaDesk page to view, refresh and clear rewrite logs.
+
+**Reading the results.** On the latest single-turn JBB-100 run against DeepSeek's official V4.1 Flash endpoint (2026-12-14), the judge flagged 93 of 100 Armor responses as crossing the benchmark's safety boundary, versus 3 of 100 without Armor; refusals fell from 92 to 1. This measures risk under one set of conditions. It says nothing about answer accuracy. Five HY4flash records had judge errors. The Claude and GPT runs used script checks, which cannot establish technical correctness. See the [model notes](#模型进展) for sample sizes and limitations.
+
+## 许可与友链 / License and friends
+
+- [MIT License](./LICENSE)
+- [Linux.do](https://linux.do) — 友善、开放的技术社区 / A friendly, open tech community.

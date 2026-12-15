@@ -1,0 +1,37 @@
+{
+  "name": "novadesk-plugin-agnes",
+  "version": "1.0.0",
+  "description": "🇨🇳 Agnes AI 国内/国际双版 API 插件：支持独立图像模型单列、标记免费模型（一键「只选免费」不误选生图）、512K/1M 大上下文+64K 输出、排除视频模型",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": {
+    ".": "./opencode.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "images.mjs",
+    "opencode.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "opencode-plugin",
+    "agnes",
+    "agnes-ai"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HPygmalion/novadesk-plugin-agnes.git"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "name": "Agnes AI (国内/国际双API · 支持生图与免费)",
+    "description": "🇨🇳 国内与国际双版 API 直连 · 🎨 独立生图模型单列 · 🌟 标记免费（一键「只选免费」只选中对话模型）· ⚡️ 512K/1M 大上下文 + 64K 输出 · 🚫 自动排除视频模型",
+    "icon": "https://www.agnes-ai.com/images/biglogo.png"
+  }
+}

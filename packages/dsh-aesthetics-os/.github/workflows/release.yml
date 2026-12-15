@@ -1,0 +1,108 @@
+name: Release
+
+# 打 tag 时自动打包并发布 DSH 插件 tgz。
+# 起因：README 明确写了「releases/latest/download 拿到的包落后于 main」——
+# 0.1.0 发布后 main 又走了 0.1.1/0.1.2（dHash 双信号、挑战令牌、appreciate），
+# 一键安装装到的却是两个版本前的包。靠人手动打包必然滞后，所以改成 tag 触发。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的 tag（留空则只打包不发布）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 发出去的包必须能跑。门禁全绿才允许发布，tag 指向的 commit 必须自身通过。
+      - name: Install test deps
+        run: python -m pip install --upgrade pip numpy pillow
+
+      - name: Gate — structure and encoding
+        run: |
+          python scripts/lint_skill.py .
+          python scripts/verify_utf8.py .
+
+      - name: Gate — regressions
+        run: |
+          python scripts/test_aos.py
+          python scripts/test_appreciate.py
+          python scripts/test_euler_lens.py
+          python scripts/test_dsh_bridge.py
+          python scripts/test_surface_contract.py
+
+      - name: Gate — package must not ship bytecode or stale counts
+        run: |
+          npm pack --dry-run 2>&1 | tee pack.log
+          if grep -qE '__pycache__|\.pyc' pack.log; then
+            echo "::error::tarball contains __pycache__/.pyc — files[] negation broken"
+            exit 1
+          fi
+          # 包里的 package.json 版本必须等于 tag，否则装到的还是旧版
+          TAG="${GITHUB_REF_NAME}"
+          PKG_VER="v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG_VER" ]; then
+            echo "::error::tag $TAG != package.json version $PKG_VER"
+            exit 1
+          fi
+
+      - name: Pack
+        run: npm pack
+
+      # npm pack 产出的文件名带版本号（dsh-aesthetics-os-0.2.0.tgz），而 README 的
+      # 一键安装 URL 用的是固定名 releases/latest/download/dsh-aesthetics-os.tgz。
+      # 不改名就会 404——0.1.0 是手工改的，这次起在流程里固定住。
+      # 体积用 gzip -9 再压一遍：npm pack 默认 gzip -9，但 assets 里的 jpg/png 已压缩过，
+      # 收益有限，主要目的是让「固定名」和「带版本号」两个文件都存在。
+      - name: Normalize asset name
+        run: |
+          set -euo pipefail
+          ls -l dsh-aesthetics-os-*.tgz
+          cp dsh-aesthetics-os-*.tgz dsh-aesthetics-os.tgz
+          # 两种名字的内容必须一致，避免 latest 指向和带版本号的文件不同步
+          if ! cmp -s dsh-aesthetics-os-*.tgz dsh-aesthetics-os.tgz; then
+            echo "::error::renamed asset differs from versioned one"
+            exit 1
+          fi
+
+      - name: Verify the fixed-name asset actually resolves
+        run: |
+          # 发布前就验证 URL 形态可解析，避免又出现「CI 绿但安装 404」
+          set -euo pipefail
+          echo "will publish: dsh-aesthetics-os.tgz ($(stat -c%s dsh-aesthetics-os.tgz) bytes)"
+          test -s dsh-aesthetics-os.tgz
+          tar -tzf dsh-aesthetics-os.tgz | head -5
+
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          [ -n "${{ inputs.tag }}" ] && TAG="${{ inputs.tag }}"
+          gh release create "$TAG" dsh-aesthetics-os.tgz dsh-aesthetics-os-*.tgz \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --generate-notes \
+            || gh release upload "$TAG" dsh-aesthetics-os.tgz dsh-aesthetics-os-*.tgz --clobber --repo "$GITHUB_REPOSITORY"

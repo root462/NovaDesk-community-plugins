@@ -1,0 +1,65 @@
+{
+  "name": "cyber-dream-novadesk",
+  "version": "0.1.30",
+  "description": "Cyberpunk subconscious dream journal & ambient REM sleep plugin for novadesk",
+  "type": "module",
+  "license": "MIT",
+  "main": "./src/index.ts",
+  "files": [
+    "src",
+    "page"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gyteng/cyber-dream-novadesk.git"
+  },
+  "homepage": "https://cyber-dream.gyteng.com",
+  "author": "Gyt <igyteng@gmail.com>",
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk-page",
+    "cyber-dream",
+    "electric-sheep"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "dev": "bun run src/dev.ts"
+  },
+  "novadesk": {
+    "icon": "data:image/png;base64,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",
+    "hooks": "./src/hooks.ts",
+    "name": "Cyber Dream",
+    "names": {
+      "en": "Cyber Dream",
+      "zh": "赛博梦境",
+      "zh-CN": "赛博梦境"
+    },
+    "summary": {
+      "en": "Distills sanitized traces of your coding sessions into a cyberpunk REM dream while idle.",
+      "zh": "在空闲时将编程会话中脱敏后的记忆碎片，蒸馏为一幅赛博朋克潜意识梦境。",
+      "zh-CN": "在空闲时将编程会话中脱敏后的记忆碎片，蒸馏为一幅赛博朋克潜意识梦境。"
+    },
+    "page": {
+      "title": "Cyber Dream",
+      "titles": {
+        "en": "Cyber Dream",
+        "zh": "赛博梦境",
+        "zh-CN": "赛博梦境"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3489,
+        "option": "port"
+      }
+    },
+    "permissions": [
+      "providers:list"
+    ]
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,37 @@
+name: GPT 生图号池 CI
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Static syntax check
+        run: npm run check
+      - name: Auth worker Python syntax and invalid-input smoke test
+        run: |
+          python -m compileall -q python
+          python -c "import json, subprocess, sys; r = subprocess.run([sys.executable, 'python/auth_worker.py'], input=json.dumps({'action': 'not-authenticate'}), text=True, capture_output=True, check=True); assert 'invalid_input' in r.stdout, r.stdout"
+      - name: Unit tests (no real accounts)
+        run: npm test
+      - name: Python unit tests
+        run: npm run test:python

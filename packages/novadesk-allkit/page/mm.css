@@ -1,0 +1,440 @@
+/* MiniMax Code tab 的补充样式。颜色全部走 allkit(原 wbkit) 的变量，跟 WorkBuddy 页一致。 */
+:root {
+  --mm-bad: #e5484d;
+}
+
+.ptabs {
+  margin: 16px 0;
+}
+
+/* MiniMax tab 时概览放 3 列（6 项排两行，整齐） */
+body.mm-active .overview {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* 总量进度条 */
+.mm-total {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.mm-total-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mm-total-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 最近到期：日期在上、说明在下，避免挤成两行 */
+.mm-near {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* 概览数值不换行；今日所得/消耗 收成一行小字 */
+.overview .ov-v strong {
+  white-space: nowrap;
+}
+
+.mm-today-line {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.mm-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.mm-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.mm-bar > span.rem {
+  background: var(--green);
+}
+
+.mm-total-nums {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mm-total-nums b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* 立即签到条 */
+.mm-checkinbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.mm-checkin-info {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* MiniMax 账号卡 */
+.mm-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 16px 18px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+/* extra-provider 卡片曾被长账号名（36 位 uuid）把内部网格轨道撑到 536px，比卡片本身
+ * （三列 .cards 下约 365px）还宽，内容直接溢出到卡片外。强制轨道可收缩，名称省略。 */
+.mm-card {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mm-card .card-top {
+  min-width: 0;
+}
+
+.mm-card .who {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mm-card .names {
+  min-width: 0;
+}
+
+.mm-card .names strong,
+.mm-card .names .sub {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mm-card .flags {
+  flex: 0 0 auto;
+}
+
+.mm-rem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mm-rem strong {
+  font-size: 22px;
+  font-weight: 650;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-rem span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mm-usage {
+  display: grid;
+  gap: 4px;
+}
+
+.mm-usage-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mm-usage-head b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.mm-meta,
+.mm-today {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mm-exp.warn {
+  color: var(--orange);
+}
+
+.mm-exp.bad {
+  color: var(--mm-bad);
+}
+
+.mm-card .pill.ok {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 40%, transparent);
+}
+
+.mm-card .pill.warn {
+  color: var(--orange);
+  border-color: color-mix(in srgb, var(--orange) 40%, transparent);
+}
+
+.mm-card .pill.bad {
+  color: var(--mm-bad);
+  border-color: color-mix(in srgb, var(--mm-bad) 40%, transparent);
+}
+
+/* MiniMax 导入 / 导出 */
+.mm-transfer {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+}
+
+.mm-tf-h {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.mm-tf-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mm-tf-text {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  resize: vertical;
+}
+
+.mm-tf-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mm-tf-status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mm-tf-path {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* MiniMax 卡里的明细容器 */
+.mm-detail {
+  display: grid;
+  gap: 10px;
+}
+
+/* MiniMax 紧凑视图：默认收起，点「展开」看明细 */
+.mm-rows {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.mm-row {
+  border-top: 1px solid var(--line);
+}
+
+.mm-row:first-child {
+  border-top: 0;
+}
+
+.mm-row:hover {
+  background: var(--surface-2);
+}
+
+.mm-row-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.mm-row-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mm-row-name strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mm-row-name .sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mm-row-rem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.mm-row-rem strong {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-row-rem span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mm-row-expand {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.mm-row-detail {
+  display: none;
+  padding: 0 16px 12px;
+}
+
+.mm-row.expanded .mm-row-detail {
+  display: block;
+}
+
+/* MiniMax 导入导出：沿用 wbkit 的 .transfer 结构，补一个 textarea 样式 */
+#mmtransfer .tf-text {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  resize: vertical;
+}
+
+/* 保活条：开关 + 上次/下次 + 预警 + 立即保活。颜色全走 token。 */
+.mm-kabar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.mm-ka-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.mm-ka-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.mm-ka-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mm-ka-warn {
+  font-size: 12px;
+  color: var(--mm-bad);
+}
+
+.mm-ka-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.mm-ka-line {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.mm-kabar .btn:focus-visible,
+.mm-ka-actions .btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .mm-kabar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mm-ka-actions {
+    justify-content: flex-end;
+  }
+}

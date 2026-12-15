@@ -1,0 +1,82 @@
+{
+  "name": "novadesk-hud-plugin",
+  "version": "0.4.1",
+  "type": "module",
+  "main": "./index.mjs",
+  "description": "NovaDesk HUD 随 NovaDesk 启动的看护、状态页与工具（网关只读）",
+  "novadesk": {
+    "options": {
+      "enabled": true,
+      "exePath": "",
+      "respawnSeconds": 30,
+      "staleSeconds": 90,
+      "controlPort": 3500,
+      "opacity": 0.9,
+      "alwaysOnTop": true,
+      "clickThrough": false,
+      "width": 340,
+      "height": 150,
+      "rateView": "5req"
+    },
+    "page": {
+      "title": "NovaDesk HUD",
+      "titles": {
+        "zh": "NovaDesk HUD",
+        "zh-TW": "NovaDesk HUD"
+      },
+      "file": "page.html",
+      "icon": "icon.png",
+      "keepAlive": true,
+      "service": {
+        "port": 3500,
+        "option": "controlPort"
+      }
+    },
+    "permissions": [],
+    "summary": {
+      "en": "Read-only NovaDesk gateway dashboard for Windows: a plugin page and the hud_status/hud_start/hud_stop/hud_restart/hud_config tools show live token rate, today's tokens and cost, cache hit rate and concurrency. The 340x150 always-on-top floating window is a separate Electron app you build yourself from the repository (no prebuilt exe ships in this package); without it the plugin still serves the page and tools, and the status reports that no HUD executable was found.",
+      "zh": "NovaDesk 网关的只读仪表盘（仅 Windows）：插件页面与 hud_status/hud_start/hud_stop/hud_restart/hud_config 五个工具显示实时速率、今日 Token 与费用、缓存命中率与并发。340x150 置顶悬浮窗是需自行从仓库构建的独立 Electron 应用（包内不含预编译 exe），没有窗口时插件仍提供页面与工具，状态里会提示未找到 HUD 可执行文件。"
+    }
+  },
+  "license": "MIT",
+  "files": [
+    "index.mjs",
+    "decide.mjs",
+    "exe.mjs",
+    "hud.mjs",
+    "watchdog.mjs",
+    "service.mjs",
+    "tools.mjs",
+    "lib",
+    "page.html",
+    "page.js",
+    "ui.html",
+    "icon.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "electron",
+    "dashboard",
+    "token-usage",
+    "llm-gateway",
+    "windows"
+  ],
+  "homepage": "https://github.com/WMM321/novadesk-hud",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WMM321/novadesk-hud.git",
+    "directory": "plugin"
+  },
+  "bugs": {
+    "url": "https://github.com/WMM321/novadesk-hud/issues"
+  },
+  "author": "WMM321",
+  "engines": {
+    "node": ">=20",
+    "novadesk": ">=0.1.1340"
+  }
+}

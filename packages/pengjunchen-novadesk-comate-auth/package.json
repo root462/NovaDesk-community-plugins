@@ -1,0 +1,46 @@
+{
+  "name": "@pengjunchen/novadesk-comate-auth",
+  "version": "0.5.34",
+  "description": "Baidu Comate cloud provider with images, native session continuation and client-owned tools",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "cloud.mjs",
+    "images.mjs",
+    "cloud-session.mjs",
+    "usage.mjs",
+    "tool-adapter.mjs",
+    "tool-schema.mjs",
+    "tool-profiles.mjs",
+    "tool-search.mjs",
+    "protocol.mjs",
+    "discovery.mjs",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "test:integration": "node --test cloud-host.test.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "comate",
+    "baidu",
+    "文心快码",
+    "novadesk-plugin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PengJunchen/novadesk-comate-auth.git"
+  },
+  "author": "PengJunchen",
+  "homepage": "https://github.com/PengJunchen/novadesk-comate-auth#readme",
+  "bugs": {
+    "url": "https://github.com/PengJunchen/novadesk-comate-auth/issues"
+  }
+}

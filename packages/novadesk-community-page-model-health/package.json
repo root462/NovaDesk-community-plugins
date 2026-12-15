@@ -1,0 +1,53 @@
+{
+  "name": "@novadesk-community/page-model-health",
+  "version": "0.1.0",
+  "description": "在 NovaDesk 窗口中批量检查模型可用性、首字延迟、总耗时与错误原因。",
+  "type": "module",
+  "main": "index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "ui",
+    "page",
+    "assets",
+    "serve.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "models",
+    "healthcheck"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laiquziru/novadesk-model-health-page.git"
+  },
+  "homepage": "https://github.com/laiquziru/novadesk-model-health-page#readme",
+  "bugs": {
+    "url": "https://github.com/laiquziru/novadesk-model-health-page/issues"
+  },
+  "author": "laiquziru",
+  "engines": {
+    "novadesk": ">=0.1.1340"
+  },
+  "novadesk": {
+    "page": {
+      "title": "Model health",
+      "titles": {
+        "zh": "模型体检",
+        "zh-TW": "模型體檢"
+      },
+      "file": "page/index.html",
+      "icon": "assets/icon.svg"
+    }
+  },
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.mjs && node --check lib/server.mjs && node --check lib/health.mjs && node --check lib/gateway.mjs && node --check lib/store.mjs && node --check ui/app.js"
+  }
+}

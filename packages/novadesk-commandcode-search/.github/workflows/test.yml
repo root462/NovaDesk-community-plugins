@@ -1,0 +1,23 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install sandbox runtime
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap
+      - name: Enable user namespaces on the disposable CI runner
+        run: |
+          # Ubuntu 24.04's AppArmor policy blocks unprivileged bubblewrap by default.
+          if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --ro-bind / / /usr/bin/true
+      - run: npm test
+      - run: npm pack --dry-run

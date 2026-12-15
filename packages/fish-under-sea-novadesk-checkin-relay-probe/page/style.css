@@ -1,0 +1,121 @@
+/* 切换壳只负责两件事：一条标签栏、一个撑满剩余高度的帧。两页自己的样式
+   原样在各自的 style.css 里，互不影响。颜色全取 novadesk 给的 --novadesk-* 变量，
+   深浅两套主题都不用手写。 */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  background: var(--novadesk-bg, Canvas);
+  color: var(--novadesk-fg, CanvasText);
+}
+
+.shell-tabs {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 8px 16px 0;
+  border-bottom: 1px solid var(--novadesk-line, ButtonBorder);
+  flex: 0 0 auto;
+}
+
+.shell-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--novadesk-muted, GrayText);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 12px 6px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+}
+
+.shell-tab:hover {
+  color: var(--novadesk-fg, CanvasText);
+  background: var(--novadesk-card, ButtonFace);
+}
+
+.shell-tab[aria-selected="true"] {
+  color: var(--novadesk-accent, Highlight);
+  border-bottom-color: var(--novadesk-accent, Highlight);
+  font-weight: 600;
+}
+
+.shell-tab:focus-visible {
+  outline: 2px solid var(--novadesk-accent, Highlight);
+  outline-offset: -2px;
+}
+
+.shell-panes {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+}
+
+.shell-pane {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.shell-pane[hidden] {
+  display: none;
+}
+
+/* ── 液态玻璃（NovaDesk 2.4.0+ 的插件页钩子）───────────────────────────────
+   壳是唯一「贴着宿主窗口」的一层：页面底按 content 区域铺，子帧自己不再铺底。
+   标签栏不要整条底色——两个页签各做一枚玻璃胶囊，平分整条宽度（flex:1），
+   选中那枚用半透强调色。 */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red, transparent)) {
+  html[data-novadesk-glass] { background: transparent; }
+  html[data-novadesk-glass] body {
+    background: color-mix(in srgb, var(--novadesk-bg, Canvas) var(--novadesk-glass-content-fill, 100%), transparent);
+  }
+
+  html[data-novadesk-glass] .shell-tabs {
+    background: transparent;
+    border-bottom: 0;
+    gap: 8px;
+    padding: 10px 16px 0;
+  }
+  html[data-novadesk-glass] .shell-tab {
+    flex: 1 1 0;
+    padding: 7px 12px;
+    border: 1px solid color-mix(in srgb, var(--novadesk-fg, CanvasText) 14%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--novadesk-fg, CanvasText) calc(var(--novadesk-glass-control-fill, 100%) * 0.1), transparent);
+    -webkit-backdrop-filter: blur(var(--novadesk-glass-control-blur, 0px)) saturate(180%) brightness(1.06);
+    backdrop-filter: blur(var(--novadesk-glass-control-blur, 0px)) saturate(180%) brightness(1.06);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--novadesk-fg, CanvasText) 20%, transparent);
+    text-align: center;
+  }
+  html[data-novadesk-glass] .shell-tab:hover {
+    color: var(--novadesk-fg, CanvasText);
+    background: color-mix(in srgb, var(--novadesk-fg, CanvasText) calc(var(--novadesk-glass-control-fill, 100%) * 0.18), transparent);
+    border-color: color-mix(in srgb, var(--novadesk-fg, CanvasText) 26%, transparent);
+  }
+  html[data-novadesk-glass] .shell-tab[aria-selected="true"] {
+    border-color: color-mix(in srgb, var(--novadesk-accent, Highlight) 42%, transparent);
+    border-bottom-color: color-mix(in srgb, var(--novadesk-accent, Highlight) 42%, transparent);
+    background: color-mix(in srgb, var(--novadesk-accent, Highlight) 24%, transparent);
+    color: var(--novadesk-accent, Highlight);
+  }
+}
+
+/* 减少透明 / 高对比度：退回实底并关掉模糊。 */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  html[data-novadesk-glass],
+  html[data-novadesk-glass] body { background: var(--novadesk-bg, Canvas); }
+  html[data-novadesk-glass] .shell-tabs { background: var(--novadesk-bg, Canvas); }
+  html[data-novadesk-glass] .shell-tab { background: var(--novadesk-card, ButtonFace); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  html[data-novadesk-glass] .shell-tab[aria-selected="true"] { background: var(--novadesk-accent, Highlight); color: var(--canvas, Canvas); }
+}

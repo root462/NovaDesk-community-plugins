@@ -1,0 +1,42 @@
+name: Release
+
+# GitHub-only release: test the tagged tree, pack it, and attach the tarball.
+# This workflow never publishes to npm.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write   # 上传 release 资产
+
+jobs:
+  release:
+    name: Attach the release tarball
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Check the release tag matches package.json
+        run: |
+          set -eu
+          pkg="$(node -p "require('./package.json').version")"
+          tag="${GITHUB_REF_NAME#v}"
+          echo "package.json=${pkg} tag=${tag}"
+          if [ "${pkg}" != "${tag}" ]; then
+            echo "::error::release tag ${tag} does not match package.json ${pkg}"
+            exit 1
+          fi
+
+      - name: Test
+        run: npm test
+
+      - name: Attach the tarball to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm pack
+          gh release upload "${GITHUB_REF_NAME}" ./*.tgz --clobber

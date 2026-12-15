@@ -1,0 +1,23 @@
+{
+  "name": "novadesk-plugin-coarena",
+  "version": "0.1.0",
+  "description": "CoArena provider plugin for novadesk with explicit data consent and daily quota visibility",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib/",
+    "README.md",
+    "coarena.svg"
+  ],
+  "scripts": {
+    "test": "node --test ./test/plugin.test.mjs"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "provider",
+    "coarena"
+  ],
+  "license": "MIT"
+}

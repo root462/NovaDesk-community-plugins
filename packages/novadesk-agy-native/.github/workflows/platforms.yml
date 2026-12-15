@@ -1,0 +1,49 @@
+name: platforms
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: build and check native forwarders
+        run: npm run build:native && node scripts/build-native.mjs --check
+      # the Bun novadesk runs plugins with
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      # so the tests run the block in each shell it is written for
+      - name: zsh and fish
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends zsh fish
+      - name: tests (node)
+        run: npm run test:node
+      # as novadesk runs the plugin: the supervisor, and the endpoint it starts
+      - name: tests (bun)
+        run: npm run test:bun
+      - name: one endpoint holds the port (node)
+        run: node test/platform/listen-twice.mjs
+      - name: one endpoint holds the port (bun)
+        run: bun test/platform/listen-twice.mjs
+      - name: the endpoint outlives its starter (node)
+        run: node test/platform/detach.mjs
+      - name: the endpoint outlives its starter (bun)
+        run: bun test/platform/detach.mjs
+      - name: CLOUD_CODE_URL through Volatile Environment, to programs Explorer starts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./test/platform/windows-env.ps1

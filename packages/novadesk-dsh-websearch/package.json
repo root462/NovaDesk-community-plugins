@@ -1,0 +1,43 @@
+{
+  "name": "novadesk-dsh-websearch",
+  "version": "1.0.0",
+  "description": "NovaDesk gateway middleware to restore citations and snippets for DeepSeek Harness (DSH) web search via Anthropic Messages API",
+  "type": "module",
+  "main": "./novadesk-websearch-citations.middleware.js",
+  "author": "MDX-Tom",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MDX-Tom/novadesk-dsh-websearch.git"
+  },
+  "files": [
+    "novadesk-websearch-citations.middleware.js",
+    "icon.svg",
+    "README.md",
+    "README_EN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "deepseek-harness",
+    "dsh",
+    "web-search",
+    "citations",
+    "gateway-middleware"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test novadesk-websearch-citations.test.mjs"
+  },
+  "novadesk": {
+    "name": "DSH WebSearch Citations",
+    "middleware": "./novadesk-websearch-citations.middleware.js",
+    "icon": "./icon.svg",
+    "options": {
+      "enabled": true,
+      "maxCitedText": 4000,
+      "maxDigest": 120,
+      "maxCitations": 12
+    }
+  }
+}

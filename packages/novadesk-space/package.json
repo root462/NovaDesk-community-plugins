@@ -1,0 +1,52 @@
+{
+  "name": "novadesk-space",
+  "version": "0.1.0",
+  "description": "Use ChatGPT Space pages and native artifacts from any agent through Codex App Server and NovaDesk MCP.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "page",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-tools",
+    "mcp",
+    "opencode-plugin",
+    "chatgpt-space",
+    "codex"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minhuw/novadesk-space.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "novadesk": {
+    "page": {
+      "title": "ChatGPT Space",
+      "titles": {
+        "zh": "ChatGPT Space"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3489,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3489
+    }
+  }
+}

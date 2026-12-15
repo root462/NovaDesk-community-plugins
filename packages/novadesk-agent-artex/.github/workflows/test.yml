@@ -1,0 +1,65 @@
+name: Test and publication safety
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan complete Git history with Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$archive"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --redact=100 --no-banner
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run check:public
+      - run: npm run check:package
+  official-agent:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Test against verified official NovaDesk and Bun releases
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $novadesk = Join-Path $env:RUNNER_TEMP 'novadesk-cli-windows-amd64.exe'
+          Invoke-WebRequest 'https://github.com/yetone/novadesk/releases/download/v0.1.3697/novadesk-cli-windows-amd64.exe' -OutFile $novadesk
+          if ((Get-FileHash $novadesk -Algorithm SHA256).Hash -ne '4588d7496852a6fd7c8c361890d3172dbcd3742680b6f5f828feeec280f0f49d') { throw 'NovaDesk checksum mismatch' }
+          $archive = Join-Path $env:RUNNER_TEMP 'bun.zip'
+          Invoke-WebRequest 'https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-windows-x64-baseline.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '0f20ce6674d4f2dbcc8c5d59fdf99f7ba45f8c3b367e0f5781cbfa30a1c78d99') { throw 'Bun checksum mismatch' }
+          $directory = Join-Path $env:RUNNER_TEMP 'artex-bun'
+          Expand-Archive $archive -DestinationPath $directory
+          $bun = (Get-ChildItem $directory -Recurse -Filter bun.exe | Select-Object -First 1).FullName
+          npm run test:agent -- --novadesk $novadesk --bun $bun
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

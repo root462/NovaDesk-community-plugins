@@ -1,0 +1,36 @@
+{
+  "name": "novadesk-sandbase-auth",
+  "version": "0.1.2",
+  "description": "SandBase as a novadesk provider: its live chat-model catalog as a provider, and an account card with the USD balance and the daily free-API allowance.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "docs/",
+    "icon.svg"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode-plugin",
+    "sandbase",
+    "ai-gateway",
+    "mcp"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "name": "SandBase",
+    "summary": {
+      "en": "Adds SandBase (api.sandbase.ai) as a provider: sign in with an API key, get its live chat-model catalog, and see the USD balance plus the daily free data-API allowance on the account card. Catalog and balance queries are free; what you run through SandBase is billed by SandBase.",
+      "zh": "把 SandBase（api.sandbase.ai）接成供应商：用 API key 登录，拿到实时聊天模型目录，账号卡显示 USD 余额与每日免费数据 API 次数。目录与余额查询免费，实际调用由 SandBase 按其价格计费。"
+    },
+    "icon": "https://raw.githubusercontent.com/Zeq-Liu/sandbase/main/icon.svg"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zeq-Liu/sandbase.git"
+  }
+}

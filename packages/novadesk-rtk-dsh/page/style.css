@@ -1,0 +1,12 @@
+body { max-width: 760px; margin: 32px auto; padding: 0 20px; font: 14px/1.6 system-ui, sans-serif; }
+h1 { font-size: 22px; margin: 0 0 8px; }
+.lead { color: var(--novadesk-muted, #888); }
+.card { border: 1px solid var(--novadesk-border, #3333); border-radius: 12px; padding: 16px; margin: 20px 0; }
+.row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #e0a800; }
+.dot.on { background: #2ecc71; }
+.dot.off { background: #e74c3c; }
+button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--novadesk-border, #5555); background: var(--novadesk-accent, #4d6bfe); color: #fff; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+.hint { color: var(--novadesk-muted, #888); font-size: 12px; }
+code { font-family: ui-monospace, monospace; }

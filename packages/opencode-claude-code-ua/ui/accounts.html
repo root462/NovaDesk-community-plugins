@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>账号余额与签到 · UA PRO</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./pro.css">
+  <link rel="stylesheet" href="./accounts.css">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+</head>
+<body>
+  <div id="accounts-shell" class="accounts-shell pro-shell" data-ready="true">
+    <aside class="pro-side">
+      <a class="pro-brand" href="./pro" aria-label="UA PRO 概览"><span class="pro-mark" aria-hidden="true"><img src="./icon.svg" width="40" height="40" alt=""></span><span class="pro-brand-text"><span class="pro-eyebrow">NOVADESK</span><strong>UA PRO</strong></span></a>
+      <nav class="pro-nav" aria-label="UA PRO 分区">
+        <a href="./pro">概览</a>
+        <a href="./pro#connections">连接与模型</a>
+        <a href="./pro#templates">模板库</a>
+        <a href="./pro#tests">测试</a>
+        <a href="./accounts" aria-current="page">余额与签到</a>
+        <a href="./pro#settings">设置</a>
+      </nav>
+      <div class="theme-control"><label for="theme-mode">外观</label><select id="theme-mode" data-theme-control><option value="system">跟随系统</option><option value="dark">夜间模式</option><option value="light">浅色模式</option></select></div>
+    </aside>
+    <main class="pro-main accounts-main">
+      <header class="pro-head"><div class="pro-head-text"><h1>余额与签到</h1><p>管理 New API / AgentRouter / Sub2API 余额与签到，不改变现有模型路由。</p></div><div class="pro-head-actions"><button id="account-new" class="primary" type="button">添加账号</button><button id="accounts-done" class="secondary" type="button">完成并关闭</button></div></header>
+      <div id="accounts-error" class="accounts-error" role="alert" hidden tabindex="-1"></div>
+      <div id="account-totals" class="account-totals" aria-label="按单位汇总站点账号，不含连接 Key 余额"></div>
+      <div class="account-toolbar">
+        <div class="account-toolbar-status"><p id="accounts-status" role="status">正在读取本地账号…</p><a id="accounts-connections-link" href="./pro#connections">在连接与模型选择对应签到账号</a><button id="accounts-retry" class="secondary" type="button" hidden>重新读取账号列表</button><button id="accounts-ack" class="secondary" type="button" hidden>已核对结果，继续操作</button></div>
+        <div class="bulk-actions"><button id="refresh-all" class="secondary" type="button" disabled>刷新全部余额</button><button id="checkin-all" class="secondary" type="button" disabled>签到全部启用账号</button><span id="bulk-reason" class="bulk-reason" role="status" hidden></span></div>
+      </div>
+      <div id="account-empty" class="account-empty" hidden><h2>还没有站点账号</h2><p>添加站点地址、站点类型和系统访问令牌或 Cookie；AgentRouter 还可填写登录用户名与密码。模型 API key 不能代替站点账号凭据。</p></div>
+      <div id="accounts-table-scroll" class="account-table-scroll"><table id="accounts-table"><thead><tr><th scope="col">账号 / 站点</th><th scope="col">剩余额度</th><th scope="col">累计消耗</th><th scope="col">相较上次成功刷新</th><th scope="col">签到</th><th scope="col">操作</th></tr></thead><tbody id="account-list"></tbody></table></div>
+      <div class="account-notes"><p>增量从两次成功读取计算，不等于“今日用量”。首次读取无基线；计数回退时重新建立基线。查询失败保留旧读数并标记缓存。</p><p>不同单位分别汇总，不做汇率转换。自动签到需在账号中单独开启；请勿同时启用宿主的另一套自动签到计划。验证码请到站点完成。</p></div>
+      <section id="connection-balances" class="connection-balances" aria-labelledby="connection-balances-title">
+        <div class="account-toolbar">
+          <div class="account-toolbar-status"><div><h2 id="connection-balances-title">已配置连接余额/Key用量（不依赖签到凭据）</h2><p id="connection-balance-status" role="status">不会自动访问站点；请手动刷新连接 Key 用量。</p></div></div>
+          <div class="bulk-actions"><button id="connection-refresh-all" class="secondary" type="button" disabled>刷新全部连接 Key 用量</button></div>
+        </div>
+        <div id="connection-balance-list" class="account-table-scroll">
+          <table id="connection-balance-table"><thead><tr><th scope="col">连接 / 站点</th><th scope="col">Key 余额</th><th scope="col">Key 用量</th><th scope="col">最近查询</th></tr></thead><tbody id="connection-balance-rows"></tbody></table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="account-editor" aria-labelledby="editor-title">
+    <form id="account-form" novalidate aria-describedby="account-form-error">
+      <header class="dialog-header"><div><h2 id="editor-title">添加站点账号</h2><p>账号凭据与模型路由 API key 分开保存。</p></div><button id="editor-close" class="secondary" type="button" aria-label="关闭账号编辑">×</button></header>
+      <div id="account-form-error" class="accounts-error" role="alert" hidden tabindex="-1"></div>
+      <div id="editor-reconciliation" class="reconciliation-summary" role="status" hidden></div>
+      <div id="account-scroll"><fieldset id="account-fields">
+        <details class="group group-collapsible" open>
+          <summary>基本信息</summary>
+          <div class="group-body">
+            <div class="field-grid"><div class="field"><label for="account-name">账号名称</label><input id="account-name" required placeholder="便于识别的名称" autocomplete="off"></div><div class="field"><label for="site-type">站点类型</label><select id="site-type"><option value="newapi">NewAPI（Cookie/令牌签到）</option><option value="agentrouter">AgentRouter（登录即签到）</option><option value="sub2api">Sub2API（余额与签到）</option></select><p class="hint">Sub2API 使用自己站点的 Web Token 查询余额与签到。</p></div></div>
+            <div class="field"><label for="site-url">站点 / API 根地址</label><input id="site-url" type="url" required placeholder="https://你的站点地址" autocomplete="off" spellcheck="false"><p class="hint" id="site-url-hint">填写站点根地址或部署基础路径，不是模型 API 的 /v1 地址。</p></div>
+            <div id="sub2api-fields" class="conditional-block" hidden>
+              <div class="field"><label for="sub2api-template">Sub2API 签到模板</label><select id="sub2api-template"><option value="panel">Panel（如 Xingchi）</option><option value="custom">Custom（如 ChatflowsAI / OmniAI）</option><option value="redeem">Redeem（如 Apifuli / Apikey Casa）</option></select><p class="hint" id="sub2api-template-hint">Panel · /api/v1/user/checkin（如 Xingchi）</p></div>
+              <div class="field"><label for="sub2api-login-url">网站登录地址（可选）</label><input id="sub2api-login-url" type="url" autocomplete="off" spellcheck="false" placeholder="你自己站点的网站登录页"><p class="hint">仅作登录页面提示；请自行登录后复制 Token，此页不会打开浏览器获取凭据。</p></div>
+              <div class="field"><label for="sub2api-balance-path">余额接口</label><select id="sub2api-balance-path"><option value="auto" selected>自动识别（推荐）</option><option value="/api/v1/user/profile">/api/v1/user/profile</option><option value="/api/v1/auth/me">/api/v1/auth/me</option><option value="/api/v1/users/profile">/api/v1/users/profile</option></select></div>
+            </div>
+            <div class="field-grid" id="checkin-protocol-field"><div class="field"><label for="checkin-protocol">NewAPI 签到协议</label><select id="checkin-protocol"><option value="auto" selected>自动（推荐）</option><option value="checkin">标准 New API 月历</option><option value="sign_in">旧版 AnyRouter Cookie 签到</option></select><p class="hint" id="checkin-protocol-hint">自动：AnyRouter 官方站点使用 nap_ 访问令牌签到；旧版 AnyRouter Cookie 签到需要含 session 的 Cookie；其他地址使用标准 New API 月历签到。</p></div></div>
+            <div class="field-grid"><div class="field" id="user-id-field"><label for="user-id">用户 ID</label><input id="user-id" inputmode="numeric" required placeholder="站点个人资料中的数字 ID"><p class="hint">NewAPI 必填数字 ID；AgentRouter 可留空，由登录结果确定。</p></div><div class="field" id="auth-mode-field"><label for="auth-mode">余额查询凭据</label><select id="auth-mode"><option value="token">系统访问令牌</option><option value="cookie">登录 Cookie</option></select><p class="hint">仅用于只读余额查询，不用于 AgentRouter 登录签到。</p></div></div>
+            <div id="username-field" class="field conditional-block" hidden><label for="agent-username" id="username-label">AgentRouter 登录用户名</label><input id="agent-username" autocomplete="username" placeholder="用于站点登录签到"></div>
+          </div>
+        </details>
+        <details class="group group-collapsible" open>
+          <summary>认证凭据</summary>
+          <div class="group-body">
+            <div class="field" id="token-field"><label for="access-token" id="token-label">系统访问令牌</label><input type="password" id="access-token" autocomplete="new-password" placeholder="不是 sk- 开头的模型调用 key"><div class="secret-meta"><span id="token-state" class="hint">留空保留已有值</span><label class="check-label" for="clear-token"><input type="checkbox" id="clear-token">清除已存令牌</label></div><p id="sub2api-token-hint" class="hint" hidden>Web Token 是你在自己站点登录后 localStorage 中的 auth_token；不是模型 API key。留空保留已存值；明确清除后需补充才能签到。</p></div>
+            <div id="refresh-token-field" class="field conditional-block" hidden><label for="refresh-token">Refresh Token（可选）</label><input type="password" id="refresh-token" autocomplete="new-password" spellcheck="false" placeholder="自己站点 localStorage 中的 refresh_token"><div class="secret-meta"><span id="refresh-token-state" class="hint">尚未保存 Refresh Token</span><label class="check-label" for="clear-refresh-token"><input type="checkbox" id="clear-refresh-token">清除已存 Refresh Token</label></div></div>
+            <div id="cookie-field" class="field"><label for="account-cookie">登录 Cookie</label><input type="password" id="account-cookie" autocomplete="new-password" placeholder="session=…"><div class="secret-meta"><span id="cookie-state" class="hint">留空保留已有值</span><label class="check-label" for="clear-cookie"><input type="checkbox" id="clear-cookie">清除已存 Cookie</label></div><p class="hint">Cookie 过期后需从自己账号的站点重新获取。含登录凭据，仅保存在本机。</p></div>
+            <div id="agentrouter-fields" class="conditional-block" hidden><div class="field"><label for="agent-password">AgentRouter 登录密码</label><input type="password" id="agent-password" autocomplete="new-password"><div class="secret-meta"><span id="agent-password-state" class="hint">尚未保存登录密码</span><label class="check-label" for="clear-password"><input type="checkbox" id="clear-password">清除已存密码</label></div></div><p class="hint">用户名和密码只用于向站点 POST api/user/login 完成签到，绝不进入模型请求路径；上方 PAT/Cookie 仍只用于只读余额查询。</p></div>
+            <div class="field"><label for="account-proxy">代理地址（可选）</label><input id="account-proxy" type="url" placeholder="http://127.0.0.1:7890" autocomplete="off" spellcheck="false"><p class="hint">单独保存在 UA PRO 站点账号里，不会更改 NovaDesk 的供应商代理设置。站点要经代理才能访问时填写，只用于这个账号的余额、签到和登录请求。只支持 HTTP 代理（例如 Clash、v2rayN 的 HTTP 端口），不能带账号密码。留空时，在 NovaDesk 中按宿主代理规则发送，独立配置工具直连。</p></div>
+          </div>
+        </details>
+        <details class="group group-collapsible">
+          <summary>额度换算与开关</summary>
+          <div class="group-body">
+            <div class="field-grid" id="quota-per-unit-field"><div class="field"><label for="quota-per-unit">每单位对应 quota</label><input id="quota-per-unit" type="number" min="0.000001" step="any" value="500000"><p class="hint">New API 常见默认 500000；按站点实际设置修改。</p></div><div class="field"><label for="unit">显示单位</label><input id="unit" value="USD" maxlength="20"><p class="hint">仅显示标签，不代表已验证美元汇率。</p></div></div>
+            <div class="account-toggles"><label class="check-label" for="account-enabled"><input id="account-enabled" type="checkbox" checked><span id="account-enabled-label">启用账号，参与批量刷新</span></label><label class="check-label" for="checkin-enabled"><input id="checkin-enabled" type="checkbox" checked>允许手动、定时或宿主发起签到</label></div>
+          </div>
+        </details>
+        <details class="group group-collapsible">
+          <summary>定时签到（可选）</summary>
+          <div class="group-body">
+            <section class="account-schedule" aria-label="自动签到时间">
+              <label class="check-label" for="schedule-enabled"><input id="schedule-enabled" type="checkbox">按此页设置定时签到（可选）</label>
+              <div id="schedule-settings" class="field-grid" hidden>
+                <div class="field"><label for="schedule-time">每天几点签到</label><input id="schedule-time" type="time" step="60" value="09:00"></div>
+                <div class="field"><label for="schedule-timezone">按哪个时区</label><input id="schedule-timezone" list="schedule-timezones" autocomplete="off" spellcheck="false" placeholder="Asia/Shanghai"><datalist id="schedule-timezones"><option value="Asia/Shanghai">北京时间</option><option value="Asia/Hong_Kong">香港</option><option value="Asia/Tokyo">东京</option><option value="UTC">世界标准时间</option><option value="America/New_York">纽约</option><option value="America/Los_Angeles">洛杉矶</option><option value="Europe/London">伦敦</option></datalist><p class="hint">默认使用你浏览器的时区，也可填写其他 IANA 时区名称。</p></div>
+              </div>
+              <p class="hint">此页定时签到可与站内手动签到、宿主签到分别使用；需要 NovaDesk 插件进程保持运行，但请勿同时启用宿主另一套自动签到计划。错过时间不补跑，同一天自动尝试一次，失败不自动重试。夏令时跳过的分钟不执行。</p>
+            </section>
+          </div>
+        </details>
+      </fieldset></div>
+      <footer class="dialog-footer"><div class="dialog-footer-note"><p class="hint">保存不会发送登录或签到请求。密钥不会回传浏览器。</p><p id="editor-dirty-state" class="hint" role="status"></p></div><div class="dialog-footer-actions"><button id="editor-recheck" class="secondary" type="button" hidden>重新读取账号列表</button><button id="editor-ack" class="secondary" type="button" hidden>已核对结果，继续操作</button><button id="account-save" class="primary" type="submit">保存账号</button></div></footer>
+    </form>
+  </dialog>
+  <dialog id="account-history" aria-labelledby="history-title"><header class="dialog-header"><h2 id="history-title">额度变化记录</h2><button id="history-close" class="secondary" type="button">关闭</button></header><div class="history-scroll"><table><thead><tr><th>读取时间</th><th>剩余额度</th><th>累计消耗</th><th>余额变化</th><th>消耗增加</th><th>请求增加</th></tr></thead><tbody id="history-list"></tbody></table></div><p class="hint">最多保留最近 90 条成功读取快照。缓存错误不会新增零值快照。</p></dialog>
+  <main id="accounts-completion" class="completion" hidden><div class="completion-icon" aria-hidden="true">✓</div><h1>账号设置已保存</h1><p>可以返回 NovaDesk。浏览器未自动关闭时可手动关闭此页面。</p></main>
+  <script type="module" src="./accounts.js"></script>
+</body>
+</html>

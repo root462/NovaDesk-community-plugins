@@ -1,0 +1,121 @@
+/**
+ * React 结果区与 Sqlens 页面主题之间的变量桥接。
+ *
+ * 源 webview 依赖 VS Code 主题变量；页面侧提供的是 --fg、--card 等
+ * 自有令牌。这里只做映射和容器布局，不覆盖结果区内部样式。
+ */
+
+.console-react {
+  --vscode-foreground: var(--fg);
+  --vscode-editor-background: var(--card);
+  --vscode-sideBar-background: var(--card-2);
+  --vscode-editorGroupHeader-tabsBackground: var(--card-2);
+  --vscode-panel-border: var(--line);
+  --vscode-widget-border: var(--line);
+  --vscode-input-background: var(--bg);
+  --vscode-input-foreground: var(--fg);
+  --vscode-input-border: var(--line);
+  --vscode-input-placeholderForeground: var(--muted);
+  --vscode-button-background: var(--accent);
+  --vscode-button-foreground: var(--accent-fg);
+  --vscode-button-hoverBackground: color-mix(in srgb, var(--accent) 86%, var(--fg));
+  --vscode-button-secondaryBackground: var(--surface-2);
+  --vscode-button-secondaryForeground: var(--fg);
+  --vscode-button-secondaryHoverBackground: var(--surface-3);
+  --vscode-list-hoverBackground: var(--surface-2);
+  --vscode-list-activeSelectionBackground: var(--accent-soft);
+  --vscode-focusBorder: var(--accent);
+  --vscode-descriptionForeground: var(--muted);
+  --vscode-editor-font-family: var(--mono);
+  --vscode-font-family: var(--font);
+  --vscode-font-size: var(--fs-m);
+  --vscode-errorForeground: var(--red);
+  --vscode-charts-green: var(--green);
+  --vscode-charts-blue: var(--blue);
+  --vscode-charts-red: var(--red);
+  --vscode-charts-yellow: var(--amber);
+  --vscode-charts-orange: var(--amber);
+  --vscode-badge-background: var(--surface-3);
+  --vscode-badge-foreground: var(--fg);
+  --vscode-checkbox-background: var(--accent);
+  --vscode-scrollbarSlider-background: color-mix(in srgb, var(--fg) 16%, transparent);
+  --vscode-scrollbarSlider-hoverBackground: color-mix(in srgb, var(--fg) 28%, transparent);
+
+  /* 以下变量此前未映射，组件会回退到 VS Code 深色兜底值，在浅色页面里
+     表现为黑底提示框、深色菜单等；统一映射到页面令牌。 */
+  --vscode-editor-foreground: var(--fg);
+  --vscode-sideBar-foreground: var(--fg);
+  --vscode-sideBarSectionHeader-border: var(--line);
+  --vscode-editorWidget-background: var(--card);
+  --vscode-editorWidget-foreground: var(--fg);
+  --vscode-editorHoverWidget-background: var(--card);
+  --vscode-editorHoverWidget-foreground: var(--fg);
+  --vscode-editorHoverWidget-border: var(--line);
+  --vscode-menu-background: var(--card);
+  --vscode-menu-foreground: var(--fg);
+  --vscode-menu-border: var(--line);
+  --vscode-menu-selectionBackground: var(--accent-soft);
+  --vscode-menu-selectionForeground: var(--fg);
+  --vscode-menu-separatorBackground: var(--line);
+  --vscode-widget-shadow: rgba(20, 22, 30, 0.18);
+  --vscode-toolbar-hoverBackground: var(--surface-2);
+  --vscode-tab-activeBackground: var(--card);
+  --vscode-tab-activeForeground: var(--fg);
+  --vscode-tab-inactiveBackground: var(--card-2);
+  --vscode-tab-inactiveForeground: var(--muted);
+  --vscode-list-activeSelectionForeground: var(--fg);
+  --vscode-list-inactiveSelectionBackground: var(--surface-2);
+  --vscode-textLink-foreground: var(--blue);
+  --vscode-textLink-activeForeground: var(--blue);
+  --vscode-textCodeBlock-background: var(--code-bg);
+  --vscode-icon-foreground: var(--fg-2);
+  --vscode-editorLineNumber-foreground: var(--faint);
+  --vscode-editor-inactiveSelectionBackground: var(--surface-2);
+  --vscode-editor-findMatchHighlightBackground: var(--amber-soft);
+  --vscode-inputValidation-errorBorder: var(--red);
+  --vscode-dropdown-background: var(--bg);
+  --vscode-dropdown-foreground: var(--fg);
+  --vscode-dropdown-border: var(--line);
+  --vscode-button-border: var(--line);
+  --vscode-editorWarning-foreground: var(--amber);
+  --vscode-editorWarning-background: var(--amber-soft);
+  --vscode-gitDecoration-addedResourceForeground: var(--green);
+  --vscode-notifications-background: var(--card);
+  --vscode-notifications-foreground: var(--fg);
+  --vscode-notifications-border: var(--line);
+  --vscode-notificationsErrorIcon-foreground: var(--red);
+  --vscode-notificationsWarningIcon-foreground: var(--amber);
+  --vscode-progressBar-background: var(--accent);
+  --vscode-statusBar-background: var(--card-2);
+  --vscode-statusBar-foreground: var(--fg-2);
+  --vscode-symbolIcon-propertyForeground: var(--muted);
+  --vscode-testing-iconPassed: var(--green);
+
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.console-react #root {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+
+.console-legacy {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#reactResultsRoot {
+  flex: 1;
+  min-height: 0;
+}
+
+#reactResultsRoot[hidden],
+.console-legacy[hidden] {
+  display: none;
+}

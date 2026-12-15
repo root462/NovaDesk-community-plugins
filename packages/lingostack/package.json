@@ -1,0 +1,75 @@
+{
+  "name": "lingostack",
+  "version": "0.8.0",
+  "description": "LingoStack: a shared Doubao and Tencent Hy translation core for novadesk plugins and Cloudflare Workers, with OpenAI Chat Completions and server-preserved text separators.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LINKKDON/lingostack.git"
+  },
+  "bugs": {
+    "url": "https://github.com/LINKKDON/lingostack/issues"
+  },
+  "homepage": "https://github.com/LINKKDON/lingostack#readme",
+  "keywords": [
+    "lingostack",
+    "novadesk",
+    "novadesk-plugin",
+    "translation",
+    "doubao",
+    "read-frog",
+    "immersive-translate",
+    "openai-compatible",
+    "cloudflare-workers",
+    "hunyuan",
+    "hy-translate"
+  ],
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./server": "./src/index.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "DISCLAIMER.md",
+    "DISCLAIMER.en.md",
+    "CONTRACT.md",
+    "docs",
+    "worker",
+    "LICENSE",
+    "assets",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build:worker": "npm --prefix worker run build",
+    "test:worker": "npm --prefix worker test"
+  },
+  "novadesk": {
+    "name": "译栈 · LingoStack",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJMaW5nb1N0YWNrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMWIyYTRhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBkMTUyNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0idXJsKCNiZykiLz4KICA8cGF0aCBkPSJNMzQgNDBoMzBNNDkgNDB2NiIgc3Ryb2tlPSIjNWVlMWIwIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPgogIDxwYXRoIGQ9Ik00MCA1MmM2IDEwIDE0IDE1IDIyIDE3TTYyIDUyYy01IDExLTE0IDE3LTI0IDE5IiBzdHJva2U9IiM1ZWUxYjAiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+CiAgPHBhdGggZD0iTTY0IDc4aDMwTTc5IDc4bC03IDIyTTc5IDc4bDcgMjIiIHN0cm9rZT0iIzdkYjRmZiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz4KICA8Y2lyY2xlIGN4PSIxMDAiIGN5PSIzNCIgcj0iNyIgZmlsbD0iIzVlZTFiMCIvPgo8L3N2Zz4K",
+    "summary": {
+      "en": "LingoStack connects Doubao and anonymous Tencent Hy translation to novadesk through OpenAI Chat Completions, preserving text separators. Doubao covers 180 target-language labels (178 distinct codes).",
+      "zh": "译栈 · LingoStack：把豆包网页翻译与腾讯混元 Hy（匿名、免账号）接入 novadesk，使用 OpenAI Chat Completions 并保留文本分隔符；豆包覆盖 180 个目标语言标签（去重为 178 个代码）。"
+    },
+    "options": {
+      "targetLang": "zh",
+      "scene": 2,
+      "maxConcurrency": 4,
+      "requestTimeoutMs": 45000,
+      "totalTimeoutMs": 180000,
+      "authTimeoutMs": 10000,
+      "maxRetries": 1,
+      "hyMaxConcurrency": 4,
+      "hyRequestTimeoutMs": 60000,
+      "hyTotalTimeoutMs": 300000
+    }
+  }
+}

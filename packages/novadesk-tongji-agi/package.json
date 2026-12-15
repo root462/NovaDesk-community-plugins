@@ -1,0 +1,25 @@
+{
+  "name": "novadesk-tongji-agi",
+  "version": "0.1.0",
+  "description": "Connect Tongji University's AGI chat models to NovaDesk using your own campus API key.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": "./index.js",
+  "files": ["index.js", "README.md", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-plugin", "opencode-plugin", "tongji", "tongji-agi"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yzxoi/novadesk-tongji-agi.git"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "novadesk": {
+    "name": "同济 AGI",
+    "summary": {
+      "zh": "用自己的同济 AGI 套餐 Key 接入 NovaDesk，自动加载已授权的对话模型。",
+      "en": "Use your own Tongji AGI API key in NovaDesk, with per-key chat model discovery."
+    }
+  }
+}

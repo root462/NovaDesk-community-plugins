@@ -1,0 +1,103 @@
+{
+  "providers": [
+    {
+      "id": "chan-a",
+      "name": "Chan A",
+      "key": "sk-test-a",
+      "chat": "https://chan-a.example/v1",
+      "models": [
+        "falcon-9",
+        "falcon-9-preview",
+        "orbit-2-preview",
+        "alias-model",
+        "loner-1",
+        "free-bee",
+        "deepseek-v4.1-flash",
+        "claude-sonnet-4-6",
+        "falcon-8",
+        "orbit-1",
+        "orbit-2",
+        "falcon-9-mini"
+      ]
+    },
+    {
+      "id": "chan-b",
+      "name": "Chan B",
+      "key": "sk-test-b",
+      "chat": "https://chan-b.example/v1",
+      "models": ["falcon-9", "mystery-7"]
+    },
+    {
+      "id": "mock-chan",
+      "name": "Mock Chan",
+      "key": "sk-test-mock",
+      "chat": "https://mock-chan.example/v1",
+      "models": ["hy4free"]
+    },
+    {
+      "id": "grant-chan",
+      "name": "Grant Chan",
+      "key": "sk-test-grant",
+      "chat": "https://grant-chan.example/v1",
+      "models": ["free-bee"]
+    }
+  ],
+  "groups": [
+    {
+      "id": "g1",
+      "name": "Group One",
+      "members": ["chan-a/falcon-9", "chan-b/falcon-9"]
+    },
+    {
+      "id": "g2",
+      "name": "Group Two",
+      "members": ["group/g1", "chan-a/orbit-2"]
+    },
+    {
+      "id": "g3",
+      "name": "Group Three",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "g4",
+      "name": "Group Four",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "g5",
+      "name": "Group Five",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "g6",
+      "name": "Group Six",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "g7",
+      "name": "Group Seven",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "g8",
+      "name": "Group Eight",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "g9",
+      "name": "Group Nine",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "g10",
+      "name": "Group Ten",
+      "members": ["chan-a/orbit-2", "chan-a/falcon-9"]
+    },
+    {
+      "id": "hidden-empty",
+      "name": "Hidden Empty",
+      "members": [],
+      "hidden": true
+    }
+  ]
+}

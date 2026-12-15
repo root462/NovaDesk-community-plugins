@@ -1,0 +1,59 @@
+{
+  "name": "novadesk-junie-bridge",
+  "version": "1.0.0",
+  "description": "JetBrains Junie bridge for NovaDesk and standalone multi-protocol HTTP gateway: free tier (junie-lite) and paid AI Pro / Ultimate / Enterprise multi-vendor models with live credits.",
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "junie-bridge": "./bin/junie-bridge.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "server.mjs",
+    "bin",
+    "lib",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "junie",
+    "jetbrains",
+    "grazie",
+    "ai-gateway",
+    "openai",
+    "anthropic",
+    "gemini",
+    "grok"
+  ],
+  "license": "MIT",
+  "author": "Rick-Hlp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rick-Hlp/novadesk-junie-bridge.git"
+  },
+  "homepage": "https://github.com/Rick-Hlp/novadesk-junie-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/Rick-Hlp/novadesk-junie-bridge/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node ./bin/junie-bridge.mjs"
+  },
+  "novadesk": {
+    "name": "Junie",
+    "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAADrElEQVR4AeycYXqiMBCG456kvYn88wDeZ+t9PED/6Z6kvQk7X4A2QAKCIRPJ57ODSJQh7zsJcbfbP4YPVQIUoIrfGAqgAGNO3+daI5TZ2/QcARaD3oYC9NjbzBRgMehtKECPvc1MARaD3oYC9NjbzGUKsF3PY0MByh4ogAKUCSin5wigAGUCyuk5AihAmYByeo4AClAmoJyeI6AcAco9zTQ9R4CyGAqgAGUCyuk5AihAmYByeo4AClAmoJyeI4AClAkop+cI2FjA3OkpYI7Qxu09ARo/oYycn2/Xg0Ygt0a4TnsC3AbupyFAAWk4B7NQQBBNmgYKSMM5mIUCgmjSNFBAGs7BLMUKOH2dj0EqCRuKFZCQ8WSqfQqY7HJejRSQ3sfdTVmyAN4D3Eoodb/cEXAwf1Wk1+afm7dcAS4Fxf0iBeTyHQDeixQgHc/iBizXUejvC9Ka/0HcmLKXoTL9fBjFx+f7tWwBRrf6R+oj3gNG587ugHb1C5Be9cvrwu4B2tU/+A5QlIDT9/mGDucWRUxB7dSTw9KzvCnIwteeetphN1wB4fCuR4CddjKBL7BH1S/H9nkTlqo/CvxaOpjDtCOXIX88N2A5ui8BLfibrPVv6Fxmsc8R0EG3FX8wAJ9P1TsV4Jv/0Zz9PcAC/jofe8+ypBTgN4m6rfYsoQOwjdpc7LNn0xOg8RPKyAmQoTCo6mEYA+AIo/14Nn9PwLMn4+f9BGT6Cf4FIAX4mcU7OjH9IAkFgMKGMVX9SEsBoLBVzFQ/0lIAKGwX3rW/m44CXBox96X6ZfqhgJhMtzgXR8AWVJvqDy493ZQU4NKItC9Tz0PwkY4CQCFmSPUvOd1rCljSw5TvFfhLqh+XRgGgECmWwkdaCgCFGFGbas1pKGANteFnmqlnds0//BheUwAoPBMN/IdXPcNUFDAksuT1k/CRigJAYU1EgI+0FAAKSyMSfKSlAFB4PO5GVjtrlpuhFBQQIjM+fpd/v64E/qrVzvh0zREKaDhMb2tzAfzpN61rXSBgXYIX/xSq/iBVv3qZOdd/CvATutu5/u266tut/5T+oxTQ5/IDXqo+6lzfT/P7igLwvxaxsml+dWb0m+wvav9eqQJQ3cmr3aegJAEWeDe3Y1WTaprxge+O7VXAT4W3wA8d8Bygd/Dx/EoCGqiYs7uozUUAIyp5rgQyQCOwXwE2Ah3NNbIQ4IADvFBU8r5+vF8/BDDiLs8QlCvn4HVlISB4dQU0UMCM5K2b/wMAAP//wU6cdwAAAAZJREFUAwCA/jPfBmYp+gAAAABJRU5ErkJggg==",
+    "maxConcurrency": 4,
+    "summary": {
+      "en": "JetBrains Junie bridge for free tier (junie-lite) and paid plans (AI Pro / AI Ultimate / AI Enterprise): dynamic OpenAI, Anthropic, Google, and Grok models with live credits balance.",
+      "zh": "JetBrains Junie 全档位桥接插件：支持免费版（junie-lite）与付费版（AI Pro / AI Ultimate / AI Enterprise），动态拉取 OpenAI / Anthropic / Google / Grok 模型并显示实时 credits 余额。"
+    }
+  }
+}

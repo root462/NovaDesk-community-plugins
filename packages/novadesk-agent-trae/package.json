@@ -1,0 +1,68 @@
+{
+  "name": "novadesk-agent-trae",
+  "version": "0.4.5",
+  "description": "Use NovaDesk models in Trae CN with native model synchronization on supported Windows and macOS installations",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "trae.agent.js",
+    "index.mjs",
+    "installation.mjs",
+    "bridge.mjs",
+    "cli.mjs",
+    "README.md",
+    "LICENSE",
+    "assets",
+    "ASSET_NOTICE.md",
+    "sync.mjs",
+    "state-paths.mjs",
+    "updater.mjs",
+    "trae-api.mjs",
+    "trae-paths.mjs",
+    "trae-local-token.mjs",
+    "restore.mjs",
+    "legacy-client-refresh.mjs",
+    "vendor",
+    "THIRD_PARTY.md",
+    "README.en.md"
+  ],
+  "bin": {
+    "novadesk-trae": "./cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "acceptance": "node scripts/novadesk-acceptance.mjs",
+    "test:cancel": "node scripts/verify-trae-cancel-patch.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "novadesk": {
+    "agent": "./trae.agent.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzI0RERBMyI+PHRpdGxlPlRSQUU8L3RpdGxlPjxwYXRoIGQ9Ik0yNCAyMC41NDFIMy40Mjh2LTMuNDI2SDBWMy40aDI0VjIwLjU0ek0zLjQyOCAxNy4xMTVoMTcuMTQ0VjYuODI3SDMuNDI4djEwLjI4OHptOC41NzMtNS4xOTZsLTIuNDI1IDIuNDI0LTIuNDI0LTIuNDI0IDIuNDI0LTIuNDI0IDIuNDI1IDIuNDI0em02Ljg1Ny0uMDAxbC0yLjQyNCAyLjQyMy0yLjQyNS0yLjQyMyAyLjQyNS0yLjQyNSAyLjQyNCAyLjQyNXoiLz48L3N2Zz4K",
+    "options": {
+      "port": 3498,
+      "strictBuildGuard": false,
+      "allowUnverifiedEmptyCatalog": true,
+      "updateCheck": true
+    },
+    "name": "Trae CN (NovaDesk models)"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lmy414/novadesk-agent-trae.git"
+  },
+  "homepage": "https://github.com/lmy414/novadesk-agent-trae#readme",
+  "bugs": {
+    "url": "https://github.com/lmy414/novadesk-agent-trae/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "trae",
+    "trae-cn",
+    "windows"
+  ]
+}

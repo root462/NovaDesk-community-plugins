@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intent Lab · 意图回测</title>
+<link rel="stylesheet" href="ui/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Intent Lab <span>意图回测</span></h1>
+    <p class="sub">先选会话，再把每个会话从第 1 轮完整跑到最后一轮，看它在哪一轮命中、会不会切换模型。</p>
+  </header>
+
+  <section class="panel" id="group-panel">
+    <div class="row">
+      <label for="group-select">路由组</label>
+      <select id="group-select" data-testid="group-select"></select>
+      <span id="group-meta" class="muted"></span>
+    </div>
+    <p id="unsupported" class="warn" hidden></p>
+    <div class="cols" style="margin-top:14px">
+      <div>
+        <h2>当前规则 <span class="muted">只读</span></h2>
+        <div id="current-rules" class="rules"><p class="empty-state">正在读取…</p></div>
+      </div>
+      <div>
+        <h2>草稿</h2>
+        <div id="draft-editor" data-testid="draft-editor">
+          <div class="row" style="margin-bottom:10px">
+            <label for="intent-sure">intentSure</label>
+            <input id="intent-sure" type="number" min="0" max="1" step="0.05" placeholder="默认 0.4">
+            <span class="muted">留空使用组默认值</span>
+          </div>
+          <div id="draft-rules" class="rules"></div>
+          <div class="row" style="margin-top:10px">
+            <button id="add-rule" type="button" class="secondary">＋ 添加规则</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="logic-panel" data-testid="logic-panel">
+    <details open>
+      <summary data-testid="logic-toggle"><span class="summary-title">判定逻辑</span> <span class="muted">何时判 · 带上一轮</span></summary>
+      <div id="logic-body" class="logic-body"><p class="empty-state">正在读取…</p></div>
+    </details>
+  </section>
+
+  <section class="panel" id="session-panel" data-testid="session-panel">
+    <h2>选会话 <span class="muted">按会话完整回测；日期范围按每个会话的最后一轮筛选</span></h2>
+    <div class="filter-row">
+      <label>从 <input type="date" id="from"></label>
+      <label>到 <input type="date" id="to"></label>
+      <fieldset>
+        <legend>agent</legend>
+        <label><input type="checkbox" class="agent" value="claude" checked> claude</label>
+        <label><input type="checkbox" class="agent" value="codex" checked> codex</label>
+        <label><input type="checkbox" class="agent" value="pi" checked> pi</label>
+      </fieldset>
+      <label>最近 <input type="number" id="session-limit" data-testid="session-limit" value="30" min="1" max="1000"> 个会话</label>
+    </div>
+    <div class="filter-row">
+      <input type="text" id="session-search" data-testid="session-search" placeholder="搜索会话内容…" autocomplete="off">
+      <label><input type="checkbox" id="session-regex" data-testid="session-regex"> 正则</label>
+      <button id="session-search-button" data-testid="session-search-button" type="button">搜索</button>
+      <button id="session-clear" class="secondary" type="button">清除</button>
+    </div>
+    <div class="filter-row" id="session-scopes" data-testid="session-scopes">
+      <fieldset>
+        <legend>搜索范围</legend>
+        <label><input type="checkbox" class="scope" value="first" checked> 首条消息</label>
+        <label><input type="checkbox" class="scope" value="user"> 全部 user 消息</label>
+        <label><input type="checkbox" class="scope" value="reply"> agent 回复</label>
+        <label><input type="checkbox" class="scope" value="bash"> bash 命令 + 结果</label>
+      </fieldset>
+    </div>
+    <div class="filter-row session-select-row">
+      <button id="session-select-all" data-testid="session-select-all" type="button" class="secondary">全选</button>
+      <button id="session-select-none" data-testid="session-select-none" type="button" class="secondary">全不选</button>
+      <span id="session-status" class="muted">正在读取会话…</span>
+    </div>
+    <div id="session-list" data-testid="session-list" class="session-list"></div>
+
+    <div class="filter-row run-row">
+      <label>开头命中 ≤ 前 <input type="number" id="k-input" data-testid="k-input" value="3" min="1" max="10000"> 轮</label>
+      <label><input type="checkbox" id="include-subagents" data-testid="include-subagents" checked> 包含子 agent</label>
+      <label><input type="checkbox" id="stop-after-hit" data-testid="stop-after-hit"> 草稿命中即停</label>
+      <button id="run-button" data-testid="run-button" type="button">回测</button>
+    </div>
+    <div id="progress-wrap" class="progress-wrap" hidden>
+      <div class="bar"><div id="progress-fill" data-testid="progress"></div></div>
+      <div id="progress-text" class="progress-text">准备中…</div>
+    </div>
+    <p id="run-error" class="warn" hidden></p>
+  </section>
+
+  <section class="panel" id="summary-panel" hidden>
+    <h2>汇总 <span class="muted">只看草稿一侧</span></h2>
+    <div id="summary" data-testid="summary"></div>
+  </section>
+
+  <section class="panel" id="results-panel" hidden>
+    <h2>会话结果 <span class="muted">点会话展开逐轮结果；点预览定位到第一次命中</span></h2>
+    <div class="filter-row">
+      <label>分类 <select id="timing-filter" data-testid="timing-filter">
+        <option value="">全部</option>
+        <option value="early">开头命中</option>
+        <option value="mid">中途命中</option>
+        <option value="miss">未命中</option>
+        <option value="single">单轮</option>
+      </select></label>
+      <span id="result-count" class="muted"></span>
+    </div>
+    <div id="session-results" data-testid="session-results"></div>
+    <div id="result-empty" class="empty-state">还没有回测结果。</div>
+  </section>
+
+  <section class="panel" id="apply-panel" hidden>
+    <h2>写回</h2>
+    <p class="muted">先预览将要执行的 novadesk 命令，确认后再执行。执行完会读回该组的规则。</p>
+    <div class="row">
+      <button id="apply-preview" data-testid="apply-preview" type="button" class="secondary">预览命令</button>
+      <button id="apply-run" data-testid="apply-run" type="button" disabled>确认执行</button>
+    </div>
+    <p id="apply-status" class="muted" style="margin-top:10px">尚未预览。</p>
+    <p id="apply-error" class="warn" hidden></p>
+    <pre id="apply-commands" data-testid="apply-commands" hidden></pre>
+    <pre id="apply-readback" data-testid="apply-readback" hidden></pre>
+  </section>
+
+<div id="session-modal" class="modal" data-testid="session-modal" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="session-modal-title">
+    <div class="modal-head">
+      <h2 id="session-modal-title">会话预览</h2>
+      <button id="session-modal-close" class="secondary" type="button" data-close="1">关闭</button>
+    </div>
+    <div id="session-modal-body" class="modal-body"></div>
+  </div>
+</div>
+</div>
+<script src="ui/app.js"></script>
+</body>
+</html>

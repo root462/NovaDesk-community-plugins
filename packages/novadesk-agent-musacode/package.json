@@ -1,0 +1,43 @@
+{
+  "name": "novadesk-agent-musacode",
+  "version": "0.1.1",
+  "description": "A novadesk agent plugin for MUSACode: pick its model in novadesk, OpenCode-compatible config.",
+  "type": "module",
+  "license": "MIT",
+  "author": "木子逍遥 <wsxiaoyao@live.com> (https://github.com/muzixiaoyao)",
+  "homepage": "https://github.com/muzixiaoyao/novadesk-agent-musacode#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muzixiaoyao/novadesk-agent-musacode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/muzixiaoyao/novadesk-agent-musacode/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "opencode",
+    "opencode-plugin",
+    "musacode",
+    "ai",
+    "agent"
+  ],
+  "files": [
+    "agent.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "novadesk": {
+    "agent": "./agent.js",
+    "name": "MUSACode",
+    "summary": {
+      "zh": "让 MUSACode 像其他 Agent 一样，在 novadesk 里选模型",
+      "en": "Pick MUSACode's model in novadesk, like any other agent"
+    }
+  }
+}

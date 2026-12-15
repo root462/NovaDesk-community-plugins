@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="{{htmlLang}}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ELECTRIC SHEEP // Cyber Dream</title>
+  <link rel="stylesheet" href="app.css?b={{buildId}}" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <svg class="brand-mark" id="dot" viewBox="10 6 44 51" fill="currentColor" aria-hidden="true" focusable="false">
+          <path opacity=".55" d="M13 9.3 L13.2 11 L24.1 23 L24 24 L14.5 34 L15.4 36 L17 36.9 L29 32.8 L30.8 33 L23.4 54 L24 54.5 L35 49.6 L51.7 40 L40.7 24 L30 13.7 L28.6 14 L28 19.4 Z" />
+          <path opacity=".78" d="M14 10.6 L24.6 23 L24.5 24 L15.8 33 L15.2 34 L16 36.1 L33 31.5 L37 29.6 L37.9 30 L36 34.2 L35 34.6 L32 33.4 L31 34.1 L24 53.5 L34.9 49 L51.1 40 L40.1 24 L30 14.4 L29.2 15 L29.3 19 L28 20 Z" />
+          <path d="M17 12.9 L17 14 L25.5 23 L16 33.7 L15.9 35 L16.9 36 L37 29 L37 26 L34.8 21 L38.1 23 L30 14.9 L29.7 20 L28 21 Z M40 24.7 L38.7 30 L32 47.5 L29 40.1 L24.7 53 L36 48 L50.3 40 Z M26 19.9 L25 21 L26 22.5 L27.9 21 Z" />
+        </svg>
+        <div>
+          <a class="brand-link" href="{{homeUrl}}" data-external="{{homeUrl}}" target="_blank" rel="noopener noreferrer">
+            <h1>ELECTRIC SHEEP // CYBER DREAM</h1>
+          </a>
+          <small id="subtitle">Ambient REM Subconscious Archive for novadesk</small>
+        </div>
+      </div>
+      <div class="nav">
+        <div class="tabs">
+          <button class="btn active" data-tab="journal" id="tabJournal">{{t.tabJournal}}</button>
+          <button class="btn" data-tab="archive" id="tabArchive">{{t.tabArchive}}</button>
+          <button class="btn" data-tab="settings" id="tabSettings">{{t.tabSettings}}</button>
+        </div>
+        <span class="rem-pill" id="remPill" hidden aria-hidden="true">{{t.remPill}}</span>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <a class="link-out" id="linkHome" href="{{homeUrl}}" data-external="{{homeUrl}}" target="_blank" rel="noopener noreferrer">{{t.linkHomepage}}</a>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <section id="view-journal">
+      <div class="console">
+        <div class="console-strip">
+          <div class="strip-status">
+            <span class="strip-dot" aria-hidden="true"></span>
+            <span class="strip-key">{{t.stripRem}}</span>
+            <strong id="stripState">STANDBY</strong>
+            <span class="strip-sep" aria-hidden="true"></span>
+            <span class="strip-key">{{t.stripToday}}</span>
+            <strong id="stripToday">0 / 1</strong>
+          </div>
+          <div class="strip-actions">
+            <button class="btn btn-primary btn-compact" id="btnDreamNowStrip" aria-busy="false"><span class="rem-spin" aria-hidden="true"></span><span class="btn-dream-label">{{t.btnDreamNow}}</span></button>
+            <button class="btn btn-compact" id="btnRefreshStrip" aria-busy="false"><span class="reload-icon" aria-hidden="true">↻</span><span class="btn-refresh-label">{{t.btnRefresh}}</span></button>
+          </div>
+          <span class="meta strip-hint" id="nextHintStrip"></span>
+        </div>
+
+        <div class="telemetry">
+          <div class="stat" id="statState">
+            <div class="stat-label" id="lblState">REM STATUS</div>
+            <div class="stat-val" id="valState">STANDBY</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label" id="lblFragments">MEMORY TRACES</div>
+            <div class="stat-val" id="valFragments">0 conv · 0 traces</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label" id="lblToday">TODAY DREAMS</div>
+            <div class="stat-val" id="valToday">0 / 1</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label" id="lblUploadMode">ARCHIVE SYNC</div>
+            <div class="stat-val" id="valUploadMode">MANUAL</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button class="btn btn-primary" id="btnDreamNow" aria-busy="false"><span class="rem-spin" aria-hidden="true"></span><span class="btn-dream-label">{{t.btnDreamNow}}</span></button>
+            <button class="btn" id="btnRefresh" aria-busy="false"><span class="reload-icon" aria-hidden="true">↻</span><span class="btn-refresh-label">{{t.btnRefresh}}</span></button>
+          </div>
+          <div class="toolbar-right">
+            <span class="meta" id="nextHint"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search + filter + counter. Hidden until the journal groups itself by
+           month, so a small archive keeps the plain plate grid it always had. -->
+      <div class="journal-controls" id="journalControls" hidden>
+        <input class="journal-search" id="journalSearch" type="search" autocomplete="off" spellcheck="false" placeholder="{{t.journalSearch}}" aria-label="{{t.journalSearch}}" />
+        <div class="journal-filters" id="journalFilters" role="group" aria-label="{{t.journalFilterLabel}}">
+          <button class="btn chip is-active" type="button" data-filter="all">{{t.journalFilterAll}}</button>
+          <button class="btn chip" type="button" data-filter="local">{{t.journalFilterLocal}}</button>
+          <button class="btn chip" type="button" data-filter="public">{{t.journalFilterPublic}}</button>
+          <button class="btn chip" type="button" data-filter="failed">{{t.journalFilterFailed}}</button>
+        </div>
+        <span class="meta journal-count" id="journalCount"></span>
+      </div>
+      <!-- One line of explanation when nothing can be shown: no query hits, or
+           every month collapsed. Never replaces the grid itself. -->
+      <div class="journal-hint" id="journalHint" role="status" aria-live="polite" hidden></div>
+      <div id="dreamGrid" class="grid"></div>
+      <div id="dreamEmpty" class="empty" hidden>
+        {{t.dreamEmpty}}
+      </div>
+      <button class="btn journal-more" id="journalMore" type="button" hidden></button>
+
+      <div class="panel">
+        <div class="toolbar" style="margin-bottom:8px;">
+          <h2 style="margin:0;" id="lblBufferTitle">{{t.bufferTitle}}</h2>
+          <button class="btn" id="btnClearFragments">{{t.btnClearFragments}}</button>
+        </div>
+        <ul id="fragList" class="frag-list"></ul>
+        <div id="fragEmpty" class="meta" hidden>{{t.fragEmpty}}</div>
+      </div>
+    </section>
+
+    <section id="view-archive" hidden>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn active" data-filter="latest">{{t.filterLatest}}</button>
+          <button class="btn" data-filter="featured">{{t.filterFeatured}}</button>
+          <button class="btn" data-filter="empathy">{{t.filterEmpathy}}</button>
+        </div>
+        <div class="toolbar-right">
+          <div class="pager">
+            <button class="btn" id="btnGalleryPrev" disabled>{{t.prevPage}}</button>
+            <span class="page-label" id="galleryPageLabel">1 / 1</span>
+            <button class="btn" id="btnGalleryNext" disabled>{{t.nextPage}}</button>
+          </div>
+          <button class="btn" id="btnReloadGallery"><span class="reload-icon" aria-hidden="true">↻</span> {{t.reloadGallery}}</button>
+        </div>
+      </div>
+      <div id="galleryGrid" class="grid"></div>
+      <div id="galleryLoading" class="empty" hidden>{{t.pageLoading}}</div>
+      <div id="galleryEmpty" class="empty" hidden>{{t.galleryEmpty}}</div>
+      <div class="pager pager-bottom" id="galleryPagerBottom" hidden>
+        <button class="btn" id="btnGalleryPrevBottom" disabled>{{t.prevPage}}</button>
+        <span class="page-label" id="galleryPageLabelBottom">1 / 1</span>
+        <button class="btn" id="btnGalleryNextBottom" disabled>{{t.nextPage}}</button>
+      </div>
+    </section>
+
+    <section id="view-settings" hidden>
+      <div class="panel" style="margin-top:0;">
+        <h2>REM SLEEP &amp; PRIVACY CONTROLS</h2>
+        <div class="form-grid" style="margin-bottom:14px;">
+          <label class="toggle-row">
+            <input type="checkbox" id="cfgAutoDream" />
+            <div>
+              <strong>{{t.autoDreamTitle}}</strong>
+              <div class="meta">{{t.autoDreamDesc}}</div>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="cfgAutoUpload" />
+            <div>
+              <strong>{{t.autoUploadTitle}}</strong>
+              <div class="meta">{{t.autoUploadDesc}}</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="cfgTextModel">{{t.labelTextModel}}</label>
+            <input type="text" id="cfgTextModel" list="textModelList" placeholder="{{t.placeholderTextModel}}" />
+            <datalist id="textModelList"></datalist>
+          </div>
+          <div class="field">
+            <label for="cfgImageModel">{{t.labelImageModel}}</label>
+            <input type="text" id="cfgImageModel" list="imageModelList" placeholder="{{t.placeholderImageModel}}" />
+            <datalist id="imageModelList"></datalist>
+          </div>
+          <div class="field">
+            <label for="cfgSensitivity">{{t.labelSensitivity}}</label>
+            <select id="cfgSensitivity">
+              <option value="sensitive">{{t.sensitivitySensitive}}</option>
+              <option value="standard">{{t.sensitivityStandard}}</option>
+              <option value="sparse">{{t.sensitivitySparse}}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cfgMaxPerDay">{{t.labelMaxPerDay}} (1–{{maxDreamsPerDay}})</label>
+            <input type="number" id="cfgMaxPerDay" min="1" max="{{maxDreamsPerDay}}" />
+          </div>
+        </div>
+
+        <div class="toolbar" style="margin-top:16px;margin-bottom:0;">
+          <button class="btn btn-primary" id="btnSaveConfig">{{t.btnSaveConfig}}</button>
+          <button class="btn" id="btnRefreshModels" aria-busy="false"><span class="reload-icon" aria-hidden="true">↻</span><span class="btn-refresh-label">{{t.btnRefreshModels}}</span></button>
+        </div>
+        <div class="field-error" id="settingsError" hidden></div>
+      </div>
+    </section>
+  </div>
+
+  <script id="boot-config" type="application/json">{{bootConfig}}</script>
+  <script src="app.js?b={{buildId}}" defer></script>
+</body>
+</html>

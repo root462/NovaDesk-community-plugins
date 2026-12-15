@@ -1,0 +1,26 @@
+{
+  "clientVersion": "0.7.2",
+  "evidence": "2026-12-09",
+  "auth": {
+    "signInPage": "https://floatboat.ai/desktop-sign-in?state=<uuid>",
+    "signInStatus": 200,
+    "deepLink": "aoe://<host>?code=<code>&state=<state>",
+    "exchange": "POST https://floatboat.ai/api/desktop/auth/exchange",
+    "refresh": "POST https://floatboat.ai/api/desktop/auth/refresh"
+  },
+  "account": {
+    "user": "GET https://floatboat.ai/api/desktop/user/me",
+    "signupClaim": "GET|POST https://floatboat.ai/api/v1/users/me/newapi/signup-credits/claim",
+    "newapiKey": "POST https://floatboat.ai/api/desktop/newapi/key"
+  },
+  "gateway": {
+    "base": "https://newapi.aoe.chat/v1",
+    "chat": "POST /v1/chat/completions",
+    "models": "GET /v1/models -> 404 feature_not_supported",
+    "publicKey": "POST https://newapi.aoe.chat/api/desktop/key-encryption/public-key"
+  },
+  "rejected": {
+    "newapiModels": "GET https://newapi.aoe.chat/api/models -> 200 无权进行此操作，access token 无效",
+    "pricing": "GET https://newapi.aoe.chat/api/pricing -> 404 nginx"
+  }
+}

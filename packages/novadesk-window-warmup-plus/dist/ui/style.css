@@ -1,0 +1,267 @@
+/* 窗口预热界面：逐值照已确认原型 v10 的样式实现（颜色变量、深色变量、控件尺寸、间距、字号）。
+   深浅色经 body.dark 切换（启动页带 ?theme=），novadesk 设计令牌由脚本写入 :root，同名变量即被覆盖。 */
+:root {
+  --bg:#f4f4f6; --card:#fff; --card-2:#f9f9fb; --pill:#f1f1f4; --pill-hover:#e9e9ee;
+  --line:#e3e3e8; --line-2:#ececf0; --fg:#1c1c21; --fg-2:#4b4b53; --muted:#85858d; --faint:#b9b9c2; --ctl-fg:#63636b;
+  --accent:#4f46e5; --accent-soft:#eeedfd; --sel:#ecebfb;
+  --green:#189a58; --green-soft:#e4f6ec; --red:#d64545; --red-soft:#fbe9e9; --amber:#b45309; --amber-soft:#fbf0df;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --code:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+body.dark {
+  --bg:#1a1a1e; --card:#232327; --card-2:#1f1f23; --pill:#2d2d33; --pill-hover:#36363d;
+  --line:#333339; --line-2:#2c2c32; --fg:#ededf1; --fg-2:#b9b9c1; --muted:#8b8b94; --faint:#56565f; --ctl-fg:#a1a1aa;
+  --accent:#a5b4fc; --accent-soft:#2b2c47; --sel:#33345a;
+  --green:#4ade80; --green-soft:#1d3327; --red:#f87171; --red-soft:#3a2224; --amber:#fbbf24; --amber-soft:#3a2f1c;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font:13px/1.45 var(--font); color:var(--fg); background:var(--bg); }
+button,input,select,textarea { font:inherit; color:inherit; }
+button { background:none; border:0; cursor:default; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+
+/* 页面主体是唯一滚动容器：宿主给多高就占多高，插件内部只滚这一处 */
+.app { height:100%; overflow:auto; padding:14px 18px 24px; }
+.wrap { max-width:860px; margin:0 auto; }
+.bar { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.bar .sum { color:var(--muted); font-size:12px; }
+.bar .sum b { font-weight:500; color:var(--fg-2); font-variant-numeric:tabular-nums; }
+.bar .sp { flex:1; }
+.qm { width:20px; height:20px; border-radius:50%; color:var(--faint); font-size:11px; font-weight:600; position:relative; box-shadow:inset 0 0 0 1px var(--line); }
+.qm:hover { color:var(--fg-2); }
+.qm .tip { display:none; position:absolute; right:0; top:26px; width:320px; z-index:5; text-align:left; font-weight:400; font-size:12px; color:var(--fg-2); background:var(--card); border-radius:10px; padding:10px 12px; line-height:1.6; box-shadow:0 16px 44px rgba(20,22,30,.16),0 0 0 .5px rgba(20,22,30,.1); }
+.qm:hover .tip, .qm:focus .tip { display:block; }
+/* 按钮：照 NovaDesk 的 .text.action / .text.primary / .text.danger */
+.btn { height:27px; padding:0 10px; border-radius:6px; font-size:12px; border:1px solid var(--line); background:var(--card); color:var(--fg-2); box-shadow:0 1px 1px rgba(0,0,0,.04); }
+.btn:hover { border-color:var(--muted); background:var(--card-2); color:var(--fg); }
+.btn.primary { border-color:transparent; background:var(--accent); color:#fff; font-weight:500; }
+body.dark .btn.primary { color:#14142a; }
+.btn.primary:hover { filter:brightness(1.08); background:var(--accent); }
+.btn.danger { border:0; box-shadow:none; background:none; color:var(--ctl-fg); padding:0 7px; }
+.btn.danger:hover { color:var(--red); background:var(--red-soft); }
+.btn[disabled] { opacity:.5; }
+
+/* 全局提示条（断连 / 致命 / 单实例锁 / 保存失败 / 目录错误）：原型之外的必要补充，配色取自同一套变量 */
+.notice { margin-top:8px; border-radius:8px; padding:7px 12px; font-size:12px; }
+.notice.warn { background:var(--amber-soft); color:var(--amber); }
+.notice.bad { background:var(--red-soft); color:var(--red); }
+
+.list { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.row { display:flex; align-items:center; gap:12px; min-height:48px; padding:7px 12px 7px 14px; }
+.row + .row, .editor + .row, .row + .editor { border-top:1px solid var(--line-2); }
+.row:hover { background:var(--card-2); }
+.who { flex:1; min-width:0; }
+.who .name { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.who .sub { font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+.row.dim .name { color:var(--muted); }
+.when { text-align:right; flex:none; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.when .t { color:var(--fg-2); font-size:12px; }
+.when .s.bad { color:var(--red); }
+.when .s.unk { color:var(--amber); }
+/* 开关：NovaDesk 的 lib-switch，开是前景色（黑），不是绿 */
+.sw { width:28px; height:16px; border-radius:10px; background:var(--line); position:relative; flex:none; transition:background .2s; }
+.sw::after { content:""; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:transform .22s; }
+.sw.on { background:var(--fg); }
+.sw.on::after { transform:translateX(12px); background:var(--card); }
+body.dark .sw.on::after { background:var(--bg); }
+.chev { color:var(--faint); width:12px; flex:none; transition:transform .15s; font-size:14px; }
+.row.open .chev { transform:rotate(90deg); color:var(--muted); }
+
+/* 展开编辑区：NovaDesk 的 .editor —— 标签右对齐、白底细边输入框 */
+.editor { background:var(--card-2); padding:16px 18px 14px; display:grid; grid-template-columns:fit-content(132px) minmax(0,1fr); gap:10px 14px; align-items:start; }
+.editor > label { font-size:12px; color:var(--fg-2); text-align:right; padding-top:5px; }
+.editor > .v { min-width:0; }
+.editor > .full { grid-column:1 / -1; }
+.note { font-size:12px; color:var(--red); }
+.note span { color:var(--fg-2); }
+.stale { font-size:12px; color:var(--amber); }
+/* 下拉：逐值照 NovaDesk 主窗口的 .field：
+   高 25、左 8 右 5 内边距、间距 5、整体 12.5px；key 11.5px 浅灰；值 12.5px 字重 500 超长省略；箭头 11px。
+   不用原生 select：原生控件自带边距和基线，key 与值对不齐 */
+.field { display:inline-flex; align-items:center; gap:5px; height:25px; padding:0 5px 0 8px; border-radius:6px; background:var(--pill); font-size:12.5px; line-height:18px; max-width:100%; min-width:0; transition:background .12s, box-shadow .12s; }
+.field:hover { background:var(--pill-hover); }
+.field.open { background:var(--pill-hover); box-shadow:inset 0 0 0 1px var(--accent); }
+/* 禁用的下拉（如该账号没有任何模型列表）只展示当前值：去 hover 反馈但保留 title 提示 */
+.field[disabled] { opacity:.5; }
+.field[disabled]:hover { background:var(--pill); box-shadow:none; }
+/* 字号不同（11.5 / 12.5）、中英文回退字体不同，按中线居中会让文字底边错开；人眼看的是基线，所以这里按基线对齐 */
+.field .kv { display:flex; align-items:baseline; gap:5px; min-width:0; flex:1 1 auto; overflow:hidden; }
+.field .k { color:var(--faint); font-size:11.5px; flex:none; }
+.field .v { min-width:0; flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; font-variant-numeric:tabular-nums; }
+.field .aux { flex:none; color:var(--faint); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.field .chev { flex:none; color:var(--faint); display:inline-flex; margin-left:auto; padding-left:1px; }
+.field:hover .chev, .field.open .chev { color:var(--muted); }
+.field input[type=time], .field input[type=datetime-local], .field input[type=number] { border:0; background:none; outline:none; padding:0; font:inherit; font-weight:500; line-height:18px; height:20px; color:var(--fg); min-width:0; }
+/* number 隐藏原生 spinner：宽度与深浅色都由 .field 统一，避免浏览器默认边框和上下箭头 */
+.field input[type=number] { width:48px; text-align:right; font-variant-numeric:tabular-nums; }
+.field input[type=number]::-webkit-outer-spin-button, .field input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.field input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+/* target 触发：给新增控件一套与上游 .field/.btn 对齐的类，替换裸按钮与内联间距 */
+.target { display:grid; gap:10px; }
+.target .row-line { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.target .row-line > .field { flex:1 1 0; min-width:150px; }
+/* 星期输入外层不再叠 .field pill：单层 .text 控件，与同行 time / number 齐平 */
+.target .field.plain { background:var(--card); border:1px solid var(--line); }
+.target .field.plain input.text { height:23px; border:0; background:none; }
+/* 每段 slot 行：三列等宽 + 一个紧凑删除按钮 */
+.target .slot { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)) auto; gap:20px; align-items:center; }
+.target .fields.c3 { gap:20px; }
+/* 增删按钮：沿用 .btn 的高度/圆角/字号，弱化颜色以区别于主操作 */
+.linkbtn { height:25px; padding:0 11px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg-2); font-size:12px; cursor:pointer; white-space:nowrap; }
+.linkbtn:hover { border-color:var(--muted); background:var(--card-2); color:var(--fg); }
+.linkbtn.danger { color:var(--red); border-color:var(--red-soft); }
+.linkbtn.danger:hover { background:var(--red-soft); }
+.linkbtn.add { justify-self:start; }
+/* 时间轴：表头与数据用等宽数字对齐，整块收进浅底卡片 */
+.timeline { border:1px solid var(--line-2); border-radius:8px; background:var(--card); padding:8px 10px; display:grid; gap:3px; }
+.timeline .th { color:var(--muted); font-size:11.5px; }
+.timeline .ln { color:var(--fg-2); font-size:12px; font-variant-numeric:tabular-nums; white-space:pre-line; }
+.timeline .ln.now { color:var(--accent); font-weight:600; }
+/* 只读值（指定账户等）：做成静态字段容器，与 hint 说明文字区分 */
+.readonly { display:inline-flex; align-items:center; height:25px; padding:0 9px; border:1px solid var(--line-2); border-radius:6px; background:var(--card-2); font-size:12.5px; color:var(--fg-2); font-variant-numeric:tabular-nums; }
+/* 冲突提醒：沿用 .hint.warn 的琥珀色，补一点留白与圆角 */
+.hint.warn { background:var(--amber-soft); border-radius:6px; padding:5px 8px; }
+/* 招呼语一行：message 占满，max_tokens 固定窄列并排 */
+.msg-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; align-items:center; }
+.msg-row .field { min-width:120px; }
+/* max_tokens 的数值给个内嵌浅底，保留可编辑感（其它 number 仍是无边框融入 .field） */
+.msg-row .field input[type=number] { background:var(--card); border:1px solid var(--line); border-radius:5px; padding:0 5px; height:21px; }
+/* 同 NovaDesk 主窗口：下拉排成固定列、撑满各自的列，箭头上下对齐；值再长也只在自己的列里省略 */
+.fields { display:grid; gap:5px; }
+.fields.c3 { grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; }
+.fields.c2 { grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; }
+.fields.c1 { grid-template-columns:minmax(0,1fr); }
+.fields > .field { justify-self:stretch; }
+.pop { position:fixed; z-index:30; min-width:180px; max-width:min(440px, calc(100vw - 24px)); max-height:300px; overflow:auto; padding:5px; border-radius:11px; background:var(--card); box-shadow:0 16px 44px rgba(20,22,30,.16),0 2px 8px rgba(20,22,30,.06),0 0 0 .5px rgba(20,22,30,.1); }
+.pop .it { display:flex; align-items:center; gap:8px; width:100%; min-height:28px; padding:4px 8px; border-radius:7px; font-size:12.5px; text-align:left; color:var(--fg); }
+.pop .it:hover, .pop .it:focus { background:var(--pill); outline:none; }
+.pop .it .tx { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pop .it .tick { width:12px; flex:none; color:var(--fg); font-size:11px; }
+.pop .it .aux { flex:none; color:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums; }
+input.text, textarea.text { width:100%; height:27px; padding:0 9px; border-radius:7px; border:1px solid var(--line); background:var(--card); font-size:12.5px; outline:none; }
+textarea.text { height:auto; min-height:27px; padding:4px 9px; resize:vertical; }
+input.text:focus, textarea.text:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+input.text::placeholder { color:var(--faint); }
+.hint { margin-top:4px; font-size:11px; color:var(--fg-2); }
+.hint.mute { color:var(--muted); }
+.hint.warn { color:var(--amber); }
+/* 开关行：开关与说明并排，说明不带上边距（已有 .v 提供行距） */
+.row-line { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.row-line > .hint { margin-top:0; }
+.seg { display:inline-flex; padding:2px; border-radius:8px; background:var(--pill); }
+.seg button { height:22px; padding:0 11px; border-radius:6px; font-size:12px; color:var(--ctl-fg); }
+.seg button.on { background:var(--card); color:var(--fg); box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.08); }
+/* 触发行的选项卡与下方参数框留出垂直间距（统计页 seg 不在 .editor 内，不受影响） */
+.editor .v > .seg { margin-bottom:9px; }
+.next { margin-top:6px; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.next b { font-weight:500; color:var(--fg-2); }
+.actions { display:flex; gap:8px; align-items:center; padding-top:12px; border-top:1px solid var(--line-2); }
+.actions .sp { flex:1; }
+.dirty-tip { font-size:11.5px; color:var(--muted); }
+
+.runs-h { display:flex; align-items:baseline; gap:8px; margin-top:4px; }
+.runs-h b { font-weight:500; font-size:12px; color:var(--fg-2); }
+.runs-h span { font-size:11px; color:var(--muted); }
+.runs-h .sp { flex:1; }
+.link { font-size:12px; color:var(--ctl-fg); padding:3px 7px; border-radius:6px; }
+.link:hover { color:var(--fg); background:var(--pill); }
+.link:disabled { color:var(--faint); background:none; }
+.runs { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:6px; }
+.run { display:grid; grid-template-columns:84px minmax(96px, auto) minmax(0,1fr); gap:10px; padding:6px 11px; font-size:12px; align-items:baseline; }
+.run + .run { border-top:1px solid var(--line-2); }
+.run .t { color:var(--muted); font-variant-numeric:tabular-nums; }
+.run .r { color:var(--muted); }
+.run .r.bad { color:var(--red); }
+.run .r.unk { color:var(--amber); }
+.run .why { color:var(--fg-2); overflow-wrap:anywhere; }
+.more { display:block; width:100%; padding:6px; font-size:11px; color:var(--muted); border-top:1px solid var(--line-2); }
+.more:hover { color:var(--fg); }
+.empty { padding:36px 20px; text-align:center; color:var(--muted); }
+.empty b { display:block; color:var(--fg); font-weight:500; margin-bottom:4px; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+@media (max-width:640px) {
+  .editor { grid-template-columns:1fr; }
+  .editor > label { text-align:left; padding-top:0; }
+  .qm .tip { width:min(320px, 86vw); }
+}
+
+/* 反馈问题：页脚的低调文字入口 + 两步复制面板（沙箱里打不开外链，只能复制） */
+.foot { display:flex; justify-content:flex-end; margin-top:10px; }
+.foot-link { color:var(--faint); font-size:11.5px; padding:2px 4px; }
+.foot-link:hover { color:var(--fg-2); text-decoration:underline; }
+.fb { margin-top:6px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+.fb .hint { margin-top:0; }
+.fb-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.fb-link { font-size:12px; color:var(--accent); }
+
+/* 执行统计与通知设置 */
+#view-stats h2, #view-settings h2 { font-size:14px; font-weight:500; margin:2px 0 8px; }
+.stat-sum { display:flex; flex-wrap:wrap; gap:14px; align-items:baseline; margin:10px 0 6px; font-size:12px; color:var(--muted); }
+.stat-sum b { color:var(--fg); font-weight:500; }
+.stat-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:10px 0 12px; }
+.stat-card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px 13px; }
+.stat-card .k { font-size:11px; color:var(--muted); }
+.stat-card .n { font-size:21px; font-weight:500; margin-top:3px; font-variant-numeric:tabular-nums; }
+.stat-card.ok .n { color:var(--green); }
+.stat-card.bad .n { color:var(--red); }
+.stat-bars { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+.stat-bars .bt { font-size:12px; color:var(--fg-2); margin-bottom:10px; }
+.barrow { display:flex; align-items:center; gap:8px; font-size:11px; margin-bottom:5px; }
+.barrow .d { width:46px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.barrow .track { flex:1; height:9px; background:var(--pill); border-radius:5px; overflow:hidden; display:flex; }
+.barrow .seg-g { background:var(--green); }
+.barrow .seg-r { background:var(--red); }
+.barrow .seg-o { background:var(--faint); }
+.barrow .cnt { width:44px; text-align:right; color:var(--ctl-fg); font-variant-numeric:tabular-nums; }
+@media (max-width:560px) { .stat-cards { grid-template-columns:repeat(2,1fr); } }
+.stat-list { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:8px; }
+.stat-row { display:grid; grid-template-columns:minmax(0,1fr) auto 48px; gap:10px; padding:7px 11px; font-size:12px; align-items:baseline; }
+.stat-row + .stat-row { border-top:1px solid var(--line-2); }
+.stat-row .nm { color:var(--fg-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stat-row b { text-align:right; color:var(--fg); font-variant-numeric:tabular-nums; }
+#view-settings .notice { margin:8px 0; }
+#view-settings .field { margin:6px 0 10px; }
+#view-settings .btn { padding:6px 14px; }
+/* every 生效时段：独立整行卡片，宽松排布（原嵌在 .fields.c2 里被压成十几像素） */
+.period-block { grid-column:2; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:0; display:grid; gap:11px; overflow:hidden; }
+.period-top { display:flex; align-items:center; gap:9px; padding:9px 12px; }
+.period-top b { font-weight:500; font-size:12.5px; }
+.period-top .hint { margin-left:auto; }
+.days { display:flex; gap:6px; flex-wrap:wrap; }
+.day { width:32px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--card-2); color:var(--ctl-fg); font-size:12px; }
+.day.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+.time-row { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; align-items:end; padding:0 12px 11px; }
+.time-row .field input { height:32px; }
+.preview { font-size:11.5px; color:var(--accent); background:var(--accent-soft); border-radius:7px; padding:7px 10px; line-height:1.5; }
+@media (max-width:560px) { .time-row { grid-template-columns:1fr 1fr; } .time-row .field:last-child { grid-column:1/-1; } }
+/* 通知设置 */
+.set-card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:15px 16px; }
+.desc { font-size:12px; color:var(--fg-2); line-height:1.7; }
+.desc p { margin:0 0 6px; }
+.desc .bad { color:var(--red); }
+.desc .warn { color:var(--amber); }
+.status-wrap { margin:13px 0; }
+.status { display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border-radius:8px; font-size:12px; }
+.status.off { background:var(--pill); color:var(--muted); }
+.status.on { background:var(--green-soft); color:var(--green); }
+.status .dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.masked { font-size:11.5px; color:var(--muted); margin-top:7px; overflow-wrap:anywhere; }
+.set-form { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:end; }
+.set-form .field input { height:34px; }
+.set-form .btn { height:34px; background:var(--accent-soft); color:var(--accent); }
+.test-row { display:flex; align-items:center; gap:10px; margin-top:11px; flex-wrap:wrap; }
+.btn2 { padding:6px 12px; border-radius:7px; border:1px solid var(--line); font-size:12px; color:var(--fg-2); background:var(--card-2); }
+.btn2:disabled { opacity:.5; }
+.test-row .hint { margin-left:auto; }
+
+/* target 触发：窄屏降列，仍保持等宽 */
+@media (max-width:720px) { .fields.c3 { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@media (max-width:480px) { .target .slot { grid-template-columns:1fr 1fr; } .target .slot .linkbtn.danger { grid-column:1/-1; } }
+
+/* 触发区字段：明确边框，消除相邻框黏连的观感；所有触发统一高度 */
+.fields.c2 > .field, .fields.c3 > .field, .target .slot > .field {
+  border:1px solid var(--line);
+  background:var(--card);
+  height:32px;
+}

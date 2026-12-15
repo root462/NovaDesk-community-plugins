@@ -1,0 +1,28 @@
+{
+  "name": "novadesk-anti-downgrade",
+  "version": "2.1.0",
+  "description": "NovaDesk Codex anti-downgrade guard: on-demand recency probe, one-click OAuth revoke recovery, per-account proxy pool isolation (<=3/IP) and Clash Verge subscription picker.",
+  "license": "MIT",
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk",
+    "codex",
+    "anti-downgrade",
+    "proxy-pool"
+  ],
+  "type": "module",
+  "main": "plugin.mjs",
+  "novadesk": {
+    "page": {
+      "title": "防降智助手",
+      "file": "page/index.html",
+      "service": {
+        "port": 3494
+      }
+    },
+    "options": {
+      "port": 3494
+    },
+    "permissions": []
+  }
+}

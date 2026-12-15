@@ -1,0 +1,62 @@
+# Model-applicable remaining quota expiry, preserving upstream ownership.
+# Source: https://github.com/novadesk-community/plugins @ 836f2e4e4cd899318c422d67cc1b2b30baaf1e06
+diff --git a/runtime/vendor/plugins/loomy/index.mjs b/runtime/vendor/plugins/loomy/index.mjs
+index 2988395..3d70fa9 100644
+--- a/runtime/vendor/plugins/loomy/index.mjs
++++ b/runtime/vendor/plugins/loomy/index.mjs
+@@ -151,7 +151,7 @@ function totalOf(dailyWallet, dailyLeft, permanent) {
+     // no span either: novadesk reads a window with a span and no reset as
+     // renewing a span from now, which would rank it again
+     if (dailyLeft > 0 || left === 0) {
+-      w.resetsAt = beijingMidnight()
++      w.resetsAt = dailyWallet.runsOutAt ?? beijingMidnight()
+       if (dailyWallet.span) w.span = dailyWallet.span
+     }
+     if (dailyLeft > 0) Object.assign(w, { runsOutAt: w.resetsAt, runsOut: dailyLeft })
+@@ -1127,6 +1127,13 @@ export async function LoomyAuthPlugin({ client } = {}) {
+               : daily != null
+                 ? { name: "每日赠送积分", balance: daily, unit: "credits", display: `${daily} credits`, aside: true }
+                 : null
++          if (dailyWallet) {
++            dailyWallet.runsOutAt = dailyWallet.resetsAt ?? beijingMidnight()
++            dailyWallet.runsOut = dailyWallet.balance
++            // Both wallets are spendable. A spent daily wallet cannot hold
++            // the account while its permanent credits remain.
++            dailyWallet.aside = true
++          }
+           // the permanent wallet comes back as a balance alone, with no
+           // total and nothing spent, so on its own there is no share or
+           // spent amount a cap could read
+@@ -1139,11 +1146,8 @@ export async function LoomyAuthPlugin({ client } = {}) {
+           // left routing nothing to read. So routing reads one window, the two
+           // added up (totalOf), and the two wallets are shown beside it, set
+           // aside, as WorkBuddy's plan and extra credits are.
+-          const total = totalOf(dailyWallet, dailyLimit != null && dailyRemaining != null ? dailyRemaining : daily, permanent)
+-          if (total) {
+-            for (const w of windows) w.aside = true
+-            windows.unshift(total)
+-          }
++          const total = totalOf(dailyWallet, dailyWallet?.balance, permanent)
++          if (total) windows.unshift(total)
+           // no `signIn` on a clean read: that absence is how novadesk takes an
+           // expired mark back off the account (Loomy has no renewal, so a
+           // "kept" here would leave a transient 401's lapse on forever)
+diff --git a/runtime/vendor/plugins/zcode/index.mjs b/runtime/vendor/plugins/zcode/index.mjs
+index 95f8fe8..3a8d923 100644
+--- a/runtime/vendor/plugins/zcode/index.mjs
++++ b/runtime/vendor/plugins/zcode/index.mjs
+@@ -906,7 +906,13 @@ async function giftOf(s) {
+       w.display = `${compact(used)} / ${compact(total)}`
+     }
+     if (w._spent) w.used = Math.max(100, w.used)
+-    if (exp > 0) w.resetsAt = new Date(Math.trunc(exp) * 1000).toISOString()
++    if (exp > 0) {
++      w.resetsAt = new Date(Math.trunc(exp) * 1000).toISOString()
++      // expires_at is this remaining bucket's end, independently of renewal.
++      w.runsOutAt = w.resetsAt
++      const remaining = left ?? (total !== undefined ? Math.max(0, total - used) : undefined)
++      if (remaining !== undefined) w.runsOut = remaining
++    }
+     let span = 0
+     for (const p of plans) {
+       if (!same(x, p)) continue

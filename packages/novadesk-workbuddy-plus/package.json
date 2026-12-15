@@ -1,0 +1,53 @@
+{
+  "name": "novadesk-workbuddy-plus",
+  "version": "0.8.46",
+  "description": "Unofficial NovaDesk companion for WorkBuddy China and WorkBuddy AI growth tasks, streak rewards, Buddy travel and schedules; China's daily check-in stays with NovaDesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "*.mjs",
+    "public",
+    "page",
+    "!page/data.js",
+    "sync",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sabercomo/novadesk-workbuddy-plus.git"
+  },
+  "homepage": "https://github.com/sabercomo/novadesk-workbuddy-plus#readme",
+  "bugs": {
+    "url": "https://github.com/sabercomo/novadesk-workbuddy-plus/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "opencode",
+    "opencode-plugin",
+    "workbuddy",
+    "tools"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzI0Njc0RiIvPgogIDxwYXRoIGQ9Ik0xNiA5aC00LjVBNC41IDQuNSAwIDAgMCA3IDEzLjV2NkE0LjUgNC41IDAgMCAwIDExLjUgMjRoOGE0LjUgNC41IDAgMCAwIDQuNS00LjVWMTdNMTIuNSAxNXYyTTE4LjUgMTV2Mk0yMyA2djhtLTQtNGg4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+Cg==",
+    "compactInstalledRow": true,
+    "page": {
+      "title": "WorkBuddy Plus",
+      "titles": {
+        "zh": "WorkBuddy Plus",
+        "en": "WorkBuddy Plus"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    }
+  }
+}

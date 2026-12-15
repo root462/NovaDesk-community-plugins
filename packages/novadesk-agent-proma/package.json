@@ -1,0 +1,69 @@
+{
+  "name": "novadesk-agent-proma",
+  "version": "0.5.4",
+  "description": "NovaDesk Agent plugin for Proma with continuously synchronized models on Windows",
+  "type": "module",
+  "files": [
+    "agent.js",
+    "server.js",
+    "sync-engine.cjs",
+    "native-channels.cjs",
+    "native-proxy.cjs",
+    "reasoning-capabilities.cjs",
+    "capability-report.cjs",
+    "novadesk-proma.cjs",
+    "README.md",
+    "CHANGELOG.md",
+    "install.ps1",
+    "install.cmd",
+    "uninstall.cmd",
+    "check.cmd",
+    "sync.cmd",
+    "capability-rules.json",
+    "compatibility.cjs",
+    "runtime-options.cjs",
+    "plugin-tools.cjs",
+    "run-tool.ps1",
+    "doctor.cmd",
+    "restore.cmd",
+    "icon.svg",
+    "LICENSE",
+    "docs",
+    "PRIVACY.md",
+    "index.js",
+    "bridge.hooks.js",
+    "bridge-service.cjs"
+  ],
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk-agent",
+    "proma",
+    "opencode",
+    "opencode-plugin"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "novadesk": {
+    "agent": "./agent.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxODNkMmEiLz4KICA8cGF0aCBkPSJNMjEgMzNDMjQgMTcgNDAgMTcgNDMgMzMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VhZjRlOSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMjEgMzdoMjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzllZGJiNyIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cmVjdCB4PSIxMiIgeT0iMjciIHdpZHRoPSIxMiIgaGVpZ2h0PSIxOCIgcng9IjQiIGZpbGw9IiNlYWY0ZTkiLz4KICA8cmVjdCB4PSI0MCIgeT0iMjciIHdpZHRoPSIxMiIgaGVpZ2h0PSIxOCIgcng9IjQiIGZpbGw9IiM5ZWRiYjciLz4KPC9zdmc+Cg==",
+    "hooks": "./bridge.hooks.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node plugin-tools.cjs doctor",
+    "capabilities": "node capability-report.cjs",
+    "release": "node scripts/release.cjs",
+    "test:novadesk": "node smoke-novadesk.cjs"
+  },
+  "license": "MIT",
+  "author": "KirishimaRin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KirishimaRin/novadesk-agent-proma.git"
+  },
+  "homepage": "https://github.com/KirishimaRin/novadesk-agent-proma#readme",
+  "bugs": {
+    "url": "https://github.com/KirishimaRin/novadesk-agent-proma/issues"
+  }
+}

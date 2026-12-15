@@ -1,0 +1,116 @@
+# hangong CI：pack 发布后自动 sync 载荷 + 测试 + bump + 发 release
+#
+# 触发（三路，最终汇合同一个 job）：
+#   1. repository_dispatch pack-updated —— pack 仓库 dist 回推后通知过来
+#   2. workflow_dispatch                —— 手动触发（"Sync from pack" 按钮）
+#   3. schedule 每日 03:07 UTC          —— 兜底（pack 通知失败/漏发时也能追平）
+#
+# 流程：sync-pack（只增改不删除）→ 无变更则提前退出 → 跑测试 →
+#       bump package.json 第三位版本号 → commit → tag + GitHub Release。
+#       pack 侧手动 push 的 payloads/ 改动也走 push 触发做 --check 校验。
+name: sync-and-release
+
+on:
+  repository_dispatch:
+    types: [pack-updated]
+  workflow_dispatch:
+  schedule:
+    # 每日 03:07 UTC（11:07 北京），避开整点高峰
+    - cron: "7 3 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "payloads/**"
+      - "scripts/*.mjs"
+      - "hangong.middleware.js"
+      - ".github/workflows/sync-and-release.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-and-release
+  cancel-in-progress: false
+
+jobs:
+  sync-release:
+    runs-on: ubuntu-latest
+    # 定时兜底在没有新货时也要能安静跑完；手动/事件触发同理。
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # bump 后回推要推到被保护分支之外再 fast-forward 也行；
+          # 简单起见直接用默认 token 推 main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sync payloads from pack
+        run: node scripts/sync-pack.mjs
+
+      # pack 没有变更（sha256 全部一致）时锁文件也只有 syncedAt 会变 —— 视为无变更
+      - name: Detect changes
+        id: diff
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 只对真实变更做重活：测试 → bump → 发版
+      - name: Test
+        if: steps.diff.outputs.changed == 'true'
+        run: node hangong.test.mjs
+
+      - name: Bump patch version
+        id: bump
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          NEW=$(node -e "
+            const [a,b,c] = '$VER'.split('.').map(Number);
+            console.log(a+'.'+b+'.'+(c+1));
+          ")
+          node -e "
+            const fs = require('fs');
+            const p = JSON.parse(fs.readFileSync('package.json','utf8'));
+            p.version = '$NEW';
+            fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          "
+          echo "old=$VER" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+
+      # push main 先行；tag / release 用幂等写法，重跑或并发竞态（上次 run
+      # 只完成了 commit+tag，Release 步骤没跑）也不会 128 退出
+      - name: Commit and tag
+        id: commit
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "sync(pack): payload update → v${{ steps.bump.outputs.new }}"
+          git push origin HEAD:main
+          git tag "v${{ steps.bump.outputs.new }}" 2>/dev/null || echo "tag 已存在，跳过"
+          git push origin "v${{ steps.bump.outputs.new }}" 2>/dev/null || echo "tag 已推送，跳过"
+
+      # 用户侧 novadesk 拉的是 release；没有 release 的 tag 有些安装路径不认。
+      # release 已存在时跳过（幂等）。
+      - name: Create GitHub Release
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.bump.outputs.new }}" >/dev/null 2>&1; then
+            echo "release v${{ steps.bump.outputs.new }} 已存在，跳过"
+            exit 0
+          fi
+          gh release create "v${{ steps.bump.outputs.new }}" \
+            --title "v${{ steps.bump.outputs.new }} · pack sync" \
+            --notes "自动同步 hangong-prompt-pack 载荷（${{ github.event_name }} 触发）。
+
+          - 上游 pack: https://github.com/YaoGuaiLi/hangong-prompt-pack
+          - 触发来源 run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

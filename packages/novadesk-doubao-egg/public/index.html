@@ -1,0 +1,265 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 novadesk-doubao-egg contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#0c0e14">
+<title>豆包工作 · 账号管家</title>
+<link rel="stylesheet" href="/style.css"><script src="/ui.js" type="module"></script>
+</head>
+<body>
+<!-- 图标池：19 个 symbol，icon() 函数唯一来源，禁止删改 -->
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-12 5 2 2 4-4"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-15-4 20"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-account" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h4m-4 5h8m2-5h0"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 7m5 4v6m4-6v6"/></symbol><symbol id="i-node" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01m5-11h5m-5 11h5"/></symbol></defs></svg>
+
+<div class="frame">
+
+  <!-- ========== 左侧导航 ========== -->
+  <aside class="side">
+    <a class="brand" href="#overview" aria-label="豆包工作账号管家首页"><span class="logo" aria-hidden="true"><svg viewBox="8 19 68 68" focusable="false"><image href="/doubao-work-avatar.png" width="80" height="102"/></svg></span><span><strong>豆包工作</strong><small>账号管家</small></span></a>
+    <span class="nav-label">我的工作空间</span>
+    <nav aria-label="主导航">
+      <a href="#overview" data-page="overview" aria-current="page"><svg><use href="#i-home"/></svg><span>工作台</span></a>
+      <a href="#checkin" data-page="checkin"><svg><use href="#i-calendar"/></svg><span>自动签到</span></a>
+    </nav>
+    <div class="side-tip"><svg><use href="#i-shield"/></svg><strong id="storage-title">账号留在本机</strong><p id="storage-description">只连接豆包工作。<br>管理入口仅对本机开放。</p></div>
+    <div class="sidefoot">
+      <div class="health" id="health"><i></i><span>正在连接</span></div>
+      <small>独立管理工具 · 非官方客户端</small>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ========== 顶部工具条 ========== -->
+    <header>
+      <div class="crumb"><span>我的豆包</span><span class="divider">/</span><strong id="breadcrumb">工作台</strong></div>
+      <div class="header-actions">
+        <span id="sync-time" class="sync-time">正在同步</span>
+        <button class="icon-button" id="theme" type="button" aria-label="切换深色模式" title="切换外观"><svg><use href="#i-moon"/></svg></button>
+        <button class="secondary small" id="refresh" type="button"><svg><use href="#i-refresh"/></svg>刷新</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div id="notice" class="notice" role="status" hidden></div>
+
+      <!-- ========== 工作台 ========== -->
+      <section id="overview" class="page">
+
+        <div class="page-heading">
+          <div><div class="eyebrow" id="today">豆包工作 · 本机管理</div><h1>工作台</h1><p>专注豆包工作，让每个账号都井然有序。</p></div>
+          <div class="heading-tools">
+            <button class="secondary" id="import-accounts" type="button"><svg><use href="#i-upload"/></svg>导入 JSON</button>
+            <button class="secondary" id="export-accounts" type="button"><svg><use href="#i-download"/></svg>备份账号</button>
+            <button class="primary add-account" id="add" type="button"><svg><use href="#i-plus"/></svg>添加账号</button>
+          </div>
+        </div>
+
+        <div class="overview-grid">
+          <!-- V2 hero：健康环 + 一句话结论。环内数字随 #m-checkin / #daily-total 实时变 -->
+          <section class="daily-panel" aria-labelledby="daily-title">
+            <div class="ring" aria-hidden="true"><div class="ring-core"><strong id="m-checkin">—</strong><span id="daily-total">/ — 个账号</span></div></div>
+            <div class="hero-head">
+              <div class="daily-top">
+                <span class="daily-stamp"><svg><use href="#i-calendar"/></svg></span>
+                <div><h2 id="daily-title">今日签到 · 5 个账号</h2><p id="daily-caption">正在读取今日状态</p></div>
+                <span class="date-chip" id="date-chip">—</span>
+              </div>
+              <div class="daily-number"><span class="daily-result" id="daily-result">同步中</span></div>
+            </div>
+            <div class="hero-gauge">
+              <progress id="daily-progress" max="1" value="0" aria-label="今日签到完成进度"></progress>
+            </div>
+            <div class="daily-footer"><span><svg><use href="#i-clock"/></svg><span id="next-run">读取计划中</span></span><a href="#checkin">管理签到<svg><use href="#i-arrow"/></svg></a></div>
+          </section>
+        </div>
+
+        <!-- V2 chip 行：#open-models 保持 div[role=button]，ui.js 已绑 click 与 keydown -->
+        <div class="metrics chip-row" aria-label="账号概览">
+          <div class="chip"><span>已接入账号</span><b id="m-total">—</b></div>
+          <div class="chip"><span>可用账号</span><b id="m-accounts">—</b></div>
+          <div class="chip"><span>需要处理</span><b id="m-attention">—</b></div>
+          <div id="open-models" class="chip metric-action" role="button" tabindex="0" aria-label="查看可调用的模型与倍率"><span>可调用模型</span><b id="m-models">—</b><svg class="metric-arrow"><use href="#i-arrow"/></svg></div>
+        </div>
+
+        <section class="accounts-section" aria-labelledby="accounts-title">
+          <div class="sectionhead">
+            <div><h2 id="accounts-title">我的账号 <span class="count" id="account-count">—</span></h2><p>独立会话、独立额度；支持浏览器登录与 JSON 迁移。</p></div>
+            <label class="search"><svg><use href="#i-search"/></svg><input id="account-search" type="search" placeholder="搜索账号或备注" aria-label="搜索账号或备注" autocomplete="off"></label>
+          </div>
+          <div class="filter-row">
+            <div class="segments" aria-label="账号筛选"><button type="button" data-filter="all" aria-pressed="true">全部账号</button><button type="button" data-filter="ready" aria-pressed="false">可用</button><button type="button" data-filter="attention" aria-pressed="false">需处理</button></div>
+            <div class="filter-tools"><span id="account-result" class="subtle"></span><label class="select-label"><span class="sr-only">账号排序</span><select id="account-sort" aria-label="账号排序"><option value="default">默认顺序</option><option value="name">按名称</option><option value="ready">可用优先</option><option value="attention">需处理优先</option></select></label></div>
+          </div>
+          <div class="selection-bar">
+            <label class="select-all"><input id="select-visible" type="checkbox">选择当前列表</label><span id="selection-count">未选择账号</span>
+            <div class="selection-actions"><select id="batch-action" aria-label="批量操作"><option value="enable">启用转发</option><option value="pause">暂停转发</option><option value="auto-on">加入自动签到</option><option value="auto-off">移出自动签到</option></select><button id="run-batch" class="secondary small" type="button" disabled>执行</button><button id="export-selected" class="secondary small" type="button" disabled>导出所选</button><button id="clear-selection" class="text-button" type="button" disabled>清空</button></div>
+          </div>
+          <!-- 账号卡由 ui.js 的 renderAccounts() 生成 .account 卡片，样式全部由 CSS 承担 -->
+          <div id="accounts" class="account-list"><div class="skeleton-account" aria-label="正在读取账号" aria-busy="true"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton medium"></div></div></div>
+        </section>
+
+        <p class="footnote"><svg><use href="#i-shield"/></svg>账号凭据不在面板中展示。今日签到以豆包返回的确认状态为准。</p>
+      </section>
+
+      <!-- ========== 自动签到 ========== -->
+      <section id="checkin" class="page" hidden>
+        <div class="page-heading">
+          <div><div class="eyebrow">每天少一件小事</div><h1>自动签到</h1><p>设置一次，按北京时间为选中的账号签到。</p></div>
+          <span id="schedule-badge" class="badge">尚未开启</span>
+        </div>
+        <div class="schedule-grid">
+          <form id="schedule" class="surface schedule">
+            <div class="sectionhead"><div><h2>每日计划</h2><p>总开关与账号选择同时生效。</p></div><label class="toggle"><input type="checkbox" id="global-toggle" aria-label="每日自动签到总开关"><span></span></label></div>
+            <label for="schedule-time" class="field-label">开始时间 <span>北京时间 UTC+8</span></label>
+            <input id="schedule-time" type="time" required value="09:30">
+            <p class="schedule-explain" id="schedule-next">正在读取计划…</p>
+            <div class="form-footer"><span id="schedule-dirty" class="subtle">更改后点击保存</span><button class="primary" type="submit">保存计划</button></div>
+          </form>
+          <aside class="rules">
+            <span class="section-kicker">运行方式</span><h2>简单，也有分寸</h2>
+            <ul>
+              <li><svg><use href="#i-check"/></svg><div><strong>每天每账号自动尝试一次</strong><p>已签到会跳过，待确认的结果留给你回查。</p></div></li>
+              <li><svg><use href="#i-clock"/></svg><div><strong>唤醒后检查未完成的签到</strong><p>需要运行电脑保持唤醒、网关持续运行。</p></div></li>
+              <li><svg><use href="#i-account"/></svg><div><strong>账号由你选择</strong><p>转发已暂停或登录失效的账号会跳过。</p></div></li>
+            </ul>
+          </aside>
+        </div>
+        <section>
+          <div class="sectionhead"><div><h2>参与签到的账号</h2><p>这些开关即时保存；每日计划的修改需点击「保存计划」。</p></div><span class="count" id="auto-count">—</span></div>
+          <div id="schedule-accounts" class="surface schedule-accounts"><div class="empty">正在读取账号…</div></div>
+        </section>
+        <section>
+          <div class="sectionhead"><div><h2>签到记录</h2><p>最近 60 条。区分本次领取、此前已领取和待确认。</p></div><label class="select-label"><span class="sr-only">筛选签到结果</span><select id="record-filter"><option value="all">全部结果</option><option value="success">已领取</option><option value="pending">需关注</option></select></label></div>
+          <div id="records" class="surface history"><div class="empty">正在读取记录…</div></div>
+        </section>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- ========== 移动端底部导航：原生 hash 跳转，由 hashchange 驱动 page() ========== -->
+<nav class="dock" aria-label="移动端快捷导航">
+  <a href="#overview" data-page="overview" aria-current="page"><svg><use href="#i-home"/></svg><span>账号</span></a>
+  <a href="#checkin" data-page="checkin"><svg><use href="#i-calendar"/></svg><span>签到</span></a>
+  <a href="#overview" data-dock="models"><svg><use href="#i-code"/></svg><span>模型</span></a>
+  <a href="#checkin" data-dock="records"><svg><use href="#i-clock"/></svg><span>记录</span></a>
+</nav>
+
+<!-- ========== 添加账号 ========== -->
+<dialog id="login-help" aria-labelledby="login-title">
+  <button class="icon-button dialog-close" data-close="login-help" aria-label="关闭添加账号窗口" type="button"><svg><use href="#i-close"/></svg></button>
+  <span class="dialog-mark"><svg><use href="#i-account"/></svg></span>
+  <span class="section-kicker">浏览器登录 · 自动接入</span>
+  <h2 id="login-title">把豆包账号接进来</h2>
+  <p id="login-description">使用熟悉的浏览器登录。每个账号单独开窗，日常浏览器中的账号保持原样。</p>
+  <ol class="steps login-steps"><li id="login-step-open"><strong>打开浏览器</strong><span>进入豆包官网</span></li><li id="login-step-auth"><strong>完成登录</strong><span>扫码或手机验证</span></li><li id="login-step-save"><strong>自动接入</strong><span>核验后刷新账号</span></li></ol>
+  <section id="cloud-login-help" class="cloud-login-card" hidden>
+    <span class="badge yes">本机登录 · 云端接入</span>
+    <h3>在你的电脑上完成登录</h3>
+    <p>在本机面板打开独立浏览器。登录后可用已配置的本机助手同步，或导出账号 JSON，再从云端工作台导入并核验。</p>
+    <a id="open-local-helper" class="primary" href="http://127.0.0.1:43862/#cloud-login" target="_blank" rel="noopener noreferrer">打开本机登录助手<svg><use href="#i-arrow"/></svg></a>
+    <p class="subtle">如果新页面提示连接失败，请先在这台电脑启动「豆包工作账号管家」。支持 Windows、macOS 和有图形桌面的 Linux；手机管理账号可使用 JSON 导入。</p>
+  </section>
+  <p id="cloud-target" class="dialog-status" hidden></p>
+  <label id="login-browser-label" class="field-label" for="login-browser">使用浏览器 <span>独立临时会话</span></label>
+  <select id="login-browser" class="browser-select" aria-describedby="login-privacy"><option value="">正在检查已安装的浏览器…</option></select>
+  <div class="login-state-box"><span id="login-state-badge" class="badge">准备登录</span><p id="login-status" role="status">在浏览器完成登录后，将自动接入本机网关。</p><small id="login-expiry"></small></div>
+  <div id="login-cookie-box" class="login-cookie-box" hidden>
+    <label for="login-cookie-input">粘贴 Cookie</label>
+    <p class="subtle" id="login-cookie-hint">在系统默认浏览器登录豆包后，从地址栏旁的开发者工具或任意 Cookie 导出工具复制 <code>sessionid=…; sessionid_ss=…</code>，粘贴到这里即可。也可直接粘贴整段 Cookie 请求头。</p>
+    <textarea id="login-cookie-input" rows="3" spellcheck="false" autocomplete="off" placeholder="sessionid=...; sessionid_ss=..."></textarea>
+    <div class="dialog-actions"><button id="login-cookie-submit" class="primary" type="button">核验并接入</button></div>
+    <p id="login-cookie-error" class="inline-error" role="alert" hidden></p>
+  </div>
+  <!-- 用户点击驱动：浏览器会拦住后台进程发起的 Intent，但拦不住用户亲自点的 <a target=_blank>。
+       这是 Android 上唯一稳定能拉起系统默认浏览器的路径，因此把入口直接摆在面板里。 -->
+  <a id="open-doubao-direct" class="secondary" href="https://www.doubao.com/chat/" target="_blank" rel="noopener noreferrer">直接打开豆包官网登录<svg><use href="#i-arrow"/></svg></a>
+  <p class="subtle">若下方按钮点了没反应，用这个链接：它由你亲手点击，系统默认浏览器一定会打开。</p>
+  <div class="dialog-actions"><button id="launch-login" class="primary" type="button">打开浏览器登录<svg><use href="#i-arrow"/></svg></button><button id="confirm-login" class="primary" type="button" hidden>完成登录并接入</button><button id="cancel-login" class="secondary" type="button" hidden>取消本次登录</button><button id="sync-existing" class="secondary" type="button" hidden>同步现有账号到云端</button><button id="login-refresh" class="secondary" type="button">刷新账号</button></div>
+  <p id="sync-result" class="dialog-status" role="status" hidden></p>
+  <p id="login-privacy" class="login-privacy"><svg><use href="#i-shield"/></svg><span id="login-privacy-text">登录后将此豆包会话保存到本机网关。临时窗口在接入成功或 10 分钟超时后关闭，无需手动复制凭据。</span></p>
+  <details id="local-login-details"><summary>登录和账号备份</summary><p>同一账号再次登录会更新登录会话。添加下一个账号时会使用新的临时浏览器资料。</p><p>没有图形浏览器？在另一台电脑登录后，可从工作台导出账号 JSON，再在此处导入并核验。</p></details>
+</dialog>
+
+<!-- ========== 导入 JSON ========== -->
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <button class="icon-button dialog-close" data-close="import-dialog" aria-label="关闭 JSON 导入" type="button"><svg><use href="#i-close"/></svg></button>
+  <span class="section-kicker">JSON · 先预览，再导入</span>
+  <h2 id="import-title">导入账号</h2>
+  <p id="import-description"></p>
+  <label class="file-zone" for="import-file"><svg><use href="#i-upload"/></svg><strong id="import-file-name">选择 JSON 文件</strong><span>支持 .json · 最大 512 KB</span><input id="import-file" type="file" accept=".json,application/json"></label>
+  <div id="import-preview" hidden>
+    <div class="preview-heading"><strong id="import-summary"></strong><span class="badge">未修改现有数据</span></div>
+    <div id="import-rows" class="preview-rows"></div>
+    <label id="duplicate-choice" class="field-label">重复账号处理<select id="import-duplicates"><option value="skip">跳过重复账号（推荐）</option><option value="update">更新尚未核验的重复账号</option></select></label>
+  </div>
+  <p id="import-result" class="dialog-status" role="status" hidden></p>
+  <p id="import-error" class="inline-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button id="confirm-import" class="primary" type="button" disabled>确认导入</button><button class="secondary" type="button" data-close="import-dialog">关闭</button></div>
+</dialog>
+
+<!-- ========== 导出备份 ========== -->
+<dialog id="export-dialog" aria-labelledby="export-title">
+  <form id="export-form">
+    <button class="icon-button dialog-close" data-close="export-dialog" aria-label="关闭 JSON 导出" type="button"><svg><use href="#i-close"/></svg></button>
+    <span class="section-kicker">JSON · 备份与迁移</span>
+    <h2 id="export-title">导出账号备份</h2>
+    <p id="export-description"></p>
+    <label id="node-export-target-label" class="field-label" hidden>导出范围<select id="node-export-target"><option value="current">当前豆包网关</option><option value="saved">全部保存的节点</option></select></label>
+    <label id="export-with-key-label" class="check-line" hidden><input id="export-with-key" type="checkbox">包含完整 API Key</label>
+    <label id="export-ack-label" class="credential-warning"><input id="export-ack" type="checkbox"><span><strong>文件含有登录凭据</strong><small id="export-ack-text">仅保存到可信位置，不上传公开仓库或分享给他人。</small></span></label>
+    <p id="export-error" class="inline-error" role="alert" hidden></p>
+    <div class="dialog-actions"><button id="confirm-export" class="primary" type="submit">下载 JSON</button><button class="secondary" data-close="export-dialog" type="button">取消</button></div>
+  </form>
+</dialog>
+
+<!-- ========== 批量确认 ========== -->
+<dialog id="batch-dialog" aria-labelledby="batch-title">
+  <h2 id="batch-title">确认批量操作</h2>
+  <p id="batch-description"></p>
+  <p id="batch-error" class="inline-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button id="confirm-batch" class="primary" type="button">确认执行</button><button class="secondary" type="button" data-close="batch-dialog">取消</button></div>
+</dialog>
+
+<!-- ========== 账号备注 ========== -->
+<dialog id="alias-dialog" aria-labelledby="alias-title">
+  <form id="alias-form">
+    <button class="icon-button dialog-close" data-close="alias-dialog" aria-label="关闭备注窗口" type="button"><svg><use href="#i-close"/></svg></button>
+    <span class="section-kicker">只修改本机显示</span>
+    <h2 id="alias-title">设置账号备注</h2>
+    <p id="alias-original"></p>
+    <label class="field-label" for="alias-input">备注名</label>
+    <input id="alias-input" type="text" maxlength="32" autocomplete="off" placeholder="例如：日常使用、备用账号">
+    <p class="subtle">最多 32 字，留空恢复豆包原名称。</p>
+    <div id="alias-error" class="inline-error" role="alert" hidden></div>
+    <div class="dialog-actions"><button class="primary" type="submit">保存备注</button><button class="secondary" data-close="alias-dialog" type="button">取消</button></div>
+  </form>
+</dialog>
+
+<!-- ========== 模型抽屉：右侧上推，dialog 本体，showModal() 驱动 ========== -->
+<dialog id="models-drawer" class="drawer" aria-labelledby="models-title">
+  <button class="icon-button dialog-close" data-close="models-drawer" aria-label="关闭模型清单" type="button"><svg><use href="#i-close"/></svg></button>
+  <span class="section-kicker">网关直连 · 无需密钥</span>
+  <h2 id="models-title">可调用模型</h2>
+  <p>这些模型由 novadesk 统一路由并决定归属，面板只做展示。倍率是豆包相对订阅的扣费系数，越低越省额度；上游没给倍率时显示「—」。</p>
+  <div id="models-error" class="inline-error" role="alert" hidden></div>
+  <div id="models-list" class="model-list"></div>
+</dialog>
+</body></html>

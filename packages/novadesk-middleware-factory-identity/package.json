@@ -1,0 +1,28 @@
+{
+  "name": "novadesk-middleware-factory-identity",
+  "version": "0.2.1",
+  "description": "Rewrite OMP identity instructions and round-trip twelve tool aliases for Factory.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test factory-identity.middleware.test.mjs"
+  },
+  "files": [
+    "factory-identity.middleware.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": ["novadesk", "novadesk-plugin", "novadesk-middleware", "factory", "oh-my-pi"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HarryWang29/novadesk-factory-identity.git"
+  },
+  "novadesk": {
+    "middleware": "./factory-identity.middleware.mjs",
+    "name": "Factory Identity",
+    "summary": {
+      "en": "Rewrite OMP's identity sentence and map twelve tool names to Factory aliases, restoring them in replies.",
+      "zh": "保留系统身份句替换，将含 web_search 的 12 个 OMP 工具名映射给 Factory，并在响应中还原。"
+    }
+  }
+}

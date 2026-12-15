@@ -1,0 +1,77 @@
+/* 页面被桥接进 novadesk 时用窗口的 --novadesk-* 变量；单独打开时回落到
+   novadesk 的两套默认调色板，免得深色主题下先闪一张白纸。 */
+:root {
+  --mpa-bg: var(--novadesk-bg, #f4f4f6);
+  --mpa-fg: var(--novadesk-fg, #1c1c21);
+}
+
+:root[data-theme="dark"] {
+  --mpa-bg: var(--novadesk-bg, #1a1a1e);
+  --mpa-fg: var(--novadesk-fg, #ededf1);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  background: var(--mpa-bg);
+}
+
+body {
+  margin: 0;
+  background: var(--mpa-bg);
+  color: var(--mpa-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 沙箱里没有滚动条样式，这里只做最轻的收边 */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* antd 在 .ant-table 上写了 scrollbar-color，WebKit 认出这个属性就改画系统
+   浮层滚动条；而 macOS「滚动时显示」的浮层条只在真正滚动时出现，鼠标悬停
+   也不会浮出，表格右侧被裁掉的列因此毫无提示。这里让表格回到
+   ::-webkit-scrollbar 的绘制路径，和页面其他滚动区用同一套细滚动条。 */
+.ant-table,
+.ant-table-content,
+.ant-table-body {
+  scrollbar-color: auto;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.rowtitle {
+  font-weight: 500;
+}
+
+.sub {
+  opacity: 0.62;
+  font-size: 12px;
+}
+
+.copybox {
+  width: 100%;
+  resize: vertical;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  background: transparent;
+  color: inherit;
+}

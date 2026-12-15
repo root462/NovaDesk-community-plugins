@@ -1,0 +1,5 @@
+#include "../../Flutter/Flutter-Release.xcconfig"
+#include "Warnings.xcconfig"
+
+// Direct distribution builds must not inherit Xcode's debugger entitlement.
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO

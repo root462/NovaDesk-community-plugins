@@ -1,0 +1,96 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/notify.sh\" notification",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/notify.sh\" stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/clear_pending.sh\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/pre_tool_use.sh\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/clear_pending.sh\" notification",
+            "timeout": 3
+          }
+        ]
+      },
+      {
+        "matcher": "^request_user_input$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/clear_pending.sh\" user_input",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/clear_pending.sh\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_NOTIFY_AGENT=codex bash \"${PLUGIN_ROOT}/scripts/clear_pending.sh\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

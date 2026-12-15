@@ -1,0 +1,14 @@
+{
+  "name": "novadesk-agent-wave",
+  "version": "0.1.1",
+  "description": "Wave Terminal as a novadesk agent: pick a model on novadesk's Agents page and it becomes a Wave AI mode on novadesk's local gateway",
+  "license": "MIT",
+  "keywords": ["novadesk", "novadesk-plugin", "opencode", "opencode-plugin", "agent", "wave", "waveterm", "wave-terminal"],
+  "repository": { "type": "git", "url": "git+https://github.com/aibot88/novadesk-agent-wave.git" },
+  "homepage": "https://github.com/aibot88/novadesk-agent-wave#readme",
+  "files": ["wave.agent.js", "README.md", "LICENSE"],
+  "novadesk": {
+    "agent": "./wave.agent.js",
+    "icon": "https://github.com/wavetermdev.png"
+  }
+}

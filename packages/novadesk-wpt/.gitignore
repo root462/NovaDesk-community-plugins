@@ -1,0 +1,12 @@
+node_modules/
+*.log
+
+# Credentials must never be committed: the plugin reads them from the
+# clipboard or WPT_FILE, and novadesk's own store lives in ~/.config/novadesk.
+*.json.backup*
+plugin-auth*.json
+logins*.json
+cred*.json
+*.info
+.env
+.env.*

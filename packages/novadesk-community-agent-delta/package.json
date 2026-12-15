@@ -1,0 +1,11 @@
+{
+  "name": "@novadesk-community/agent-delta",
+  "version": "0.1.0",
+  "description": "Delta (delta.dev by Zed Industries) as a novadesk agent: pick one of novadesk's models for it on the Agents page",
+  "type": "module",
+  "files": ["delta.agent.js", "README.md", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-agent", "delta", "zed", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/delta" },
+  "novadesk": { "agent": "./delta.agent.js", "icon": "https://delta.dev/favicon.svg" }
+}

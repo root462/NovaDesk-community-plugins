@@ -1,0 +1,301 @@
+// 站内 HTTP 客户端：统一 Cookie / XSRF 头、超时、重试与错误码。
+//
+// 上游的失败有两种：HTTP 状态码（401/403/405/5xx）和 body 里的 success:false + code。
+// 站点自己的 code 保留在 error.code 上，调用方按它决定是"登录失效"还是"模型不可用"。
+
+import { WEB_BASE } from "./context.mjs"
+import { fetcherOf } from "./fetch-impl.mjs"
+
+/** 整段读取响应体也要防空闲挂死：首字节后上游不动时按超时报错，不永久等。 */
+export async function readResponseText(response, idleMs = 30_000) {
+  if (!response.body) return response.text()
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let text = ""
+  for (;;) {
+    const read = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { reader.cancel().catch(() => {}); reject(new DesignError("响应体读取超时", { code: "TIMEOUT", retryable: true })) }, idleMs)
+      reader.read().then(
+        (chunk) => { clearTimeout(timer); resolve(chunk) },
+        (error) => { clearTimeout(timer); reject(error) },
+      )
+    })
+    if (read.done) break
+    if (read.value) text += decoder.decode(read.value, { stream: true })
+  }
+  return text + decoder.decode()
+}
+
+// 排查用：只记录「哪个接口、什么状态、凭据形态」，绝不记录凭据内容。
+// 默认静默，DDESIGN_DEBUG=1 时写到 stderr，宿主的插件日志会带出来。
+function debugLog(entry) {
+  // 默认静默：每个失败请求都往宿主日志写一行会刷屏；排查时设 DDESIGN_DEBUG=1 打开。
+  // 只认 "1"：设 "0"/"false" 想关却因非空字符串 truthy 反而打开（audit-111 P3-5）
+  if (process.env.DDESIGN_DEBUG !== "1") return
+  try {
+    console.error("[ddesign-debug]", JSON.stringify(entry))
+  } catch {}
+}
+
+export class DesignError extends Error {
+  constructor(message, { code, status, payload, retryable = false } = {}) {
+    super(message)
+    this.name = "DesignError"
+    this.code = code ?? null
+    this.status = status ?? null
+    this.payload = payload ?? null
+    this.retryable = retryable
+  }
+}
+
+export function headersOf(credential, { json = false } = {}) {
+  const headers = { accept: "application/json, text/plain, */*", cookie: String(credential?.cookie ?? "") }
+  if (credential?.csrf) {
+    headers["x-csrf-token"] = String(credential.csrf)
+    headers["x-xsrf-token"] = String(credential.csrf)
+  }
+  if (json) headers["content-type"] = "application/json"
+  return headers
+}
+
+function isRetryable(status) {
+  return status === 408 || status === 425 || status === 429 || status >= 500
+}
+
+function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    // signal 已经 aborted 时监听器永不触发：不前置检查就会照常睡完再重发（audit-109 P2-1）
+    if (signal?.aborted) {
+      reject(new DesignError("请求已取消", { code: "ABORTED" }))
+      return
+    }
+    const onAbort = () => { clearTimeout(timer); reject(new DesignError("请求已取消", { code: "ABORTED" })) }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort)
+      resolve()
+    }, ms)
+    if (signal) signal.addEventListener("abort", onAbort, { once: true })
+  })
+}
+
+/**
+ * 请求站内 API。默认 GET；body 存在时 POST。
+ * 返回解析后的 data（成功响应里 payload.data），并把 success:false 转成 DesignError。
+ */
+export async function request(credential, path, { method, body, signal, timeoutMs = 30_000, retries = 1, origin = WEB_BASE } = {}) {
+  if (!credential?.cookie) throw new DesignError("堆友登录态缺失", { code: "NO_COOKIE" })
+  if (signal?.aborted) throw new DesignError("请求已取消", { code: "ABORTED" })
+  const verb = method ?? (body === undefined ? "GET" : "POST")
+  // 只有幂等的读接口才值得重发：POST 重试会重复建单/重复扣豆。
+  const canRetryVerb = verb === "GET" || verb === "HEAD"
+  let attempt = 0
+  for (;;) {
+    attempt += 1
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(new DesignError("请求超时", { code: "TIMEOUT", retryable: true })), timeoutMs)
+    const onAbort = () => controller.abort(new DesignError("请求已取消", { code: "ABORTED" }))
+    signal?.addEventListener("abort", onAbort, { once: true })
+    try {
+      const response = await fetcherOf(credential)(`${origin}${path}`, {
+        method: verb,
+        headers: headersOf(credential, { json: body !== undefined }),
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+      })
+      const text = await readResponseText(response)
+      let payload = null
+      try {
+        payload = text ? JSON.parse(text) : null
+      } catch {
+        payload = null
+      }
+      if (!response.ok || payload?.success === false) {
+        debugLog({
+          path,
+          verb,
+          status: response.status,
+          code: payload?.code ?? null,
+          message: String(payload?.message ?? "").slice(0, 80),
+          cookieLen: String(credential?.cookie ?? "").length,
+          hasCsrf: Boolean(credential?.csrf),
+          bodyKeys: body && typeof body === "object" ? Object.keys(body) : [],
+        })
+      }
+      if (response.status === 401 || payload?.code === "401" || payload?.code === 401) {
+        throw new DesignError("堆友登录已失效，请重新登录", { code: "SIGN_IN_REQUIRED", status: response.status, payload })
+      }
+      if (payload?.success === false) {
+        // 站点常把「额度用完」放在 HTTP 200 的信封里；不翻成 429 的话网关会当成普通故障指数重试。
+        const exhausted = creditExhausted(payload, response.status)
+        throw new DesignError(payload.detailMessage || payload.message || "堆友接口返回失败", {
+          code: exhausted ? "QUOTA_LIMIT" : payload.code ?? null,
+          status: exhausted ? 429 : response.status,
+          payload,
+          retryable: exhausted ? false : isRetryable(response.status),
+        })
+      }
+      if (!response.ok) {
+        throw new DesignError(`堆友接口返回 ${response.status}`, { status: response.status, payload, retryable: isRetryable(response.status) })
+      }
+      if (payload === null) throw new DesignError("堆友接口返回了非 JSON 内容", { code: "BAD_PAYLOAD", status: response.status })
+      return payload.data ?? null
+    } catch (error) {
+      // 用户已取消：无论上游/注入 fetch 把 abort 包成什么错误，都按 ABORTED(499) 报，
+      // 不能包成 NETWORK(503/retryable) 让宿主重试一个已取消的请求（audit-109 P2-1/P2-2）
+      if (signal?.aborted) throw new DesignError("请求已取消", { code: "ABORTED" })
+      const retryable = error instanceof DesignError ? error.retryable : true
+      if (canRetryVerb && attempt <= retries && retryable) {
+        await sleep(300 * attempt, signal)
+        continue
+      }
+      throw error instanceof DesignError
+        ? error
+        : new DesignError(String(error?.message ?? error), { code: "NETWORK", retryable: true })
+    } finally {
+      clearTimeout(timer)
+      signal?.removeEventListener("abort", onAbort)
+    }
+  }
+}
+
+// 站点自己的业务码分三类：
+//   - 模型级（模型不存在 / 没有权限 / 已下线）：只搁置这一个模型，别把整账号标记失败
+//   - 请求级（参数不对、素材类型不支持）：400，agent 能自己改参数重试
+//   - 其它：上游故障，502/503
+const MODEL_CODES = new Set(["CE-001", "CE-002", "CE-011", "PL-004", "MODEL_NOT_FOUND", "NO_PERMISSION", "MODEL_OFFLINE"])
+const REQUEST_CODES = new Set(["UNSUPPORTED_MEDIA", "EMPTY_MEDIA", "MISSING_SIZE", "INVALID_REQUEST", "PROMPT_TOO_LONG", "MISSING_REFERENCE"])
+const RETRYABLE_ACTIONS = new Set(["MISSING_FIRST_FRAME", "UNSUPPORTED_FIRST_FRAME", "UNSUPPORTED_LAST_FRAME", "TOO_MANY_REFERENCES"])
+const QUOTA_CODES = new Set(["QUOTA_LIMIT", "INSUFFICIENT_BALANCE", "NO_BALANCE", "POINT_NOT_ENOUGH", "POINT_LIMIT", "BALANCE_NOT_ENOUGH"])
+export const CREDIT_WORDS = /余额|欠费|充值|额度|堆豆不足|credit|balance|quota/i
+
+/** 只有这些码才代表「额度真的没了」；普通数字 429 是限流，不是欠费。 */
+export function isQuotaCode(value) {
+  return QUOTA_CODES.has(String(value ?? "").trim())
+}
+
+/**
+ * 把站点的字符串业务码或数字状态码翻成 HTTP 语义。
+ * chat 的 200 信封与媒体/堆豆的 DesignError 共用这一张表，避免同一个 CE-011
+ * 在一条路径报 404、另一条路径报 502。
+ */
+export function statusOfCode(value) {
+  const code = String(value ?? "").trim()
+  if (!code) return 0
+  if (MODEL_CODES.has(code)) return 404
+  if (QUOTA_CODES.has(code)) return 429
+  if (REQUEST_CODES.has(code) || RETRYABLE_ACTIONS.has(code)) return 400
+  if (code === "SIGN_IN_REQUIRED" || code === "NO_COOKIE" || code === "401") return 401
+  if (code === "ABORTED") return 499
+  if (code === "TIMEOUT" || code === "NETWORK") return 503
+  if (/^\d{3}$/.test(code)) {
+    const numeric = Number(code)
+    if (numeric >= 400 && numeric < 600) return numeric
+  }
+  return 0
+}
+
+/** HTTP 200 信封里的额度类失败，也要当成 429 处理。
+ *  注意：裸 429 本身不算额度耗尽——普通限流也是 429，必须看码/文案，
+ *  否则会把「请求过于频繁」误报成「余额不足」。402 才是天然的欠费语义。 */
+function creditExhausted(payload, status) {
+  if (status === 402) return true
+  const code = String(payload?.code ?? "")
+  if (QUOTA_CODES.has(code)) return true
+  const message = String(payload?.message ?? payload?.detailMessage ?? "")
+  return CREDIT_WORDS.test(message)
+}
+
+/** 给 agent 的错误体：状态码按错误性质分层，body 保持 OpenAI 形状。 */
+export function errorResponse(error, fallbackMessage = "堆友接口暂时不可用") {
+  const design = error instanceof DesignError ? error : null
+  const code = String(design?.code ?? "upstream_error")
+  const message = String(design?.message ?? error?.message ?? fallbackMessage)
+  let status = 502
+  const raw = Number(design?.status)
+  // 上游显式 403/429/5xx 自带语义（权限/限流/站点故障），优先于模型码的 404 映射，
+  // 免得丢 retry-after（429）或 kept（5xx）；与十三轮 raw403 守卫同理（audit-129 P3-2）。
+  const vendorPriority = raw === 403 || raw === 429 || (raw >= 500 && raw < 600)
+  // 上游 5xx 统一按网关故障 502 报；4xx 保留厂商状态码（429/400/403/404 都有明确语义）
+  if (raw === 429 || (raw >= 400 && raw < 500)) status = raw
+  let type = "upstream_error"
+  // 厂商状态码自带语义：与 chat 路径同形状（403 权限 / 404 模型 / 401 登录 / 429 限流）
+  if (raw === 401) type = "authentication_error"
+  else if (raw === 403) type = "permission_error"
+  else if (raw === 404) type = "model_not_found"
+  else if (raw === 429) type = "rate_limit_error"
+  // 其余显式 4xx（400/405/409…，除 402 欠费）是确定性客户端错误，归 invalid_request_error，
+  // 不让 agent 当上游故障反复重试（如外部参考图永久坏链 400，audit-147 P3-4）。
+  else if (raw >= 400 && raw < 500 && raw !== 402) type = "invalid_request_error"
+  if (code === "SIGN_IN_REQUIRED" || code === "NO_COOKIE") {
+    status = 401
+    type = "authentication_error"
+  } else if (REQUEST_CODES.has(code) || RETRYABLE_ACTIONS.has(code)) {
+    status = 400
+    type = "invalid_request_error"
+  } else if (code === "NO_PUBLIC_ID") {
+    status = 502
+    type = "upstream_error"
+  } else if (code === "TASK_TIMEOUT" || code === "TASK_FAILED" || code === "TASK_EMPTY" || code === "SUBMIT_TIMEOUT") {
+    // 任务已经提交（堆豆已经扣了）/建单超时可能已提交，绝不能给个让宿主重试的状态码
+    status = 504
+    type = "upstream_error"
+  } else if (code === "ABORTED") {
+    status = 499
+    type = "cancelled"
+  } else if (code === "TIMEOUT" || code === "NETWORK") {
+    status = 503
+    type = "upstream_unavailable"
+  } else if (MODEL_CODES.has(code) && !vendorPriority) {
+    status = 404
+    type = "model_not_found"
+  } else if (!vendorPriority) {
+    // 字符串码 "400"/"403"/"429" 与数字码走同一张表；否则同一错误在不同路径语义不一致。
+    // 上游显式 403（权限/VIP）优先于模型码的 404 映射：NO_PERMISSION+403 应报 permission_error
+    // 而非 model_not_found，免得 agent 误判成模型名打错（audit-127 P3-1）。raw 缺省时仍按码表归 404。
+    const byCode = statusOfCode(code)
+    if (byCode === 429) {
+      status = 429
+      type = "rate_limit_error"
+    } else if (byCode === 403) {
+      status = 403
+      type = "permission_error"
+    } else if (byCode >= 400 && byCode < 500) {
+      status = byCode
+      type = "invalid_request_error"
+    }
+  }
+  // 只有真的额度耗尽才改写文案并打 credit 标记；普通限流保留站点原文案。
+  if (status === 429 && type === "upstream_error") type = "rate_limit_error"
+  // 402 是天然欠费语义（creditExhausted 也认 402），必须与 429 额度耗尽同样打 credit 标记，
+  // 否则宿主收不到 credit=exhausted、账号额度卡片不更新（audit-141 P3-7）。
+  const quota = status === 402 || (status === 429 && (QUOTA_CODES.has(code) || CREDIT_WORDS.test(message) || creditExhausted(design?.payload, 0)))
+  const body = { error: { type, code, message } }
+  // 上传/建单失败时站点可能已留孤儿素材（无删除端点）：把 orphanFileId(s) 暴露给宿主，
+  // 否则清理信息只挂在 payload 里被整体丢弃，永远到不了日志/agent（audit-147 P3-1）。
+  const payload = design?.payload
+  const orphans = Array.isArray(payload?.orphanFileIds) && payload.orphanFileIds.length
+    ? payload.orphanFileIds
+    : payload?.orphanFileId ? [payload.orphanFileId] : null
+  if (orphans) body.error.orphan_file_ids = orphans
+  if (quota) {
+    body.error.message = `堆友额度不足：${message}（余额不足，请充值或明天再试）`
+    body.error.credit = "exhausted"
+  }
+  const headers = { "content-type": "application/json" }
+  if (status === 429) headers["retry-after"] = "60"
+  // 网络/超时不是账号问题，标 kept 免得宿主把账号摘掉
+  if (status === 503) headers["x-novadesk-sign-in"] = "kept"
+  // 403 是模型级权限（VIP/风控），5xx 是站点故障：都不是登录失效，与 chat 路径同语义。
+  if (status === 403 || status >= 500) headers["x-novadesk-sign-in"] = "kept"
+  return new Response(JSON.stringify(body), { status, headers })
+}
+
+/** 登录失效不需要给 agent 看细节，用量卡片直接标 expired。 */
+export function isSignInError(error) {
+  return error instanceof DesignError && (error.code === "SIGN_IN_REQUIRED" || error.code === "NO_COOKIE")
+}
+
+/** 模型级错误不算账号问题：用量卡片保持登录态。 */
+export function isModelLevelError(error) {
+  return error instanceof DesignError && MODEL_CODES.has(String(error.code ?? ""))
+}

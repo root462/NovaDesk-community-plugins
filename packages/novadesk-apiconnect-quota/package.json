@@ -1,0 +1,32 @@
+{
+  "name": "novadesk-apiconnect-quota",
+  "version": "0.5.0",
+  "scripts": { "test": "node --test" },
+  "description": "APIConnect subscription quotas, wallet balance and Anthropic models in one NovaDesk provider",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "rotation.mjs",
+    "docs/images"
+  ],
+  "keywords": [
+    "novadesk-plugin",
+    "opencode-plugin",
+    "apiconnect",
+    "anthropic"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heyduanping/novadesk-apiconnect.git"
+  },
+  "novadesk": {
+    "name": "APIConnect",
+    "icon": "https://apiconnect.lol/logo.svg",
+    "summary": {
+      "zh": "用充值或套餐 Key 接入模型，切换线路并查看共享订阅及钱包余额。",
+      "en": "Connect prepaid and subscription keys, select a route, and view shared quotas and wallet balances."
+    }
+  }
+}

@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # usage.test.mjs refuses to run against a real home, and Bun reads HOME
+      # once at start: the suite runs under a throwaway one, as upstream does.
+      - name: Test
+        run: |
+          export HOME="$(mktemp -d)"
+          export USERPROFILE="$HOME"
+          bun test
+      # The tarball is 7 files: what loads, and the two documents npm shows. A
+      # test, a fixture or a repository document that leaks in fails here.
+      - name: The tarball holds only what loads
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e '
+            const raw = JSON.parse(require("fs").readFileSync("pack.json", "utf8"))
+            const entry = Array.isArray(raw) ? raw[0] : Object.values(raw)[0]
+            const shipped = entry.files.map((file) => file.path).sort()
+            const want = ["LICENSE", "README.md", "docs/REFUSED.md", "opencode.mjs", "opencode2.mjs", "package.json", "src/index.mjs"]
+            if (JSON.stringify(shipped) !== JSON.stringify(want)) {
+              console.error("shipped:", shipped)
+              console.error("want:   ", want)
+              process.exit(1)
+            }
+            console.log("tarball:", shipped.join(", "))
+          '
+      # novadesk reads registry.json whole: one value of the wrong type loses
+      # every listing, not just this one.
+      - name: registry.json is one novadesk reads
+        run: |
+          node -e '
+            const fs = require("fs")
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"))
+            const registry = JSON.parse(fs.readFileSync("registry.json", "utf8"))
+            const fail = (why) => { console.error(why); process.exit(1) }
+            if (registry.version !== 1) fail("registry.json version is not 1")
+            if (!Array.isArray(registry.plugins) || registry.plugins.length !== 1) fail("registry.json plugins is not one entry")
+            const entry = registry.plugins[0]
+            if (entry.package !== pkg.name) fail(`registry.json lists ${entry.package}, package.json is ${pkg.name}`)
+            if (!Array.isArray(entry.providers) || !entry.providers.length) fail("the entry names no providers")
+            if ("kind" in entry) fail("a provider entry carries no kind")
+            if (!entry.summary || !entry.summary.en || !entry.summary.zh) fail("the entry needs summary.en and summary.zh")
+            console.log("registry.json:", entry.package, entry.providers.join(", "))
+          '

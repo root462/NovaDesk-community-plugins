@@ -1,0 +1,48 @@
+{
+  "name": "novadesk-deveco",
+  "version": "0.3.1",
+  "description": "novadesk 供应商插件：华为 DevEco Code 的内置模型，用华为账号按 DevEco Code 的方式登录，列出账号自己的模型、对话补全与积分。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib/",
+    "test/",
+    "icon.svg",
+    "README.md",
+    "NOVADESK-MIGRATION.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "deveco",
+    "glm",
+    "provider"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liudengxing/novadesk-deveco.git"
+  },
+  "homepage": "https://github.com/liudengxing/novadesk-deveco#readme",
+  "bugs": {
+    "url": "https://github.com/liudengxing/novadesk-deveco/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "novadesk": {
+    "name": "DevEco Code (JWT)",
+    "summary": {
+      "en": "novadesk provider plugin: Huawei DevEco Code built-in models — sign in with your HUAWEI ID the way DevEco Code does, list the account's own models, chat completions and credits.",
+      "zh": "novadesk 供应商插件：华为 DevEco Code 的内置模型，用华为账号按 DevEco Code 的方式登录，列出账号自己的模型、对话补全与积分。"
+    },
+    "icon": "icon.svg",
+    "maxConcurrency": 1
+  }
+}

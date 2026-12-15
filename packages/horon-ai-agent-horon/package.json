@@ -1,0 +1,18 @@
+{
+  "name": "@horon-ai/agent-horon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Horon as a novadesk agent: pick one of novadesk's models for it on the Agents page, with Library instructions, MCP servers and skills",
+  "type": "module",
+  "files": ["horon.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "novadesk-plugin", "horon", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/horon-ai/novadesk-horon-agent.git" },
+  "homepage": "https://github.com/horon-ai/agent/tree/dev/packages/novadesk-plugins/agent-horon",
+  "scripts": { "test": "bun test" },
+  "novadesk": {
+    "name": "Horon",
+    "agent": "./horon.agent.js",
+    "icon": "https://raw.githubusercontent.com/horon-ai/agent/main/packages/docs-site/favicon.svg"
+  }
+}

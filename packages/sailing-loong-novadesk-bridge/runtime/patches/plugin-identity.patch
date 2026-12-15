@@ -1,0 +1,200 @@
+# Verified regional account identities and concurrency ownership for LoongPass.
+# Source: https://github.com/novadesk-community/plugins @ 836f2e4e4cd899318c422d67cc1b2b30baaf1e06
+diff --git a/runtime/vendor/plugins/loomy/index.mjs b/runtime/vendor/plugins/loomy/index.mjs
+index 630a465..0a8221e 100644
+--- a/runtime/vendor/plugins/loomy/index.mjs
++++ b/runtime/vendor/plugins/loomy/index.mjs
+@@ -488,12 +488,6 @@ async function tokenRequest(method, path, session, body) {
+ }
+ 
+ 
+-// a pasted session's account name: its last six characters, as the token
+-// tails other subscriptions show
+-function pastedName(session) {
+-  return `手动粘贴 ···${String(session).slice(-6)}`
+-}
+-
+ // the phone number as the client normalizes it (agent2api login.rs)
+ function normalizePhone(raw) {
+   const trimmed = String(raw ?? "").replace(/[\s-]/g, "")
+@@ -853,7 +847,9 @@ export async function LoomyAuthPlugin({ client } = {}) {
+             if (codeOf(answer) !== OK) return { type: "failed", error: `登录失败：${messageOf(answer) || `code=${codeOf(answer)}`}` }
+             const session = String(answer?.data?.session ?? "").trim()
+             if (!session) return { type: "failed", error: "登录成功但上游没有返回 session" }
+-            const userId = String(answer?.data?.userid ?? "")
++            const id = answer?.data?.userid
++            const uid = typeof id === "string" ? id.trim() : Number.isSafeInteger(id) ? String(id) : ""
++            if (!uid) return { type: "failed", error: "登录成功但上游没有返回用户 ID，请重新登录" }
+             const now = Date.now()
+             return {
+               type: "success",
+@@ -861,11 +857,10 @@ export async function LoomyAuthPlugin({ client } = {}) {
+               access: session,
+               expires: now + SESSION_TTL, // the session the client asks for is 14 days
+               signedInAt: now,
+-              accountId: `${phone.slice(0, 3)}****${phone.slice(-4)}`,
+-              // two phones masked alike stay two accounts (novadesk's host
+-              // tells accounts of one name apart by uid)
+-              ...(userId ? { uid: userId } : {}),
+-              userId,
++              accountId: uid,
++              uid,
++              userId: uid,
++              name: `${phone.slice(0, 3)}****${phone.slice(-4)}`,
+               source: "sms",
+             }
+           } catch (e) {
+@@ -879,22 +874,9 @@ export async function LoomyAuthPlugin({ client } = {}) {
+     type: "oauth",
+     label: "手动粘贴 session（Paste token）",
+     prompts: [{ type: "text", key: "session", message: "session（token 头的值，14 天有效）", validate: (v) => (v && v.trim() ? undefined : "必填") }],
+-    // an oauth authorize() hands back {url, method, instructions, callback}
+-    // and the host finishes the sign-in by calling callback() — returning
+-    // the account directly leaves the host on a callback that doesn't exist
+-    authorize: async (inputs) => {
+-      const session = String(inputs?.session ?? "").trim()
+-      if (!session) return { type: "failed", error: "session 必填" }
+-      return {
+-        url: "",
+-        instructions: "已取到粘贴的 session，确认即完成登录。",
+-        method: "auto",
+-        // each pasted session its own name: novadesk's host keeps one account
+-        // per name, so one name for every paste put a second pasted account
+-        // over the first, and signing one in again dropped another
+-        callback: async () => ({ type: "success", refresh: "", access: session, expires: 0, accountId: pastedName(session), source: "manual" }),
+-      }
+-    },
++    // This protocol has no profile lookup that verifies a pasted session's
++    // user ID. A shared label or a token fingerprint is not an account ID.
++    authorize: async () => ({ type: "failed", error: "无法核实粘贴 session 的用户 ID，请使用短信验证码登录" }),
+   })
+ 
+   return {
+diff --git a/runtime/vendor/plugins/zcode/index.mjs b/runtime/vendor/plugins/zcode/index.mjs
+index 22616ac..fcd0d27 100644
+--- a/runtime/vendor/plugins/zcode/index.mjs
++++ b/runtime/vendor/plugins/zcode/index.mjs
+@@ -14,7 +14,8 @@
+ //
+ // The sign-in is kept as OpenCode keeps an OAuth one: `access` is the key,
+ // `refresh` the rest of it as JSON (site, base, key, jwt, team project,
+-// plan, device id), `accountId` the account's email.
++// plan, device id), `accountId` the region and official user id, and
++// `name` the account's display label.
+ 
+ import { createDecipheriv, createHash } from "node:crypto"
+ import { execFileSync, execSync } from "node:child_process"
+@@ -1810,11 +1811,12 @@ const who = (u) =>
+   first(String(u?.email ?? "").replace(/@phone\.local$/, ""), u?.name, u?.user_id, u?.displayName, u?.username, u?.id, "ZCode")
+ // uidOf is the account's user id, kept beside its name: novadesk tells two
+ // accounts of one name apart by it, a name being no one's own (wakkana on
+-// Discord, WorkBuddy's); 3.18's own user_info names it id (patched).
++// Discord, WorkBuddy's)
+ const uidOf = (u) => {
+-  const id = u?.user_id ?? u?.id
+-  return id === undefined || id === null ? "" : String(id).trim()
++  const uid = u?.user_id ?? u?.id
++  return typeof uid === "string" ? uid.trim() : Number.isSafeInteger(uid) ? String(uid) : ""
+ }
++const accountIdOf = (site, uid) => `${site}:${uid}`
+ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+ 
+ // authorize opens ZCode's sign-in flow on site; its callback polls it.
+@@ -1867,6 +1869,8 @@ async function authorize(login, log, onTeam = false) {
+         if (got.status === "pending" || !got.status) continue
+         if (got.status === "failed") return fail(`the sign-in was declined on ${name}`)
+         if (got.status !== "ready" || (!token && login !== "zai_cn")) return fail("ZCode sign-in: unexpected answer " + got.status)
++        const uid = uidOf(got.user)
++        if (!uid) return fail("ZCode sign-in: the account's official user ID is missing; sign in again")
+         let s
+         try {
+           s = await signedIn(site, token, first(got.token), device, onTeam, login)
+@@ -1880,8 +1884,9 @@ async function authorize(login, log, onTeam = false) {
+           access: s.key || s.jwt || "",
+           // the key doesn't run out; ZCode's token, when it is all there is, does
+           expires: s.key || isTeam(s) ? 0 : jwtExpiry(s.jwt),
+-          accountId: onTeam ? `${who(got.user)} (${TEAM})` : who(got.user),
+-          ...(uidOf(got.user) ? { uid: uidOf(got.user) } : {}),
++          accountId: accountIdOf(site, uid) + (onTeam ? ` (${TEAM})` : ""),
++          uid,
++          name: onTeam ? `${who(got.user)} (${TEAM})` : who(got.user),
+         }
+       }
+     },
+@@ -2710,21 +2715,23 @@ function ownSignIn() {
+   const jwt = first(first(decrypt(key, store.zcodejwttoken)).replace(/^Bearer /, ""))
+   const team = ownTeam(store, key)
+   if (team) s = { ...team, jwt }
+-  else s = { ...s, jwt, base: s.base || ZAI_BASE, site: s.base === BIGMODEL_BASE ? "bigmodel" : "zai" }
++  else {
++    const selected = readJSON(join(settingDir(), "setting.json"))?.providerFamilyDomain
++    const site = s.base ? (s.base === BIGMODEL_BASE ? "bigmodel" : "zai") : selected
++    // A JWT carries no verified region here. Use the client's selection,
++    // never another region's profile or a guessed Z.ai default.
++    if (site !== "zai" && site !== "bigmodel") return null
++    s = { ...s, jwt, base: s.base || SITES[site].base, site }
++  }
+   if (!s.key && !s.jwt && !isTeam(s)) return null
+   let info = {}
+-  // The JWT belongs to the app's active sign-in. Cached profiles from
+-  // another provider must not name it, and 3.18's China sign-in is zai_cn.
+   const active = decrypt(key, store["oauth:active_provider"])
+-  const families = [...new Set([active, "zai", "zai_cn", "bigmodel"].filter((x) => ["zai", "zai_cn", "bigmodel"].includes(x)))]
+-  for (const name of families.map((x) => `oauth:${x}:user_info`)) {
+-    const v = decrypt(key, store[name])
+-    if (v && !first(info.email, info.name, info.user_id, info.displayName, info.username, info.id)) {
+-      try {
+-        info = JSON.parse(v)
+-      } catch {}
+-    }
+-  }
++  const family = active || s.site
++  const region = family === "zai_cn" ? "bigmodel" : family
++  if (region !== s.site) return null
++  try {
++    info = JSON.parse(decrypt(key, store[`oauth:${family}:user_info`]) ?? "{}")
++  } catch {}
+   return { ...s, user: who(info), uid: uidOf(info) }
+ }
+ 
+@@ -2739,9 +2746,9 @@ function asZCode() {
+       const { value: own, refused } = askingStore(() => ownSignIn())
+       if (!own) return { type: "failed", error: refused ? STORE_REFUSED : ownStoreUnreadable() ? UNREADABLE_SIGN_IN : "ZCode isn't signed in on this computer; sign in to ZCode, or sign in to Z.ai or BigModel here" }
+       const { user, uid, ...s } = own
+-      const osKey = osKeyOf(readJSON(join(zcodeDir(), "credentials.json")))
+-      const state = { source: "zcode", device: anyDevice, ...s, ...(osKey ? { osKey } : {}) }
+-      return { type: "success", refresh: JSON.stringify(state), access: s.key || s.jwt || "", expires: 0, accountId: user, ...(uid ? { uid } : {}) }
++      if (!uid) return { type: "failed", error: "ZCode's selected account has no official user ID; sign in to Z.ai or BigModel here" }
++      const state = { source: "zcode", device: anyDevice, ...s }
++      return { type: "success", refresh: JSON.stringify(state), access: s.key || s.jwt || "", expires: 0, accountId: accountIdOf(s.site, uid), uid, name: user }
+     },
+   }
+ }
+@@ -2763,12 +2770,8 @@ function stateOf(auth) {
+       // send this account's requests as that one, and an expired session
+       // says sign in again (EXPIRED) rather than borrowing another's.
+       const own = ownSignIn()
+-      // (by user id where both have one: another account may share the name.
+-      // An entry named by the pre-3.18 reader's fallback "ZCode", with no
+-      // uid, is the app's own sign-in as it could name it then — patched to
+-      // follow the app's account, the only one an entry so named can be.)
+-      const legacyName = String(auth.accountId ?? "") === "ZCode" && !auth.uid
+-      if (own && (own.user === String(auth.accountId ?? "") || legacyName) && (!own.uid || !auth.uid || own.uid === String(auth.uid))) {
++      // Display names can change and IDs can repeat across regions.
++      if (own?.uid && own.site === s.site && own.uid === auth.uid && accountIdOf(own.site, own.uid) === auth.accountId) {
+         const { user, uid: _uid, ...now } = own
+         s = { source: "zcode", device: s.device, plan: s.plan, ...(s.osKey ? { osKey: s.osKey } : {}), ...(s.computer ? { computer: s.computer } : {}), ...now }
+       }
+@@ -4084,9 +4087,9 @@ export async function ZCodeAuthPlugin({ client, novadesk } = {}, options = {}) {
+               throw e
+             }
+             if (!s) throw new Error("not signed in to ZCode")
+-            // the account a Start Plan slot belongs to: its user id, which a
+-            // renewed session keeps, before the key or session itself
+-            const gateKey = String(auth?.uid || auth?.accountId || holdKey(s))
++            // A stable regional UID shares slots across devices and profiles,
++            // while equal vendor IDs in separate regions stay independent.
++            const gateKey = auth?.uid ? accountIdOf(s.site, auth.uid) : String(auth?.accountId || holdKey(s))
+             let url = input instanceof Request ? input.url : String(input)
+             const opts = input instanceof Request ? { method: input.method, headers: input.headers, body: input.body, signal: input.signal, duplex: "half", ...init } : { ...init }
+             const { start: alone, gift: known } = await plansOf(s)

@@ -1,0 +1,286 @@
+// Verified against local OpenAI.Codex build 26.1201.5006.0 (Release 26.1201.41126)
+// and live probes against https://codex-cloud-backend.chatgpt.com/grpc on 2026-12-09.
+
+export const PROVIDER_ID = "codex-aeon"
+export const PROVIDER_NAME = "Codex Aeon"
+export const DISPLAY_PREFIX = "Codex Aeon · "
+
+export const ASB_BASE_URL = "https://codex-cloud-backend.chatgpt.com"
+export const ASB_GRPC_URL = `${ASB_BASE_URL}/grpc`
+export const CHATGPT_WHAM_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
+
+// Verified in codex.exe binary (app-server-client / login auth):
+export const OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token"
+export const OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
+
+export const CODEX_ORIGINATOR = "Codex Desktop"
+export const CODEX_PRODUCT_SKU = "codex"
+export const CODEX_USER_AGENT = "Codex Desktop/26.1201.41126 (Windows; x86_64)"
+
+// Transport limits mirrored from openai/codex codex-rs/cloud-client (lib.rs, turns.rs).
+// Every unary RPC is bounded, including its response body.
+export const ASB_RPC_TIMEOUT_MS = 150_000
+// The model catalog is read on the host's config/usage path, so fail fast there.
+export const ASB_MODEL_CATALOG_TIMEOUT_MS = 10_000
+export const ASB_MODEL_CATALOG_MAX_BYTES = 1024 * 1024
+// Codex Cloud forwards AddUserMessage through a 4 MiB boundary; reserve 256 KiB for the envelope.
+// Attach is a long-lived NDJSON stream: bound only the wait for its response headers.
+export const ASB_ATTACH_OPEN_TIMEOUT_MS = 30_000
+// aeon_child threads are ephemeral (no ListTurns/ListItems backfill), so a dropped Attach stream is
+// re-opened only before any output was relayed, and abandoned if it then stays silent this long.
+export const ASB_ATTACH_RECOVERY_IDLE_MS = 120_000
+export const ASB_MAX_IMAGE_MESSAGE_BYTES = 4 * 1024 * 1024 - 256 * 1024
+// AddUserMessage submission modes (Steer = 1, Queue = 2, StartIfIdle = 3). Without a mode the
+// backend steers into a turn that is still running, so always ask for a fresh turn.
+export const ADD_USER_MESSAGE_MODE_START_IF_IDLE = 3
+// AddUserMessage is idempotent per clientUserMessageId (a repeat returns ADMISSION_OUTCOME_DUPLICATE),
+// so transient failures are retried with the same id.
+export const ADD_USER_MESSAGE_RETRY_DELAYS_MS = Object.freeze([300, 900])
+
+export const NPM_RESPONSES = "@ai-sdk/openai"
+export const NPM_CHAT = "@ai-sdk/openai-compatible"
+export const NPM_ANTHROPIC = "@ai-sdk/anthropic"
+
+export const RPC_METHODS = Object.freeze({
+  LIST_MODELS: "/oaiproto.codex_app_server_backend.DiscoveryService/ListModels",
+  READ_RATE_LIMITS: "/oaiproto.codex_app_server_backend.DiscoveryService/ReadAccountRateLimits",
+  PREWARM: "/oaiproto.codex_app_server_backend.ThreadService/Prewarm",
+  RESUME: "/oaiproto.codex_app_server_backend.ThreadService/Resume",
+  ATTACH: "/oaiproto.codex_app_server_backend.ThreadService/Attach",
+  ADD_USER_MESSAGE: "/oaiproto.codex_app_server_backend.ThreadService/AddUserMessage",
+  RESPOND_SERVER_REQUEST: "/oaiproto.codex_app_server_backend.ThreadService/RespondServerRequest",
+  INTERRUPT_TURN: "/oaiproto.codex_app_server_backend.ThreadService/InterruptTurn",
+  READ_THREAD: "/oaiproto.codex_app_server_backend.ThreadService/ReadThread",
+  READ_ADMISSION_POLICY: "/oaiproto.codex_app_server_backend.ThreadService/ReadThreadAdmissionPolicy",
+  LIST_THREADS: "/oaiproto.codex_app_server_backend.ThreadService/ListThreads",
+  ARCHIVE_THREAD: "/oaiproto.codex_app_server_backend.ThreadService/ArchiveThread",
+})
+
+export const VALID_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"]
+
+// Verified from OpenAI.Codex 26.1201.5006.0 (app-server-host.js & ASB protobuf schemas)
+// and live probes on codex-cloud-backend.chatgpt.com/grpc on 2026-12-09.
+export const VALID_SERVICE_TIERS = ["fast", "flex", "ultrafast"]
+
+// Built-in Codex Cloud aeon_child tool and namespace names. Client tools sharing
+// these identifiers are shadowed by the cloud sandbox (which has no execution
+// environment) unless aliased before Prewarm. Keep this list in sync with the
+// backend; aliasing a name the backend does not actually own is harmless.
+export const LOCAL_TOOL_ALIAS_PREFIX = "client_"
+export const CLOUD_BUILTIN_TOOL_NAMES = new Set([
+  "exec_command",
+  "write_stdin",
+  "apply_patch",
+  "view_image",
+  "list_mcp_resources",
+  "list_mcp_resource_templates",
+  "read_mcp_resource",
+  "wait_for_environment",
+  "clock__curr_time",
+  "image_gen__imagegen",
+  "message_user__request_user_input",
+  "exec",
+  "wait",
+  "request_user_input_async",
+  "send_message_to_user_async",
+  "spawn_agent",
+  "send_message",
+  "wait_agent",
+  "list_agents",
+  "interrupt_agent",
+  "followup_task",
+  "shell",
+  "shell_command",
+  "local_shell",
+  "update_plan",
+  "request_user_input",
+  "send_input",
+  "close_agent",
+  "resume_agent",
+])
+export const CLOUD_BUILTIN_NAMESPACES = new Set(["functions", "collaboration"])
+
+// Empty aeon_child turns consume ~11,200 cloud prompt tokens (cloud system
+// prompt + built-in tools). A single tool output is capped head+tail so one
+// giant result cannot exhaust the thread context on its own.
+export const AEON_CLOUD_BASELINE_TOKENS = 12000
+export const MAX_TOOL_OUTPUT_CHARS = 80000
+
+// Verified live from DiscoveryService/ListModels on 2026-12-09 (exact 8 models).
+export const DEFAULT_MODELS = Object.freeze([
+  {
+    id: "gpt-6.2-sol",
+    displayName: "GPT-6.2-Sol",
+    name: `${DISPLAY_PREFIX}GPT-6.2-Sol`,
+    context: 500000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    defaultEffort: "medium",
+    family: "6.2",
+    latest: true,
+    image: true,
+  },
+  {
+    id: "gpt-6.2-astra",
+    displayName: "GPT-6.2-Astra",
+    name: `${DISPLAY_PREFIX}GPT-6.2-Astra`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    defaultEffort: "high",
+    family: "6.2",
+    latest: true,
+    image: true,
+  },
+  {
+    id: "gpt-6.1-terra",
+    displayName: "GPT-6.1 Terra",
+    name: `${DISPLAY_PREFIX}GPT-6.1 Terra`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    defaultEffort: "medium",
+    family: "6.1",
+    latest: true,
+    image: true,
+  },
+  {
+    id: "gpt-6.1-sol",
+    displayName: "GPT-6.1-Sol",
+    name: `${DISPLAY_PREFIX}GPT-6.1-Sol`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    defaultEffort: "medium",
+    family: "6.1",
+    latest: false,
+    image: true,
+  },
+  {
+    id: "gpt-6-sol",
+    displayName: "GPT-6-Sol",
+    name: `${DISPLAY_PREFIX}GPT-6-Sol`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    defaultEffort: "medium",
+    family: "6.0",
+    latest: false,
+    image: true,
+  },
+  {
+    id: "gpt-6-luna",
+    displayName: "GPT-6-Luna",
+    name: `${DISPLAY_PREFIX}GPT-6-Luna`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max"],
+    defaultEffort: "low",
+    family: "6.0",
+    latest: true,
+    image: true,
+  },
+  {
+    id: "gpt-6-astra",
+    displayName: "GPT-6-Astra",
+    name: `${DISPLAY_PREFIX}GPT-6-Astra`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    defaultEffort: "high",
+    family: "6.0",
+    latest: false,
+    image: true,
+  },
+  {
+    id: "gpt-5.6-luna",
+    displayName: "GPT-5.6-Luna",
+    name: `${DISPLAY_PREFIX}GPT-5.6-Luna`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max"],
+    defaultEffort: "low",
+    family: "5.6",
+    latest: true,
+    image: true,
+  },
+])
+
+// Virtual image models. The Codex client's imagegen tool calls the OpenAI
+// Images API directly; NovaDesk's /v1/images/generations endpoint only routes a
+// request if the model is registered by a provider. Advertise the image model
+// here, then rewrite it to a real Aeon text model that can draw natively.
+export const IMAGE_MODEL_ALIASES = Object.freeze({
+  "gpt-image-2": "gpt-6.2-astra",
+})
+
+export const VIRTUAL_IMAGE_MODELS = Object.freeze([
+  {
+    id: "gpt-image-2",
+    displayName: "GPT Image 2",
+    name: `${DISPLAY_PREFIX}GPT Image 2`,
+    context: 272000,
+    output: 128000,
+    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    defaultEffort: "high",
+    family: "image",
+    latest: false,
+    image: true,
+    imageOutput: true,
+  },
+])
+
+export function resolveUpstreamModel(modelId) {
+  const clean = stripProviderPrefix(modelId)
+  return IMAGE_MODEL_ALIASES[clean.toLowerCase()] || clean
+}
+
+export const ICON_DATA_URI =
+  "data:image/svg+xml;base64," +
+  "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4" +
+  "8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iOTIiIGhlaWdodD0iOTIiIHJ4PSIyMiIgZmlsbD0iIzE0MTgyNCIvPg" +
+  "o8cGF0aCBkPSJNNTAgMjBMNzcgMzVWNjVMNTAgODBMIDIzIDY1VjM1WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOThhOGMwIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4" +
+  "8cGF0aCBkPSJNMjMgMzVMNTAgNTBMNzcgMzVNNTAgNTBWODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzYwYTVmYSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4" +
+  "8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI2IiBmaWxsPSIjZmZmZmZmIi8+PC9zdmc+"
+
+export function normalizeEffort(raw, fallback = "medium") {
+  if (!raw || typeof raw !== "string") return fallback
+  const v = raw.trim().toLowerCase()
+  if (VALID_EFFORTS.includes(v)) return v
+  if (v === "minimal" || v === "none") return "low"
+  if (v === "extra_high" || v === "extra-high" || v === "very_high") return "xhigh"
+  return fallback
+}
+
+export function normalizeServiceTier(raw, fallback = null) {
+  if (raw === undefined) return fallback
+  if (raw === null) return null
+  if (typeof raw !== "string") return fallback
+  const v = raw.trim().toLowerCase()
+  if (!v) return fallback
+  if (v === "default" || v === "standard" || v === "auto" || v === "none" || v === "off") return null
+  if (v === "priority" || v === "fast") return "fast"
+  if (v === "flex" || v === "ultrafast") return v
+  return fallback
+}
+
+export function stripProviderPrefix(modelId) {
+  if (!modelId || typeof modelId !== "string") return "gpt-6.2-sol"
+  let m = modelId.trim()
+  if (m.toLowerCase().startsWith(`${PROVIDER_ID}/`)) {
+    m = m.slice(PROVIDER_ID.length + 1)
+  }
+  if (m.startsWith(DISPLAY_PREFIX)) {
+    const label = m.slice(DISPLAY_PREFIX.length).trim()
+    const hit = DEFAULT_MODELS.find((x) => x.displayName.toLowerCase() === label.toLowerCase())
+    if (hit) return hit.id
+  }
+  return m || "gpt-6.2-sol"
+}
+
+/** Default context window advertised for a model, used for history budgeting. */
+export function getModelContextWindow(modelId) {
+  const cleanId = stripProviderPrefix(modelId).toLowerCase()
+  const hit = DEFAULT_MODELS.find((m) => m.id.toLowerCase() === cleanId)
+  return Number(hit?.context || 272000)
+}

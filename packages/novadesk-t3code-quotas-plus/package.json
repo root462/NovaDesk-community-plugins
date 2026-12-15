@@ -1,0 +1,65 @@
+{
+  "name": "novadesk-t3code-quotas-plus",
+  "version": "0.6.0",
+  "description": "在 T3 Code 的 Usage → Limits 与对话右上角侧栏中直接查看 NovaDesk 全部账号（含 Codex、Claude、Antigravity、远程 NovaDesk 及非原生厂商）剩余额度。",
+  "type": "module",
+  "main": "./index.mjs",
+  "scripts": {
+    "start": "bun serve.mjs",
+    "test": "bun test"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "opencode-plugin",
+    "t3code",
+    "quota",
+    "usage",
+    "antigravity",
+    "codex",
+    "claude"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/renhaha6/novadesk-t3code-quotas-plus.git"
+  },
+  "homepage": "https://github.com/renhaha6/novadesk-t3code-quotas-plus",
+  "files": [
+    "index.mjs",
+    "serve.mjs",
+    "lib",
+    "page",
+    "README.md",
+    "LICENSE"
+  ],
+  "novadesk": {
+    "name": "T3 Code 额度 Plus",
+    "summary": {
+      "en": "Sync NovaDesk local, remote, and non-native provider quotas to T3 Code Usage → Limits & Thread Details sidebar",
+      "zh": "将 NovaDesk 本地、远程及非原生厂商剩余额度同步到 T3 Code 用量页与对话右上角侧栏（支持多实例单独绑定）"
+    },
+    "options": {
+      "port": 3478,
+      "keptOnly": true,
+      "autoWireT3Code": true,
+      "sidebarHttpSync": true,
+      "otherProvidersT3Target": "http",
+      "showAccountNamesInT3": true,
+      "mode": "auto"
+    },
+    "page": {
+      "title": "T3 Code Quotas Plus",
+      "titles": {
+        "zh": "T3 Code 额度 Plus",
+        "zh-TW": "T3 Code 額度 Plus"
+      },
+      "file": "page/index.html",
+      "service": {
+        "port": 3478,
+        "option": "port"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "novadesk-agent-vela",
+  "version": "0.1.0",
+  "description": "Vela as a novadesk agent: pick one of novadesk's models for it on the Agents page, and switch among them inside Vela with /model",
+  "type": "module",
+  "files": ["vela.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "vela", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/glows777/vela-novadesk-plugin.git" },
+  "novadesk": { "agent": "./vela.agent.js" }
+}

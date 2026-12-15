@@ -1,0 +1,577 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="guard-token" content="GUARD_TOKEN"><title>防降智助手</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#18191c;
+  --panel:#202226;
+  --panel-alt:#1b1d20;
+  --panel-hover:#26292f;
+  --line:#31353c;
+  --line-soft:#292c32;
+  --text:#e6e8ec;
+  --muted:#949ca7;
+  --subtle:#737c88;
+  --accent:#d6a15d;
+  --good:#7cc093;
+  --bad:#ed938c;
+  --warn:#e5b567;
+  --info:#79c0ff;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:11.5px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:auto;padding:14px 16px 28px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.header-left,.header-right{display:flex;align-items:center;gap:8px}
+h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.2px}
+.help-circle{width:20px;height:20px;padding:0;border-radius:50%;font-size:11px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;color:#9cc9f5;border-color:#3a5169;background:#79c0ff14}
+.help-circle:hover:not(:disabled){color:#d7ebff;border-color:var(--info);background:#79c0ff26}
+.timeline-pill-btn{height:20px;padding:0 8px;border-radius:999px;font-size:10px;line-height:1;color:#e4bc80;border-color:#5a4a33;background:#d6a15d12}
+.timeline-pill-btn:hover:not(:disabled){color:#f6d39c;border-color:var(--accent);background:#d6a15d24}
+button{font:inherit;color:var(--muted);cursor:pointer;border:1px solid var(--line);background:transparent;padding:4px 10px;border-radius:6px;transition:background .12s,border-color .12s,color .12s}
+button:hover:not(:disabled){color:var(--text);border-color:#4a505b;background:#ffffff08}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,.account-row:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+summary{cursor:pointer}
+summary:focus-visible{outline-offset:3px}
+
+/* Top control bar */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--muted);padding:0 0 12px}
+.bar label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#b8c0cb;white-space:nowrap;user-select:none}
+.bar label:hover{color:var(--text)}
+.bar-hint{font-size:10px;color:#7e8794;padding:1px 7px;border-radius:999px;background:#23262c;border:1px solid #2d3138;white-space:nowrap}
+.toggle{accent-color:var(--accent);width:13px;height:13px;margin:0;cursor:pointer}
+.connection{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:#9da6b3;white-space:nowrap}
+.connection::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--good);flex:none}
+.error{color:var(--bad);font-size:11px;margin:0 0 10px;padding:7px 11px;border-radius:6px;background:#ed938c12;border:1px solid #ed938c38;white-space:pre-wrap}
+.error:empty{display:none}
+
+/* Relay card */
+.relay-panel{border:1px solid var(--line);border-radius:8px;padding:9px 14px;margin-bottom:12px;background:var(--panel)}
+.relay-top,.relay-heading,.relay-actions,.relay-meta{display:flex;align-items:center;gap:10px}
+.relay-top{justify-content:space-between;flex-wrap:wrap;row-gap:8px}
+.relay-heading{flex-wrap:wrap;gap:8px}
+.relay-panel h2{font-size:12px;margin:0;font-weight:600}
+.relay-status{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;white-space:nowrap}
+.relay-status::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.relay-actions{margin-left:auto;color:var(--muted);gap:12px;flex-wrap:wrap}
+.relay-actions label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;color:#b2bac6}
+.relay-actions label:hover{color:var(--text)}
+.relay-actions button{font-size:10.5px;padding:3px 10px}
+.relay-meta{flex-wrap:wrap;gap:4px 16px;margin-top:6px;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.relay-model{color:#aeb8c6}
+.relay-help{position:relative;margin-left:auto}
+.relay-help>summary{list-style:none;color:var(--muted);padding:1px 6px;border-radius:4px}
+.relay-help>summary::-webkit-details-marker{display:none}
+.relay-help>summary:hover,.relay-help[open]>summary{color:var(--text);background:#ffffff0a}
+.relay-help p{position:absolute;right:0;top:20px;width:276px;max-width:78vw;z-index:4;background:#262930;border:1px solid #454b55;border-radius:7px;padding:10px 12px;margin:4px 0;color:#c1c9d4;font-size:11px;line-height:1.65;box-shadow:0 8px 24px #0007}
+.relay-reason{margin:5px 0 0;color:var(--bad);font-size:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.relay-disclosure{margin-top:6px;border-top:1px solid var(--line-soft);padding-top:6px;font-size:10px}
+.relay-disclosure>summary{color:var(--muted);width:fit-content}
+.relay-disclosure>summary:hover{color:var(--text)}
+.relay-history{max-height:220px;overflow:auto;scrollbar-width:thin;scrollbar-color:#4b5058 transparent}
+.relay-record{display:grid;grid-template-columns:132px 44px minmax(0,1fr) 50px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:10.5px;font-variant-numeric:tabular-nums}
+.relay-record:last-child{border-bottom:0}
+.relay-record time{color:#aeb8c6;white-space:nowrap}
+.relay-answer{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b7c2cf}
+.relay-duration{text-align:right;color:var(--muted)}
+.relay-history .empty{font-size:10.5px;padding:7px 0}
+
+/* Proxy pool panel */
+.proxy-panel{border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:12px;background:var(--panel);transition:border-color .15s,box-shadow .15s}
+.proxy-panel.picking{border-color:var(--accent);box-shadow:0 0 0 1px #d6a15d55}
+.proxy-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.proxy-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.proxy-panel h2{font-size:12px;margin:0;font-weight:600}
+.proxy-summary{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.proxy-filter-chip{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--accent);background:#d6a15d18;border:1px solid #d6a15d55;border-radius:999px;padding:1px 8px;cursor:pointer}
+.proxy-filter-chip:hover{background:#d6a15d28;color:#f3cb8f}
+.proxy-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.proxy-actions button{font-size:10px;padding:3px 9px}
+.proxy-front-wrap{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.front-select{font:inherit;font-size:10px;color:#b8d5f2;background:var(--panel-alt);border:1px solid #3c4d63;border-radius:5px;padding:2px 6px;height:23px;cursor:pointer}
+.front-select:hover:not(:disabled){border-color:#5a7799;color:#e4f0ff}
+.front-select.is-hk{color:var(--warn);border-color:#7d6135;background:#e5b56712}
+.front-select.is-auto{color:var(--good);border-color:#3a5e49;background:#7cc09310}
+.front-select option{background:var(--panel);color:var(--text)}
+.proxy-actions .proxy-auto-btn{border-color:#5a4a33;color:#e4bc80;background:#d6a15d12}
+.proxy-actions .proxy-auto-btn:hover:not(:disabled){border-color:var(--accent);color:#f6d39c;background:#d6a15d24}
+.proxy-actions .proxy-sync-btn{border-color:#3a5169;color:#9cc9f5;background:#79c0ff12}
+.proxy-actions .proxy-sync-btn:hover:not(:disabled){border-color:var(--info);color:#d0e8ff;background:#79c0ff24}
+.proxy-sync-auto{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#aeb7c4;cursor:pointer;white-space:nowrap;user-select:none}
+.proxy-sync-auto:hover{color:var(--text)}
+.proxy-pick-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;padding:5px 10px;border-radius:6px;background:#d6a15d1a;border:1px solid #d6a15d55;color:#f2cc92;font-size:10.5px}
+.proxy-pick-banner b{color:#fff}
+.proxy-pick-banner button{font-size:10px;padding:2px 8px;border-color:#d6a15d66;color:#f2cc92}
+.proxy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:7px}
+.proxy-card{position:relative;display:flex;flex-direction:column;gap:4px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel-alt);cursor:pointer;text-align:left;transition:border-color .12s,background .12s}
+.proxy-card:hover{border-color:#4d5563;background:var(--panel-hover)}
+.proxy-card.is-filtered{border-color:var(--info);background:#79c0ff10}
+.proxy-card.is-warn{border-color:#8a6b38}
+.proxy-card.is-bad{border-color:#7d3f3f}
+.proxy-panel.picking .proxy-card{border-color:#d6a15d80}
+.proxy-panel.picking .proxy-card:hover{border-color:var(--accent);background:#d6a15d18}
+.proxy-panel.picking .proxy-card.is-current{border-color:var(--good);background:#7cc09314}
+.proxy-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.proxy-card-title{display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:11.5px;font-weight:600;color:var(--text)}
+.proxy-card-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proxy-front-pill{flex:none;font-size:8.5px;font-weight:500;line-height:1.35;padding:0 5px;border-radius:4px;color:#89b8e6;background:#79c0ff14;border:1px solid #79c0ff34;white-space:nowrap}
+.proxy-front-pill.is-fallback{color:var(--warn);background:#e5b56718;border-color:#e5b56748}
+.proxy-port{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;color:#8f9aa8;flex:none}
+.proxy-card-right{display:inline-flex;align-items:center;gap:4px;flex:none}
+.proxy-del{width:16px;height:16px;padding:0;border:0;border-radius:4px;font-size:12px;line-height:1;color:#7f8896;background:transparent;display:inline-flex;align-items:center;justify-content:center}
+.proxy-del:hover{color:var(--bad);background:#ed938c1c}
+.proxy-card-sub{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.proxy-card-left{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+.proxy-card-left span,.proxy-card-sub>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proxy-sep{color:#555d69;flex:none}
+.proxy-mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:9.5px;color:#aeb7c4;flex:none;max-width:52%}
+.proxy-count{color:#b6c0ce;flex:none}
+.proxy-count.over{color:var(--warn);font-weight:600}
+.proxy-expiry{color:#8f99a6}
+.proxy-expiry.warn{color:var(--warn)}
+.proxy-expiry.bad{color:var(--bad)}
+.proxy-alerts{display:flex;flex-direction:column;gap:5px;margin-top:7px}
+.proxy-alert{display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:6px;font-size:10.5px}
+.proxy-alert.warn{background:#e5b56718;border:1px solid #e5b56748;color:var(--warn)}
+.proxy-alert.bad{background:#ed938c16;border:1px solid #ed938c48;color:var(--bad)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none;background:#68707d}
+.dot.ok{background:var(--good)}
+.dot.warn{background:var(--warn)}
+.dot.bad{background:var(--bad)}
+.dot.idle{background:#6d7684}
+
+/* Account list table */
+.list{border:1px solid var(--line);border-radius:8px;overflow:clip;background:var(--panel)}
+.columns,.account-row{display:grid;grid-template-columns:minmax(220px,1.42fr) 84px 84px minmax(198px,1.05fr) 62px;column-gap:10px;align-items:center}
+.columns{position:sticky;top:0;z-index:2;padding:8px 12px;color:#8a93a0;font-size:10px;font-weight:500;letter-spacing:.2px;background:var(--panel-alt);border-bottom:1px solid var(--line)}
+.columns span:last-child{text-align:right}
+.account-group+.account-group{border-top:1px solid #3c4048}
+.account-group-heading{display:flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-bottom:1px solid var(--line-soft);background:#24272d;color:#cad1db;font-size:10.5px;font-weight:600}
+.account-group-heading::before{content:'';width:6px;height:6px;border-radius:50%;background:#7c8594;flex:none}
+.account-group-heading[data-rank="0"]::before{background:var(--bad)}
+.account-group-heading[data-rank="1"]::before,.account-group-heading[data-rank="2"]::before{background:var(--warn)}
+.account-group-heading[data-rank="3"]::before{background:var(--good)}
+.account-group-count{color:#9ca5b2;font-size:9.5px;font-weight:500;font-variant-numeric:tabular-nums;padding:0 6px;border-radius:999px;background:#191b1f;border:1px solid #333740;line-height:1.6}
+
+.account{border-bottom:1px solid var(--line-soft)}
+.account:last-child{border-bottom:0}
+.account-row{padding:9px 12px;min-height:54px;cursor:pointer;transition:background .1s}
+.account-row:hover{background:var(--panel-hover)}
+.account.open .account-row{background:#23262b}
+.account.picking-row .account-row{background:#d6a15d12}
+
+/* Col 1: Account name */
+.name{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding-left:12px}
+.account-row .name::before{content:'▸';font-size:9px;position:absolute;left:0;top:2px;color:#7f8895;transition:transform .12s}
+.account.open .name::before{content:'▾';color:#b5beca}
+.account-identity{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.account-email{display:inline-block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:11.5px;line-height:1.45;cursor:copy;border-radius:3px;transition:color .12s,background .12s}
+.account-email:hover .account-local{color:#fff;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.account-email:hover .account-domain{color:#b6c1d1}
+.account-email.is-copied .account-local,.account-email.is-copied .account-domain{color:var(--good)}
+.copy-badge{flex:none;font-size:8.5px;font-weight:600;line-height:1.4;padding:0 5px;border-radius:4px;color:var(--good);background:#7cc0931c;border:1px solid #7cc09355;white-space:nowrap}
+.account-local{color:#e6ebf2}
+.account-domain{color:#8a95a5;font-weight:400}
+.account-plan{flex:none;color:#a5b0bf;font-size:8.5px;font-weight:500;line-height:1.4;padding:0 4px;border-radius:4px;background:#2c3038;border:1px solid #3a3f49}
+.account-meta{display:flex;align-items:center;gap:5px;min-width:0}
+.weekly-reset{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;line-height:1.45;color:#8993a0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.weekly-reset.soon{color:#d5b47c}
+.account-note-edit{flex:none;font-size:9px;line-height:1.35;padding:0 5px;border-radius:4px;border-color:#32363e;color:#858f9c;background:#1b1d21}
+.account-note-edit:hover:not(:disabled){color:var(--text);border-color:#4b515c}
+.account-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-size:10px;line-height:1.4}
+
+/* Col 2: Per-account proxy selector */
+.proxy-cell{display:flex;align-items:center;min-width:0}
+.proxy-btn{display:inline-flex;align-items:center;gap:4px;width:auto;max-width:84px;height:22px;padding:0 6px;border-radius:5px;border:1px solid #353a43;background:#1b1d21;color:#c7cfd9;font-size:9.5px;line-height:1;text-align:left}
+.proxy-btn .dot{width:6px;height:6px}
+.proxy-btn:hover:not(:disabled){border-color:#535b69;background:#272b33;color:#fff}
+.proxy-btn.is-bound{border-color:#3a4b44;background:#7cc09310;color:#dce9e0}
+.proxy-btn.is-bound-bad{border-color:#743f3f;background:#ed938c14;color:#f5c2bd}
+.proxy-btn.is-direct{border-color:#444b57;background:#ffffff08;color:#b8c2d0}
+.proxy-btn.is-picking{border-color:var(--accent);background:#d6a15d1f;color:#ffe0b2}
+.proxy-btn-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:0}
+.proxy-btn-caret{font-size:8px;color:#7e8795;flex:none}
+
+/* Floating proxy picker popover */
+.proxy-popover{position:fixed;z-index:50;min-width:236px;max-width:290px;padding:5px;border:1px solid #444a55;border-radius:8px;background:#23262c;box-shadow:0 12px 32px #000b;display:flex;flex-direction:column;gap:2px}
+.proxy-popover[hidden]{display:none}
+.proxy-pop-head{padding:4px 8px 5px;border-bottom:1px solid #31353e;margin-bottom:2px;font-size:10px;color:#99a3b0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proxy-pop-head b{color:var(--text)}
+.proxy-pop-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--text);font-size:10.5px;text-align:left}
+.proxy-pop-item:hover:not(:disabled){background:#ffffff0d;border-color:#3c424d}
+.proxy-pop-item.is-selected{background:#d6a15d1a;border-color:#d6a15d55;color:#f8dbb0}
+.proxy-pop-main{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
+.proxy-pop-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.proxy-pop-meta{font-size:9.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.proxy-pop-sep{height:1px;background:#31353e;margin:3px 4px}
+
+/* Col 3: Usage meters */
+.usage{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+.usage-meters{display:grid;grid-template-columns:repeat(2,39px);align-items:center;gap:5px;width:100%}
+.usage-empty{color:var(--subtle)}
+.quota-meter{--meter:var(--good);display:inline-flex;flex-direction:column;gap:3px;width:39px;font-variant-numeric:tabular-nums}
+.quota-meter.full{--meter:#ffbb45}
+.quota-meter.exhausted{--meter:var(--bad)}
+.quota-caption{display:flex;align-items:baseline;justify-content:space-between;gap:2px;line-height:1.2;white-space:nowrap}
+.quota-label{color:#8993a0;font-size:8.5px;white-space:nowrap}
+.quota-value{color:#d5dae1;font-size:10px;font-weight:500}
+.quota-meter.full .quota-value,.quota-meter.exhausted .quota-value{color:var(--meter)}
+.quota-track{height:3px;border-radius:2px;background:#343840;overflow:hidden}
+.quota-track i{display:block;width:calc(var(--p)*1%);height:100%;background:var(--meter);border-radius:inherit}
+.usage-cached{font-size:8.5px;color:#78818e;line-height:1.2}
+
+/* Col 4: Probe status + action buttons */
+.result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;color:var(--muted);font-size:10.5px}
+.status-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.status-main{line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.status-detail{line-height:1.4;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#858f9e}
+.pass{color:var(--good)}
+.fail{color:var(--bad)}
+.status-detail.fail{color:#cf8d87}
+.pending{color:var(--accent)}
+
+.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:nowrap;flex:none}
+.row-actions button{height:23px;padding:0 8px;font-size:10px;line-height:1;white-space:nowrap;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.row-actions .probe-check{width:23px;padding:0;border-color:transparent;font-size:14px;color:#8f98a6}
+.row-actions .probe-check:hover:not(:disabled){border-color:#3d424b;color:var(--text)}
+.probe-check.checking{animation:probe-spin 1s linear infinite}
+@keyframes probe-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.probe-check.checking{animation:none}}
+
+.row-actions .resume{border-color:#5a4a33;color:#e0b77d;background:#d6a15d10}
+.row-actions .resume:hover:not(:disabled){border-color:var(--accent);color:#f2cc92;background:#d6a15d20}
+.row-actions .resume.is-muted{border-color:#333842;color:#7f8896;background:transparent}
+.row-actions .resume.is-muted:hover:not(:disabled){border-color:#4d5563;color:var(--text);background:#ffffff08}
+.row-actions .resume:disabled{border-color:transparent;background:transparent}
+.row-actions .sign-out{border-color:#523a3d;color:#cf9691}
+.row-actions .sign-out:hover:not(:disabled){border-color:var(--bad);color:var(--bad);background:#ed938c14}
+.row-actions .sign-out.is-recommended{border-color:#8a4f4a;color:#ffb4ad;background:#ed938c1c;font-weight:500}
+.row-actions .sign-out.is-recommended:hover:not(:disabled){border-color:var(--bad);color:#ffd5d1;background:#ed938c30}
+.row-actions .sign-out:disabled{border-color:transparent}
+
+/* Col 5: Probe timestamp */
+.date{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;font-size:10px;text-align:right}
+.check-time{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.check-day{font-size:9px;color:#7a8492;line-height:1.35}
+.check-clock{font-size:10px;color:#aeb8c6;letter-spacing:.15px;line-height:1.35}
+
+/* Expanded probe history */
+.probe-history{margin:0 14px 10px;padding:4px 10px;border:1px solid var(--line-soft);border-radius:6px;background:var(--panel-alt);font-variant-numeric:tabular-nums}
+.probe-history-item{display:grid;grid-template-columns:130px 92px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #24272c;color:var(--muted);font-size:10px}
+.probe-history-item:last-child{border-bottom:0}
+.probe-history-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{padding:12px;color:var(--muted);font-size:11px}
+
+/* Dialogs */
+.note-dialog{width:min(400px,calc(100% - 28px));padding:16px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);box-shadow:0 16px 40px #0009}
+.note-dialog::backdrop{background:#0008}
+.note-dialog h2{font-size:13.5px;margin:0 0 4px}
+.note-dialog p{margin:0 0 10px;color:var(--muted);overflow-wrap:anywhere}
+.note-dialog textarea,.note-dialog input[type="text"]{display:block;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.note-dialog textarea{min-height:74px;resize:vertical}
+.field-stack{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.field-stack label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#b8c0cb}
+.note-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.signout-hint{margin:0 0 10px;color:#aeb7c4;font-size:11px;line-height:1.6}
+.note-dialog .danger{border-color:#6e4343;color:var(--bad)}
+.note-dialog .danger:hover:not(:disabled){border-color:var(--bad);background:#ed938c1a;color:#ffd0cc}
+
+/* Clash node picker dialog */
+.proxy-add-dialog{width:min(580px,calc(100% - 24px))}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.dialog-tabs{display:inline-flex;gap:4px;padding:2px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+.dialog-tab{font-size:10.5px;padding:3px 10px;border:0;border-radius:4px;color:var(--muted);background:transparent}
+.dialog-tab.is-active{background:#2d323b;color:var(--text);font-weight:500}
+.clash-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.clash-filters select,.clash-filters input[type="text"]{font:inherit;font-size:10.5px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);height:27px}
+.clash-filters select{max-width:190px;flex:0 1 auto}
+.clash-filters input[type="text"]{flex:1 1 150px;min-width:120px}
+.clash-front-check{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#aeb7c4;white-space:nowrap;cursor:pointer;user-select:none}
+.clash-regions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.region-pill{font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel-alt);color:var(--muted)}
+.region-pill:hover{border-color:#4e5664;color:var(--text)}
+.region-pill.is-active{border-color:#4c6e91;background:#79c0ff1a;color:#b8dbff;font-weight:500}
+.clash-node-list{max-height:300px;overflow:auto;border:1px solid var(--line-soft);border-radius:7px;background:var(--panel-alt);scrollbar-width:thin;scrollbar-color:#4b5058 transparent}
+.clash-node-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid #262930}
+.clash-node-row:last-child{border-bottom:0}
+.clash-node-row:hover{background:#ffffff06}
+.clash-node-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.clash-node-top{display:flex;align-items:center;gap:6px;min-width:0}
+.clash-node-badge{flex:none;font-size:8.5px;font-weight:600;padding:0 5px;border-radius:4px;background:#2b313a;color:#9eb0c4;border:1px solid #3a424e;line-height:1.45}
+.clash-node-badge.tw{background:#7cc09318;color:#8fd3a6;border-color:#7cc09344}
+.clash-node-badge.us{background:#79c0ff16;color:#92c8ff;border-color:#79c0ff40}
+.clash-node-name{font-size:11px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clash-node-meta{font-size:9.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.clash-node-add{flex:none;font-size:10px;padding:3px 10px;border-radius:5px;border-color:#3a5169;color:#9cc9f5;background:#79c0ff12;white-space:nowrap}
+.clash-node-add:hover:not(:disabled){border-color:var(--info);color:#d7ebff;background:#79c0ff24}
+.clash-node-add.is-added{border-color:#355240;color:var(--good);background:#7cc09312;opacity:1}
+.clash-tip{margin:8px 0 0;font-size:10px;color:#8e98a6;line-height:1.5}
+.proxy-exp-help{display:none}
+
+/* Empty proxy pool onboarding card */
+.proxy-grid .empty{grid-column:1 / -1}
+.onboarding-box{grid-column:1 / -1;border:1px dashed #3d4450;border-radius:8px;padding:11px 12px;background:linear-gradient(180deg,#1f2228 0%,#1a1d22 100%)}
+.onboarding-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.onboarding-title{font-size:11.5px;font-weight:600;color:var(--text)}
+.onboarding-env{font-size:9.5px;color:#98a3b3;padding:1px 7px;border-radius:999px;background:#262a32;border:1px solid #353b46}
+.onboarding-env.ok{color:#8fd3a6;border-color:#355240;background:#7cc09314}
+.onboarding-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.onboarding-step{display:flex;flex-direction:column;gap:5px;padding:8px 9px;border-radius:6px;background:var(--panel-alt);border:1px solid var(--line-soft)}
+.onboarding-step-head{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:#dce2ea}
+.onboarding-num{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;background:#d6a15d24;color:var(--accent);border:1px solid #d6a15d55;flex:none}
+.onboarding-step p{margin:0;font-size:10px;line-height:1.5;color:var(--muted)}
+.onboarding-btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:3px}
+.onboarding-btns button{font-size:10px;padding:3px 9px}
+.onboarding-btns .primary-btn{border-color:#3f6387;color:#b8dbff;background:#79c0ff1a;font-weight:500}
+.onboarding-btns .primary-btn:hover:not(:disabled){border-color:var(--info);color:#e2f1ff;background:#79c0ff2e}
+@media(max-width:680px){.onboarding-steps{grid-template-columns:1fr}}
+
+/* Probe principle dialog & Settings dialog */
+.help-dialog{width:min(560px,calc(100% - 24px))}
+.help-list{display:flex;flex-direction:column;gap:7px;margin:8px 0 10px;max-height:460px;overflow:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:#4b5058 transparent}
+.help-item{padding:8px 10px;border-radius:7px;background:var(--panel-alt);border:1px solid var(--line-soft)}
+.help-item.is-highlight{border-color:#5a4a33;background:#d6a15d0f}
+.help-item h3{margin:0 0 3px;font-size:11px;font-weight:600;color:#e6ecf5}
+.help-item.is-highlight h3{color:#f2cc92}
+.help-item p{margin:0;font-size:10.5px;line-height:1.62;color:#b8c2d0}
+.help-item ul{margin:3px 0 0;padding-left:16px;font-size:10.5px;line-height:1.65;color:#b8c2d0}
+.help-item li{margin:2px 0}
+.help-item b{color:#e6ebf2}
+.help-timeline{position:relative;margin:6px 0 2px;padding-left:14px;display:flex;flex-direction:column;gap:8px;border-left:2px solid #353b46}
+.help-tl-step{position:relative;padding:6px 8px;border-radius:6px;background:#181a1f;border:1px solid #2b2f38}
+.help-tl-step::before{content:'';position:absolute;left:-20px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
+.help-tl-step.is-good::before{background:var(--good)}
+.help-tl-step.is-good{border-color:#355240;background:#7cc0930d}
+.help-tl-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;font-size:10.5px;font-weight:600;color:#e4eaf3}
+.help-tl-tag{font-size:9px;font-weight:600;padding:0 5px;border-radius:4px;background:#2a2f39;color:#a5b4c8;border:1px solid #3b4250}
+.help-tl-step.is-good .help-tl-tag{background:#7cc0931c;color:#93d8ab;border-color:#7cc0934d}
+.help-tl-line{font-size:10px;line-height:1.58;color:#b3bdcb;margin:2px 0 0}
+.help-tl-line .tl-bad{color:var(--bad);font-weight:600}
+.help-tl-line .tl-fix{color:var(--good);font-weight:600}
+.settings-dialog{width:min(500px,calc(100% - 24px))}
+.settings-section{padding:9px 10px;border-radius:7px;background:var(--panel-alt);border:1px solid var(--line-soft);margin-bottom:8px}
+.settings-section h3{margin:0 0 7px;font-size:11px;font-weight:600;color:#d8e0eb}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.settings-section label{display:flex;flex-direction:column;gap:3px;font-size:10px;color:#aeb7c4}
+.settings-section label.inline-check{flex-direction:row;align-items:center;gap:6px;cursor:pointer;color:#cdd5e0;margin-bottom:6px}
+.settings-section input[type="number"],.settings-section select{display:block;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:10.5px}
+.settings-note{margin:4px 0 0;font-size:9.5px;color:#828c9a;line-height:1.45}
+@media(max-width:520px){.settings-grid{grid-template-columns:1fr}}
+
+/* Responsive tuning for NovaDesk's 740px window */
+@media(max-width:820px){
+  main{padding:12px 10px 24px}
+  .columns,.account-row{grid-template-columns:minmax(196px,1.38fr) 78px 78px minmax(186px,1.05fr) 56px;column-gap:8px;padding-left:10px;padding-right:10px}
+  .account-group-heading{padding-left:10px;padding-right:10px}
+  .proxy-btn{max-width:78px;padding:0 5px;font-size:9px}
+  .usage-meters{grid-template-columns:repeat(2,36px);gap:5px}
+  .quota-meter{width:36px}
+  .result{gap:6px}
+  .row-actions{gap:4px}
+  .row-actions button{padding:0 6px;font-size:9.5px;height:22px}
+  .row-actions .probe-check{width:20px}
+  .probe-history{margin:0 10px 10px}
+}
+@media(max-width:680px){
+  main{padding:10px 8px 22px}
+  .columns,.account-row{grid-template-columns:minmax(164px,1.4fr) 72px 74px minmax(166px,1.05fr) 52px;column-gap:6px;padding-left:8px;padding-right:8px}
+  .account-group-heading{padding-left:8px;padding-right:8px}
+  .proxy-btn{max-width:72px;height:21px;padding:0 5px;font-size:8.5px}
+  .usage-meters{grid-template-columns:repeat(2,34px);gap:4px}
+  .quota-meter{width:34px}
+  .result{gap:5px}
+  .row-actions{gap:3px}
+  .row-actions button{padding:0 5px;font-size:9px;height:21px}
+  .row-actions .probe-check{width:19px;font-size:13px}
+  .relay-panel,.proxy-panel{padding:9px 10px}
+  .relay-actions{gap:8px}
+  .relay-meta{gap:4px 10px}
+  .relay-help{margin-left:0}
+  .relay-record{grid-template-columns:124px 38px minmax(0,1fr) 44px;gap:7px}
+  .probe-history-item{grid-template-columns:116px 76px minmax(0,1fr);gap:6px}
+}
+@media(max-width:580px){
+  .connection{margin-left:0}
+}
+@media(max-width:560px){
+  .list{overflow-x:auto}
+  .columns,.account-row,.account-group-heading{min-width:560px}
+}
+</style>
+
+<dialog id="account-note-dialog" class="note-dialog" aria-labelledby="account-note-title">
+  <h2 id="account-note-title">账号备注</h2>
+  <p id="account-note-user"></p>
+  <textarea id="account-note-input" maxlength="200" aria-label="备注" placeholder="例如：恢复后再次出现探针异常" autofocus></textarea>
+  <div id="account-note-error" class="error" role="alert"></div>
+  <div class="note-buttons"><button type="button" id="account-note-cancel">取消</button><button id="account-note-save">保存</button></div>
+</dialog>
+
+<dialog id="account-signout-dialog" class="note-dialog" aria-labelledby="account-signout-title">
+  <h2 id="account-signout-title">确认退出登录</h2>
+  <p id="account-signout-user"></p>
+  <p class="signout-hint">将向 OpenAI 服务端吊销此 Codex 账号的 OAuth Token，在 NovaDesk 中停用并移入「需要重新登录」分组（保留备注、代理绑定和探针历史，之后可直接重新登录）。仅影响当前这一行，同邮箱的其他工作空间不受影响。</p>
+  <div id="account-signout-error" class="error" role="alert"></div>
+  <div class="note-buttons"><button type="button" id="account-signout-cancel">取消</button><button type="button" id="account-signout-confirm" class="danger">确认退出</button></div>
+</dialog>
+
+<dialog id="proxy-add-dialog" class="note-dialog proxy-add-dialog" aria-labelledby="proxy-add-title">
+  <div class="dialog-head">
+    <h2 id="proxy-add-title">添加出口代理</h2>
+    <div class="dialog-tabs" role="tablist">
+      <button type="button" id="proxy-tab-clash" class="dialog-tab is-active" role="tab" aria-selected="true">Clash 订阅点选</button>
+      <button type="button" id="proxy-tab-manual" class="dialog-tab" role="tab" aria-selected="false">手动填地址</button>
+    </div>
+  </div>
+
+  <div id="proxy-pane-clash">
+    <div class="clash-filters">
+      <select id="clash-profile-filter" aria-label="按订阅筛选"><option value="">全部订阅</option></select>
+      <input type="text" id="clash-node-search" placeholder="搜索节点名 / 域名 / 净…" autocomplete="off">
+      <label id="clash-front-check-wrap" class="clash-front-check" title="勾选后自动挂接当前前置代理组" hidden><input type="checkbox" id="clash-use-front" class="toggle" checked>走当前前置</label>
+    </div>
+    <div id="clash-region-pills" class="clash-regions"></div>
+    <div id="clash-node-list" class="clash-node-list"><div class="empty">正在读取 Clash 订阅节点…</div></div>
+    <p class="clash-tip">点击右侧「+ 添加」自动分配空闲端口并热重载 Clash；推荐优先选 0 风险台湾家宽或美国原生 ISP，每口 ≤ 3 个号。</p>
+    <div id="proxy-clash-error" class="error" role="alert"></div>
+    <div class="note-buttons"><button type="button" id="proxy-clash-refresh">刷新节点列表</button><button type="button" id="proxy-clash-close">完成</button></div>
+  </div>
+
+  <div id="proxy-pane-manual" hidden>
+    <p>手动添加外部 HTTP / SOCKS5 代理地址到代理池。</p>
+    <div class="field-stack">
+      <label>名称<input type="text" id="proxy-add-name" maxlength="40" placeholder="例如：台湾家宽3号"></label>
+      <label>代理地址<input type="text" id="proxy-add-url" maxlength="200" placeholder="http://127.0.0.1:17909 或 socks5://127.0.0.1:17909"></label>
+      <label>备注（可选）<input type="text" id="proxy-add-note" maxlength="80" placeholder="例如：独享静态住宅"></label>
+    </div>
+    <div id="proxy-add-error" class="error" role="alert"></div>
+    <div class="note-buttons"><button type="button" id="proxy-add-cancel">取消</button><button type="button" id="proxy-add-save">保存</button></div>
+  </div>
+</dialog>
+
+<dialog id="account-custom-proxy-dialog" class="note-dialog" aria-labelledby="account-custom-proxy-title">
+  <h2 id="account-custom-proxy-title">指定自定义代理</h2>
+  <p id="account-custom-proxy-user"></p>
+  <div class="field-stack">
+    <label>代理地址（留空则跟随默认，填 direct 则直连）<input type="text" id="account-custom-proxy-input" maxlength="200" placeholder="http://127.0.0.1:17901"></label>
+  </div>
+  <div id="account-custom-proxy-error" class="error" role="alert"></div>
+  <div class="note-buttons"><button type="button" id="account-custom-proxy-cancel">取消</button><button type="button" id="account-custom-proxy-save">确定指定</button></div>
+</dialog>
+
+<dialog id="probe-help-dialog" class="note-dialog help-dialog" aria-labelledby="probe-help-title">
+  <h2 id="probe-help-title">防降智助手怎么用？原理与实测经验</h2>
+  <p>用大白话讲清楚：怎么查出变傻的号、怎么拦住不让它干活、以及怎么防降智和救号。</p>
+  <div id="probe-help-body" class="help-list"></div>
+  <div class="note-buttons"><button type="button" id="probe-help-timeline">踩坑时间线</button><button type="button" id="probe-help-settings">打开设置</button><button type="button" id="probe-help-close">知道了</button></div>
+</dialog>
+
+<dialog id="timeline-dialog" class="note-dialog help-dialog" aria-labelledby="timeline-title">
+  <h2 id="timeline-title">为什么做这个插件？完整踩坑与演进时间线</h2>
+  <p>从多号叠加凑额度、突然感觉变傻，到一路踩坑最终实现连续 0 降智的完整来龙去脉。</p>
+  <div id="timeline-body" class="help-list"></div>
+  <div class="note-buttons"><button type="button" id="timeline-to-help">看原理说明</button><button type="button" id="timeline-close">关闭</button></div>
+</dialog>
+
+<dialog id="settings-dialog" class="note-dialog settings-dialog" aria-labelledby="settings-title">
+  <h2 id="settings-title">插件设置</h2>
+  <p>保存后立即生效（写入本机 <code>quota-guard-profile.json</code>，无需手改配置或重启插件）。</p>
+  <div class="settings-section">
+    <h3>防降智探针与分流规则</h3>
+    <div class="settings-grid">
+      <label>单出口最多绑定账号数<input type="number" id="set-max-per-proxy" min="1" max="20" value="3"></label>
+      <label>探针通过有效期 / 检查间隔（分钟）<input type="number" id="set-probe-interval" min="1" max="120" value="5"></label>
+    </div>
+    <div class="field-stack" style="margin-top:8px;margin-bottom:0">
+      <label>探针模型<input type="text" id="set-probe-model" maxlength="80" placeholder="codex/gpt-6.1-sol"></label>
+      <label>探针校验题（禁用联网与工具）<textarea id="set-probe-prompt" style="min-height:54px" maxlength="400"></textarea></label>
+      <label>满血标准答案（完全匹配才通过）<input type="text" id="set-probe-answer" maxlength="80" placeholder="高市早苗"></label>
+    </div>
+  </div>
+  <div class="settings-section">
+    <h3>Clash 链式前置（可选）</h3>
+    <label>新增节点默认走的前置代理 / 策略组<select id="set-pool-dialer"><option value="">无（节点直出）</option></select></label>
+    <p class="settings-note">仅当你在 Clash 中使用前置中转（链式代理）时选择；普通直连节点保持「无」即可。</p>
+  </div>
+  <div class="settings-section">
+    <h3>第三方中转探针（可选）</h3>
+    <label class="inline-check"><input type="checkbox" id="set-relay-enabled" class="toggle">启用中转供应商持续探针</label>
+    <div id="set-relay-fields" class="settings-grid" hidden>
+      <label>NovaDesk 供应商<select id="set-relay-provider"><option value="">请选择…</option></select></label>
+      <label>探针模型名<input type="text" id="set-relay-model" maxlength="60" placeholder="gpt-6.1-sol"></label>
+      <label style="grid-column:1 / -1">面板显示标题<input type="text" id="set-relay-title" maxlength="40" placeholder="例如：中转探针"></label>
+    </div>
+  </div>
+  <div id="set-sync-section" class="settings-section" hidden>
+    <h3>订阅定时同步</h3>
+    <label>后台自动同步间隔（分钟）<input type="number" id="set-sync-interval" min="5" max="720" value="30"></label>
+    <p id="set-sync-note" class="settings-note"></p>
+  </div>
+  <div id="settings-error" class="error" role="alert"></div>
+  <div class="note-buttons"><button type="button" id="settings-cancel">取消</button><button type="button" id="settings-save">保存并生效</button></div>
+</dialog>
+
+<div id="proxy-popover" class="proxy-popover" role="menu" hidden></div>
+
+<main>
+  <header>
+    <div class="header-left">
+      <h1>防降智助手</h1>
+      <button type="button" id="probe-help-btn" class="help-circle" aria-label="探针工作原理与实测经验" title="大白话说明：怎么查降智、怎么拦请求、多久查一次与养号经验">?</button>
+      <button type="button" id="timeline-btn" class="timeline-pill-btn" title="查看这个插件从一开始到连续 0 降智的完整踩坑时间线">踩坑时间线</button>
+    </div>
+    <div class="header-right">
+      <button type="button" id="settings-btn" title="配置每口上限、探针题目/间隔、前置代理与中转监测" disabled>⚙ 设置</button>
+      <button id="refresh" disabled>刷新状态</button>
+    </div>
+  </header>
+  <div class="bar">
+    <label><input id="enabled" class="toggle" type="checkbox" disabled>订阅探针监控</label>
+    <label title="跳过已知掉线的账号，固定账号暂停后也跳过"><input id="routing-filter" class="toggle" type="checkbox" disabled>路由前筛选</label>
+    <span class="bar-hint">Codex 专属 · 新增账号自动监控</span>
+    <span id="connection" class="connection" role="status">正在连接…</span>
+  </div>
+  <div id="error" class="error" role="alert"></div>
+
+  <section id="relay-panel" class="relay-panel" aria-label="中转探针" hidden>
+    <div class="relay-top">
+      <div class="relay-heading"><h2 id="relay-title">中转探针</h2><span id="relay-status" class="relay-status" role="status">正在读取…</span></div>
+      <div class="relay-actions"><label><input id="relay-bypass" class="toggle" type="checkbox" disabled>直接通过</label><label><input id="relay-enabled" class="toggle" type="checkbox" disabled>持续监测</label><label title="中转单会话达到 90 轮时，在正常回复结束时提前触发 Codex 原生自动压缩，避免撞 100 轮上限导致长任务中断（不影响 NovaDesk 真实用量统计）"><input id="relay-turn-switch" class="toggle" type="checkbox" disabled>百轮自动压缩</label><button id="relay-check" disabled>立即检查</button></div>
+    </div>
+    <div class="relay-meta"><span id="relay-model" class="relay-model">6.1 Sol / 轻度 / 每3分钟</span><span id="relay-last"></span><span id="relay-next"></span><details class="relay-help"><summary>说明</summary><p>开启“直接通过”后跳过中转检测，等待中的请求继续执行，不会记为检测成功。关闭“直接通过”后，探针未通过时，新的任务请求等待；通过后自动继续。关闭监测会取消等待中的请求。开启“百轮自动压缩”（默认勾选）后，中转单会话达到 90 轮时会自动触发 Codex 原生上下文压缩并继续当前任务，避免撞到 100 轮上限（已经满 100 轮的旧会话需先手动 /compact 一次）。订阅检查按原来的设置运行。历史保留1天。</p></details></div>
+    <p id="relay-reason" class="relay-reason" hidden></p>
+    <details class="relay-disclosure"><summary id="relay-history-label">历史记录</summary><div id="relay-history" class="relay-history"></div></details>
+  </section>
+
+  <section id="proxy-panel" class="proxy-panel" aria-label="出口代理池">
+    <div class="proxy-top">
+      <div class="proxy-heading">
+        <h2>出口代理池</h2>
+        <span id="proxy-summary" class="proxy-summary">正在读取…</span>
+        <button type="button" id="proxy-filter-chip" class="proxy-filter-chip" hidden></button>
+      </div>
+      <div class="proxy-actions">
+        <label id="proxy-front-wrap" class="proxy-front-wrap" title="一键切换出口池的前置中转链路" hidden>前置<select id="proxy-front-mode" class="front-select" aria-label="出口前置模式" disabled></select></label>
+        <label id="proxy-sync-auto-wrap" class="proxy-sync-auto" title="后台定时同步配置的订阅（仅节点参数变更时热重载 Clash，无变化零断流）" hidden><input id="proxy-sync-auto" class="toggle" type="checkbox" disabled>定时同步</label>
+        <button type="button" id="proxy-sync-tw" class="proxy-sync-btn" title="手动一键同步已配置的订阅并热重载 Clash" hidden disabled>同步订阅</button>
+        <button type="button" id="proxy-auto" class="proxy-auto-btn" title="仅对当前为「默认代理」的账号自动均衡分配出口，不影响已手动指定的账号" disabled>自动分配</button>
+        <button type="button" id="proxy-check" title="仅手动点击时检测出口 IP 与延迟，不定时自动测试" disabled>手动测速</button>
+        <button type="button" id="proxy-add" disabled>+ 添加代理</button>
+      </div>
+    </div>
+    <div id="proxy-pick-banner" class="proxy-pick-banner" hidden>
+      <span id="proxy-pick-text"></span>
+      <button type="button" id="proxy-pick-cancel">取消</button>
+    </div>
+    <div id="proxy-grid" class="proxy-grid"></div>
+    <div id="proxy-alerts" class="proxy-alerts"></div>
+  </section>
+
+  <section class="list" aria-label="Codex 订阅探针结果">
+    <div class="columns" aria-hidden="true"><span>账号</span><span>代理</span><span>用量</span><span>探针结果</span><span>探针时间</span></div>
+    <div id="cards"><div class="empty">正在读取…</div></div>
+  </section>
+</main>
+<script src="ui.js"></script>
+</html>

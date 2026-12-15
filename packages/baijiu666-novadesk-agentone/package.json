@@ -1,0 +1,50 @@
+{
+  "name": "@baijiu666/novadesk-agentone",
+  "version": "0.1.2",
+  "description": "novadesk provider for AgentOne (agent-one.dev). Sign in through the browser with a device code. Or import the token from an AgentOne desktop that is already signed in on this machine (Windows credential store, macOS Keychain, Linux Secret Service). The plugin sends agent-one-auto requests to the OpenAI-compatible gateway.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "README.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "registry-entry.json",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-auth",
+    "opencode-plugin",
+    "provider",
+    "agentone",
+    "agent-one"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "novadesk": {
+    "name": "AgentOne",
+    "providers": {
+      "agentone": {
+        "id": "agentone",
+        "name": "AgentOne",
+        "website": "https://www.agent-one.dev"
+      }
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQ1NiAxNTYgMjg4IDI4OCI+PHJlY3QgeD0iNDU2IiB5PSIxNTYiIHdpZHRoPSIyODgiIGhlaWdodD0iMjg4IiByeD0iNjQiIGZpbGw9IiMxMTE4MjciLz48cGF0aCBkPSJNIDQ4MCAxODAgTCA2NjAgMTgwIEwgNzIwIDI0MCBMIDcyMCA0MjAgTCA2NjAgNDIwIEwgNjAwIDM2MCBMIDU0MCAzNjAgTCA0ODAgNDIwIEwgNDgwIDE4MCBaIE0gNjAwIDM2MCBMIDY2MCAzNjAgTCA2NjAgMjQwIEwgNTQwIDI0MCBMIDU0MCAzMDAgTCA2MDAgMzAwIEwgNjAwIDM2MCBaIiBmaWxsPSIjZmZmZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4="
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baijiu666/novadesk-AgentOne.git"
+  }
+}

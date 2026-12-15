@@ -1,0 +1,46 @@
+{
+  "description": "NovaDesk provider plugin: free-pi (ad-funded free inference, incl. DeepSeek V4.1 Flash) with GitHub device-flow sign-in",
+  "files": [
+    "index.mjs",
+    "free-pi-core.mjs",
+    "README.md",
+    "assets/icon.png"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "auth",
+    "provider",
+    "free-pi",
+    "deepseek",
+    "llm",
+    "ai"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "maxConcurrency": 4,
+    "summary": {
+      "en": "free-pi: ad-funded free models (DeepSeek V4.1 Flash etc.) via GitHub sign-in",
+      "zh": "free-pi：GitHub 登录接入广告赞助的免费模型（DeepSeek V4.1 Flash 等）"
+    },
+    "name": "novadesk-free-pi",
+    "icon": "https://raw.githubusercontent.com/wawaTuna/novadesk-free-pi/main/assets/icon.png"
+  },
+  "main": "./index.mjs",
+  "name": "novadesk-free-pi",
+  "type": "module",
+  "version": "0.1.5",
+  "scripts": {
+    "test": "node tests/smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wawaTuna/novadesk-free-pi.git"
+  },
+  "homepage": "https://github.com/wawaTuna/novadesk-free-pi#readme",
+  "bugs": {
+    "url": "https://github.com/wawaTuna/novadesk-free-pi/issues"
+  }
+}
