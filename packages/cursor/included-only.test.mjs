@@ -1,4 +1,4 @@
-// novadesk-community/plugins#485: "Included usage only", novadesk's plugin
+// root462/NovaDesk-community-plugins#485: "Included usage only", novadesk's plugin
 // option (off by default). On, the included pools (Cursor Models and Other
 // Models; an Enterprise account's allowance) are what stops an account, and
 // On-demand and Total are shown only. Off, on-demand that can still pay keeps

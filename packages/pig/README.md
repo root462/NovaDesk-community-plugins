@@ -56,7 +56,7 @@ NovaDesk owns native home expansion, path separators, command detection, file ed
 
 ## Development
 
-The runtime module is a single file, without imports, runtime dependencies or install hooks. `package.json` declares `novadesk.agent` and no `main`, following the [community Agent convention](https://github.com/novadesk-community/plugins#agents) and [public contract](https://usenovadesk.ai/docs/plugins#agents).
+The runtime module is a single file, without imports, runtime dependencies or install hooks. `package.json` declares `novadesk.agent` and no `main`, following the [community Agent convention](https://github.com/root462/NovaDesk-community-plugins#agents) and [public contract](https://usenovadesk.ai/docs/plugins#agents).
 
 From `packages/pig` in a checkout of the community plugins repository, run the included unit tests with Bun:
 

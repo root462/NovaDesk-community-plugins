@@ -17,9 +17,9 @@ This package is MIT-licensed. Its protocol conclusions and engineering patterns 
 - https://github.com/Fish-under-sea/opencode-meoo-auth — MIT
 - Request-body budget/shrink strategy under the gateway's 1 MiB limit, and the `variants` declaration for reasoning tiers.
 
-## novadesk-community/plugins (scripts/opencode2.mjs)
+## root462/NovaDesk-community-plugins (scripts/opencode2.mjs)
 
-- https://github.com/novadesk-community/plugins — MIT
+- https://github.com/root462/NovaDesk-community-plugins — MIT
 - The OpenCode 2.x adapter is included byte for byte, as the community repository requires.
 
 This package does not read local browser cookie stores, create accounts, farm invites, or solve CAPTCHAs.

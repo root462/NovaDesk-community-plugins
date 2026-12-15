@@ -1,4 +1,4 @@
-// novadesk-community/plugins#354: every chat request's business record was
+// root462/NovaDesk-community-plugins#354: every chat request's business record was
 // named "novadesk session". Qoder's own client names an agent task by its
 // prompt, the first ten characters of it (qoder-agent-sdk's
 // AgentLifecycle: hdr → C6s), and so does the plugin now. Nothing that

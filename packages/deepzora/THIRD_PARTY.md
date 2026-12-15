@@ -6,7 +6,7 @@ MIT, copyright (c) 2026 SivanCola. See `LICENSE`.
 
 The host-exit restoration, reserved-credential protection, additional tests
 and dependency bundling follow the existing MIT-licensed
-[`reasonix-desktop` package at 907847b](https://github.com/novadesk-community/plugins/tree/907847b/packages/reasonix-desktop).
+[`reasonix-desktop` package at 907847b](https://github.com/root462/NovaDesk-community-plugins/tree/907847b/packages/reasonix-desktop).
 The Deepzora provider fields, Agent ID and configuration paths remain
 Deepzora-specific; it does not use the Reasonix adapter.
 

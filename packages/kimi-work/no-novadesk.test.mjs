@@ -1,4 +1,4 @@
-// novadesk-community/plugins#353: every request to Kimi went out with the
+// root462/NovaDesk-community-plugins#353: every request to Kimi went out with the
 // User-Agent "NovaDesk Kimi Work provider/<version>". Nothing sent names the
 // app now: agent-gw gets the headers Kimi's own Work client (the daimon)
 // sends, and the membership read the same User-Agent.

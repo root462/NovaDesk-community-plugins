@@ -158,7 +158,7 @@ remain optional in both login flows.
 
 ```sh
 bun test
-bun scripts/check.mjs gumloop    # in a novadesk-community/plugins checkout
+bun scripts/check.mjs gumloop    # in a root462/NovaDesk-community-plugins checkout
 ```
 
 Thanks to [vwfactory-dsh](https://github.com/cjj66619/vwfactory-dsh), whose

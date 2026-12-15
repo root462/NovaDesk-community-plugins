@@ -1,7 +1,7 @@
 # Community submission
 
 The community publishes packages by merging a pull request into
-[`novadesk-community/plugins`](https://github.com/novadesk-community/plugins). Submitting is just
+[`root462/NovaDesk-community-plugins`](https://github.com/root462/NovaDesk-community-plugins). Submitting is just
 that PR — no dashboard form, and no manual `npm publish`: merging to the registry's main
 branch bumps the version and **trusted publishing puts the package on npm automatically**,
 so `package.json`'s `version` must be release-ready when the PR lands. One PR adds three

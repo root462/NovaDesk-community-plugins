@@ -41,6 +41,6 @@ The host exports a no-op `onSignIn` lifecycle hook to be loaded by NovaDesk. It 
 
 页面只向 NovaDesk 申请按日用量。Bun 宿主另行读取本机插件选项、会话索引、已授权的 Codex 和 Claude Code 会话文件（含助手回复与工具事件）、网关用量、脱敏明细和插件调用时间。只在本机归类。宿主的空登录回调仅用于加载模块，不使用登录数据。生成的汇总文件权限为 0600，可在停用后删除。
 
-- 依据 [NovaDesk 插件文档](https://usenovadesk.ai/docs/zh/plugins) 的页面沙盒开发。参考 [每日用量卡](https://github.com/novadesk-community/plugins/tree/main/packages/day-card) 的图片导出与整图适配，以及 [Agent 办公室](https://github.com/novadesk-community/plugins/tree/main/packages/agent-office) 的宿主与页面通信。
+- 依据 [NovaDesk 插件文档](https://usenovadesk.ai/docs/zh/plugins) 的页面沙盒开发。参考 [每日用量卡](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/day-card) 的图片导出与整图适配，以及 [Agent 办公室](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/agent-office) 的宿主与页面通信。
 - 仅在需要新数据时由页面通过插件选项发起刷新。宿主无请求和响应处理逻辑。页面持有的周期可直接切换，重新打开时最多复用 15 分钟内的本地汇总。点刷新可强制重算。文件 page/edition.js 仅保存最近一批汇总，已排除出 Git 和发布包。没有上传行为。
 - 文件字段和 NovaDesk 自带的图像桥接会随版本变化。当前只实测了 macOS。

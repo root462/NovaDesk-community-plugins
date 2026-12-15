@@ -41,7 +41,7 @@ Keep a Changelog and the project uses semantic versioning.
 
 ### Changed
 
-- The package now ships from `novadesk-community/plugins` as
+- The package now ships from `root462/NovaDesk-community-plugins` as
   `@novadesk-community/opencode-atomcode-auth`, with separate OpenCode 1.x and
   2.x entry points.
 - Minimum NovaDesk version is now `0.1.2629`, which provides native provider
@@ -113,7 +113,7 @@ Keep a Changelog and the project uses semantic versioning.
 
 - Package name and layout are migration-ready for
   `@novadesk-community/opencode-atomcode-auth` under
-  `novadesk-community/plugins/packages/atomcode`.
+  `root462/NovaDesk-community-plugins/packages/atomcode`.
 - Minimum NovaDesk version is now `0.1.2563`; OpenCode loading remains supported
   but is explicitly experimental pending a real host-contract test.
 - Endpoint overrides are restricted to the exact `acs.atomgit.com` and

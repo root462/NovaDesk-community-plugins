@@ -1,4 +1,4 @@
-// novadesk-community/plugins#86: a Go request to /v1/generate said the
+// root462/NovaDesk-community-plugins#86: a Go request to /v1/generate said the
 // user's home as the working directory, outside a git repository, whatever
 // folder the agent worked in. The folder and the repository are the
 // agent's as novadesk tells them (x-novadesk-work-dir, percent-encoded, and

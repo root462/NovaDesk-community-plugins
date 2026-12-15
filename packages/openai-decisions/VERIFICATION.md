@@ -3,7 +3,7 @@
 ## Maintainer-requested revision — 2026-11-11
 
 The revision addresses the six requests in
-[the maintainer's review](https://github.com/novadesk-community/plugins/pull/762#issuecomment-6662604576).
+[the maintainer's review](https://github.com/root462/NovaDesk-community-plugins/pull/762#issuecomment-6662604576).
 
 - Authentication uses only the host's selected-account `getAuth` callback.
   The saved-key reader, keyless method and disk credential fixtures are removed.

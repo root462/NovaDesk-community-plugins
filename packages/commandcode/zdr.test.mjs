@@ -1,4 +1,4 @@
-// Zero Data Retention (novadesk-community/plugins#246): with the provider's
+// Zero Data Retention (root462/NovaDesk-community-plugins#246): with the provider's
 // "Zero Data Retention" switch on in novadesk, or CMD_ZDR=1 as for the CLI,
 // every request carries x-cmd-zdr: 1, the Provider API's and Go's
 // /v1/generate alike (command-code 1.74.1 sends it on both, captured

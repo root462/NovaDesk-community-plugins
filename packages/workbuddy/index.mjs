@@ -1324,7 +1324,7 @@ const FLAGGED = [
   [/Main branch \(you will usually use this for PRs\)/gi, "Main branch (usually the base for PRs)"],
   [/(?<!the )Codex CLI is an open source project led by OpenAI\./gi, "The Codex CLI is an open source project led by OpenAI."],
   // DeepSeek Harness (DSH) opens its system prompt with this line, which
-  // WorkBuddy refuses as 11128 (novadesk-community/plugins#279; the same
+  // WorkBuddy refuses as 11128 (root462/NovaDesk-community-plugins#279; the same
   // refusal traced in smart-open/TraeWorkAssistant#125). WorkBuddy matches
   // the line whole and exactly, so a comma is enough to pass: measured on
   // 2026-10-30 against copilot.tencent.com, one account, streamed, the line
@@ -1334,7 +1334,7 @@ const FLAGGED = [
   // runs here, and that name is what the rest of the prompt refers back to.
   [/You are an AI agent powered by DeepSeek Harness\.?/gi, "You are an AI agent, powered by DeepSeek Harness."],
   // A line WorkBuddy refuses in a long DeepSeek Harness chat, measured 400
-  // then 200 with this wording by tearslee (novadesk-community/plugins#291). The
+  // then 200 with this wording by tearslee (root462/NovaDesk-community-plugins#291). The
   // model can quote it back into an assistant message, which the move to
   // the user's instructions can't reach, so it is reworded in every message.
   [/Web GUI whose URL the runtime context names\.\s+When the user refers/gi, "Web GUI whose URL the runtime context names. The interface, when the user refers"],
@@ -2027,7 +2027,7 @@ function fitted(body) {
 const GROWTH_SEND = "chat_request_send"
 
 // withGrowth gives a WorkBuddy AI chat the extra_vars its own client sends
-// (novadesk-community/plugins#691): `growthEvent`, a JSON string holding an
+// (root462/NovaDesk-community-plugins#691): `growthEvent`, a JSON string holding an
 // array of growth events, and `initiator: "user"`. WorkBuddy AI 5.6.2's CLI
 // (codebuddy-lite-wb.mjs, reportChatRequestSendTelemetry) builds the
 // chat_request_send event as {eventCode, id: the conversation's id, extra:
@@ -2074,7 +2074,7 @@ function withGrowth(site, chat, conv, was = "") {
   return true
 }
 
-// ---- activity reports (novadesk-community/plugins#691) ----
+// ---- activity reports (root462/NovaDesk-community-plugins#691) ----
 //
 // WorkBuddy AI's desktop client reports each chat on POST /v2/report, an
 // array of events, and xxhhlk's capture of WorkBuddy AI 5.9.4 shows three
@@ -5411,7 +5411,7 @@ function enterpriseUsageOf(u) {
 // spareFree has the credits windows not count the models that cost none
 // (notModels): a model at x0.00 draws no credits, and with the credits
 // used up WorkBuddy still serves it (deepseek-v4.1-flash at 560 / 560,
-// novadesk-community/plugins#138, hheei). Counted, the window at 100% put
+// root462/NovaDesk-community-plugins#138, hheei). Counted, the window at 100% put
 // the account last, and behind every other, for its free models too. A
 // model free only some hours (a night promotion) is not free here, as in
 // the list (priceOf). A list that can't be read leaves the windows as they
@@ -6574,7 +6574,7 @@ function makePlugin(site) {
       // throws, not as failed answers: host.js answers a throwing hook to
       // novadesk as an error, whose wbCheckinFailed keeps the offline words
       // and novadesk's 1-minute backoff, where a returned failed waits the
-      // full 30 minutes (novadesk-community/plugins#149). checkinOf returns
+      // full 30 minutes (root462/NovaDesk-community-plugins#149). checkinOf returns
       // an outcome only for answers it read and classified.
       ...(site.ai ? {} : {
         async checkin(getAuth) {
@@ -7049,7 +7049,7 @@ const REFUSED_HINT =
 // error next: the person reading it, or the agent they paste it to. It goes
 // before the hint, never after, because novadesk's Routing page tells the hint
 // from WorkBuddy's own words by the error ending in it.
-const REFUSED_DOC = "https://github.com/novadesk-community/plugins/blob/main/packages/workbuddy/REFUSED.md"
+const REFUSED_DOC = "https://github.com/root462/NovaDesk-community-plugins/blob/main/packages/workbuddy/REFUSED.md"
 
 const REFUSED = /unapproved channel|illegal api invocation/i
 

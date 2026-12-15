@@ -39,7 +39,7 @@ for dir in packages/*/; do
     if [ -n "$GITHUB_ACTIONS" ] && [ -n "$NPM_TOKEN" ]; then
       echo "::error::$name@$version wasn't published with OIDC or NPM_TOKEN: the token may have expired (npm's write tokens last 90 days at most) or lost access to @novadesk-community. Replace the NPM_TOKEN secret (README, Publishing)."
     elif [ -n "$GITHUB_ACTIONS" ]; then
-      echo "::error::$name@$version wasn't published: this workflow isn't its Trusted Publisher on npmjs.com, or the trust allows npm stage publish only (the default since 2026-09-03): npm trust github $name --file publish.yml --repo novadesk-community/plugins --allow-publish (README, Publishing)."
+      echo "::error::$name@$version wasn't published: this workflow isn't its Trusted Publisher on npmjs.com, or the trust allows npm stage publish only (the default since 2026-09-03): npm trust github $name --file publish.yml --repo root462/NovaDesk-community-plugins --allow-publish (README, Publishing)."
     fi
     refused="$refused $name"
   fi

@@ -1208,7 +1208,7 @@ describe("plugin runtime: auth, loader, models, usage, security & race guards", 
     assert.match(await upgrade.text(), /MINIMAX_DESIGN_VERSION_CODE/)
   })
 
-  test("opencode 1.x and 2.x entry points conform to novadesk-community/plugins contract", async () => {
+  test("opencode 1.x and 2.x entry points conform to root462/NovaDesk-community-plugins contract", async () => {
     const entries = Object.entries(opencode1)
     assert.equal(entries.length, 2)
     for (const [name, fn] of entries) {

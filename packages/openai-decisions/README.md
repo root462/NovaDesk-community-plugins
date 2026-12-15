@@ -21,7 +21,7 @@ novadesk plugin login openai-decisions
 ```
 
 For an unpublished package or a source checkout, run from the root of
-`novadesk-community/plugins` instead:
+`root462/NovaDesk-community-plugins` instead:
 
 ```sh
 novadesk plugin add ./packages/openai-decisions

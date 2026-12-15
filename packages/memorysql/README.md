@@ -256,7 +256,7 @@ LLM 单测注入 mock 模型；真实模型 E2E 用 novadesk 网关上的 `workb
 
 ### 发布
 
-1. 包在 [novadesk-community/plugins](https://github.com/novadesk-community/plugins) 的 `packages/memorysql`；版本推到 `main` 后由仓库的发布流程打 tarball（`dist` 分支）并按需发布 npm，不需要手动 `npm publish`
+1. 包在 [root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins) 的 `packages/memorysql`；版本推到 `main` 后由仓库的发布流程打 tarball（`dist` 分支）并按需发布 npm，不需要手动 `npm publish`
 2. 上游开发副本在 [Logic647/MemorySQL](https://github.com/Logic647/MemorySQL) 的 `novadesk-plugin/`
 3. GitHub 仓库可加 topic `novadesk-plugin` → Discover → 非官方插件；进官方列表仍走 community 仓库的 registry PR
 

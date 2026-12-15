@@ -1,6 +1,6 @@
 // The models an account lists are the "app" scene's, which Qoder's app
 // shows and a request names, with any model only "chat" still lists kept
-// (novadesk-community/plugins#97). testdata/listing.json is a real account's
+// (root462/NovaDesk-community-plugins#97). testdata/listing.json is a real account's
 // /algo/api/v2/model/list on 2026-10-12 (its chat and app scenes): the app
 // lists Fast at 0.8× where chat lists Performance at 1.1×.
 import { afterEach, expect, test } from "bun:test"

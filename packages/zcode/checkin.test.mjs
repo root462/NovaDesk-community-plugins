@@ -1,5 +1,5 @@
 // auth.checkin claims the gift plans the app's marketing feed (touch)
-// offers for an account (novadesk-community/plugins#503). The feed and the
+// offers for an account (root462/NovaDesk-community-plugins#503). The feed and the
 // "already claimed" replies are real (#503's captures of 10-29 and 10-30,
 // touch-1030-wk.json, the 10-06 preview in usage.test.mjs); the code 0
 // claim reply has not been seen yet, so its fixture carries only the

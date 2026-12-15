@@ -593,7 +593,7 @@ var CATALOG_POLL_MS = 60000;
 var RUNS_PREVIEW = 5;
 var RUNS_MAX = 50;
 var DELETE_CONFIRM_MS = 3000;
-var ISSUE_NEW_URL = "https://github.com/novadesk-community/plugins/issues/new";
+var ISSUE_NEW_URL = "https://github.com/root462/NovaDesk-community-plugins/issues/new";
 var ISSUE_BODY_MAX = 60000;
 function issueURL() {
   const q = new URLSearchParams({

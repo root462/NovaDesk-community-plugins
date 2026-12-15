@@ -19,9 +19,9 @@ page for the five things Usage does not show:
 Everything else is convenience around those: daily and per-provider charts, 24-hour
 cache-hit and token curves, per-account detail for the remote side.
 
-Where [`@novadesk-community/page-usage`](https://github.com/novadesk-community/plugins/tree/main/packages/usage)
+Where [`@novadesk-community/page-usage`](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/usage)
 is a bridge-only glance at novadesk's summary totals, this page is the full board. Where
-[`page-usage-tree`](https://github.com/novadesk-community/plugins/tree/main/packages/page-usage-tree)
+[`page-usage-tree`](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/page-usage-tree)
 drills provider → account → model, this one puts quotas, costs and quality on one screen.
 
 ## Your own board
@@ -82,11 +82,11 @@ that `boot.js` resolves first.
 novadesk's bridge exposes a small set of reads — the bridge-only `usage` page uses just
 `usage:summary`. This board needs quotas, per-provider/per-day totals, a 7×24 heatmap,
 recent requests, TTFT and account detail; those are not in that summary. Like
-[`page-usage-tree`](https://github.com/novadesk-community/plugins/tree/main/packages/page-usage-tree),
+[`page-usage-tree`](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/page-usage-tree),
 it therefore runs a small local service that reads `usage.jsonl`.
 
 That service is a separate origin on `127.0.0.1`, outside novadesk's auth. The gate is the same
-model the community [`page-usage-tree`](https://github.com/novadesk-community/plugins/tree/main/packages/page-usage-tree)
+model the community [`page-usage-tree`](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/page-usage-tree)
 uses: the board page is served only on a loopback bind **and** a loopback `Host` — any
 non-loopback bind answers 403 for the page — and the service injects its token into the
 served HTML (`window.__KEY__`), so nobody types it. `/api/*` (except the two anonymous

@@ -51,7 +51,7 @@ const RUNS_MAX = 50;
 export const DELETE_CONFIRM_MS = 3000;
 
 /** 反馈问题：社区仓库的新建 issue 入口（同 package.json 的 bugs） */
-const ISSUE_NEW_URL = "https://github.com/novadesk-community/plugins/issues/new";
+const ISSUE_NEW_URL = "https://github.com/root462/NovaDesk-community-plugins/issues/new";
 /** GitHub issue 正文的字数上限是 65536，留出模板的余量 */
 const ISSUE_BODY_MAX = 60_000;
 

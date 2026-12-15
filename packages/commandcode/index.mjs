@@ -83,7 +83,7 @@ const NPM_OF = { "/chat/completions": CHAT, "/responses": RESPONSES, "/messages"
 // ---- models -------------------------------------------------------------------
 
 // THINK_OFF are the models the Provider API turns thinking off for at
-// reasoning_effort "off" (CHENJIAMIAN, novadesk-community/plugins#334, on a
+// reasoning_effort "off" (CHENJIAMIAN, root462/NovaDesk-community-plugins#334, on a
 // GOAT key: 0 reasoning tokens on each, where "none" is refused as no
 // option and thinking {"type":"disabled"} is ignored). Others, DeepSeek V4
 // Flash Fast and Kimi K3 among them, refuse "off" ("does not support
@@ -1144,7 +1144,7 @@ function noSurrogatePatterns(schema) {
 // generateBody is a chat completion request as the CLI asks
 // /v1/generate, with no structure, branch or status behind it. The
 // working directory and whether it is a git repository are the agent's as
-// novadesk tells them (place, yetone novadesk-community/plugins#86); untold,
+// novadesk tells them (place, yetone root462/NovaDesk-community-plugins#86); untold,
 // the CLI's config outside a git repository, in the user's home.
 function generateBody(chat, place = {}) {
   const system = []

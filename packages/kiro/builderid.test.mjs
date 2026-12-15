@@ -2,7 +2,7 @@
 // profile of its own, and Kiro won't list one for it; as the built-in
 // (novadesk 40102f74, #422), it is asked with the service profile kiro-cli and
 // the IDE use for Builder ID, so its own models are listed and served
-// (novadesk-community/plugins#16: a Kiro Student account was offered Auto
+// (root462/NovaDesk-community-plugins#16: a Kiro Student account was offered Auto
 // alone, where the built-in listed claude-opus-5.5 and claude-sonnet-5.5).
 import { test, expect, afterAll, beforeAll, afterEach } from "bun:test"
 import { homedir, tmpdir } from "node:os"

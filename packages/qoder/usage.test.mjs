@@ -125,7 +125,7 @@ test("snake_case fields, an expiry, units, and pools too thin to show", () => {
   expect(_internal.when(0)).toBeUndefined()
 })
 
-// novadesk-community/plugins#454 (chansee97): a Qoder CN trial whose plan's
+// root462/NovaDesk-community-plugins#454 (chansee97): a Qoder CN trial whose plan's
 // 300 credits are spent, with 245 of 1,100 add-on credits used, read 0% left
 // in Routing. Qoder spends the add-on credits once the plan's are gone, so
 // the account has 855 of 1,400 left.

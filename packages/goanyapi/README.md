@@ -43,4 +43,4 @@ bun test
 
 Tests are in `packages/goanyapi/tests`. Authentication tests use stubs, not live user credentials.
 
-Source of truth: [GoAnyAPI MCP](https://github.com/GoAnyAPI/goanyapi-mcp). NovaDesk community repository: [novadesk-community/plugins](https://github.com/novadesk-community/plugins).
+Source of truth: [GoAnyAPI MCP](https://github.com/GoAnyAPI/goanyapi-mcp). NovaDesk community repository: [root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins).

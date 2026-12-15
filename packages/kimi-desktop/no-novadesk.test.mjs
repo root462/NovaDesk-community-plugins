@@ -1,4 +1,4 @@
-// novadesk-community/plugins#356: the user's shared instructions went to the
+// root462/NovaDesk-community-plugins#356: the user's shared instructions went to the
 // model wrapped in <novadesk-kimi-shared-instructions>, so every prompt named
 // the app. The tag is neutral now, and a history that still carries the old
 // tag from earlier turns has it taken out, never sent twice.

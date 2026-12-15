@@ -504,7 +504,7 @@ test("accountHasWindows：没账号、不在目录、没有窗口都算没有—
 test("反馈问题：链接预填标题前缀与粘贴提示；正文含模板、环境与折叠的诊断 JSON", () => {
   setLang("zh");
   const u = new URL(issueURL());
-  expect(u.origin + u.pathname).toBe("https://github.com/novadesk-community/plugins/issues/new");
+  expect(u.origin + u.pathname).toBe("https://github.com/root462/NovaDesk-community-plugins/issues/new");
   expect(u.searchParams.get("title")).toBe("window-warmup: ");
   expect(u.searchParams.get("body")).toContain("复制问题内容");
   expect(issueURL().length).toBeLessThan(1000);

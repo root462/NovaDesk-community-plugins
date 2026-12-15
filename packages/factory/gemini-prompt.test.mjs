@@ -1,4 +1,4 @@
-// novadesk-community/plugins#1310: Codex (and Cindy's pi) on Factory's Gemini
+// root462/NovaDesk-community-plugins#1310: Codex (and Cindy's pi) on Factory's Gemini
 // models were refused with content_policy_rejected, while novadesk's own model
 // test of the same model passed. The test is a bare "hi"; Codex's request
 // carries its prompt and tools. novadesk hands the plugin a Responses or chat

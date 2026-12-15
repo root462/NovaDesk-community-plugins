@@ -1,4 +1,4 @@
-// novadesk-community/plugins#119 (psylch, plugin 0.1.26): Factory sells Opus
+// root462/NovaDesk-community-plugins#119 (psylch, plugin 0.1.26): Factory sells Opus
 // 5.5 Fast and Opus 5 Fast, and droid offers them, but the plugin had no
 // -fast model ("Factory: Not found."), and Opus 5.5 asked with speed "fast"
 // was served at standard speed with nothing said. The cases are droid

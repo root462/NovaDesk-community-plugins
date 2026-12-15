@@ -177,7 +177,7 @@ function authenticated(actual, key) {
 // for a new user who installed it on another drive than %APPDATA%'s
 // (D:\KimiData\daimon-share), and on any system when the user moves its
 // storage. A pointer Kimi wouldn't take leaves the default, as in Kimi
-// (novadesk-community/plugins#425).
+// (root462/NovaDesk-community-plugins#425).
 export function defaultKimiDirectory(home = os.homedir(), { platform = process.platform, appdata = process.env.APPDATA,
   read = file => { if (fs.statSync(file).size > 64 * 1024) throw Error('too large'); return fs.readFileSync(file, 'utf8'); } } = {}) {
   const P = platform === 'win32' ? path.win32 : path.posix;

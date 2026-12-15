@@ -11,7 +11,7 @@
 // close tag. Only a block that opens the text is taken; a tag later on, in
 // code the model writes, stays. Within the block, a close tag in Markdown
 // code (an inline span, or a fenced block) is the thinking's words, an
-// example written out, not its end (novadesk-community/plugins#176, as
+// example written out, not its end (root462/NovaDesk-community-plugins#176, as
 // novadesk's gateway reads it since #2634). The three tags are novadesk's
 // thoughtTags (yetone/novadesk#5106, plugins#777). Anthropic, Chat and
 // Responses replies, streamed or whole.

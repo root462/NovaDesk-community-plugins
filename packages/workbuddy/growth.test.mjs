@@ -1,6 +1,6 @@
 // WorkBuddy AI's client sends, in a chat's own body, extra_vars.growthEvent:
 // a JSON string of growth events holding a chat_request_send for the
-// conversation, and initiator "user" (novadesk-community/plugins#691). The
+// conversation, and initiator "user" (root462/NovaDesk-community-plugins#691). The
 // China build's chats go as before. Nothing leaves the machine.
 import { afterEach, expect, test } from "bun:test"
 import { WorkBuddyAIAuthPlugin, WorkBuddyAuthPlugin, _internal } from "./index.mjs"

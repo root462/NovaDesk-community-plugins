@@ -827,7 +827,7 @@ answered it 9074 even with the client's headers.
 - **Every other account's device (0.2.16, 15 digits since 0.2.30):** its
   own device id, in the shape Trae CN takes. Trae CN answered a claim on the
   plugin's 19-digit id 9074, while the same account and token on a
-  16-digit id were taken (novadesk-community/plugins#194). On 2026-11-05 it
+  16-digit id were taken (root462/NovaDesk-community-plugins#194). On 2026-11-05 it
   answered 16 digits 9074 too (plugins#709): with the plugin's own
   headers and body, the same token and account, seconds apart, the
   account's own 16-digit id got 9074 and a 15-digit one, even a random

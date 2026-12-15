@@ -50,7 +50,7 @@
 
 ## 0.5.3 — 2026-11-09
 
-浏览器登录的「开始前」预检与提示语（对应源仓库 issue #1「弹不出登陆界面，找不到chrome」，做法对齐 novadesk-community/plugins#825 对 inkstone 的修法）：
+浏览器登录的「开始前」预检与提示语（对应源仓库 issue #1「弹不出登陆界面，找不到chrome」，做法对齐 root462/NovaDesk-community-plugins#825 对 inkstone 的修法）：
 
 - **authorize 阶段就失败，不再先说「窗口已弹出」**：登录前的图形界面/浏览器预检放在 `authorize` 里、`opened: true` 之前；没有可用浏览器或 Linux 无 `DISPLAY`/`WAYLAND_DISPLAY` 时直接返回 `type: 'failed'`，错误在选登录方式时就可见，而不是拖到 callback。此前无预检、无条件返回 `opened: true` +「已弹出专用 Chrome 窗口」，正是社区 #825 批评的形状。
 - **单一 `requireBrowser()` helper**：浏览器定位与「找不到」文案只此一份，`authorize` 预检、登录、续期共用；`launch()` 的 ENOENT 分支复用同一文案，避免多处漂移。

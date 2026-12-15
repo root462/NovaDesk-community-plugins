@@ -246,7 +246,7 @@ This uses the existing `grok` provider's login, models and quota reporting;
 no extra plugin is needed. It applies to that provider's models when the
 upstream supports X search, not to Grok models served through Cursor or
 another provider. Report problems in
-[this repository](https://github.com/novadesk-community/plugins/issues).
+[this repository](https://github.com/root462/NovaDesk-community-plugins/issues).
 
 ## Models
 

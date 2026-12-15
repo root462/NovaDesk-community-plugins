@@ -6,7 +6,7 @@ Do not open a public issue for a credential leak, request-routing bypass, signat
 
 Use GitHub's private **Security advisories** flow for this repository:
 
-https://github.com/novadesk-community/plugins/security/advisories/new
+https://github.com/root462/NovaDesk-community-plugins/security/advisories/new
 
 Include the affected version, a minimal reproduction, impact, and any suggested mitigation. Remove access tokens, refresh tokens, OAuth state values, account identifiers, and personal paths from logs and screenshots.
 

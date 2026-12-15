@@ -1,4 +1,4 @@
-// Regression tests for the issues found in the novadesk-community/plugins#2179 review:
+// Regression tests for the issues found in the root462/NovaDesk-community-plugins#2179 review:
 // env-controlled binding, corrupt ledgers, lost concurrent writes, unread quota windows,
 // live vendor reads on every request, providers.json reads, and monthly renewals for
 // quarterly / yearly subscriptions.

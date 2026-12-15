@@ -543,7 +543,7 @@ export function statedDirectory(body, protocol) {
 // reply's message says that too; its status, type, headers and every other
 // field go as Zen sent them, and a reply that isn't JSON goes untouched.
 export const LIMIT_NOTE =
-  " (OpenCode Zen's free tier gives requests it doesn't take for OpenCode's own a small allowance a day, then this 429 until 00:00 UTC, while OpenCode itself can still be served from the same address. If OpenCode still works here, Zen is telling this agent's requests apart: report the agent and its version at https://github.com/novadesk-community/plugins/issues.)";
+  " (OpenCode Zen's free tier gives requests it doesn't take for OpenCode's own a small allowance a day, then this 429 until 00:00 UTC, while OpenCode itself can still be served from the same address. If OpenCode still works here, Zen is telling this agent's requests apart: report the agent and its version at https://github.com/root462/NovaDesk-community-plugins/issues.)";
 
 export async function limitSaid(response) {
   if (response.status !== 429) return response;

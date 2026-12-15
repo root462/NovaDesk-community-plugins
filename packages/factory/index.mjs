@@ -1268,7 +1268,7 @@ function dollars(cents) {
 
 // STANDARD_ONLY is the switch (novadesk's plugin options, off by default)
 // that keeps an account in routing only while its Standard usage lasts
-// (novadesk-community/plugins#349)
+// (root462/NovaDesk-community-plugins#349)
 const STANDARD_ONLY = "standard_only"
 
 // limitWindows turns the limits into windows: standard's by their span,

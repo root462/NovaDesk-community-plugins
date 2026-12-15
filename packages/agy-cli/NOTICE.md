@@ -2,7 +2,7 @@
 
 本包（`@novadesk-community/opencode-agy-cli-auth`，版本 0.1.0）源自 Antigravity 桥接插件
 `opencode-antigravity-bridge`，由 gitxm 整理为 `gitxm/yce-novadesk-agy` 后提交到
-novadesk-community/plugins（plugins#785），以 MIT 协议发布。**与上游无隶属关系。** 上游版权声明原样保留在 [LICENSE](LICENSE)，
+root462/NovaDesk-community-plugins（plugins#785），以 MIT 协议发布。**与上游无隶属关系。** 上游版权声明原样保留在 [LICENSE](LICENSE)，
 本仓新增部分的版权归 gitxm 与 yce。
 
 ## 1. 包与标识
@@ -11,7 +11,7 @@ novadesk-community/plugins（plugins#785），以 MIT 协议发布。**与上游
 |---|---|
 | npm 包名 | `@novadesk-community/opencode-agy-cli-auth` |
 | 版本 | `0.1.0` |
-| 仓库 | `https://github.com/novadesk-community/plugins`（`packages/agy-cli`） |
+| 仓库 | `https://github.com/root462/NovaDesk-community-plugins`（`packages/agy-cli`） |
 | NovaDesk provider ID | `agy-cli` |
 | 安装 | `novadesk plugin add @novadesk-community/opencode-agy-cli-auth` |
 | 原始仓库 | `https://github.com/gitxm/yce-novadesk-agy`（包名 `@novadesk-community/yce-novadesk-agy`、provider ID `yce-novadesk-agy`，均未发布到 npm） |
@@ -68,7 +68,7 @@ A1–A16、U1–U6 逐项并入。两边都有、且 `acb8d84` 写法更新的�
 
 ## 5. 包与文档层改动
 
-- 包名改为 `@novadesk-community/opencode-agy-cli-auth`，版本 `0.1.0`，`repository` 指向 novadesk-community/plugins 的 `packages/agy-cli`。
+- 包名改为 `@novadesk-community/opencode-agy-cli-auth`，版本 `0.1.0`，`repository` 指向 root462/NovaDesk-community-plugins 的 `packages/agy-cli`。
 - `novadesk.maxConcurrency` 与 `AGY_BRIDGE_MAX_PROCS` 默认值统一为 16。
 - `README.md`、`README.en.md` 整篇重写，`LICENSE` 追加本仓版权行。原仓库的 `HANDOFF.md` 不随包发布。
 - `NOTICE.md`（本文件）与 `LICENSE` 一并随包发布。

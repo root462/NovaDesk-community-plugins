@@ -1,4 +1,4 @@
-// novadesk-community/plugins#352: Command Code was told "novadesk" twice, as
+// root462/NovaDesk-community-plugins#352: Command Code was told "novadesk" twice, as
 // the Go catalog's User-Agent and as every /v1/generate request's
 // x-project-slug. Nothing that goes upstream names the app: the catalog is
 // asked as the CLI asks it (Node's fetch, "node") and the slug is the

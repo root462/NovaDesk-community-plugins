@@ -931,7 +931,7 @@ export const MclawAuthPlugin = async (input, options) => {
             // 预检先于任何副作用：没有图形界面（Linux 无 DISPLAY/WAYLAND）或找不到
             // Chromium 内核浏览器时，直接在这里失败。参照 inkstone 0.1.1 的
             // 修法——「窗口已弹出」这类话绝不能先说出去再在 callback 里报错
-            // （novadesk-community/plugins#825）。预检返回真正可用的浏览器路径：
+            // （root462/NovaDesk-community-plugins#825）。预检返回真正可用的浏览器路径：
             // 显式选择优先，否则自动发现；自动发现的路径只用于本次启动，
             // 绝不钉进账号——否则用户日后改 MCLAW_CHROME_PATH 会被旧路径挡住。
             let resolvedBrowser

@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 // 收录与可发现性回归。依据（novadesk 源码）：
-// - 社区插件靠 novadesk-community/plugins 的 registry.json 收录，novadesk 自己从 npm 取最新版
+// - 社区插件靠 root462/NovaDesk-community-plugins 的 registry.json 收录，novadesk 自己从 npm 取最新版
 //   （internal/plugin/market.go），发版无需同步清单；只有名称、图标、简介变化才改这条。
 // - 插件页搜索框把 [名称, 包名, 当前语言 summary, providers, npm 发布者] 拼成一串做小写子串匹配
 //   （internal/gui/assets/plugins.js 的 match，不分词）：所以 summary 必须带上用户会搜的词。
@@ -58,7 +58,7 @@ describe("registry.json 收录", () => {
 
   test("图标指向本仓库包内文件，不用个人仓库的 raw 地址", () => {
     expect(entry?.icon).toBe(
-      "https://raw.githubusercontent.com/novadesk-community/plugins/main/packages/window-warmup/page/icon.svg",
+      "https://raw.githubusercontent.com/root462/NovaDesk-community-plugins/main/packages/window-warmup/page/icon.svg",
     );
     expect(existsSync(join(pkgDir, "page", "icon.svg"))).toBe(true);
   });
@@ -74,7 +74,7 @@ describe("registry.json 收录", () => {
 
   test("README 提到作者与源码位置", () => {
     expect(readme).toContain("YangHonghang");
-    expect(readme).toContain("novadesk-community/plugins");
+    expect(readme).toContain("root462/NovaDesk-community-plugins");
   });
 });
 

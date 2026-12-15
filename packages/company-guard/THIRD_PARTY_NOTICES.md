@@ -1,6 +1,6 @@
 # Third-party sources
 
-- Word Guard, `@novadesk-community/middleware-word-guard` 0.1.1, MIT. The protocol layout and hook contract were used as a reference. Its existing `cases.json` and `scripts/middleware.mjs` were reused for verification. Source: https://github.com/novadesk-community/plugins/tree/main/packages/word-guard . License: `vendor/LICENSE.word-guard`.
+- Word Guard, `@novadesk-community/middleware-word-guard` 0.1.1, MIT. The protocol layout and hook contract were used as a reference. Its existing `cases.json` and `scripts/middleware.mjs` were reused for verification. Source: https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/word-guard . License: `vendor/LICENSE.word-guard`.
 - `@noble/hashes` 2.4.0, MIT. Only HMAC and SHA-256 are bundled in `vendor/hashes.js` and the generated middleware. Source: https://github.com/paulmillr/noble-hashes . License: `vendor/LICENSE.noble-hashes`.
 - esbuild 0.25.12, MIT, used only to create the local JavaScript bundle. It is not required in the installed plugin and is not a global installation. Source: https://github.com/evanw/esbuild .
 

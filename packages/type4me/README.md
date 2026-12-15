@@ -47,7 +47,7 @@ How agent plugins work: [usenovadesk.ai/docs/plugins#agents](https://usenovadesk
 
 The source lives at [kchen0x/novadesk-agent-type4me](https://github.com/kchen0x/novadesk-agent-type4me)
 and is copied to `packages/type4me` in
-[novadesk-community/plugins](https://github.com/novadesk-community/plugins).
+[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins).
 
 ```sh
 bun test                                # what connect returns

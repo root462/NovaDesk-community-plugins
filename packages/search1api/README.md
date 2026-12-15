@@ -221,7 +221,7 @@ commit `89b9cd5fd1c1c105d603768c14404873d697941f`, under MIT. The original
 Search1API copyright and license are retained in `LICENSE`.
 
 This replaces the external-package listing proposed in
-[#340](https://github.com/novadesk-community/plugins/pull/340). Source changes
+[#340](https://github.com/root462/NovaDesk-community-plugins/pull/340). Source changes
 are reviewed here and published by `@novadesk-community` through this
 repository's existing publishing workflow; see the root README. This package
 does not publish from the original repository's release workflow.

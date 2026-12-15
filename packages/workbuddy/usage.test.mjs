@@ -824,7 +824,7 @@ test("enterpriseUsageOf: no limit, no window; times it can't read are left out",
 
 // A model at x0.00 draws no credits, and with the credits used up
 // WorkBuddy still serves it: hheei's account at 560 / 560 was served
-// deepseek-v4.1-flash (novadesk-community/plugins#138). The credits window
+// deepseek-v4.1-flash (root462/NovaDesk-community-plugins#138). The credits window
 // leaves those models out (notModels), so novadesk doesn't put the account
 // last for them. One free only at night (a daily promotion) still counts.
 const FREE_CFG = () => ok({

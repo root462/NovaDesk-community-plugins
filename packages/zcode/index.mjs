@@ -997,7 +997,7 @@ async function unclaimed(s) {
 
 // CLAIMED_ALREADY is /billing/claim's body code for a plan the account
 // has claimed before: HTTP 200 {"code":1003,"msg":"target already
-// exists"} (novadesk-community/plugins#503, a real reply), the desktop
+// exists"} (root462/NovaDesk-community-plugins#503, a real reply), the desktop
 // app's manualClaimPlan.claim.failure.alreadyClaimed. CAPTCHA is its
 // answer to a claim without the Aliyun captcha attestation the ZCode app's
 // renderer makes: HTTP 400 {"code":3007,"msg":"captcha verify failed"}

@@ -17,7 +17,7 @@ test("is published as a repository tagged novadesk-plugin", () => {
 // The community's listing: name and where it lives (PUBLISHING.md, route B).
 test("is named and placed as a community page package", () => {
   assert.equal(pkg.name, "@novadesk-community/page-usage-tree");
-  assert.equal(pkg.repository.url, "git+https://github.com/novadesk-community/plugins.git");
+  assert.equal(pkg.repository.url, "git+https://github.com/root462/NovaDesk-community-plugins.git");
   assert.equal(pkg.repository.directory, "packages/page-usage-tree");
 });
 

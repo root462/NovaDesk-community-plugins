@@ -8,7 +8,7 @@ Window Warmup is a page plugin for [novadesk](https://usenovadesk.ai) that sends
 
 在 novadesk 窗口里按计划给指定供应商、账号和模型发一条短消息，用来提前开启下一轮额度（订阅）窗口。消息内容固定为 `hi`、`max_tokens: 16`，只当探活用，不可自定义；**每条消息都会真实发给所选模型并计费**。
 
-本插件是 novadesk 社区插件，源码在 [novadesk-community/plugins 的 packages/window-warmup](https://github.com/novadesk-community/plugins/tree/main/packages/window-warmup)，作者 [YangHonghang](https://github.com/YangHonghang)。
+本插件是 novadesk 社区插件，源码在 [root462/NovaDesk-community-plugins 的 packages/window-warmup](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/window-warmup)，作者 [YangHonghang](https://github.com/YangHonghang)。
 
 ## 安装
 
@@ -229,6 +229,6 @@ NovaDesk 内部用「候选 ID」区分同一供应商下的多把 key 和多个
 
 ## 发布与维护
 
-仓库在 [novadesk-community/plugins](https://github.com/novadesk-community/plugins) 的 `packages/window-warmup/`，插件页的条目登记在同一仓库的 `registry.json`（`kind: "page"`、`community: true`）。改代码走 PR：改版本号（`packages/window-warmup/package.json`）与改动放在同一个 PR，合并后仓库 CI 自动跑测试、把新版本打进 `dist` 分支，并把 npm 上没有的版本发布出去。`dist/` 入库，宿主直接加载它，发布流程不构建，改源码后要 `bun run build` 并一并提交。
+仓库在 [root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins) 的 `packages/window-warmup/`，插件页的条目登记在同一仓库的 `registry.json`（`kind: "page"`、`community: true`）。改代码走 PR：改版本号（`packages/window-warmup/package.json`）与改动放在同一个 PR，合并后仓库 CI 自动跑测试、把新版本打进 `dist` 分支，并把 npm 上没有的版本发布出去。`dist/` 入库，宿主直接加载它，发布流程不构建，改源码后要 `bun run build` 并一并提交。
 
 已安装的用户由 novadesk 自动更新（社区包一小时内），无需手动操作。`registry.json` 里这一条的名称、图标或中英文简介变化时，才需要单独提 PR 同步。

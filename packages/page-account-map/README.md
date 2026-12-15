@@ -87,7 +87,7 @@ node server.mjs
 ### Publishing to the NovaDesk Community Market / 发布到 NovaDesk 社区市场
 
 1. Push this repository to a public GitHub repository and add the **`novadesk-plugin`** repository topic (auto-discovered in NovaDesk's Plugins market).
-2. Optionally publish to npm (`npm publish`) or submit a listing entry with `"kind": "page"` to [`novadesk-community/plugins`](https://github.com/novadesk-community/plugins).
+2. Optionally publish to npm (`npm publish`) or submit a listing entry with `"kind": "page"` to [`root462/NovaDesk-community-plugins`](https://github.com/root462/NovaDesk-community-plugins).
 
 ## License
 

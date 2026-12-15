@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { defaultKimiDirectory } from './adapter.mjs';
 
 // Kimi's daimon folder on each system, as Kimi 3.2.21 finds it
-// (novadesk-community/plugins#425).
+// (root462/NovaDesk-community-plugins#425).
 const files = m => file => { if (!(file in m)) throw Object.assign(Error('ENOENT'), { code: 'ENOENT' }); return m[file]; };
 const win = { platform: 'win32', appdata: 'C:\\Users\\u\\AppData\\Roaming' };
 

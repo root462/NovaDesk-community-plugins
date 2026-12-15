@@ -25,7 +25,7 @@ Install it from novadesk's **Plugins › Discover**, or with `novadesk plugin ad
 
 ## When the 429 comes back anyway
 
-A `429 Resource has been exhausted` while novadesk still shows quota left, and while other requests on the same model and account go through (an agent's title request, say), is this refusal, not quota. Something else in that agent's system prompt is being matched. It is often text that isn't the agent's own: a custom prompt, or a plugin or extension that adds to the prompt (novadesk-community/plugins#1031 was a DeepSeek Harness plugin's injected prompt).
+A `429 Resource has been exhausted` while novadesk still shows quota left, and while other requests on the same model and account go through (an agent's title request, say), is this refusal, not quota. Something else in that agent's system prompt is being matched. It is often text that isn't the agent's own: a custom prompt, or a plugin or extension that adds to the prompt (root462/NovaDesk-community-plugins#1031 was a DeepSeek Harness plugin's injected prompt).
 
 To find it, replay the failing request with a short user message and take parts of the system prompt out, half at a time, until the 429 stops. Then add a distinctive phrase from the part that brought it back to `saidAs`, with a rewording that keeps its meaning, or change or remove that text where it comes from. This middleware changes only the lines and phrases it is given; it doesn't hide arbitrary prompts.
 

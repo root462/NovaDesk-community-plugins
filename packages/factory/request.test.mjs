@@ -1664,7 +1664,7 @@ test("adapting a system prompt's configuration section is idempotent", async () 
   expect(seen[1].body).toBe(seen[0].body)
 })
 
-// novadesk-community/plugins#302, the reporter's offline repro: the billing
+// root462/NovaDesk-community-plugins#302, the reporter's offline repro: the billing
 // header joined with the instructions after it, in one block or a string
 // system, loses only its own line.
 test("a billing header joined with instructions loses only its own line (#302)", async () => {

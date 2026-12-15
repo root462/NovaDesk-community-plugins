@@ -19,7 +19,7 @@
 
 ## 🏆 为什么是 fovea
 
-| | 整段历史重发 | agent 自带 `/compact` | [history-trim](https://github.com/novadesk-community/plugins/tree/main/packages/history-trim) | **fovea** |
+| | 整段历史重发 | agent 自带 `/compact` | [history-trim](https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/history-trim) | **fovea** |
 |---|:---:|:---:|:---:|:---:|
 | 旧工具输出留头尾、中间省略 | ❌ | ❌ 交给摘要 | ❌ 只折空白/去重 | ✅ |
 | 换话题时不携带旧上下文（saccade） | ❌ | 部分，打断式 | ❌ | ✅ |
@@ -47,7 +47,7 @@ novadesk plugin options fovea '{"state_marker":"<!-- fovea:state -->"}'
 装完在 novadesk 窗口 **Plugins › Fovea evidence** 打开证据页：粘贴你自己的请求 JSON，浏览器里现算前后差异（不联网、不保存正文）。想先看代码再装：
 
 ```sh
-git clone https://github.com/novadesk-community/plugins && bun test packages/fovea   # 31/31
+git clone https://github.com/root462/NovaDesk-community-plugins && bun test packages/fovea   # 31/31
 ```
 
 ---

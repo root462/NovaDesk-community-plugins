@@ -33,7 +33,7 @@ if (process.versions.bun) {
 } else for (const file of [...readdirSync('.').filter(f => f.endsWith('.mjs')), 'page/settings.js']) execFileSync(process.execPath, ['--check', file]);
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 if (pkg.name.startsWith('@novadesk-community/')) {
-  assert.equal(pkg.repository.url, 'git+https://github.com/novadesk-community/plugins.git');
+  assert.equal(pkg.repository.url, 'git+https://github.com/root462/NovaDesk-community-plugins.git');
   assert.equal(pkg.repository.directory, 'packages/respire-memory');
 }
 assert.equal(options().archive, true); assert.equal(pkg.novadesk.options.archive, true);

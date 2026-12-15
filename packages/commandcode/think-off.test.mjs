@@ -1,4 +1,4 @@
-// CHENJIAMIAN (novadesk-community/plugins#334): Command Code's Provider API
+// CHENJIAMIAN (root462/NovaDesk-community-plugins#334): Command Code's Provider API
 // turns a DeepSeek model's thinking off at reasoning_effort "off", its own
 // word: "none" is refused ('Invalid option: expected one of
 // "off"|"low"|"medium"|"high"|"xhigh"|"max"'), and so is "off" for a model

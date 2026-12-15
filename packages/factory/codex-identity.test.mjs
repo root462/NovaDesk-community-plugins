@@ -1,4 +1,4 @@
-// novadesk-community/plugins#1603 (gengyubo): Codex 0.172.0 through factory
+// root462/NovaDesk-community-plugins#1603 (gengyubo): Codex 0.172.0 through factory
 // 0.1.58 on deepseek-v4.1-flash-1017, every turn 400
 // content_policy_rejected in about 5s (the request and its retry with every
 // tool renamed). "harness" already went as runtime; Codex's prompt still

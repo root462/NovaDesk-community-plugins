@@ -1,6 +1,6 @@
 # Post-merge follow-up for Agent Office 0.2.0
 
-[PR #551 was approved and merged](https://github.com/novadesk-community/plugins/pull/551#issuecomment-6542153594). This follow-up addresses its nonblocking cold-scan performance and test-coverage notes. Version remains 0.2.0; no Release/tag or npm publication is performed here. The maintainer notes that the package owner's first npm publication must be manual.
+[PR #551 was approved and merged](https://github.com/root462/NovaDesk-community-plugins/pull/551#issuecomment-6542153594). This follow-up addresses its nonblocking cold-scan performance and test-coverage notes. Version remains 0.2.0; no Release/tag or npm publication is performed here. The maintainer notes that the package owner's first npm publication must be manual.
 
 ## Image-heavy initial scans
 
@@ -39,7 +39,7 @@ Full plugin suite: **167 passed, 0 failed**, 14 files. The original incremental 
 
 ## Mac WebKit CSP evidence
 
-[The maintainer did not reproduce the refusal on Linux WebKit build 2336](https://github.com/novadesk-community/plugins/pull/551#issuecomment-6541781777). The earlier README statement was too broad and is narrowed to this observed environment:
+[The maintainer did not reproduce the refusal on Linux WebKit build 2336](https://github.com/root462/NovaDesk-community-plugins/pull/551#issuecomment-6541781777). The earlier README statement was too broad and is narrowed to this observed environment:
 
 - macOS **15.7.9**, build **24G830**, arm64.
 - Playwright **1.56.1**, WebKit `browser.version()` **26.0**, installed build **2215**.

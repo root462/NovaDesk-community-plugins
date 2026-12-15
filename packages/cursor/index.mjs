@@ -675,7 +675,7 @@ function credits(plan, grants, ids, resets, now = Date.now(), baseOf = (id) => i
 
 // INCLUDED_ONLY is the switch (novadesk's plugin options, off by default)
 // that keeps an account in routing only while its included usage lasts
-// (novadesk-community/plugins#485): on, the included pools (Cursor Models and
+// (root462/NovaDesk-community-plugins#485): on, the included pools (Cursor Models and
 // Other Models; an Enterprise account's allowance) are what stops it, and
 // On-demand and Total are shown only, a budget with room or none at all
 // keeping nothing in routing. Off, on-demand that can still pay keeps it.

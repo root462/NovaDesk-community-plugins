@@ -101,6 +101,6 @@ The contract script's default mode temporarily creates/removes a provider and re
 
 The repository-root command `bun scripts/check.mjs nowledge-mem-agent` checks registry syntax/classification; its upstream checker skips Agent hook loading. Package tests and the optional host smoke cover behavior. See [VALIDATION.md](VALIDATION.md) for limits and mutation checks.
 
-References: [NovaDesk plugins](https://usenovadesk.ai/docs/zh/plugins), [gateway integration](https://usenovadesk.ai/docs/integrate), [community publishing](https://github.com/novadesk-community/plugins#publishing).
+References: [NovaDesk plugins](https://usenovadesk.ai/docs/zh/plugins), [gateway integration](https://usenovadesk.ai/docs/integrate), [community publishing](https://github.com/root462/NovaDesk-community-plugins#publishing).
 
 MIT license.

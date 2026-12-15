@@ -37,7 +37,7 @@ test("publication metadata matches the community repository provenance", async (
   const pkg = await Bun.file(new URL("./package.json", import.meta.url)).json();
   expect(pkg.repository).toEqual({
     type: "git",
-    url: "git+https://github.com/novadesk-community/plugins.git",
+    url: "git+https://github.com/root462/NovaDesk-community-plugins.git",
     directory: "packages/rhino9-ai",
   });
   expect(pkg.homepage).toBe("https://github.com/mikidaren/NovaDesk-Rhino");

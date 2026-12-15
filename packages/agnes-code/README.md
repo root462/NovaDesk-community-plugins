@@ -6,7 +6,7 @@
 
 ## 与 `agnes`（Agnes AI 国际版）的区别
 
-Agnes 在 registry 里有两个入口，都保留（[#614](https://github.com/novadesk-community/plugins/issues/614)）：
+Agnes 在 registry 里有两个入口，都保留（[#614](https://github.com/root462/NovaDesk-community-plugins/issues/614)）：
 
 | | 本包（`agnes-code`） | [agnes](../agnes)（`agnes`） |
 | --- | --- | --- |

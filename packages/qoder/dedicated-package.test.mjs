@@ -1,4 +1,4 @@
-// novadesk-community/plugins#2058 (wcqqq1214): a personal_ultra account's two
+// root462/NovaDesk-community-plugins#2058 (wcqqq1214): a personal_ultra account's two
 // dedicated credit packages showed in novadesk by their internal ids
 // (act-20261203-307, act-20261201-170) and with no expiry, while Qoder's own
 // panel said "SOTA Exclusive Credits — Expires on Dec 7, 2026" and "QBot

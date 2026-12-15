@@ -88,7 +88,7 @@ cookie）。
 平台对**单次请求里的图片**有硬性限制。体积与格式是 2026-11 早期在免费
 `Agents-A1 / intern-s2 / Sage-A1.5` 与付费 `deepseek-v4.1-flash /
 qwen3.8-27b / kimi-k2.6` 六个模型上一致的观察；张数 100 是**本地预检门槛**，
-依据 [#1303](https://github.com/novadesk-community/plugins/issues/1303) 报告人在
+依据 [#1303](https://github.com/root462/NovaDesk-community-plugins/issues/1303) 报告人在
 `Sage-S2.1-Flash` 上的实测（2026-11-18：9 张和 100 张内联被接受）：
 
 | 限制 | 数值 |
@@ -225,7 +225,7 @@ The platform caps the pictures of one request. The sizes and formats are the
 earlier (2026-11) observations, which agreed across six models — the free
 `Agents-A1 / intern-s2 / Sage-A1.5` and the paid `deepseek-v4.1-flash /
 qwen3.8-27b / kimi-k2.6`. The count of 100 is the **local preflight** threshold,
-based on the [#1303](https://github.com/novadesk-community/plugins/issues/1303)
+based on the [#1303](https://github.com/root462/NovaDesk-community-plugins/issues/1303)
 reporter's measurement on the official endpoint with `Sage-S2.1-Flash`
 (2026-11-18: 9 and 100 inline pictures accepted):
 

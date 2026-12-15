@@ -1398,7 +1398,7 @@ function addImage(images, p) {
 // ---- images over Kiro's size limit ---------------------------------------------------
 //
 // Kiro turns away an image whose Base64 is over 5 MiB, counted on the
-// encoded string, not the file (novadesk-community/plugins#428):
+// encoded string, not the file (root462/NovaDesk-community-plugins#428):
 //   messages.130.content.2.image.source.base64: image exceeds 5 MB maximum:
 //   5561904 bytes > 5242880 bytes (IMAGE_SIZE_EXCEEDED)
 // 5561904 is that image's Base64 length (4,171,428 bytes decoded), so the

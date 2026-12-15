@@ -114,7 +114,7 @@ export function manifest(baseUrl, models) {
     version: "0.2.0",
     description: "Adds the local NovaDesk gateway as a model provider: every model NovaDesk offers Pi-Desktop, with its multi-vendor routing, groups and fallback. 把本机 NovaDesk 网关加为模型服务。",
     author: "novadesk-community",
-    homepage: "https://github.com/novadesk-community/plugins/tree/main/packages/pi-desktop",
+    homepage: "https://github.com/root462/NovaDesk-community-plugins/tree/main/packages/pi-desktop",
     main: "manifest.json",
     contributes: { providers: providers(baseUrl, models) },
     permissions: ["provider.register"],

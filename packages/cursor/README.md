@@ -526,7 +526,7 @@ and stream output is unchanged.
 
 On OpenCode or older novadesk without `chatSearches`, Cursor's own web search
 and fetch are refused like its other tools (the temporary `web_search_test`
-option from [#635](https://github.com/novadesk-community/plugins/issues/635)
+option from [#635](https://github.com/root462/NovaDesk-community-plugins/issues/635)
 has been removed; users who previously turned it on with older novadesk need
 novadesk v0.1.5888 or later to keep Cursor's built-in search). To inspect a
 failed search Run, use **Wire trace** above.
@@ -540,7 +540,7 @@ subscription grants Bot access without a paid Cursor plan; see
 **Checkpoint resume** under **Plugin options** is on by default since
 0.2.57; `"checkpoint_resume": false` turns it off, which is 0.2.55's
 behavior. It comes from
-[#1402](https://github.com/novadesk-community/plugins/issues/1402) and
+[#1402](https://github.com/root462/NovaDesk-community-plugins/issues/1402) and
 jjaychen1e's probes on a real account, who then ran 0.2.56's test switch on
 a Cursor Enterprise account, directly and through novadesk's gateway: no
 checkpoint left unkept, the system prompt byte for byte across turns, and

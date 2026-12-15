@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // The tag goes upstream with the prompt, so it names neither the app nor
-// the vendor (novadesk-community/plugins#356). Turns written before 0.1.3 hold
+// the vendor (root462/NovaDesk-community-plugins#356). Turns written before 0.1.3 hold
 // the old tag; both are taken out, so a history never carries two copies.
 const BEGIN = '<shared-instructions>';
 const END = '</shared-instructions>';

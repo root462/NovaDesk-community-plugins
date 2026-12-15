@@ -18,7 +18,7 @@ set -eu
 
 dry=""
 [ "${1:-}" = "--dry-run" ] && dry=1
-repo=novadesk-community/plugins
+repo=root462/NovaDesk-community-plugins
 reg=https://registry.npmjs.org/
 export npm_config_registry="$reg"
 # npm trust needs npm 11.5 or later. Its 2FA waits for the browser only

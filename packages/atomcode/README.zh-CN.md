@@ -162,7 +162,7 @@ schema 过滤，以 `0600` 权限原子写入；只包含模型名、额度窗�
 3. 用同一账号运行官方 AtomCode 客户端的 `atomcode login`。若官方客户端也返回 401，更可能是上游账号风控，而不是插件。
 4. 提交 Bug 时附上诊断页生成的脱敏报告。不要提供 access token、refresh token、OAuth state、`plugin-auth.json`、邮箱、账号 ID 或未脱敏的用户目录。
 
-安全问题请按 [SECURITY.md](SECURITY.md) 私密报告；开发与审查约定见[社区插件指南](https://github.com/novadesk-community/plugins#write-your-own)。
+安全问题请按 [SECURITY.md](SECURITY.md) 私密报告；开发与审查约定见[社区插件指南](https://github.com/root462/NovaDesk-community-plugins#write-your-own)。
 
 ## 开发
 

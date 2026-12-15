@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test"
 import { _internal, OrcaTermAuthPlugin } from "./index.mjs"
 
-// novadesk-community/plugins#564 (ferocknew): a session's reply came out as the
+// root462/NovaDesk-community-plugins#564 (ferocknew): a session's reply came out as the
 // assistant's own action envelope, and another session's transcript ended with
 // OrcaTerm's output protocol. These are the reporter's literal bytes.
 const ANSWER = "## 一句话结论\n\n这个提交（2b40776，把案例模块改成「构造时注入数据库连接」的重构）xxxxxx....."

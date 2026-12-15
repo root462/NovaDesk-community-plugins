@@ -20,7 +20,7 @@ const CONFIG = 'https://www.kimi.com/apiv2/kimi.gateway.config.v1.ConfigService/
 // What Kimi's own Work client sends agent-gw (Kimi 3.2.20's daimon 0.6.10,
 // createDaimonKimiCodeRequestHeaders): the vendored Kimi Code's version as
 // "kimi-code-cli/<version>" (no daimon caller passes a suffix), and the
-// X-Msh device headers beside it (novadesk-community/plugins#353).
+// X-Msh device headers beside it (root462/NovaDesk-community-plugins#353).
 const KIMI_CODE_VERSION = '0.36.0';
 const DAIMON_VERSION = '0.6.10';
 const UA = 'kimi-code-cli/' + KIMI_CODE_VERSION;

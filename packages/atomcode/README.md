@@ -184,7 +184,7 @@ For a 401 during sign-in or provider testing:
 3. Try `atomcode login` with the official AtomCode client using the same account. If that also returns 401, the account is likely refused upstream rather than by this plugin.
 4. Open a bug report with the redacted report from the diagnostics page. Never include access tokens, refresh tokens, OAuth state, `plugin-auth.json`, email addresses, account IDs, or unredacted home-directory paths.
 
-Security issues should follow [SECURITY.md](SECURITY.md). Development and review expectations are in the [community plugin guide](https://github.com/novadesk-community/plugins#write-your-own).
+Security issues should follow [SECURITY.md](SECURITY.md). Development and review expectations are in the [community plugin guide](https://github.com/root462/NovaDesk-community-plugins#write-your-own).
 
 ## Development
 

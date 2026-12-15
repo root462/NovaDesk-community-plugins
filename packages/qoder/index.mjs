@@ -1075,7 +1075,7 @@ function modelInfo(raw) {
 // "chat" model the app no longer lists, after the model it followed there,
 // so a pick made before stays served. On 2026-10-12 the app listed Fast
 // (fast, 0.8×) where Performance (1.1×) had been, and chat still listed
-// Performance (novadesk-community/plugins#97). A listing with only one scene
+// Performance (root462/NovaDesk-community-plugins#97). A listing with only one scene
 // gives that one. Each key once: the app's entry wins.
 function sceneModels(listing) {
   const app = Array.isArray(listing?.app) ? listing.app : []
@@ -1595,7 +1595,7 @@ function typedUnions(schema) {
 // strategies, prices and thinking_config, which no client sends. While it
 // was sent whole, Qoder CN billed DeepSeek-Flash (dfmodel, whose entry
 // carries a minimal_version) as Auto at Auto's rate, and Kimi-K3.1-Pro
-// (none) as itself (novadesk-community/plugins#638, square-235); the entry
+// (none) as itself (root462/NovaDesk-community-plugins#638, square-235); the entry
 // is the likely cause, not confirmed on a Qoder CN account.
 // A model with no key of its own is refused: Qoder's worker sends a
 // request with none as "auto", which is never what was asked for.
@@ -3493,7 +3493,7 @@ function when(v) {
 // and account/teams/shared-add-on-credits: the soonest to expire first, the
 // plan's before add-on on the same day). So the account has left what
 // they have left together: a plan used up beside add-on credits is no
-// account used up (novadesk-community/plugins#454). The envelope's own
+// account used up (root462/NovaDesk-community-plugins#454). The envelope's own
 // totalUsagePercentage counts the dedicated packages in as well (6,511 of
 // 31,100 on #2058's account), which aren't spent in turn: each is spent
 // first only on its own model or agent.

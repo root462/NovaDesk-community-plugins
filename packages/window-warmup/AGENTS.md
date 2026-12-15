@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本包是 novadesk 社区插件「窗口预热（Window Warmup）」：在 novadesk 宿主进程里按计划向指定供应商 / 账号 / 模型发一条 `hi`（`max_tokens: 16`），提前开启订阅额度窗口。源码位于社区仓库 novadesk-community/plugins 的 `packages/window-warmup/`，作者 YangHonghang。用户可见行为、触发规则、去重与费用说明以 `README.md` 为准，改行为时同步更新 README。
+本包是 novadesk 社区插件「窗口预热（Window Warmup）」：在 novadesk 宿主进程里按计划向指定供应商 / 账号 / 模型发一条 `hi`（`max_tokens: 16`），提前开启订阅额度窗口。源码位于社区仓库 root462/NovaDesk-community-plugins 的 `packages/window-warmup/`，作者 YangHonghang。用户可见行为、触发规则、去重与费用说明以 `README.md` 为准，改行为时同步更新 README。
 
 ## 命令
 

@@ -77,4 +77,4 @@ Everything stays in the host's account store: the personal AK, the project AK, t
 
 ## License and third-party
 
-MIT. Protocol conclusions and engineering patterns were informed by MIT-licensed projects; see [THIRD_PARTY_NOTICES.md](https://github.com/novadesk-community/plugins/blob/main/packages/meoo/THIRD_PARTY_NOTICES.md). Not affiliated with Meoo. Use your own account and its own allowance.
+MIT. Protocol conclusions and engineering patterns were informed by MIT-licensed projects; see [THIRD_PARTY_NOTICES.md](https://github.com/root462/NovaDesk-community-plugins/blob/main/packages/meoo/THIRD_PARTY_NOTICES.md). Not affiliated with Meoo. Use your own account and its own allowance.

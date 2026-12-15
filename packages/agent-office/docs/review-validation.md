@@ -1,6 +1,6 @@
 # 0.2.0 review validation
 
-[PR #551](https://github.com/novadesk-community/plugins/pull/551) was approved at 3bf522f and merged on 2026-10-31. The results below record that repair. Nonblocking post-merge improvements and current validation are recorded in [follow-up validation](follow-up-validation.md). No release/tag is created or moved by these repairs.
+[PR #551](https://github.com/root462/NovaDesk-community-plugins/pull/551) was approved at 3bf522f and merged on 2026-10-31. The results below record that repair. Nonblocking post-merge improvements and current validation are recorded in [follow-up validation](follow-up-validation.md). No release/tag is created or moved by these repairs.
 
 ## Review blockers
 
@@ -40,7 +40,7 @@ The first read and a reset/replacement replay are O(file size). Normal JSONL pol
 
 ## Follow-up review: incremental JSONL
 
-[Follow-up review](https://github.com/novadesk-community/plugins/pull/551#pullrequestreview-5722086970) confirmed the previous blockers fixed and identified growing-log replay as the remaining blocker.
+[Follow-up review](https://github.com/root462/NovaDesk-community-plugins/pull/551#pullrequestreview-5722086970) confirmed the previous blockers fixed and identified growing-log replay as the remaining blocker.
 
 The scanner now keeps the file identity, byte offset, UTF-8 decoder, JSON framing and resumable reader state. Normal ticks never replay historical events. No-change ticks do not read the log; metadata-only updates refresh sidecars without reading JSONL. Codex thread titles also retain a cursor. First reads, truncation/replacement and detected rewrites rebuild state. Prefix/end guards add at most 128 old bytes per growing file, catching common truncate-and-regrow without scanning history.
 

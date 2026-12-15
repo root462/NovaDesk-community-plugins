@@ -951,7 +951,7 @@ export function onAccount(accountOrBody, ctx = {}) {
  * Combines NovaDesk's `Seat` telemetry (`account`, `known`, `learns`, `used`, `soon`, `pace`, `resting`, `tokens`)
  * with AgentCompass's subscription opportunity-cost and pre-reset surplus sprint economics.
  * Returns seat indexes `[0 .. seats.length - 1]` as required by `internal/middleware/points.go:232`
- * and `novadesk-community/plugins/scripts/middleware.mjs:order()`.
+ * and `root462/NovaDesk-community-plugins/scripts/middleware.mjs:order()`.
  */
 export const strategies = {
   agentcompass: orderSeatsByQuotaEconomics,

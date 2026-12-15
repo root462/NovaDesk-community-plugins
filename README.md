@@ -383,10 +383,10 @@ Agent skills for novadesk users, in `skills/<name>/SKILL.md`.
 In novadesk, they are first under Library › Market › Skills. Elsewhere:
 
 ```sh
-npx skills add novadesk-community/plugins --skill novadesk-setup
-npx skills add novadesk-community/plugins --skill novadesk-quota
-npx skills add novadesk-community/plugins --skill novadesk-sessions
-npx skills add novadesk-community/plugins --skill novadesk-api
+npx skills add root462/NovaDesk-community-plugins --skill novadesk-setup
+npx skills add root462/NovaDesk-community-plugins --skill novadesk-quota
+npx skills add root462/NovaDesk-community-plugins --skill novadesk-sessions
+npx skills add root462/NovaDesk-community-plugins --skill novadesk-api
 ```
 
 ## Use
@@ -528,7 +528,7 @@ three places: the pull request, the package's README and its registry
 that can't name a difference is not merged. Two entries for one channel
 that are both kept say in their READMEs and summaries what they share,
 such as one account's credit pool
-([#614](https://github.com/novadesk-community/plugins/issues/614)).
+([#614](https://github.com/root462/NovaDesk-community-plugins/issues/614)).
 
 ## Publishing
 
@@ -550,7 +550,7 @@ A version bump pushed to `main` ships itself, two ways
 
   ```sh
   npx npm@latest trust github <package> --file publish.yml \
-    --repo novadesk-community/plugins --allow-publish \
+    --repo root462/NovaDesk-community-plugins --allow-publish \
     --registry=https://registry.npmjs.org/ -y
   ```
 
