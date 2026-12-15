@@ -309,6 +309,168 @@
       },
       "latest": "0.1.85",
       "readme": "# @novadesk-community/opencode-zcode-auth\n\nZCode 是面向 NovaDesk / OpenCode 的 GLM 订阅供应商插件，按照 ZCode 官方客户端的方式登录并调用 Z.ai 与智谱的 GLM 模型。支持国际站 Z.ai、国内站 BigModel（智谱）、团队席位、免费 Start Plan 以及 ZCode 赠送活动套餐。\n\n| Provider ID | 说明 |\n| --- | --- |\n| `zcode` | Z.ai GLM Coding Plan、BigModel（智谱）GLM Coding Plan、ZCode Start Plan、团队套餐与赠送活动 |\n\n本包导出 `ZCodeAuthPlugin`。\n\n## 登录方式\n\n- **ZCode: Z.ai GLM Coding Plan / ZCode: BigModel（智谱）GLM Coding Plan**\n  - 通过 `zcode.z.ai` 打开与 ZCode 相同的浏览器登录流程，插件自动轮询直到完成，无需手动粘贴。\n  - 自动从账号默认项目读取或创建 `zcode-api-key`，请求发往 `api.z.ai/api/anthropic` 或 `open.bigmodel.cn/api/anthropic`。\n  - 若站点禁止复制密钥明文，插件会按 ZCode 4.0 的方式保存密钥位置，并通过短期项目访问令牌继续调用。\n  - 账号没有独立套餐时，会查找团队套餐席位；若仍不可用，则回退到 ZCode 免费 **Start Plan**。\n- **ZCode: Z.ai 国内 GLM Coding Plan**\n  - 对应 ZCode 3.18 及以上的国内登录流程（`zchat.z.ai`），与 `chat.z.ai` 账号相互独立。\n  - 通过绑定的 BigModel 账号读取 `zcode-api-key` 或团队席位；未绑定时使用 Start Plan。\n- **ZCode: 团队 GLM Coding Plan**\n  - 适用于同时拥有个人套餐与团队席位的账号，会询问站点并读取团队项目的 `zcode-team-api-key`。\n  - 作为独立账号保存为 `<email> (team)`，可与个人套餐同时使用；同时读取个人赠送套餐及其 `-Trial` 模型。\n- **ZCode 客户端登录**\n  - 读取本机 ZCode 桌面版已登录账号；每次请求会重新读取 `~/.zcode/v2` 中的凭据，跟随 ZCode 的续期、切换账号或团队套餐。\n  - 只读取与登录账号一致的凭据，不会把一个账号的凭据用于另一个账号。\n  - ZCode 3.18 及以上会用系统钥匙串加密凭据；仅添加登录时读取一次该密钥，并随登录状态保存。\n  - 读取失败或密钥被拒绝时，会提示重新添加该登录方式。\n- **GLM Coding Plan API Key**\n  - 直接粘贴 `<id>.<secret>` 密钥，并选择对应站点。\n  - API Key 只能使用 GLM Coding Plan；ZCode 的赠送活动与 Start Plan 需要 ZCode 会话，仅使用 API Key 的账号无法列出 `-Trial` 模型。\n  - 被拒绝（1113）的密钥会暂停请求十分钟，避免重复触发风控。\n\n## 请求路由与免费额度优先\n\n- 每次请求前会检查账号当前套餐，每 10 分钟以及每次读取用量卡片时刷新。\n- 有 GLM Coding Plan 时，请求默认走 Coding Plan；若赠送活动提供同一模型的额度，会额外列出 `<model>-Trial` 条目。\n- **免费额度优先（freeFirst）**：默认开启。普通模型会先消耗账号当前有效的赠送/活动额度，不足或不可用时再回退到 Coding Plan。可在 NovaDesk 的 Provider 编辑器 → Plugin options 中关闭。\n- 赠送活动的 `-Trial` 模型始终只消耗赠送额度，不会回退到 Coding Plan；余额耗尽时返回 429。\n- 赠送活动余额每 10 分钟刷新，提前判断是否还有可用额度；失败时尽量回退到 Coding Plan。\n\n## 并发与限流\n\n- 默认并发为 `3`（`maxConcurrency: 3`），可由 NovaDesk 的账号或 Provider 并发设置覆盖。\n- 收到 3008/3009/3010 并发限制时，会按 1 秒、2 秒间隔自动重试；仍失败则返回 429。\n- **Start Plan** 每个账号最多约 3 个并发请求，无法被 NovaDesk 队列覆盖时会由插件内部排队；同一台电脑所有账号合计最多 6 个 Start Plan 并发。\n- 请求排队最长 2 分钟，超时会返回说明原因的 429。\n- 连续并发拒绝会自动收窄该账号并发；触发 zcode.z.ai 的 405 防火墙限制时，Start Plan 会暂停三分钟（整个插件进程共享），Coding Plan 不受影响。\n\n## 模型\n\n模型列表优先读取 ZCode 官方配置（来自 `zcode.z.ai` 发布版本或本机较新的 ZCode 安装），缓存 10 分钟；读取失败时使用内置回退列表：\n\n| 模型 | 上下文 | 输出上限 | 思考等级 |\n| --- | --- | --- | --- |\n| GLM-5.3 | 1M | 128K | low, high, max |\n| GLM-5.3-Flash | 1M | 128K | low, high, max |\n| GLM-5.2 | 1M | 128K | none, high, max |\n| GLM-5-Turbo | 200K | 64K | none, high |\n\n- ZCode Start Plan 包含上述除 GLM-5.3 之外的模型；仅使用赠送套餐的账号只列出当前余额中实际可用的模型。\n- 有效赠送套餐中的模型会以 `<model>-Trial` 形式追加显示，便于明确选择消耗赠送额度。\n- 多个赠送套餐同时提供同一模型时，由服务端选择实际扣减的套餐，用量卡片会合并展示。\n\n## 用量卡片\n\n- 同时拥有 Coding Plan 与赠送套餐的账号会分别显示两者的额度窗口：先显示 Coding Plan 周期窗口，再显示各赠送套餐及其模型、到期时间。\n- 赠送套餐按模型名称优先展示（如 `GLM-5.1-Trial · Start Plan`），避免与 Coding Plan 混淆。\n- 支持读取套餐重置次数（5 小时窗口与每周窗口）与剩余次数，仅展示，不会自动使用重置。\n- 尚未开始的赠送套餐会显示开始时间；需在 ZCode 客户端中领取的套餐也会在卡片中提示。\n- 只有 API Key 或 ZCode 会话过期的账号会提示需要重新使用 ZCode 登录，才能读取赠送套餐与 `-Trial` 模型。\n\n## 每日领取\n\n- 在 NovaDesk「设置 › 每日签到」中开启 ZCode 后，每天为每个账号自动领取 ZCode 赠送套餐，也可通过 `novadesk accounts checkin` 立即触发。\n- 插件会定时检查 ZCode 活动 Feed，按服务端返回结果更新为已领取、已领取过、不符合条件、暂无活动或失败。\n- 若 ZCode 客户端要求验证码校验，插件不会尝试绕过，会提示在 ZCode 客户端中手动领取。\n- 领取结果按北京时间分日保存；遇到 429 会按服务端 `Retry-After` 或指数退避暂停该账号的领取。\n\n## 登录数据与安全\n\n- 登录信息保存在 OpenCode 的 `auth.json` 或 NovaDesk 的 `plugin-auth.json` 中，键名为 `zcode`。\n- 浏览器登录保存为 OAuth 条目；手动粘贴的 API Key 保存为 API 条目，并记录所属站点。\n- 插件不会写入 ZCode 自身的凭据存储；只有选择「ZCode 客户端登录」时才只读访问。\n- 可选的 `computer` 字段用于让 Start Plan 请求模拟指定平台环境，通常无需手动设置。\n\n## 注意事项\n\n- Start Plan 的会话令牌无法刷新，过期后需要重新使用 ZCode 登录。\n- 赠送套餐的 `-Trial` 模型需要有效的 ZCode 会话；仅粘贴 API Key 的账号无法获取。\n- 遇到 405 风控或账号并发受限时，可等待限制解除或降低并发后重试。\n- 遇到登录、模型或扣费异常时，请附带错误信息前往仓库反馈。\n\n## 许可\n\nMIT License。仓库：[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins)\n"
+    },
+    "@novadesk-community/page-day-card": {
+      "versions": {
+        "0.3.9": {
+          "file": "tgz/novadesk-community-page-day-card-0.3.9.tgz",
+          "integrity": "sha512-XcU0ZeOjRviGK1JFQKhkIBzmpEPou2jSbYaKzxb7SBOvtGUyeGSG+24XGtNTnzhwUocUiOmz8DdtYCSKu7edJQ==",
+          "time": "2026-12-15T09:41:56.480Z",
+          "manifest": {
+            "name": "@novadesk-community/page-day-card",
+            "version": "0.3.9",
+            "description": "每日用量卡（Day Card）：把一天、一周、一月或全部的 AI 用量打印成一张小票，显示费用、请求数、连续使用天数、日均倍数以及每个 Agent 和模型明细。",
+            "files": [
+              "page",
+              "README.md",
+              "NOTICE"
+            ],
+            "keywords": [
+              "novadesk",
+              "novadesk-page",
+              "usage",
+              "tokens",
+              "cost",
+              "card"
+            ],
+            "license": "MIT",
+            "repository": {
+              "type": "git",
+              "url": "git+https://github.com/root462/NovaDesk-community-plugins.git",
+              "directory": "packages/day-card"
+            },
+            "engines": {
+              "novadesk": ">=0.1.3427"
+            },
+            "novadesk": {
+              "page": {
+                "title": "Day card",
+                "titles": {
+                  "zh": "每日用量卡",
+                  "zh-TW": "每日用量卡",
+                  "ja": "1日の使用量カード",
+                  "de": "Tageskarte"
+                },
+                "file": "page/index.html",
+                "icon": "page/icon.svg"
+              },
+              "permissions": [
+                "usage:day"
+              ]
+            }
+          }
+        }
+      },
+      "latest": "0.3.9",
+      "readme": "# @novadesk-community/page-day-card\n\n在 [NovaDesk](https://github.com/root462/NovaDesk) 窗口中添加一个「每日用量卡」页面，把一天（或最近 7 天、30 天、全部）的 AI 用量打印成一张小票（Daily AI Statement）。\n\n## 功能\n\n- 显示当天按 API 价格计算的费用、连续使用天数、请求数、错误数、与之前日均值的倍数。\n- 列出每个 Agent 及其使用的模型、图标和费用。\n- 统计当天的输入、输出 token 与缓存命中率。\n- 小票底部注明设计灵感来自 [nowdex](https://nowdex.app)。\n- **背景**：可选择无背景（仅纸张，导出透明 PNG）、青色、15 种图案（格子、坐标纸、牛皮纸、蓝晒、青海波、宣纸等）、4 张风景照片，或自己的图片（选择、拖入或粘贴，角上的 × 可删除）。边距可调，照片还可调节模糊和压暗。选择会保存在插件选项中。\n- **复制图片**把卡片复制到剪贴板，**保存 PNG** 保存到下载文件夹。\n- 左上角开关可在**日 / 周 / 月 / 全部**之间切换；周或月的卡片会显示周期、有调用的天数以及其中一天的费用，代替连续天数与日均倍数。可用箭头（按整周或整月步进）或日期菜单选择更早的日期，或周/月结束的日期。\n- 卡片以工具栏下方可用空间尽量大显示，一整天可在一屏内看完；复制或保存的图片为完整尺寸。按住 Ctrl 或 ⌘ 滚动鼠标滚轮、双指缩放或双击可放大查看长卡片，并可滚动或拖动；再次双击或缩回即可显示完整卡片。\n\n## 安装\n\n在 NovaDesk 的 **插件 › 发现** 中安装，或执行：\n\n```sh\nnovadesk plugin add @novadesk-community/page-day-card\n```\n\n安装后会在侧栏「插件」下出现一个标签页：**每日用量卡**（标题跟随窗口语言：Day card、每日用量卡、1日の使用量カード、Tageskarte），在应用内与 `novadesk web` 中均可使用。\n\n需要支持 `usage:day` 读取与 `novadesk.image` 的 NovaDesk 版本（见 `engines.novadesk`）。旧版 NovaDesk 会拒绝该读取，页面会提示更新；不支持周、月、全部跨度（`usage:day` 的 `from`）的版本只显示日视图，切换到其他跨度时会提示更新。\n\n## 读取范围\n\n插件只读取它在 `package.json` 中声明的权限 `usage:day`（`novadesk.permissions`）：某天（或某段跨度）的总量、每个 Agent 与模型的用量、此前有调用的日期，以及各 Agent 与供应商的图标。不会读取任何密钥、账号、会话或提示词。\n\n与其他插件页面一样，它在没有网络（`connect-src 'none'`）且禁止内联脚本的沙盒 frame 中运行。卡片在 canvas 上绘制，浅色与深色主题下一致，PNG 通过 `_novadesk/bridge.js` 交给 NovaDesk。在 `novadesk web` 中由浏览器自行复制或下载。\n\n## 文件\n\n- `page/index.html`、`page/style.css`：页面。\n- `page/view.js`：卡片文案，支持 English、简体中文、繁體中文、日本語、Deutsch，不依赖 DOM，测试会加载它。\n- `page/app.js`：通过 bridge 读取数据、绘制卡片、复制与保存，并每分钟刷新当天数据。\n- `page/backgrounds.js`：在 canvas 上绘制的背景，以及允许保存的选择。\n- `page/bg/`：4 张照片及其缩略图，以 JPEG 数据形式保存在页面需要时加载的脚本中。frame 从 URL 加载图片会污染 canvas，导致卡片无法复制或保存。\n- `page/fonts.js`：小票字体，[JetBrains Mono](https://www.jetbrains.com/lp/mono/) 2.304 的子集，以 woff2 数据形式内嵌（`page/fonts.LICENSE.txt`，SIL OFL 1.1）。frame 无法获取字体文件，因此页面通过 `FontFace` 加载这些字节。\n\n## 测试\n\n```sh\nbun test packages/day-card\n```\n\nMIT License。仓库：[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins)\n"
+    },
+    "@novadesk-community/page-fingerprint": {
+      "versions": {
+        "0.2.5": {
+          "file": "tgz/novadesk-community-page-fingerprint-0.2.5.tgz",
+          "integrity": "sha512-25Qyk43nb92ELBzw7OGZtqLs+WKk4xVjoU/KPikmfk0oap1PUdPkvM2qsqRJwQqdq07Efww6k8GHaNNil6i6Ig==",
+          "time": "2026-12-15T09:41:55.768Z",
+          "manifest": {
+            "name": "@novadesk-community/page-fingerprint",
+            "version": "0.2.5",
+            "description": "Fingerprint：在 NovaDesk 内检测疑似模型替换，对比不同渠道的模型响应数字指纹，基于 lm-detector 提供核查线索。",
+            "type": "module",
+            "license": "MIT",
+            "main": "dist/plugin.js",
+            "files": [
+              "dist",
+              "page",
+              "README.md",
+              "README.zh-CN.md",
+              "LICENSE",
+              "integration.md",
+              "THIRD_PARTY_NOTICES.md"
+            ],
+            "engines": {
+              "bun": ">=1.4.2"
+            },
+            "scripts": {
+              "dev": "bun --watch src/cli.ts",
+              "start": "bun src/cli.ts",
+              "build": "bun scripts/build.ts",
+              "typecheck": "tsc --noEmit",
+              "test": "bun test",
+              "check": "bun run typecheck && bun run test && bun run build",
+              "format": "prettier --write src web scripts tests page *.json *.ts *.md",
+              "rebuild": "bun scripts/rebuild.ts"
+            },
+            "novadesk": {
+              "page": {
+                "title": "Fingerprint",
+                "titles": {
+                  "zh": "模型指纹",
+                  "zh-TW": "模型指紋",
+                  "ja": "モデル指紋",
+                  "de": "Modell-Fingerabdruck"
+                },
+                "file": "page/index.html",
+                "service": {
+                  "port": 3488,
+                  "option": "port"
+                }
+              },
+              "actions": [
+                {
+                  "id": "fingerprint",
+                  "menu": "provider",
+                  "title": "Fingerprint",
+                  "titles": {
+                    "zh": "检测指纹",
+                    "zh-TW": "檢測指紋",
+                    "ja": "指紋を検査",
+                    "de": "Fingerabdruck prüfen"
+                  }
+                }
+              ],
+              "options": {
+                "port": 3488
+              },
+              "permissions": []
+            },
+            "devDependencies": {
+              "react": "19.3.1",
+              "react-dom": "19.3.1",
+              "@phosphor-icons/react": "2.1.10",
+              "@types/bun": "1.4.4",
+              "@types/react": "19.3.0",
+              "@types/react-dom": "19.3.0",
+              "@vitejs/plugin-react": "5.2.0",
+              "prettier": "3.9.10",
+              "typescript": "5.9.3",
+              "vite": "7.3.7"
+            },
+            "repository": {
+              "type": "git",
+              "url": "git+https://github.com/root462/NovaDesk-community-plugins.git",
+              "directory": "packages/fingerprint"
+            },
+            "bugs": {
+              "url": "https://github.com/root462/NovaDesk-community-plugins/issues"
+            },
+            "author": "KaranocaVe (https://github.com/KaranocaVe)",
+            "homepage": "https://github.com/KaranocaVe/novadesk-fingerprint#readme",
+            "keywords": [
+              "novadesk",
+              "novadesk-page",
+              "novadesk-plugin",
+              "llm",
+              "fingerprint",
+              "model-detection"
+            ],
+            "publishConfig": {
+              "access": "public"
+            },
+            "packageManager": "bun@1.4.4"
+          }
+        }
+      },
+      "latest": "0.2.5",
+      "readme": "# NovaDesk Fingerprint\n\n[NovaDesk](https://github.com/root462/NovaDesk) · [lm-detector](https://github.com/Ikaleio/lm-detector)\n\n在 NovaDesk 内检查疑似模型替换：比较不同渠道的同名模型，或在服务变化后重新采样。复用已有登录与网关配置，基于 `lmfpd-sdk` 的数字指纹展示参考库中的相近候选，为核查保留证据。候选排名不能单独证明模型身份。\n\n![检测界面，图中为明确标识的示例数据](docs/preview.png)\n\n- 一批最多选择 24 个模型，共用三个挑战，便于横向比较。\n- 实时显示采样数量与状态，支持取消、总超时和并发设置。\n- 保存实际路由、原始回答、推理参数与参考库版本。\n- 展示候选排名、模型家族和部分样本等状态。\n- 复用 NovaDesk 原生页面桥接、控件样式与设计变量，主题和语言跟随宿主。\n- 本地历史、JSON 导出与复制；紧凑列表、键盘切换与窄屏布局。\n\n## 安装\n\n在 NovaDesk 的 **Plugins → Discover** 中安装 **Fingerprint**，也可执行：\n\n```sh\nnovadesk plugin add @novadesk-community/page-fingerprint\n```\n\n需要支持 `page.service` 的当前 NovaDesk 版本和 Bun 1.4.2+。启用后，从侧栏「模型指纹」或 provider 菜单「检测指纹」进入。点击开始会为每个模型发送三条采样请求，消耗对应通道的额度。\n\n## 开发\n\n在 `packages/fingerprint/` 中运行以下命令。源码、测试和可安装的 `dist/` 均纳入版本控制；MIT SDK 0.2.0 固定在 `vendor/lmfpd-sdk/`。安装插件及运行离线测试无需下载包，仅重建 UI、执行类型检查需要开发依赖。直接构建依赖在 `package.json` 中固定为精确版本，`bun.lock` 锁定完整依赖树并使用 `registry.npmjs.org`，构建使用 Bun 1.4.4；源码更新后重建并提交 `dist/`，不依赖安装或打包时执行脚本。\n\n独立项目及发布记录见 [KaranocaVe/novadesk-fingerprint](https://github.com/KaranocaVe/novadesk-fingerprint)。\n\n```sh\nbun run rebuild\nbun start\n```\n\n`rebuild` 在隔离副本中使用 `--frozen-lockfile --ignore-scripts` 安装，完成类型检查、测试和构建，再复制 `dist/` 回来并清理临时目录，避免 Bun 使用父级 monorepo 的 workspace 配置。\n\n页面服务默认监听 `3488`，通过 `http://127.0.0.1:3425` 使用 NovaDesk 网关。打开、刷新页面不会下载参考库，也没有后台刷新。点击「下载参考数据」会下载新快照；启动检测时仅在没有可用缓存时下载。主源为 `https://lm.ikale.io/data/`，备用源为 `https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`。这两个域名会看到客户端 IP；下载请求不携带 provider 凭证、模型标识、提示词或回答。仅主动开始任务才会通过网关发送采样提示。网关认证、`novadesk web`、环境变量和离线数据源见 [integration.md](integration.md)。\n\n## 范围与限制\n\n首版实现数字指纹，分词器探测留待后续。每批任务保留其已加载的数据快照并记录 `builtAt`；远程参考库没有固定发布版本，也没有本地预置的哈希校验，备用源使用 `@latest`。概率只在参考库候选中分配，不能当成模型身份的证明。NovaDesk 的 middleware 和协议适配仍会生效；检测到实际 provider/model 变化时，该目标停止评分。固定账号可选，支持填写账号标识；已缓存的订阅账号可供补全。\n\n`bun start --demo` 提供独立的示例模式，不调用真实模型。任务被宿主重启打断后会标为「已中断」，保留已收到的回答。\n\n采用 MIT 许可证。第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。\n"
     }
   }
 }
