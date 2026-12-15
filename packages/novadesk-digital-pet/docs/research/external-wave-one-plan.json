@@ -1,0 +1,650 @@
+{
+  "scope": "implemented runtime catalog extension; source evidence retained",
+  "new_count": 20,
+  "existing_count": 650,
+  "implemented_count": 670,
+  "new_ids_are_placeholders": false,
+  "runtime_registry": "lib/pet.catalog.mjs",
+  "engine_bridge": "lib/pet.engine.mjs",
+  "artwork_provenance": "docs/research/external-wave-one-sprites.json",
+  "stage_policy": "Keep existing local stage 0..7. Cernumon uses local stage 7 on TCG Lv.7 evidence; official form is Mega. Level 7 in TCG is not a declaration of official Super Ultimate taxonomy.",
+  "source_pins": {
+    "omnipet_tree": "782b2aea5274159326efe38c3962dcae6b3c2aec",
+    "UP_commit": "4eaee71cc949953e45ce5a77564469ba93e36907",
+    "UP_baked_tree": "9d283e0c713fc5ef4815f611e65aab7b92f8bca0"
+  },
+  "new_nodes": [
+    {
+      "id": "3-086",
+      "name": "Pteromon",
+      "stage": 3,
+      "new": true,
+      "source": "hd"
+    },
+    {
+      "id": "4-153",
+      "name": "Galemon",
+      "stage": 4,
+      "new": true,
+      "source": "hd"
+    },
+    {
+      "id": "5-151",
+      "name": "GrandGalemon",
+      "stage": 5,
+      "new": true,
+      "source": "hd"
+    },
+    {
+      "id": "6-151",
+      "name": "Zephagamon",
+      "stage": 6,
+      "new": true,
+      "source": "hd"
+    },
+    {
+      "id": "7-046",
+      "name": "Cernumon",
+      "stage": 7,
+      "new": true,
+      "source": "hd",
+      "stage_basis": "Local stage 7 from TCG Lv.7 EX9-045; official form remains Mega/Ultimate."
+    },
+    {
+      "id": "4-154",
+      "name": "Hi-Commandramon",
+      "stage": 4,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "5-152",
+      "name": "Tankdramon",
+      "stage": 5,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "3-087",
+      "name": "Espimon",
+      "stage": 3,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "4-155",
+      "name": "HoverEspimon",
+      "stage": 4,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "3-088",
+      "name": "Solarmon",
+      "stage": 3,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "5-153",
+      "name": "Gigadramon",
+      "stage": 5,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "4-156",
+      "name": "Icemon",
+      "stage": 4,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "5-154",
+      "name": "Meteormon",
+      "stage": 5,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "1-032",
+      "name": "Leafmon",
+      "stage": 1,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "6-152",
+      "name": "Imperialdramon (Dragon Mode)",
+      "stage": 6,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "4-157",
+      "name": "Kyubimon",
+      "stage": 4,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "5-155",
+      "name": "Taomon",
+      "stage": 5,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "6-153",
+      "name": "Sakuyamon",
+      "stage": 6,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "6-154",
+      "name": "Hydramon",
+      "stage": 6,
+      "new": true,
+      "source": "up"
+    },
+    {
+      "id": "5-156",
+      "name": "Polarbearmon",
+      "stage": 5,
+      "new": true,
+      "source": "up"
+    }
+  ],
+  "added_edges": [
+    {
+      "from": "0-001",
+      "to": "1-032",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Leafmon"
+      ],
+      "evidence": "Leafmon hatches from Digitama; source lists Adventure 02 Tag Tamers / D1 Tamers / UP."
+    },
+    {
+      "from": "2-028",
+      "to": "3-086",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Pteromon"
+      ],
+      "evidence": "Pyocomon -> Pteromon in Pendulum COLOR 4; Yokomon is current catalog English name for Pyocomon."
+    },
+    {
+      "from": "3-086",
+      "to": "4-153",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Galemon"
+      ],
+      "evidence": "Profile and Pendulum COLOR 4 explicitly list Pteromon."
+    },
+    {
+      "from": "4-153",
+      "to": "5-151",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Galemon",
+        "https://wikimon.net/Grand_Galemon"
+      ],
+      "evidence": "Named normal evolution in profile / Pendulum COLOR 4."
+    },
+    {
+      "from": "5-151",
+      "to": "6-151",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Grand_Galemon",
+        "https://wikimon.net/Zephagamon"
+      ],
+      "evidence": "Named normal evolution in profile / Pendulum COLOR 4."
+    },
+    {
+      "from": "6-151",
+      "to": "7-046",
+      "kind": "tcg_color",
+      "sources": [
+        "https://en.digimoncard.com/cardlist/?search=true&free=ST18-12",
+        "https://en.digimoncard.com/cardlist/?search=true&free=EX9-045",
+        "https://wikimon.net/EX9-045_(DCG)"
+      ],
+      "evidence": "ST18-12 is green Lv.6. EX9-045 is Lv.7 and accepts green Lv.6 at cost 5. Use ordinary digivolution, not its optional DNA route. Not the Liberator story final evolution."
+    },
+    {
+      "from": "3-033",
+      "to": "4-154",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Hi-Commandramon"
+      ],
+      "evidence": "Pendulum COLOR 5 explicitly lists Hagurumon as a previous form."
+    },
+    {
+      "from": "4-154",
+      "to": "5-152",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Hi-Commandramon",
+        "https://wikimon.net/Tankdramon"
+      ],
+      "evidence": "Vital Bracelet BE explicitly lists this route."
+    },
+    {
+      "from": "5-152",
+      "to": "6-080",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Tankdramon"
+      ],
+      "evidence": "Accel Evil Genome lists ordinary evolution into Mugendramon, alias Machinedramon."
+    },
+    {
+      "from": "2-011",
+      "to": "3-087",
+      "kind": "tcg_named",
+      "sources": [
+        "https://en.digimoncard.com/cardlist/?search=true&free=Espimon",
+        "https://wikimon.net/Espimon"
+      ],
+      "evidence": "BT20-046 and EX11-037 explicitly print [Digivolve] [Kapurimon]: Cost 0."
+    },
+    {
+      "from": "3-087",
+      "to": "4-155",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Hover_Espimon",
+        "https://wikimon.net/Espimon"
+      ],
+      "evidence": "Reference Book / Ghost Game episode 62 / Vital Bracelet named evolution."
+    },
+    {
+      "from": "4-155",
+      "to": "5-152",
+      "kind": "tcg_color",
+      "sources": [
+        "https://en.digimoncard.com/cardlist/?search=true&free=Espimon",
+        "https://en.digimoncard.com/cardlist/?search=true&free=Tankdramon",
+        "https://wikimon.net/Hover_Espimon"
+      ],
+      "evidence": "RB1-027 HoverEspimon is black Lv.4; BT4-071 / EX3-051 Tankdramon accepts black Lv.4. This is a card-game branch, not HoverEspimon Liberator mainline (Oblivimon)."
+    },
+    {
+      "from": "2-015",
+      "to": "3-088",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Solarmon"
+      ],
+      "evidence": "Cyber Sleuth explicitly lists Mochimon -> Solarmon; Motimon is the current catalog alias of Mochimon."
+    },
+    {
+      "from": "3-088",
+      "to": "4-057",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Solarmon"
+      ],
+      "evidence": "Named ordinary Guardromon (not Gold) route is listed with Hyper Colosseum Da-437."
+    },
+    {
+      "from": "4-057",
+      "to": "5-153",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Gigadramon"
+      ],
+      "evidence": "Named Guardromon -> Gigadramon route in St-276 / Re:Digitize."
+    },
+    {
+      "from": "5-153",
+      "to": "6-080",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Gigadramon"
+      ],
+      "evidence": "Named ordinary evolution in Cyber Sleuth / Re:Digitize / next 0rder. Not using the Sunburst fusion-only variant."
+    },
+    {
+      "from": "3-031",
+      "to": "4-156",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Icemon"
+      ],
+      "evidence": "World 2 / Sunburst-Moonlight list Gottsumon -> Icemon."
+    },
+    {
+      "from": "4-156",
+      "to": "5-154",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Icemon",
+        "https://wikimon.net/Insekimon"
+      ],
+      "evidence": "World 2 / Sunburst-Moonlight list Icemon -> Insekimon, English Meteormon."
+    },
+    {
+      "from": "5-154",
+      "to": "6-091",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Insekimon"
+      ],
+      "evidence": "World 2 explicitly lists Insekimon -> Metal Garurumon (0-19 DP). Do not copy uncorroborated UP Meteormon -> Machinedramon edge."
+    },
+    {
+      "from": "1-032",
+      "to": "2-033",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Leafmon"
+      ],
+      "evidence": "Reference Book Minomon and multiple Adventure 02 / Vital Bracelet games list Leafmon -> Minomon."
+    },
+    {
+      "from": "5-105",
+      "to": "6-152",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Imperialdramon:_Dragon_Mode"
+      ],
+      "evidence": "Named Paildramon -> Imperialdramon Dragon Mode across Adventure 02 / game routes."
+    },
+    {
+      "from": "6-152",
+      "to": "7-019",
+      "kind": "mode",
+      "sources": [
+        "https://wikimon.net/Imperialdramon:_Dragon_Mode"
+      ],
+      "evidence": "Named mode change. Fighter Mode keeps existing project stage 7; its official form is Mega."
+    },
+    {
+      "from": "3-085",
+      "to": "4-157",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Kyubimon"
+      ],
+      "evidence": "Reference Book explicitly describes Renamon evolving into Kyubimon."
+    },
+    {
+      "from": "4-157",
+      "to": "5-155",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Taomon"
+      ],
+      "evidence": "Tamers / Cyber Sleuth / Sunburst-Moonlight named route."
+    },
+    {
+      "from": "5-155",
+      "to": "6-153",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Taomon",
+        "https://wikimon.net/Sakuyamon"
+      ],
+      "evidence": "Tamers / Cyber Sleuth / Sunburst-Moonlight named route."
+    },
+    {
+      "from": "6-153",
+      "to": "6-127",
+      "kind": "x_antibody",
+      "sources": [
+        "https://wikimon.net/Sakuyamon",
+        "https://wikimon.net/Sakuyamon_(X-Antibody)"
+      ],
+      "evidence": "Reference Book / New Century / EX8-037 named X-antibody transformation. Both are local stage 6. Existing Sakuyamon X -> stage-7 Gallantmon X is also corroborated by Digital Monster X."
+    },
+    {
+      "from": "5-063",
+      "to": "6-154",
+      "kind": "tcg_color",
+      "sources": [
+        "https://en.digimoncard.com/cardlist/?search=true&free=EX3-045",
+        "https://wikimon.net/Hydramon"
+      ],
+      "evidence": "Lillymon is green Lv.5; EX3-045 Hydramon accepts green Lv.5. Use this normal card route rather than Vital Bracelet Jogress variant."
+    },
+    {
+      "from": "6-154",
+      "to": "7-046",
+      "kind": "tcg_color",
+      "sources": [
+        "https://en.digimoncard.com/cardlist/?search=true&free=EX3-045",
+        "https://en.digimoncard.com/cardlist/?search=true&free=EX9-045",
+        "https://wikimon.net/Hydramon"
+      ],
+      "evidence": "EX3-045 Hydramon is green Lv.6; EX9-045 Cernumon accepts green Lv.6 at cost 5."
+    },
+    {
+      "from": "4-043",
+      "to": "5-156",
+      "kind": "named",
+      "sources": [
+        "https://wikimon.net/Polar_Bearmon"
+      ],
+      "evidence": "Liberator web novel explicitly lists Yukidarumon -> Polar Bearmon; Frigimon is Yukidarumon English name."
+    },
+    {
+      "from": "5-156",
+      "to": "6-091",
+      "kind": "tcg_color",
+      "sources": [
+        "https://wikimon.net/Polar_Bearmon",
+        "https://world.digimoncard.com/cards/?search=true&free=ST2-11",
+        "https://wikimon.net/ST2-11_(DCG)"
+      ],
+      "evidence": "Polar Bearmon has blue Lv.5 cards EX8-023 / EX11-016. The official ST2-11 MetalGarurumon card list states Blue 4 from Lv.5. This is a card-game branch; its novel mainline is Skadimon."
+    }
+  ],
+  "paths": [
+    {
+      "title": "鸟龙主链",
+      "node_ids": [
+        "1-013",
+        "2-028",
+        "3-086",
+        "4-153",
+        "5-151",
+        "6-151",
+        "7-046"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "title": "机械部队",
+      "node_ids": [
+        "1-004",
+        "2-011",
+        "3-033",
+        "4-154",
+        "5-152",
+        "6-080",
+        "7-045"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "title": "谍鼠机械分支",
+      "node_ids": [
+        "1-004",
+        "2-011",
+        "3-087",
+        "4-155",
+        "5-152",
+        "6-080",
+        "7-045"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "title": "太阳齿轮与千兆龙",
+      "node_ids": [
+        "1-014",
+        "2-015",
+        "3-088",
+        "4-057",
+        "5-153",
+        "6-080",
+        "7-045"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "title": "矿石分支",
+      "node_ids": [
+        "1-014",
+        "2-015",
+        "3-031",
+        "4-156",
+        "5-154",
+        "6-091",
+        "7-032"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "title": "虫虫与帝皇龙甲兽",
+      "node_ids": [
+        "1-032",
+        "2-033",
+        "3-080",
+        "4-116",
+        "5-105",
+        "6-152",
+        "7-019",
+        "7-020"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7
+      ]
+    },
+    {
+      "title": "妖狐主链与X分支",
+      "node_ids": [
+        "1-030",
+        "2-036",
+        "3-085",
+        "4-157",
+        "5-155",
+        "6-153",
+        "6-127",
+        "7-016"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        6,
+        7
+      ]
+    },
+    {
+      "title": "植物分支",
+      "node_ids": [
+        "1-013",
+        "2-028",
+        "3-056",
+        "4-127",
+        "5-063",
+        "6-154",
+        "7-046"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "title": "冰雪分支",
+      "node_ids": [
+        "1-023",
+        "2-032",
+        "3-009",
+        "4-043",
+        "5-156",
+        "6-091",
+        "7-032"
+      ],
+      "stage_sequence": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "validation": {
+    "all_new_nodes_covered": true,
+    "all_paths_have_stages_1_through_7": true,
+    "all_old_edges_exist_in_current_raw_catalog": true,
+    "new_edges_have_sources": true,
+    "live_engine_execution_verified": true
+  }
+}

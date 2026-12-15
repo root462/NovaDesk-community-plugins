@@ -1,0 +1,69 @@
+NOTICE for novadesk-digital-pet
+=============================================
+
+This package is a novadesk page/plugin adapter. It does not bundle the upstream
+engine itself; the engine is an external npm dependency:
+@jcendal/opencode-digital-pet 0.18.0 (Apache License 2.0), by Jorge Cendal
+(jcendal) and Sergio Bugallo (sbugallo). At runtime that package is installed
+by the package manager; it is not vendored into this repository.
+The plugin-owned catalog registry adds 228 species (20 wave-one + 38 wave-two + 114 wave-three + 56 wave-four)
+and 379 evolution edges (30 wave-one + 50 wave-two + 203 wave-three + 96 wave-four).
+lib/pet.engine.mjs evaluates the pinned dependency with catalog assembly
+adapted in memory; the installed package and shared OpenCode configuration
+remain unmodified. Source records and route classifications are retained in
+docs/research/external-wave-one-plan.json, docs/research/external-wave-two-plan.json
+docs/research/external-wave-three-plan.json and docs/research/external-wave-four-plan.json.
+
+The sidebar page's pixel sprite frames (lib/monster-frames.json) are extracted
+from that same Apache-2.0 upstream package's TUI bundle
+(MONSTER_FRAME_DATA, jcendal/digital-pet 0.18.0) by tools/extract-frames.mjs,
+and are redistributed here under the same Apache License 2.0. Sprites without
+a catalog entry fall back to a deterministic procedural pixel blob.
+
+The sidebar page renders PNG sprite frames for all 878 catalog entries
+(sprites/ directory, distributed with this repository). Of the original
+650 entries, 648 use sprites sourced from sundeth/omnipet
+(https://github.com/sundeth/omnipet): 497 species from its hi-def set
+(monsters_hidef, 54x48 frames) and 151 from its base dot set (monsters,
+48x48 frames). The omnipet-derived sprites are licensed under
+Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0),
+© Anderson Porto 2025. The omnipet sprites are in turn derived from
+Tortoiseshel's Full Color Digimon Dot Sprites
+(https://withthewill.net/threads/22970-Full-Color-Digimon-Dot-Sprites).
+Frame semantics (idle/walk/attack/happy/eat/sleep/injured) are decoded from
+the omnipet sprite atlas convention. Species without a PNG mapping continue
+to use the Apache-2.0 text frames or the procedural fallback.
+
+Moonmon and Sunmon each use 15 local AI-assisted fan-art action frames
+(0.png through 14.png, 54x48 RGBA), generated with codex/gpt-image-2 and
+post-processed into transparent sprite frames. They are not omnipet assets
+and are not attributed to Anderson Porto. Character identity references:
+https://digimon.net/cimages/digimon/moonmon.jpg
+https://digimon.net/cimages/digimon/sunmon.jpg
+Style references were existing local colour pet sprites. Generation sheets
+and provenance are retained in docs/research/generated-sprites/. Digimon
+character designs remain the property of their original rightsholders;
+this package's Apache-2.0 license does not grant rights to those designs.
+
+The 228 external additions (20 wave-one + 38 wave-two + 114 wave-three + 56 wave-four) use approved local
+AI-assisted fan-art sprite sets: 8 distinct poses per species mapped to 15
+runtime slots (0.png through 14.png, height 144, width >= 162 RGBA; 3420 PNGs total).
+Wave-one sets were upgraded with full-body walk cycles and stage-proportional
+heights; wave-two through wave-four sheets were generated with gpt-image-2.6 from official
+reference art and a local style template. Tankdramon, Espimon and Cernumon's
+original base poses came from accepted user-provided sheets. These sets are not
+omnipet assets and are not attributed to Anderson Porto. Original-sheet and
+runtime-frame SHA256 hashes, model records, references and the slot mapping are
+recorded in docs/research/external-wave-one-sprites.json and
+docs/research/external-wave-two-sprites.json, docs/research/external-wave-three-sprites.json, and docs/research/external-wave-four-sprites.json. Digimon character designs remain
+the property of their original rightsholders; this package's Apache-2.0 license
+does not grant rights to those designs.
+
+The plugin's icon (novadesk.icon in package.json, and page/cover.png) is a
+derived crop of the official Agumon profile art published on digimon.net
+(https://digimon.net/cimages/digimon/agumon.jpg), composed onto a gradient
+background. Digimon and all associated characters are trademarks of Bandai
+and Toei Animation; the art is not covered by this package's Apache-2.0
+license and is included only as a small identifying icon.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).

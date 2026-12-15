@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宠物</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- 数据来自 /api/state，命令提交到 /api/command；动态文本一律用 textContent / DOM API 渲染，逻辑在 app.js，样式在 app.css。 -->
+<header class="topbar">
+  <h1>宠物</h1>
+  <p class="muted small" id="sub">烧 token，养电子宠物</p>
+  <div class="gear-wrap">
+    <button type="button" class="quest-entry" id="quest-open" aria-haspopup="dialog" aria-controls="quest-book"><span class="quest-mark" aria-hidden="true">!</span><span>入门</span></button>
+    <button type="button" class="gear-btn" id="difficulty-gear" aria-haspopup="true" aria-expanded="false"
+      title="养成难度选择" aria-label="养成难度选择">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/>
+      </svg>
+    </button>
+    <div class="gear-pop" id="difficulty-pop" hidden>
+      <p class="gear-title">养成难度选择</p>
+      <p class="gear-note muted small">只改进化经验槽的填充速度，统计里的 token 仍是真实用量。</p>
+      <p class="gear-note small" id="difficulty-note"></p>
+      <div class="gear-list" id="difficulty-list"></div>
+      <button type="button" class="gear-more" id="cheat-more" aria-expanded="false" aria-controls="cheat-panel">
+        <span>更多…</span><span class="muted small">作弊 / 全宠物获取</span>
+      </button>
+      <div class="gear-sub" id="cheat-panel" hidden>
+        <button type="button" class="gear-item" id="cheat-difficulty" data-command="pet-set-difficulty" data-args="0.01" data-confirm="1"
+          data-confirm-label="再点一次：切成作弊 ×0.01"
+          data-confirm-message="再点一次就切成作弊档（经验槽 ×0.01）。">
+          <b>作弊</b><span class="muted small">经验槽 ×0.01，是「极速」的 10 倍</span>
+        </button>
+        <button type="button" class="gear-item" id="cheat-grant-all" data-command="pet-grant-all" data-confirm="2">
+          <b>全宠物获取</b><span class="muted small">整图鉴 878 只入背包（不可逆）</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="col-left">
+  <section class="habitat" id="habitat" aria-label="宠物栖息地">
+    <div class="sky">
+      <canvas id="pet-canvas" width="490" height="300" role="img" aria-label="宠物像素形象"></canvas>
+    </div>
+    <div class="habitat-info">
+      <div class="pet-head">
+        <span class="pet-name" id="pet-name">…</span>
+        <span class="pet-jp" id="pet-jp"></span>
+        <span class="badge" id="pet-stage-badge"></span>
+        <span class="badge evo-attr" id="pet-attr-badge" hidden></span>
+        <span class="badge" id="pet-pin-badge" hidden>出战中</span>
+        <span class="badge warn" id="pet-frozen-badge" hidden>冻结中 · 不生长</span>
+        <button type="button" class="hero-poll" id="hero-poll" data-command="pet-poll-now"
+          title="立即拉取最新用量，不用等下一轮（默认 20 秒）" aria-label="立即刷新">↻</button>
+        <button type="button" class="hero-pin" id="hero-pin" data-command="pet-pin-current" hidden
+          title="把当前展示的这只设为出战，经验从此算给它">出战</button>
+      </div>
+      <div class="hero-subrow">
+        <p class="status-line" id="status-line">读取中…</p>
+        <div class="rename-row">
+          <input id="pet-rename-input" maxlength="20" placeholder="给它起个名字" aria-label="宠物名字">
+          <button type="button" data-command="pet-rename">命名</button>
+        </div>
+      </div>
+      <div class="evo">
+        <div class="bar evo-bar"><i id="evo-fill"></i></div>
+        <div class="bar-note small">
+          <span id="evo-text"></span>
+          <span class="muted" id="evo-pct"></span>
+        </div>
+        <div class="muted small" id="display-note" hidden></div>
+        <div class="muted small" id="difficulty-hint" hidden></div>
+      </div>
+      <div class="battle" id="battle" hidden>
+        <div class="trial-head">
+          <span class="trial-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-4Z"/><path d="M9 12l2 2 4-4"/></svg>
+            进化试炼
+          </span>
+          <span class="trial-stage" id="battle-stage">首次试炼</span>
+        </div>
+
+        <div class="trial-vs">
+          <div class="trial-side">
+            <img class="trial-sprite" id="battle-me-sprite" alt="" width="54" height="48" hidden>
+            <span class="trial-side-label">我方搭档</span>
+            <b id="battle-me"></b>
+            <span class="trial-side-sub">准备进化</span>
+          </div>
+          <span class="trial-vs-badge" aria-hidden="true">VS</span>
+          <div class="trial-side trial-side--foe">
+            <img class="trial-sprite" id="battle-foe-sprite" alt="" width="54" height="48" hidden>
+            <span class="trial-side-label">试炼对手</span>
+            <b id="battle-foe"></b>
+            <span class="trial-side-sub"><b id="battle-attr">无属性</b></span>
+          </div>
+        </div>
+
+        <p class="trial-prompt">选择出战属性 <span>按克制、状态与亲密综合判定胜率</span></p>
+        <div class="trial-picks" role="group" aria-label="选择出战属性">
+          <button type="button" class="trial-card trial-card--vaccine" data-command="pet-battle" data-args="vaccine">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.6-3 8-7 9.5-4-1.5-7-4.9-7-9.5V6l7-3Z"/><path d="M12 8v6M9 11h6"/></svg>
+            <span class="trial-choice"><span class="trial-name">疫苗</span><span class="trial-sub">克制病毒</span><span class="trial-rate" id="battle-rate-vaccine"></span></span>
+          </button>
+          <button type="button" class="trial-card trial-card--data" data-command="pet-battle" data-args="data">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+            <span class="trial-choice"><span class="trial-name">数据</span><span class="trial-sub">克制疫苗</span><span class="trial-rate" id="battle-rate-data"></span></span>
+          </button>
+          <button type="button" class="trial-card trial-card--virus" data-command="pet-battle" data-args="virus">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg>
+            <span class="trial-choice"><span class="trial-name">病毒</span><span class="trial-sub">克制数据</span><span class="trial-rate" id="battle-rate-virus"></span></span>
+          </button>
+        </div>
+        <div class="trial-factors muted small" id="battle-factors" hidden></div>
+
+        <div class="trial-rules" id="battle-rules">
+          <span>按属性克制、照顾状态与亲密综合判定胜率（15%~90%），败北退回 50%</span>
+          <span>每败 1 场胜率 +15%，连败 2 场后下一场必胜</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div class="col-right">
+  <section class="archive" id="archive" aria-label="档案">
+    <div class="tab-bar" role="tablist" aria-label="档案切换">
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-dex" data-tab="dex" aria-label="图鉴与切换" data-tip="图鉴与切换 · 查看背包、曾持有与未解锁数码兽"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-care" data-tab="care" aria-label="日常养成" data-tip="日常养成 · 状态、照顾、探险、每日目标与管理"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.6A5.2 5.2 0 0 1 21 11.5c-2 4.5-9 9-9 9Z"/></svg></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-evo" data-tab="evo" aria-label="进化树" data-tip="进化树 · 数码世界多叉分支与闲置蛋召回"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12H6v4.5M12 12h6v4.5"/></svg></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-events" data-tab="events" aria-label="喂食记录" data-tip="喂食记录 · Token 投喂、孵化与召回流水"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-gens" data-tab="gens" aria-label="历代搭档" data-tip="历代搭档 · 每一代伙伴的冒险编年史"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 2-10 6 5 6-5 2 10H4Z"/></svg></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-collection" data-tab="collection" aria-label="场景与勋章" data-tip="场景与勋章 · 切换 15 套像素栖息地、查看驯兽师勋章墙"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 16 5-5 4 4 3-3 4 4"/></svg></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-actions" data-tab="actions" aria-label="动作展示" data-tip="动作展示 · 预览宠物的所有像素表情与特效"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.2 5.4L20 10l-5.8 1.6L12 17l-2.2-5.4L4 10l5.8-1.6L12 3Z"/></svg></button>
+    </div>
+    <div class="archive-panels">
+      <section class="tab-panel" id="panel-dex" role="tabpanel" hidden aria-label="图鉴与切换">
+        <div id="dex">
+          <h2>图鉴与切换</h2>
+          <div class="dex-tools">
+            <input id="dex-search" placeholder="搜索名字或 ID" aria-label="搜索图鉴">
+            <select id="dex-filter" aria-label="筛选图鉴">
+              <option value="unlocked">只看背包</option>
+              <option value="visited">查看已解锁</option>
+              <option value="all">全部图鉴</option>
+              <option value="locked">只看未拥有</option>
+            </select>
+            <span class="muted small" id="dex-count"></span>
+          </div>
+          <div class="dex-grid" id="dex-grid"></div>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-care" role="tabpanel" aria-label="日常养成">
+        <div class="care-switcher" id="care-switcher" aria-label="快速切换背包伙伴"></div>
+        <div class="care-stack">
+          <div class="care-top-pair">
+            <section id="care-bars" aria-label="状态">
+              <h2>状态</h2>
+              <div class="care-row" data-stat="satiety">
+                <span class="care-label" aria-label="饱食" data-tip="饱食"><svg class="stat-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4.5 0 8 3 8 7.5 0 2.7-1.6 4.5-3 6l-1.5 4.5h-7L7 16.5C5.6 15 4 13.2 4 10.5 4 6 7.5 3 12 3Z"/><path d="M9 12h6"/></svg></span>
+                <div class="bar"><i class="bar-fill"></i></div>
+                <span class="care-val">–</span>
+              </div>
+              <div class="care-row" data-stat="mood">
+                <span class="care-label" aria-label="心情" data-tip="心情"><svg class="stat-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2"/><path d="M9 10h.01M15 10h.01"/></svg></span>
+                <div class="bar"><i class="bar-fill"></i></div>
+                <span class="care-val">–</span>
+              </div>
+              <div class="care-row" data-stat="energy">
+                <span class="care-label" aria-label="精力" data-tip="精力"><svg class="stat-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
+                <div class="bar"><i class="bar-fill"></i></div>
+                <span class="care-val">–</span>
+              </div>
+              <div class="care-row" data-stat="hygiene">
+                <span class="care-label" aria-label="清洁" data-tip="清洁"><svg class="stat-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2"/></svg></span>
+                <div class="bar"><i class="bar-fill"></i></div>
+                <span class="care-val">–</span>
+              </div>
+              <div class="care-row" data-stat="bond">
+                <span class="care-label" aria-label="亲密" data-tip="亲密"><svg class="stat-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.6A5.2 5.2 0 0 1 21 11.5c-2 4.5-9 9-9 9Z"/></svg></span>
+                <div class="bar"><i class="bar-fill"></i></div>
+                <span class="care-val">–</span>
+              </div>
+            </section>
+
+            <section id="actions" aria-label="日常照顾">
+              <div class="section-head">
+                <h2>日常照顾</h2>
+                <button type="button" class="care-reset" id="btn-reset-care-uses"
+                  data-command="pet-reset-care-uses" data-confirm="1"
+                  data-confirm-label="再点一次确认"
+                  data-confirm-message="再点一次就消耗 2 个数据碎片，重置点心、玩耍、清洁和休息的可用次数与冷却。"
+                  title="消耗 2 个数据碎片，恢复点心、玩耍、清洁和休息的可用次数与冷却">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 12a8 8 0 1 1-2.34-5.66"/></svg>
+                  <span>重置照顾次数</span>
+                  <span class="muted small">2 ◆</span>
+                </button>
+              </div>
+              <div class="btn-grid">
+                <button type="button" data-command="pet-feed-snack" data-cooldown="snack">喂食点心</button>
+                <button type="button" data-command="pet-play" data-cooldown="play">玩耍</button>
+                <button type="button" data-command="pet-clean" data-cooldown="clean">清洁</button>
+                <button type="button" data-command="pet-rest" data-cooldown="rest">休息</button>
+                <button type="button" data-command="pet-pet-egg" data-cooldown="petEgg" id="btn-pet-egg">摸蛋</button>
+              </div>
+              <button type="button" class="care-reset" id="btn-reset-care-stats" disabled
+                data-command="pet-reset-care-stats" data-confirm="1" data-cost="4"
+                data-confirm-label="再点一次确认"
+                data-confirm-message="再点一次就消耗 4 个数据碎片，把饱食、心情、精力和清洁补满。"
+                title="补满饱食、心情、精力和清洁">
+                <span>重置所有状态</span>
+                <span class="muted small">4 碎片</span>
+              </button>
+              <p class="small muted hint" id="actions-hint"></p>
+            </section>
+          </div>
+
+          <section id="expedition" aria-label="探险">
+            <h2>数码世界探险</h2>
+            <p class="small" id="expedition-status">还没有进行中的探险。</p>
+            <div class="exp-forecast" id="expedition-forecast"></div>
+            <div class="btn-row">
+              <button type="button" data-command="pet-expedition-start" data-args="patrol">创始村外围 · 5 分钟</button>
+              <button type="button" data-command="pet-expedition-start" data-args="field">齿轮草原 · 15 分钟</button>
+              <button type="button" data-command="pet-expedition-start" data-args="night">黑暗区域边缘 · 30 分钟</button>
+              <button type="button" data-command="pet-expedition-claim" class="primary" id="btn-claim" hidden>领取探险奖励</button>
+            </div>
+            <div class="exp-log" id="expedition-log" hidden></div>
+          </section>
+
+          <section id="daily-goals" aria-label="每日目标">
+            <h2>每日目标</h2>
+            <ul class="goal-list" id="daily-list"></ul>
+          </section>
+
+          <section id="manage" aria-label="管理">
+            <h2>管理</h2>
+            <div class="btn-row">
+              <button type="button" class="manage-key" data-command="digital-pet-spawn" aria-label="获取新的蛋" data-tip="获取新的蛋 · 当前伙伴达到 baby II 后可领新蛋（当前伙伴会退役）"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 0 6.5 5 6.5 10.5A6.5 6.5 0 0 1 5.5 13.5C5.5 8 8.5 3 12 3Z"/></svg><span class="btn-label">获取新的蛋</span></button>
+              <button type="button" class="manage-key" data-command="digital-pet-freeze" aria-label="冻结生长" data-tip="冻结生长 · 暂停当前宠物吸收 token 经验"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5"/></svg><span class="btn-label">冻结生长</span></button>
+              <button type="button" class="manage-key" data-command="digital-pet-unfreeze" aria-label="恢复生长" data-tip="恢复生长 · 让当前宠物重新开始吸收 token 经验"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg><span class="btn-label">恢复生长</span></button>
+              <button type="button" class="manage-key" data-command="pet-pin-current" aria-label="设为出战" data-tip="设为出战 · 让当前展示的这只伙伴吃经验"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18M6 4h11l-2.5 4.5L17 13H6"/></svg><span class="btn-label">设为出战</span></button>
+              <button type="button" class="manage-key" data-command="pet-unpin" aria-label="恢复默认出战" data-tip="恢复默认出战 · 取消出战锁定，回到第一代伙伴"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="btn-label">恢复默认出战</span></button>
+            </div>
+            <details class="dev-fold">
+              <summary>开发者工具（按图鉴 ID 钉住展示）</summary>
+              <div id="set-row">
+                <input id="set-id" placeholder="4-001" spellcheck="false" aria-label="要钉住的图鉴 ID">
+                <button type="button" data-command="digital-pet-set">开发者：钉住此 ID（暂停生长）</button>
+              </div>
+            </details>
+          </section>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-evo" role="tabpanel" hidden aria-label="进化树">
+        <div class="evo-head">
+          <h2>进化树</h2>
+          <div class="evo-nav" id="evo-nav"></div>
+          <span class="evo-egg-pill" id="evo-egg-count" title="仅消耗背包中未出战的闲置蛋（按 stage 1~7 兑换曾持有形态）；正在孵化的出战蛋受保护。">闲置蛋：0 颗</span>
+        </div>
+        <div class="evo-viewport">
+          <canvas id="evo-bg-canvas" aria-hidden="true"></canvas>
+          <div class="evo-tree" id="evo-tree"></div>
+          <div class="evo-hud" id="evo-hud"></div>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-events" role="tabpanel" hidden aria-label="喂食记录">
+        <h2>喂食记录</h2>
+        <ul id="events"><li class="empty">读取中…</li></ul>
+      </section>
+      <section class="tab-panel" id="panel-collection" role="tabpanel" hidden aria-label="收藏与装饰">
+        <h2>场景与勋章</h2>
+        <p class="small collection-summary">
+          <span class="summary-chip"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 20,12 12,21 4,12"/></svg>数据碎片：<b id="fragments">0</b> <span class="muted" id="fragment-today"></span></span>
+          <span class="summary-chip is-clickable" id="summary-ach-chip" title="点击切到驯兽师勋章墙"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a2 2 0 0 0 2 4M17 6h3a2 2 0 0 1-2 4M12 14v5M8 20h8"/></svg><span class="muted" id="achievements"></span></span>
+        </p>
+        <div id="collection-subtabs" class="collection-subtabs"></div>
+        <div class="deco-grid" id="deco-grid">
+          <button type="button" data-command="pet-decoration-equip" data-args="village">阳光村落 · 0 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="meadow">初始原野 · 20 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="night">月见之丘 · 50 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="gear">齿轮草原 · 75 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="terminal">数据神殿 · 80 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="ocean">网络之海 · 120 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="coast">黄昏海岸 · 140 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="sunset">失落遗迹 · 160 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="snow">永冬雪原 · 240 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="forest">幽暗密林 · 280 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="tunnel">悬浮隧道 · 300 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="sakura">樱之神社 · 320 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="factory">废弃工厂 · 360 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="void">星海尽头 · 400 碎片</button>
+          <button type="button" data-command="pet-decoration-equip" data-args="castle">丑皇暗堡 · 520 碎片</button>
+        </div>
+        <div id="gear-panel" class="gear-panel" hidden></div>
+        <div id="achievement-wall" class="ach-wall" hidden></div>
+      </section>
+      <section class="tab-panel" id="panel-actions" role="tabpanel" hidden aria-label="动作展示">
+        <h2>动作展示</h2>
+        <p class="small muted">这些动作本地都有对应的像素帧，点一下立刻演示；鼠标停上去能看到它什么时候会自己发生。</p>
+        <div class="action-grid">
+          <button type="button" data-command="pet-feed-snack" data-preview="1" data-cooldown="snack" data-label="吃点心" aria-label="吃点心" data-tip="吃点心 · 饱食 +10、心情 +2，冷却 10 分钟；饱食低于 25 时自动显示「生气/拒绝」帧。"><svg class="tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4.5 0 8 3 8 7.5 0 2.7-1.6 4.5-3 6l-1.5 4.5h-7L7 16.5C5.6 15 4 13.2 4 10.5 4 6 7.5 3 12 3Z"/><path d="M9 12h6"/></svg><span class="tile-label">吃点心</span></button>
+          <button type="button" data-command="pet-play" data-preview="1" data-cooldown="play" data-label="玩耍" aria-label="玩耍" data-tip="玩耍 · 心情 +12、亲密 +4、精力 −10，冷却 8 分钟；心情 ≥ 75 时自动显示开心帧。"><svg class="tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.1 5.4L19.5 10l-5.4 1.6L12 17l-2.1-5.4L4.5 10l5.4-1.6L12 3Z"/><circle cx="18.5" cy="18" r="1.5"/></svg><span class="tile-label">玩耍</span></button>
+          <button type="button" data-command="pet-clean" data-preview="1" data-cooldown="clean" data-label="清洁" aria-label="清洁" data-tip="清洁 · 清洁度回 100，冷却 10 分钟（低于 50 时额外 +3 亲密）；低于 25 时自动显示受伤帧。"><svg class="tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2"/></svg><span class="tile-label">清洁</span></button>
+          <button type="button" data-command="pet-rest" data-preview="1" data-cooldown="rest" data-label="休息" aria-label="休息" data-tip="休息 · 精力 +25、饱食 −2，冷却 15 分钟；精力低于 25 时自动切到睡觉帧。"><svg class="tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/></svg><span class="tile-label">休息</span></button>
+          <button type="button" data-command="pet-pet-egg" data-preview="1" data-label="摸蛋" aria-label="摸蛋" data-tip="摸蛋 · 亲密 +6，冷却 5 分钟，仅在蛋阶段可用。"><svg class="tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 0 6.5 5 6.5 10.5A6.5 6.5 0 0 1 5.5 13.5C5.5 8 8.5 3 12 3Z"/><path d="M9 11c1.5-1 4.5-1 6 0"/></svg><span class="tile-label">摸蛋</span></button>
+          <button type="button" data-command="pet-pet" data-preview="1" data-cooldown="pet" data-label="抚摸" aria-label="抚摸" data-tip="抚摸 · 亲密 +4、心情 +1，冷却 3 分钟；在画布上按住来回划也会触发。"><svg class="tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7-4.5-9-9a5.2 5.2 0 0 1 9-3.6A5.2 5.2 0 0 1 21 11.5c-2 4.5-9 9-9 9Z"/></svg><span class="tile-label">抚摸</span></button>
+          <button type="button" data-command="pet-battle" data-preview="1" data-label="对决" aria-label="对决" data-tip="相克试炼 · 经验满槽触发进化对决时的像素冲撞演示。"><svg class="tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4 20 4v5.5L10.5 19l-4-4L14.5 4Z"/><path d="M6.5 15 4 17.5 6.5 20 9 17.5"/><path d="m4 4 5.5 5.5"/></svg><span class="tile-label">对决</span></button>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-gens" role="tabpanel" hidden aria-label="历代搭档">
+        <h2>历代搭档</h2>
+        <ul id="gens"><li class="empty">读取中…</li></ul>
+      </section>
+    </div>
+  </section>
+  </div>
+
+  <div id="say" role="status" aria-live="polite"></div>
+</main>
+
+<dialog class="quest-book" id="quest-book" aria-labelledby="quest-title" aria-describedby="quest-intro">
+  <div class="quest-paper">
+    <header class="quest-heading">
+      <div><p class="quest-kicker">旅伴手记</p><h2 id="quest-title">初入数字世界</h2></div>
+      <button type="button" class="quest-close" id="quest-close" aria-label="关闭入门手记" autofocus>×</button>
+    </header>
+    <p class="quest-intro" id="quest-intro">八条小提示，陪你开始这段旅程。</p>
+    <ul class="quest-list">
+      <li><span class="quest-icon" data-quest-icon="energy" aria-hidden="true"></span><div><h3>让旅伴成长</h3><p>使用 Agent 的 token 会喂给出战伙伴；展示只切换你正在看的宠物。</p></div></li>
+      <li><span class="quest-icon" data-quest-icon="snack" aria-hidden="true"></span><div><h3>照顾它的状态</h3><p>留意饱食、心情、精力与清洁，良好状态让成长更顺利。</p></div></li>
+      <li><span class="quest-icon" data-quest-icon="pin" aria-hidden="true"></span><div><h3>约定进化方向</h3><p>亲密达到 50、状态良好时，可花碎片锁定分支，进化后会消耗亲密。</p></div></li>
+      <li><span class="quest-icon" data-quest-icon="egg" aria-hidden="true"></span><div><h3>延续新的旅程</h3><p>进化至幼年期 II 起可再领新蛋；进化树可用闲置蛋召回曾拥有的形态。</p></div></li>
+      <li><span class="quest-icon" data-quest-icon="patrol" aria-hidden="true"></span><div><h3>去远处看看</h3><p>派伙伴探险、归来领取收获，攒下碎片为栖息地添置装饰。</p></div></li>
+      <li><span class="quest-icon" data-quest-icon="check" aria-hidden="true"></span><div><h3>收下旅途奖励</h3><p>每日目标完成会自动发奖，也别忘了领取已达成的成就奖励。</p></div></li>
+      <li><span class="quest-icon" data-quest-icon="pet" aria-hidden="true"></span><div><h3>慢慢建立羁绊</h3><p>摸摸、玩耍、适时清洁和一起探险，都能增进亲密。</p></div></li>
+      <li><span class="quest-icon" data-quest-icon="shard" aria-hidden="true"></span><div><h3>积攒数据碎片</h3><p>领取探险收获、完成每日目标与领取成就奖励，都能获得碎片。</p></div></li>
+    </ul>
+    <p class="quest-colophon">随时可从右上角「入门」翻阅</p>
+  </div>
+</dialog>
+
+<div class="gate" id="confirm-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
+    <div class="gate-box">
+      <h3 id="gate-title">此举动不可逆</h3>
+      <p class="muted small" id="gate-note">
+        将会覆盖掉你的存档：图鉴 878 只全部入背包，进度类数据（喂食回执、成长史、
+        照顾/探险/成就/碎片/命名）清零，在役那只留在原位、进度回到起点。
+      </p>
+      <div class="gate-actions">
+        <button type="button" id="gate-cancel">取消</button>
+        <button type="button" class="gate-ok" id="gate-ok" data-command="pet-grant-all" disabled>5 秒后可确认</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="muted small">
+  数据库与 CLI 同源；页面每 5 秒刷新。
+</footer>
+<div class="ui-tooltip" id="ui-tooltip" role="tooltip" hidden></div>
+<script src="app.js" defer></script>
+</body>
+</html>

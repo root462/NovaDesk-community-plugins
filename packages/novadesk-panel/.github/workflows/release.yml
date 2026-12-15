@@ -1,0 +1,213 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check plugin manifests, versions, and platform policy
+        run: node --test plugin/manifest.test.mjs plugin/version.test.mjs plugin/platform.test.mjs
+
+      - name: Check the tag matches the package and app versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(node -p "require('./package.json').version")"
+          app_version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*"\([^"]*\)".*/\1/p' app/mygo.config.ts | head -1)"
+          test -n "${version}"
+          test -n "${app_version}"
+          test "${tag}" = "${version}"
+          test "${tag}" = "${app_version}"
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install frontend dependencies
+        working-directory: app
+        run: bun install --frozen-lockfile
+
+      - name: Test
+        working-directory: app
+        run: go test ./...
+
+      - name: Vet
+        working-directory: app
+        run: go vet ./...
+
+  build:
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            runner: windows-latest
+          - name: macos
+            runner: macos-latest
+          - name: linux
+            runner: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build Windows assets
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          bun run build
+
+          $buildDir = "build/windows-amd64"
+          if (-not (Test-Path $buildDir)) {
+            throw "mygo build left no $buildDir"
+          }
+          $exe = Get-ChildItem $buildDir -Filter *.exe |
+            Where-Object { $_.Name -notmatch "setup" } |
+            Select-Object -First 1
+          if (-not $exe) {
+            throw "no application exe in $buildDir"
+          }
+          $setup = Get-ChildItem $buildDir -Filter *-setup-*.exe | Select-Object -First 1
+
+          # Keep release files apart from the frontend build output in dist/.
+          $out = "release-assets"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $stage = Join-Path $env:RUNNER_TEMP "panel-stage"
+          Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item $exe.FullName (Join-Path $stage "novadesk-panel.exe")
+          $res = Join-Path $buildDir "resources"
+          if (Test-Path $res) {
+            Copy-Item $res (Join-Path $stage "resources") -Recurse
+          }
+
+          $zip = Join-Path (Resolve-Path $out) "novadesk-panel-windows-amd64.zip"
+          Remove-Item $zip -ErrorAction SilentlyContinue
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
+          if ($setup) {
+            Copy-Item $setup.FullName (Join-Path $out $setup.Name)
+          }
+
+      - name: Build macOS assets
+        if: matrix.name == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun run build -- -platform darwin/universal
+
+          build_dir="build/darwin-universal"
+          app="$build_dir/NovaDesk Panel.app"
+          if [ ! -d "$app" ]; then
+            echo "no app bundle at $app" >&2
+            exit 1
+          fi
+          dmg="$(find "$build_dir" -maxdepth 1 -name '*.dmg' -type f | head -1)"
+          if [ -z "$dmg" ]; then
+            echo "no dmg in $build_dir" >&2
+            exit 1
+          fi
+
+          mkdir -p release-assets
+          cp "$dmg" release-assets/novadesk-panel-macos-universal.dmg
+          # ditto keeps the bundle and its ad-hoc signature intact.
+          ditto -c -k --keepParent "$app" release-assets/novadesk-panel-macos-universal.zip
+
+      - name: Build Linux assets
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun run build -- -platform linux/amd64,linux/arm64
+
+          amd_tar="$(find build/linux-amd64 -maxdepth 1 -name 'novadesk-panel-*-linux-amd64.tar.gz' -type f | head -1)"
+          arm_tar="$(find build/linux-arm64 -maxdepth 1 -name 'novadesk-panel-*-linux-arm64.tar.gz' -type f | head -1)"
+          amd_deb="$(find build/linux-amd64 -maxdepth 1 -name 'novadesk-panel_*_amd64.deb' -type f | head -1)"
+          arm_deb="$(find build/linux-arm64 -maxdepth 1 -name 'novadesk-panel_*_arm64.deb' -type f | head -1)"
+          install_sh="build/linux-amd64/install.sh"
+
+          for file in "$amd_tar" "$arm_tar" "$amd_deb" "$arm_deb" "$install_sh"; do
+            if [ -z "$file" ] || [ ! -f "$file" ]; then
+              echo "missing build output: $file" >&2
+              exit 1
+            fi
+          done
+
+          mkdir -p release-assets
+          cp "$amd_tar" release-assets/novadesk-panel-linux-amd64.tar.gz
+          cp "$arm_tar" release-assets/novadesk-panel-linux-arm64.tar.gz
+          cp "$amd_deb" release-assets/
+          cp "$arm_deb" release-assets/
+          cp "$install_sh" release-assets/novadesk-panel-install.sh
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.name }}
+          path: app/release-assets/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Generate SHA256SUMS over every asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' \
+            | sort \
+            | while IFS= read -r file; do sha256sum "$file"; done > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: NovaDesk Panel ${{ github.ref_name }}
+          generate_release_notes: true
+          overwrite_files: true
+          files: release-assets/*
