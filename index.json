@@ -1,6 +1,49 @@
 {
   "version": 1,
   "packages": {
+    "@novadesk-community/opencode-qoder-auth": {
+      "versions": {
+        "0.2.102": {
+          "file": "tgz/novadesk-community-opencode-qoder-auth-0.2.102.tgz",
+          "integrity": "sha512-oWVql2t+v5I6t3wecWHd3OxA9zjY3wmRiKjKByxFw8B2Dnvp1eXoTeGn7RwLfi+Bm0zDklTCo3Cv+0zLgKIHHw==",
+          "time": "2026-12-15T09:31:10.660279Z",
+          "manifest": {
+            "name": "@novadesk-community/opencode-qoder-auth",
+            "version": "0.2.102",
+            "description": "Qoder（国际版 / 中国版 / 团队版）与千问办公（QwenWork）的 NovaDesk / OpenCode 供应商插件。",
+            "type": "module",
+            "main": "./opencode.mjs",
+            "exports": {
+              ".": "./opencode2.mjs"
+            },
+            "files": [
+              "index.mjs",
+              "opencode.mjs",
+              "opencode2.mjs",
+              "README.md",
+              "LICENSE-CLIProxyAPI"
+            ],
+            "keywords": [
+              "opencode",
+              "opencode-plugin",
+              "novadesk",
+              "qoder",
+              "qoder-cn",
+              "qwenwork",
+              "千问办公"
+            ],
+            "license": "MIT",
+            "repository": {
+              "type": "git",
+              "url": "git+https://github.com/root462/NovaDesk-community-plugins.git",
+              "directory": "packages/qoder"
+            }
+          }
+        }
+      },
+      "latest": "0.2.102",
+      "readme": "# @novadesk-community/opencode-qoder-auth\n\nQoder 与千问办公（QwenWork）的 NovaDesk / OpenCode 供应商插件，统一接入 Qoder 国际版、Qoder 中国版、Qoder 团队版、千问办公公有云与企业版。\n\n| Provider ID | 站点 / 版本 | 登录账号 |\n| --- | --- | --- |\n| `qoder` | qoder.com（国际版） | Google、GitHub 或邮箱 |\n| `qoder-cn` | qoder.cn（Qoder 中国版） | 阿里云账号或手机号 |\n| `qoder-team` | qoder.com.cn（Qoder 团队版） | 团队成员：手机、邮箱或组织 SSO |\n| `qwenwork` | gateway.qwenwork.cn（千问办公公有云） | 手机号或邮箱 |\n| `qwenwork-enterprise` | 企业自有域名（千问办公企业旗舰版） | 邮箱验证码或企业 SSO |\n\n对应插件导出：`QoderAuthPlugin`、`QoderCNAuthPlugin`、`QoderTeamAuthPlugin`、`QwenWorkAuthPlugin`、`QwenWorkEnterpriseAuthPlugin`。\n\n## 登录方式\n\n- **Qoder 浏览器登录（设备码流程）**\n  - 使用与 Qoder 桌面客户端相同的流程：打开 `qoder.com` 账号页面，插件轮询授权状态，最长等待 15 分钟。\n  - 登录完成后自动换取任务令牌，并读取账号邮箱、昵称与企业组织信息。\n- **Qoder PAT 登录**\n  - 在对应站点的账号集成页面创建 Personal Access Token，直接换取任务令牌。\n  - PAT 最长有效约一年，失效前会自动使用保存的 PAT 重新换取任务令牌。\n- **Qoder 中国版**\n  - 使用 `qoder.cn` 独立设备登录流程，账号体系与国际版完全独立。\n  - 若 `qoder.cn` 不返回任务令牌，会按中国版 CLI 的方式直接使用设备令牌签名并自动续期。\n- **Qoder 中国版企业 VPC**\n  - 输入 VPC 实例名称或 `*.vpc.qoder.com.cn` 地址后，登录、模型、聊天、用量与签到均走企业实例专属域名。\n  - 账号以 `<email> (<实例名>)` 命名，与公开站点账号分开保存。\n- **Qoder 中国版企业专属域**\n  - 适配 Qoder IDE 1.38 的企业专属域登录规则，支持自有域名的 Qoder CN 2.0 与 Lingma 1.0 专属域。\n  - Lingma 1.0 专属域会读取本机 Qoder CN IDE 的登录缓存（`SharedClientCache`），并跟随 IDE 自动续期；可在对应平台用 `QODERCN_COSY_HOME` 指定目录。\n- **Qoder 团队版**\n  - 使用 `qoder.com.cn` 团队登录页，与 `qoder.cn` 共享接口和协议。\n  - 账号信息会保留所属组织，以 `<email> · <组织名>` 展示，同一个人可同时拥有个人版与团队版账号。\n- **千问办公（QwenWork）**\n  - 支持公有云与「千问办公企业旗舰版」；企业版要求输入管理员后台所在域名（或使用 `QWENWORK_ENT_DOMAIN` 环境变量预设）。\n  - 使用桌面端设备码流程与自身 `qwork` 场景；账号按手机号或邮箱展示，企业版账号附带企业域名。\n  - 千问办公不支持 PAT，也不支持每日签到。\n\n## 令牌与刷新\n\n- 任务令牌会在到期前 10 分钟（NovaDesk）或 5 分钟（OpenCode）自动刷新；刷新令牌只使用一次，同一时刻只允许一个刷新任务。\n- 请求遇到 401/403「Login expired」时会自动用最新令牌重试一次；五分钟内刚刷新过的令牌不会反复刷新。\n- 中国版若使用设备令牌直接聊天，则在到期或请求被拒绝时通过设备令牌刷新接口续期；续期被拒绝时提示重新登录。\n- 登录令牌、设备令牌、机器标识保存在 OpenCode 的 `auth.json` 或 NovaDesk 的 `plugin-auth.json` 中。\n\n## 模型与请求\n\n- 模型列表来自账号自身的 `/algo/api/v2/model/list`，优先保留 `app` 场景启用的模型，并补充只有 `chat` 场景仍保留的旧模型。\n- 自动排除 `auto` 与 `default` 这类由 Qoder 内部路由的条目。\n- 根据 `thinking_config` 读取思考等级，根据 `context_config` 读取最大上下文窗口；未提供窗口信息时使用 `max_input_tokens`。\n- 所有模型统一以 OpenAI 兼容的 Chat Completions 形式提供，并明确标注是否支持图片输入。\n- 请求会按 Qoder 客户端格式构造 `model_config`，支持 JSON 与 SSE 流式返回；响应中会返回模型对应的显示名称。\n- 已兼容 Qoder 对 `max_tokens` 上限的拒绝，会自动按服务端提示的上限重试并记住新上限。\n- 请求被拒绝、余额不足、登录失效与队列等待等错误会按 Qoder 原始错误语义返回。\n\n## 队列与额度\n\n- 遇到 Qoder `10605`（`RESOURCE_LIMIT` / `serviceAvailable` / `isQueued`）时按 Qoder 客户端方式轮询队列状态并等待，流式请求最长可等待 1 小时。\n- 流式请求等待期间会发送 SSE 保活注释，避免 NovaDesk / Codex 等客户端因长时间无响应而超时断开。\n- 当 NovaDesk 标注还有备选账号或 Provider 时，遇到排队会立即返回 503 让请求切换到下一个，而不是一直等待。\n- 等待结束或取消时会通知 Qoder 释放队列租约，避免占用队列配额。\n- 免费额度：每日签到获得的积分、额外购买的积分包都视为免费额度，可在 NovaDesk 中优先消耗；套餐自身额度不计为免费。\n- 专属积分包（如 SOTA Exclusive Credits、QBot Exclusive Credits）会作为独立额度窗口展示，仅用于指定模型或 Agent，用尽不会影响账号整体状态。\n- 额度用完后仍可使用 Qoder 的免费模型；模型列表中 0 倍率的模型不会被视为已耗尽额度。\n\n## 账号与显示名称\n\n- 手机号登录的账号按脱敏手机号显示（如 `138****8000`），不会显示内部 UUID 或合成邮箱。\n- 团队版账号名称后附带组织名；同一账号的 `accountId` 在整个生命周期内保持不变，登录与续期不会改变已保存的账号设置、代理、模型选择和配额设置。\n- 使用 Qoder 原生设备身份（`runtime-info`）时只用于每日签到与活动请求，不会写入账号凭据文件。\n\n## 每日签到\n\n- NovaDesk 开启 Qoder / Qoder CN 签到开关后，可通过 `auth.checkin` 每天领取一次积分（通常为 100 Credits/天）。\n- 每日活动按北京时间 10:00 重置；插件会读取服务端返回的 `until`，在次日 10:00 左右自动补签，不依赖本机时区。\n- 国际版需要本机安装 Qoder 桌面版或登录过 Qoder CLI，以读取其 `runtime-info` 原生设备身份；中国版需要 Qoder CN 桌面版或 CLI。\n- 可通过 `QODER_RUNTIME_INFO` / `QODERCN_RUNTIME_INFO` 指定 `runtime-info` 可执行文件路径；没有设备身份时国际版会返回不符合条件，不会伪造设备标识。\n- 自 2026-11-19 起免费版（体验版）账号不再获得每日积分；插件会根据账号套餐返回对应提示。\n- 签到结果状态包括：`claimed`（领取成功）、`done`（今日已领取）、`inactive`（当前无可用活动）、`ineligible`（账号或设备不符合条件）、`failed`（请求失败，稍后重试）。\n- 千问办公不支持每日签到。\n\n## 许可\n\n本插件的协议实现（接口、COSY 封装、请求编解码与设备登录流程）参考并基于 CLIProxyAPI 的 Qoder 支持，其 MIT 许可保存在仓库的 `LICENSE-CLIProxyAPI` 文件中。\n\nMIT License。仓库：[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins)\n"
+    },
     "@novadesk-community/opencode-workbuddy-auth": {
       "latest": "0.2.71",
       "readme": "# @novadesk-community/opencode-workbuddy-auth\n\nWorkBuddy（腾讯 CodeBuddy 旗下桌面智能体）的 NovaDesk / OpenCode 供应商插件，同时支持国内版与国际版两个套餐：\n\n| Provider ID | 版本 | API 地址 |\n| --- | --- | --- |\n| `workbuddy` | WorkBuddy 国内版（CodeBuddy 套餐） | `https://copilot.tencent.com/v2` |\n| `workbuddy-ai` | WorkBuddy AI 国际版 | `https://www.workbuddy.ai/v2` |\n\n本包导出 `WorkBuddyAuthPlugin`（`workbuddy`）与 `WorkBuddyAIAuthPlugin`（`workbuddy-ai`）。\n\n## 登录方式\n\n- **浏览器登录（推荐）**：打开对应版本的腾讯登录页（与 WorkBuddy 桌面版相同），插件会自动轮询 WorkBuddy 获取令牌，最多等待 5 分钟，无需手动粘贴任何内容。\n- **复用桌面版登录**：读取本机 WorkBuddy 桌面版已登录的账号文件，每次请求时重新读取，不修改原文件。支持 macOS、Windows、Linux 常见路径；WorkBuddy 5.6 及以上会加密登录文件，此方式会失败并提示改用浏览器登录。\n- **API Key**：在对应版本的密钥页面（`https://www.workbuddy.cn/profile/keys` 或 `https://www.workbuddy.ai/profile/keys`）创建，以 `X-API-Key` 与 `Authorization: Bearer` 发送。API Key 不会自动续期，余额与可用模型以 `/v3/config` 返回为准。\n- **从文件导入**：可导入 WorkBuddy 桌面版的 `workbuddy-desktop[-ai].info` 登录文件，或包含 `accessToken`/`refreshToken`（或下划线形式）的 JSON。导入后旧设备上的同一登录会被续期登出，请谨慎用于单机迁移。\n\n登录令牌会自动续期：浏览器登录一般在到期前 1 分钟或剩余不足 10 天时刷新；WorkBuddy AI 登录在创建或续期后一年到期。若续期失败，会继续使用旧令牌直至过期，并在 `app.log` 记录警告。\n\n### 备份、同步与重装注意\n\n每次续期都会消耗旧 refresh token 并签发新的，因此登录状态**不会**包含在 novadesk 的 Sync、自动备份或普通导出中。如需迁移到新电脑或重装，请先在旧电脑使用「设置 › 同步与备份 › 导出…」，勾选「包含登录信息：订阅账号与插件登录」并在高级选项勾选「把一次只能在一台电脑使用的登录移入文件」；导入只能在一台电脑上进行，且需在刷新令牌失效前完成（通常约 30 天）。\n\n### 企业/团队账号\n\n企业账号会携带 `X-Enterprise-Id` 与 `X-Tenant-Id` 请求头；云端托管企业账号按 WorkBuddy 的 `product.json` 路由到对应企业域名（`.sso.copilot.tencent.com`、`.copilot.qq.com`、`.sso.codebuddy.cn`），腾讯内部 iOA 域名保持 `copilot.tencent.com`。企业自定义模型会排在套餐模型之后显示。\n\n## 请求与模型\n\n- 普通对话走 `<API>/chat/completions`，仅支持流式（WorkBuddy 不接受非流式请求）。\n- **WorkBuddy 国内版的 Claude 模型**改走 Anthropic Messages API（`<endpoint>/v1/messages`，同样仅流式），支持更高思考强度（`output_config.effort`，含 `max`）；其他模型仍走 chat completions。国际版没有 Messages 路由。\n- 模型列表优先读取 WorkBuddy `/v3/config`，读取失败时使用内置回退列表。支持上下文长度、最大输出、图片输入与思考等级（`reasoningEffort`）。\n- 模型价格按倍率（如 `x0.29`）与限时优惠展示；`deepseek-v4.1-flash` 等免费模型可零扣费使用。\n- 支持图片生成与视频生成（由 NovaDesk 网关构造请求，插件负责签名与发送）。\n- 支持语音合成（`workbuddy-tts` → `/v1/audio/speech`）与语音转写（`workbuddy-transcribe` → `/v1/audio/transcriptions`），与 WorkBuddy 官方客户端使用相同接口。\n- 推理签名（`extra_fields`）会在同一对话、账号与模型内随轮次回传；被服务端拒绝时会自动丢弃并重试。\n\n### 仅使用免费模型\n\n两个 Provider 在 NovaDesk 各自设置里都有「仅使用免费模型」开关（默认关闭）。开启后模型列表只保留当前免费模型，其他模型请求会返回 `404 model_not_found` 且不会发送，从而避免扣费；价格表读取失败时返回 `503`，不会冒险发送。\n\n### 隐藏 DeepSeek Harness 名称\n\n每个 Provider 默认开启「隐藏 DeepSeek Harness 名称」：从系统提示词和工具描述中去掉 DeepSeek Harness 的标识，降低 WorkBuddy 账号因客户端特征被风控/封禁的风险（是否能完全避免封号尚无定论）。\n\n### 语音与转写\n\n- `workbuddy-tts`：文本按句子切分为 ≤1000 字节发送，返回 16 kHz WAV（请求 `pcm` 时返回 24 kHz PCM16）；`mp3`/`opus`/`aac`/`flac` 实际也会返回 WAV。\n- `workbuddy-transcribe`：上传音频文件，`response_format` 支持 `json` 或 `text`；不支持 `verbose_json`、`srt`、`vtt`。\n- 开启「仅使用免费模型」后，语音模型不会列出，请求也会被拒绝。\n\n## 额度与用量\n\n- NovaDesk 用量卡片会显示套餐基础额度「Credits」、额外额度「Extra credits」（赠送、充值、活动积分等）以及「Total credits」；企业账号从企业用量接口读取。\n- **DeepSeek V4.1 Flash 每日窗口**：该模型有独立的约 1 亿 token/账号/24 小时窗口（计入输入、缓存读取与输出）。国际版会根据本机 `usage.jsonl` 与路由日志估算用量，在卡片显示 `deepseek-v4.1-flash tokens (est.)`；国内版普通情况下只显示 WorkBuddy 明确返回的拒绝及重置时间，也可在 Provider 设置中开启「统计 deepseek-v4.1-flash 每日 token」按本机日志估算（默认关闭，仅适合只通过本机 NovaDesk 使用该账号的场景）。\n- 每个模型的价格、上下文、输出上限与免费时段以 WorkBuddy 返回配置为准；遇到 429/额度限制时会按服务端给出的重置时间恢复。\n\n## 每日签到\n\nWorkBuddy 国内版支持每日签到领取积分：在 NovaDesk「设置 › 用量 › 插件」中开启 WorkBuddy 签到开关后，每天可自动签到一次，也可点击「立即签到」。插件先查询活动状态，再按 WorkBuddy 返回的 1001/1002/1003 等结果更新为 `done`、`ineligible` 或 `inactive`；国际版没有签到接口。\n\n## 常见问题\n\n- **免费模型可用但积分模型报错**：请确认使用的是账号模型列表中的 API ID（例如 `glm-5.3-flash`，显示名是 `GLM-5.3-Flash`），并分别检查账号状态与路由详情。\n- **WorkBuddy 5.6+ 桌面版提示加密无法读取**：这是桌面版加密登录文件所致，请改用浏览器登录同一账号；旧条目可在确认新账号模型正常后删除。\n- **账号被 WorkBuddy 限制（如错误码 11140）**：属于服务端账户限制，需要按提示在 WorkBuddy 中提交反馈，反复登录或更换模型不会解除。\n- **今日免费模型突然不可用**：可能是达到每日 token 窗口或账号侧限制，等待服务端给出的重置时间即可。\n\n## 限制\n\nOpenCode 插件 API 不支持在一个 Provider 下管理多个 WorkBuddy 账号；此能力仅在 NovaDesk 中可用。其他细节与排障说明可参考仓库内插件源码及测试。\n\n## 许可\n\nMIT License。仓库：[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins)\n",
@@ -72,6 +115,53 @@
           }
         }
       }
+    },
+    "@novadesk-community/opencode-zcode-auth": {
+      "versions": {
+        "0.1.85": {
+          "file": "tgz/novadesk-community-opencode-zcode-auth-0.1.85.tgz",
+          "integrity": "sha512-LY+5km8jNFMUpG1cgyzsGhZh6yrrY7GeuGpjmp6fUuHg7aLMNCVOhpYSYAqlQBm/haq641bV7fSKhix4EZnxbg==",
+          "time": "2026-12-15T09:31:09.933515Z",
+          "manifest": {
+            "name": "@novadesk-community/opencode-zcode-auth",
+            "version": "0.1.85",
+            "description": "Z.ai / 智谱 GLM Coding Plan 的 NovaDesk / OpenCode 供应商插件：支持 ZCode 登录、团队席位、免费 Start Plan 与每日赠送活动领取。",
+            "type": "module",
+            "main": "./opencode.mjs",
+            "exports": {
+              ".": "./opencode2.mjs"
+            },
+            "files": [
+              "index.mjs",
+              "opencode.mjs",
+              "opencode2.mjs",
+              "prompt.mjs",
+              "README.md"
+            ],
+            "keywords": [
+              "opencode",
+              "opencode-plugin",
+              "novadesk",
+              "zcode",
+              "z.ai",
+              "bigmodel",
+              "glm",
+              "coding-plan"
+            ],
+            "license": "MIT",
+            "repository": {
+              "type": "git",
+              "url": "git+https://github.com/root462/NovaDesk-community-plugins.git",
+              "directory": "packages/zcode"
+            },
+            "novadesk": {
+              "maxConcurrency": 3
+            }
+          }
+        }
+      },
+      "latest": "0.1.85",
+      "readme": "# @novadesk-community/opencode-zcode-auth\n\nZCode 是面向 NovaDesk / OpenCode 的 GLM 订阅供应商插件，按照 ZCode 官方客户端的方式登录并调用 Z.ai 与智谱的 GLM 模型。支持国际站 Z.ai、国内站 BigModel（智谱）、团队席位、免费 Start Plan 以及 ZCode 赠送活动套餐。\n\n| Provider ID | 说明 |\n| --- | --- |\n| `zcode` | Z.ai GLM Coding Plan、BigModel（智谱）GLM Coding Plan、ZCode Start Plan、团队套餐与赠送活动 |\n\n本包导出 `ZCodeAuthPlugin`。\n\n## 登录方式\n\n- **ZCode: Z.ai GLM Coding Plan / ZCode: BigModel（智谱）GLM Coding Plan**\n  - 通过 `zcode.z.ai` 打开与 ZCode 相同的浏览器登录流程，插件自动轮询直到完成，无需手动粘贴。\n  - 自动从账号默认项目读取或创建 `zcode-api-key`，请求发往 `api.z.ai/api/anthropic` 或 `open.bigmodel.cn/api/anthropic`。\n  - 若站点禁止复制密钥明文，插件会按 ZCode 4.0 的方式保存密钥位置，并通过短期项目访问令牌继续调用。\n  - 账号没有独立套餐时，会查找团队套餐席位；若仍不可用，则回退到 ZCode 免费 **Start Plan**。\n- **ZCode: Z.ai 国内 GLM Coding Plan**\n  - 对应 ZCode 3.18 及以上的国内登录流程（`zchat.z.ai`），与 `chat.z.ai` 账号相互独立。\n  - 通过绑定的 BigModel 账号读取 `zcode-api-key` 或团队席位；未绑定时使用 Start Plan。\n- **ZCode: 团队 GLM Coding Plan**\n  - 适用于同时拥有个人套餐与团队席位的账号，会询问站点并读取团队项目的 `zcode-team-api-key`。\n  - 作为独立账号保存为 `<email> (team)`，可与个人套餐同时使用；同时读取个人赠送套餐及其 `-Trial` 模型。\n- **ZCode 客户端登录**\n  - 读取本机 ZCode 桌面版已登录账号；每次请求会重新读取 `~/.zcode/v2` 中的凭据，跟随 ZCode 的续期、切换账号或团队套餐。\n  - 只读取与登录账号一致的凭据，不会把一个账号的凭据用于另一个账号。\n  - ZCode 3.18 及以上会用系统钥匙串加密凭据；仅添加登录时读取一次该密钥，并随登录状态保存。\n  - 读取失败或密钥被拒绝时，会提示重新添加该登录方式。\n- **GLM Coding Plan API Key**\n  - 直接粘贴 `<id>.<secret>` 密钥，并选择对应站点。\n  - API Key 只能使用 GLM Coding Plan；ZCode 的赠送活动与 Start Plan 需要 ZCode 会话，仅使用 API Key 的账号无法列出 `-Trial` 模型。\n  - 被拒绝（1113）的密钥会暂停请求十分钟，避免重复触发风控。\n\n## 请求路由与免费额度优先\n\n- 每次请求前会检查账号当前套餐，每 10 分钟以及每次读取用量卡片时刷新。\n- 有 GLM Coding Plan 时，请求默认走 Coding Plan；若赠送活动提供同一模型的额度，会额外列出 `<model>-Trial` 条目。\n- **免费额度优先（freeFirst）**：默认开启。普通模型会先消耗账号当前有效的赠送/活动额度，不足或不可用时再回退到 Coding Plan。可在 NovaDesk 的 Provider 编辑器 → Plugin options 中关闭。\n- 赠送活动的 `-Trial` 模型始终只消耗赠送额度，不会回退到 Coding Plan；余额耗尽时返回 429。\n- 赠送活动余额每 10 分钟刷新，提前判断是否还有可用额度；失败时尽量回退到 Coding Plan。\n\n## 并发与限流\n\n- 默认并发为 `3`（`maxConcurrency: 3`），可由 NovaDesk 的账号或 Provider 并发设置覆盖。\n- 收到 3008/3009/3010 并发限制时，会按 1 秒、2 秒间隔自动重试；仍失败则返回 429。\n- **Start Plan** 每个账号最多约 3 个并发请求，无法被 NovaDesk 队列覆盖时会由插件内部排队；同一台电脑所有账号合计最多 6 个 Start Plan 并发。\n- 请求排队最长 2 分钟，超时会返回说明原因的 429。\n- 连续并发拒绝会自动收窄该账号并发；触发 zcode.z.ai 的 405 防火墙限制时，Start Plan 会暂停三分钟（整个插件进程共享），Coding Plan 不受影响。\n\n## 模型\n\n模型列表优先读取 ZCode 官方配置（来自 `zcode.z.ai` 发布版本或本机较新的 ZCode 安装），缓存 10 分钟；读取失败时使用内置回退列表：\n\n| 模型 | 上下文 | 输出上限 | 思考等级 |\n| --- | --- | --- | --- |\n| GLM-5.3 | 1M | 128K | low, high, max |\n| GLM-5.3-Flash | 1M | 128K | low, high, max |\n| GLM-5.2 | 1M | 128K | none, high, max |\n| GLM-5-Turbo | 200K | 64K | none, high |\n\n- ZCode Start Plan 包含上述除 GLM-5.3 之外的模型；仅使用赠送套餐的账号只列出当前余额中实际可用的模型。\n- 有效赠送套餐中的模型会以 `<model>-Trial` 形式追加显示，便于明确选择消耗赠送额度。\n- 多个赠送套餐同时提供同一模型时，由服务端选择实际扣减的套餐，用量卡片会合并展示。\n\n## 用量卡片\n\n- 同时拥有 Coding Plan 与赠送套餐的账号会分别显示两者的额度窗口：先显示 Coding Plan 周期窗口，再显示各赠送套餐及其模型、到期时间。\n- 赠送套餐按模型名称优先展示（如 `GLM-5.1-Trial · Start Plan`），避免与 Coding Plan 混淆。\n- 支持读取套餐重置次数（5 小时窗口与每周窗口）与剩余次数，仅展示，不会自动使用重置。\n- 尚未开始的赠送套餐会显示开始时间；需在 ZCode 客户端中领取的套餐也会在卡片中提示。\n- 只有 API Key 或 ZCode 会话过期的账号会提示需要重新使用 ZCode 登录，才能读取赠送套餐与 `-Trial` 模型。\n\n## 每日领取\n\n- 在 NovaDesk「设置 › 每日签到」中开启 ZCode 后，每天为每个账号自动领取 ZCode 赠送套餐，也可通过 `novadesk accounts checkin` 立即触发。\n- 插件会定时检查 ZCode 活动 Feed，按服务端返回结果更新为已领取、已领取过、不符合条件、暂无活动或失败。\n- 若 ZCode 客户端要求验证码校验，插件不会尝试绕过，会提示在 ZCode 客户端中手动领取。\n- 领取结果按北京时间分日保存；遇到 429 会按服务端 `Retry-After` 或指数退避暂停该账号的领取。\n\n## 登录数据与安全\n\n- 登录信息保存在 OpenCode 的 `auth.json` 或 NovaDesk 的 `plugin-auth.json` 中，键名为 `zcode`。\n- 浏览器登录保存为 OAuth 条目；手动粘贴的 API Key 保存为 API 条目，并记录所属站点。\n- 插件不会写入 ZCode 自身的凭据存储；只有选择「ZCode 客户端登录」时才只读访问。\n- 可选的 `computer` 字段用于让 Start Plan 请求模拟指定平台环境，通常无需手动设置。\n\n## 注意事项\n\n- Start Plan 的会话令牌无法刷新，过期后需要重新使用 ZCode 登录。\n- 赠送套餐的 `-Trial` 模型需要有效的 ZCode 会话；仅粘贴 API Key 的账号无法获取。\n- 遇到 405 风控或账号并发受限时，可等待限制解除或降低并发后重试。\n- 遇到登录、模型或扣费异常时，请附带错误信息前往仓库反馈。\n\n## 许可\n\nMIT License。仓库：[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins)\n"
     }
   }
 }
