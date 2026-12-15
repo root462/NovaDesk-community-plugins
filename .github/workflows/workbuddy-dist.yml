@@ -1,5 +1,5 @@
 # Packs the community plugins novadesk's market lists (workbuddy, zcode,
-# qoder, copilot, novadesk-marvis, fingerprint, day-card) onto the dist branch on their own, so a change to one reaches
+# qoder, copilot, novadesk-marvis, fingerprint, day-card, raccoon) onto the dist branch on their own, so a change to one reaches
 # novadesk's one-click install without waiting for the repository-wide
 # publish workflow (whose test job covers every imported community package).
 name: plugin-dist
@@ -15,6 +15,7 @@ on:
       - "packages/novadesk-marvis/**"
       - "packages/fingerprint/**"
       - "packages/day-card/**"
+      - "packages/raccoon/**"
       - "scripts/check.mjs"
       - "scripts/registry.mjs"
       - "scripts/dist.mjs"
@@ -36,10 +37,10 @@ jobs:
         with:
           node-version: 24
       - name: test
-        run: HOME=$(mktemp -d) bun test packages/workbuddy packages/zcode packages/qoder packages/copilot packages/novadesk-marvis packages/fingerprint packages/day-card
+        run: HOME=$(mktemp -d) bun test packages/workbuddy packages/zcode packages/qoder packages/copilot packages/novadesk-marvis packages/fingerprint packages/day-card packages/raccoon
       - name: check
         run: |
-          for p in workbuddy zcode qoder copilot novadesk-marvis fingerprint day-card; do
+          for p in workbuddy zcode qoder copilot novadesk-marvis fingerprint day-card raccoon; do
             HOME=$(mktemp -d) bun scripts/check.mjs "$p"
           done
       - name: pack
@@ -51,7 +52,7 @@ jobs:
           else
             git worktree add --orphan -b dist "$RUNNER_TEMP/dist"
           fi
-          node scripts/dist.mjs "$RUNNER_TEMP/dist" workbuddy zcode qoder copilot novadesk-marvis fingerprint day-card
+          node scripts/dist.mjs "$RUNNER_TEMP/dist" workbuddy zcode qoder copilot novadesk-marvis fingerprint day-card raccoon
           mkdir -p "$RUNNER_TEMP/dist/readmes/@novadesk-community"
           cp packages/workbuddy/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-workbuddy-auth.md"
           cp packages/zcode/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-zcode-auth.md"
@@ -60,6 +61,7 @@ jobs:
           cp packages/novadesk-marvis/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-marvis-auth.md"
           cp packages/fingerprint/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/page-fingerprint.md"
           cp packages/day-card/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/page-day-card.md"
+          cp packages/raccoon/README.md "$RUNNER_TEMP/dist/readmes/@novadesk-community/opencode-raccoon-auth.md"
           cd "$RUNNER_TEMP/dist"
           git add -A .
           if git diff --cached --quiet; then
