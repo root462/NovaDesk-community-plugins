@@ -1,86 +1,47 @@
 # NovaDesk Fingerprint
 
-[简体中文](README.zh-CN.md) · [NovaDesk](https://github.com/yetone/novadesk) · [lm-detector](https://github.com/Ikaleio/lm-detector)
+[NovaDesk](https://github.com/root462/NovaDesk) · [lm-detector](https://github.com/Ikaleio/lm-detector)
 
-Investigate suspected model substitution directly in NovaDesk. Compare numeric
-response fingerprints across providers or repeat a run after a service changes.
-The page reuses NovaDesk’s configured models and gateway; the pinned
-`lmfpd-sdk` detector ranks nearby reference-bank models. Rankings are evidence
-for investigation, not proof of model identity.
+在 NovaDesk 内检查疑似模型替换：比较不同渠道的同名模型，或在服务变化后重新采样。复用已有登录与网关配置，基于 `lmfpd-sdk` 的数字指纹展示参考库中的相近候选，为核查保留证据。候选排名不能单独证明模型身份。
 
-![Fingerprint workspace (explicit demo data)](docs/preview.png)
+![检测界面，图中为明确标识的示例数据](docs/preview.png)
 
-- Select up to 24 models across providers, with the same three challenges per batch.
-- Reuse NovaDesk authentication and native endpoint metadata; optionally pin an account.
-- Follow live sample counts, cancel work, and inspect the actual response route.
-- Compare ranked candidates, including partial and unscorable outcomes.
-- Keep raw replies and data versions in local history; export or copy JSON.
-- NovaDesk's native page bridge, controls and design tokens; follows the host's theme and language.
-- Compact model lists, keyboard-accessible view tabs, and narrow-screen layouts.
+- 一批最多选择 24 个模型，共用三个挑战，便于横向比较。
+- 实时显示采样数量与状态，支持取消、总超时和并发设置。
+- 保存实际路由、原始回答、推理参数与参考库版本。
+- 展示候选排名、模型家族和部分样本等状态。
+- 复用 NovaDesk 原生页面桥接、控件样式与设计变量，主题和语言跟随宿主。
+- 本地历史、JSON 导出与复制；紧凑列表、键盘切换与窄屏布局。
 
-## Install
+## 安装
 
-Install **Fingerprint** from **Plugins → Discover**, or use the CLI. Requires
-a current NovaDesk release with `page.service` support and Bun 1.4.2+:
+在 NovaDesk 的 **Plugins → Discover** 中安装 **Fingerprint**，也可执行：
 
 ```sh
 novadesk plugin add @novadesk-community/page-fingerprint
 ```
 
-Open **Fingerprint** in the sidebar, or choose **Fingerprint** from a provider's menu.
-Starting a detection sends three requests per selected model and uses that provider's quota.
+需要支持 `page.service` 的当前 NovaDesk 版本和 Bun 1.4.2+。启用后，从侧栏「模型指纹」或 provider 菜单「检测指纹」进入。点击开始会为每个模型发送三条采样请求，消耗对应通道的额度。
 
-## Development
+## 开发
 
-Run these commands from `packages/fingerprint/`. Source, tests and the built
-`dist/` assets are checked in. Installation and the offline tests do not need
-package downloads: `vendor/lmfpd-sdk` pins the MIT SDK at 0.2.0. Only rebuilding
-the UI and running the type checker require the development dependencies.
-Direct build-tool versions are exact in `package.json`; `bun.lock` fixes the
-complete dependency graph using `registry.npmjs.org`. Builds use Bun 1.4.4.
-There are no install/pack lifecycle scripts. After a source change, rebuild
-and commit the resulting `dist/` files.
+在 `packages/fingerprint/` 中运行以下命令。源码、测试和可安装的 `dist/` 均纳入版本控制；MIT SDK 0.2.0 固定在 `vendor/lmfpd-sdk/`。安装插件及运行离线测试无需下载包，仅重建 UI、执行类型检查需要开发依赖。直接构建依赖在 `package.json` 中固定为精确版本，`bun.lock` 锁定完整依赖树并使用 `registry.npmjs.org`，构建使用 Bun 1.4.4；源码更新后重建并提交 `dist/`，不依赖安装或打包时执行脚本。
 
-The standalone project and release history are at
-[KaranocaVe/novadesk-fingerprint](https://github.com/KaranocaVe/novadesk-fingerprint).
+独立项目及发布记录见 [KaranocaVe/novadesk-fingerprint](https://github.com/KaranocaVe/novadesk-fingerprint)。
 
 ```sh
 bun run rebuild
 bun start
 ```
 
-`rebuild` installs with `--frozen-lockfile --ignore-scripts` in an isolated
-copy, runs typecheck/tests/build, and copies `dist/` back. This avoids Bun
-resolving the parent monorepo's workspaces; its temporary directory is removed
-on completion. In a standalone copy of this package, `bun install
---frozen-lockfile --registry https://registry.npmjs.org` and `bun run check`
-produce the same build.
+`rebuild` 在隔离副本中使用 `--frozen-lockfile --ignore-scripts` 安装，完成类型检查、测试和构建，再复制 `dist/` 回来并清理临时目录，避免 Bun 使用父级 monorepo 的 workspace 配置。
 
-The plugin page service listens on `3488` by default and uses NovaDesk's gateway
-at `http://127.0.0.1:3425`. Opening or refreshing the page never downloads
-reference data. **Download reference data** explicitly fetches a fresh snapshot;
-starting a run downloads one only when no usable snapshot is cached. There is
-no background refresh. The default primary source is
-`https://lm.ikale.io/data/`; its fallback is
-`https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`. These hosts see the client's
-IP address. Reference downloads carry no provider credentials, model ids,
-prompts or replies. Only an explicitly started job sends sampling prompts
-through the configured gateway. See [integration.md](integration.md) for gateway
-authentication, `novadesk web`, environment variables, local reference sources,
-and the explicit `--demo` fixture.
+页面服务默认监听 `3488`，通过 `http://127.0.0.1:3425` 使用 NovaDesk 网关。打开、刷新页面不会下载参考库，也没有后台刷新。点击「下载参考数据」会下载新快照；启动检测时仅在没有可用缓存时下载。主源为 `https://lm.ikale.io/data/`，备用源为 `https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`。这两个域名会看到客户端 IP；下载请求不携带 provider 凭证、模型标识、提示词或回答。仅主动开始任务才会通过网关发送采样提示。网关认证、`novadesk web`、环境变量和离线数据源见 [integration.md](integration.md)。
 
-## Scope and limits
+## 范围与限制
 
-The first release supports numeric fingerprinting. Each run retains its loaded
-reference snapshot and records its `builtAt` value. The remote reference data
-is not version-pinned or authenticated by a locally pinned hash; the fallback
-uses `@latest`. Runs use three shared challenges per batch, bounded work, and
-cancellation. It records proposed, observed, and failed evidence separately;
-it does not prove provider identity, authenticate a model, or infer hidden
-tokenizers. `--demo` runs an isolated illustrative workflow without model calls.
+首版实现数字指纹，分词器探测留待后续。每批任务保留其已加载的数据快照并记录 `builtAt`；远程参考库没有固定发布版本，也没有本地预置的哈希校验，备用源使用 `@latest`。概率只在参考库候选中分配，不能当成模型身份的证明。NovaDesk 的 middleware 和协议适配仍会生效；检测到实际 provider/model 变化时，该目标停止评分。固定账号可选，支持填写账号标识；已缓存的订阅账号可供补全。
 
-NovaDesk middleware and protocol adapters still apply. A changed actual provider/model
-invalidates that target's aggregate score. Account pinning is optional; it does not
-turn a routed channel into an upstream identity guarantee. Tokenizer probing is deferred.
+`bun start --demo` 提供独立的示例模式，不调用真实模型。任务被宿主重启打断后会标为「已中断」，保留已收到的回答。
 
-MIT licensed. Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+采用 MIT 许可证。第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

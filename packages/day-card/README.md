@@ -1,30 +1,49 @@
 # @novadesk-community/page-day-card
 
-A page in [novadesk](https://usenovadesk.ai)'s window that prints a day of your AI usage (or a week, a month or all of it) as a receipt, a "Daily AI statement" on paper over a backdrop of your choice. It has the day's API-equivalent cost, your streak, requests, errors and the day against your average day before it, then each agent and its models with their logos and costs, and the day's tokens: input, output and the cache hit rate. Its foot credits [nowdex](https://nowdex.app), whose share card the receipt's design follows. **Background** picks what the paper lies on: nothing (the paper alone, a transparent PNG), teal, fifteen patterns (gingham, graph paper, kraft, cyanotype, seigaiha waves, xuan paper and more), four landscape photos, or a picture of your own (pick one, drop it on the page or paste it; the × at its corner removes it). A slider sets the margin around the paper; a photo also has blur and dim. The choice is kept in the plugin's options. **Copy image** puts the card on the clipboard; **Save PNG** saves it in Downloads.
+在 [NovaDesk](https://github.com/root462/NovaDesk) 窗口中添加一个「每日用量卡」页面，把一天（或最近 7 天、30 天、全部）的 AI 用量打印成一张小票（Daily AI Statement）。
 
-Install it from novadesk's **Plugins › Discover**, or with `novadesk plugin add @novadesk-community/page-day-card`. It then has a tab, **Day card** (titled in the window's language: 每日用量卡, 1日の使用量カード, Tageskarte), under Plugins in the sidebar, in the app and in `novadesk web`. The switch at the left picks **Day**, **Week** (the seven days ending on the date shown), **Month** (the thirty) or **All** (every day with calls, up to today); a week's or a month's card has its period, the days that had calls and the cost of one such day in place of the streak against an average day. Pick an earlier day, or the date a week or month ends on, with the arrows (which step a whole week or month) or the date's menu. The card is shown as large as fits under the toolbar, so a whole day is on one screen; the picture you copy or save is full size. To read a long card up close, zoom it with Ctrl or ⌘ and the mouse wheel, a pinch, or a double-click, and scroll or drag it around; a double-click, or zooming back out, shows it whole again.
+## 功能
 
-It needs a novadesk with the `usage:day` read and `novadesk.image` (see `engines.novadesk`). An older novadesk refuses the read, and the page says to update; one from before the week, month and all-time spans (a `from` in `usage:day`) shows days only, and says to update when you pick another.
+- 显示当天按 API 价格计算的费用、连续使用天数、请求数、错误数、与之前日均值的倍数。
+- 列出每个 Agent 及其使用的模型、图标和费用。
+- 统计当天的输入、输出 token 与缓存命中率。
+- 小票底部注明设计灵感来自 [nowdex](https://nowdex.app)。
+- **背景**：可选择无背景（仅纸张，导出透明 PNG）、青色、15 种图案（格子、坐标纸、牛皮纸、蓝晒、青海波、宣纸等）、4 张风景照片，或自己的图片（选择、拖入或粘贴，角上的 × 可删除）。边距可调，照片还可调节模糊和压暗。选择会保存在插件选项中。
+- **复制图片**把卡片复制到剪贴板，**保存 PNG** 保存到下载文件夹。
+- 左上角开关可在**日 / 周 / 月 / 全部**之间切换；周或月的卡片会显示周期、有调用的天数以及其中一天的费用，代替连续天数与日均倍数。可用箭头（按整周或整月步进）或日期菜单选择更早的日期，或周/月结束的日期。
+- 卡片以工具栏下方可用空间尽量大显示，一整天可在一屏内看完；复制或保存的图片为完整尺寸。按住 Ctrl 或 ⌘ 滚动鼠标滚轮、双指缩放或双击可放大查看长卡片，并可滚动或拖动；再次双击或缩回即可显示完整卡片。
 
-## What it reads
+## 安装
 
-Only `usage:day`, the one permission its `package.json` declares (`novadesk.permissions`): a day's (or a span's) totals, each agent's and model's, the days before it that had calls, and the agents' and providers' logos. Nothing in it is a key, an account, a session or a prompt.
+在 NovaDesk 的 **插件 › 发现** 中安装，或执行：
 
-Like every plugin page, it runs in a sandboxed frame with no network (`connect-src 'none'`) and no inline scripts. The card is drawn on a canvas, the same in a light or dark theme, and its PNG goes to novadesk through `_novadesk/bridge.js`. In `novadesk web` the browser copies or downloads it itself.
+```sh
+novadesk plugin add @novadesk-community/page-day-card
+```
 
-## Files
+安装后会在侧栏「插件」下出现一个标签页：**每日用量卡**（标题跟随窗口语言：Day card、每日用量卡、1日の使用量カード、Tageskarte），在应用内与 `novadesk web` 中均可使用。
 
-- `page/index.html`, `page/style.css`: the page.
-- `page/view.js`: what the card says, in English, 简体中文, 繁體中文, 日本語 and Deutsch, with no DOM. The test loads it.
-- `page/app.js`: reads through the bridge, draws the card, copies and saves it, and refreshes today's every minute.
-- `page/backgrounds.js`: the backdrops, drawn on the canvas, and what a saved choice may be.
-- `page/bg/`: the four photos and their thumbnails, as JPEG data in scripts the page loads when it needs them. A picture the frame loads from a URL would taint the canvas, and the card could no longer be copied or saved.
-- `page/fonts.js`: the receipt's face, a subset of [JetBrains Mono](https://www.jetbrains.com/lp/mono/) 2.304 as woff2 data (`page/fonts.LICENSE.txt`, SIL OFL 1.1). The frame can't fetch a font file, so the page loads these bytes with `FontFace`.
+需要支持 `usage:day` 读取与 `novadesk.image` 的 NovaDesk 版本（见 `engines.novadesk`）。旧版 NovaDesk 会拒绝该读取，页面会提示更新；不支持周、月、全部跨度（`usage:day` 的 `from`）的版本只显示日视图，切换到其他跨度时会提示更新。
 
-## Test
+## 读取范围
+
+插件只读取它在 `package.json` 中声明的权限 `usage:day`（`novadesk.permissions`）：某天（或某段跨度）的总量、每个 Agent 与模型的用量、此前有调用的日期，以及各 Agent 与供应商的图标。不会读取任何密钥、账号、会话或提示词。
+
+与其他插件页面一样，它在没有网络（`connect-src 'none'`）且禁止内联脚本的沙盒 frame 中运行。卡片在 canvas 上绘制，浅色与深色主题下一致，PNG 通过 `_novadesk/bridge.js` 交给 NovaDesk。在 `novadesk web` 中由浏览器自行复制或下载。
+
+## 文件
+
+- `page/index.html`、`page/style.css`：页面。
+- `page/view.js`：卡片文案，支持 English、简体中文、繁體中文、日本語、Deutsch，不依赖 DOM，测试会加载它。
+- `page/app.js`：通过 bridge 读取数据、绘制卡片、复制与保存，并每分钟刷新当天数据。
+- `page/backgrounds.js`：在 canvas 上绘制的背景，以及允许保存的选择。
+- `page/bg/`：4 张照片及其缩略图，以 JPEG 数据形式保存在页面需要时加载的脚本中。frame 从 URL 加载图片会污染 canvas，导致卡片无法复制或保存。
+- `page/fonts.js`：小票字体，[JetBrains Mono](https://www.jetbrains.com/lp/mono/) 2.304 的子集，以 woff2 数据形式内嵌（`page/fonts.LICENSE.txt`，SIL OFL 1.1）。frame 无法获取字体文件，因此页面通过 `FontFace` 加载这些字节。
+
+## 测试
 
 ```sh
 bun test packages/day-card
 ```
 
-中文：在 novadesk 窗口里加一个「每日用量卡」页面，把某一天（或最近 7 天、30 天、全部）的用量打印成一张小票（Daily AI Statement）：当天按 API 价计的费用、连续使用天数、请求数、错误数、与此前日均的倍数，每个 Agent 及其模型（带图标和费用），以及输入、输出 token 和缓存命中率。小票底部注明设计灵感来自 [nowdex](https://nowdex.app)。「背景」可以换成 15 种图案、4 张风景照片或自己的图片（选择、拖入或粘贴，角上的 × 可删除），边距可调，照片还可调模糊和压暗。左上角的开关切换「日 / 周 / 月 / 全部」。可以「复制图片」到剪贴板，或「保存 PNG」到下载文件夹。只读取声明过的 `usage:day`，运行在无网络的沙盒 frame 里。
+MIT License。仓库：[root462/NovaDesk-community-plugins](https://github.com/root462/NovaDesk-community-plugins)
