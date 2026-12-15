@@ -1,0 +1,44 @@
+{
+  "name": "novadesk-plugin-sync",
+  "version": "0.7.2",
+  "type": "module",
+  "main": "./index.mjs",
+  "description": "按插件或路径预览差异，通过加密 WebDAV 快照在设备之间同步 NovaDesk 插件配置。",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gzers/ezio-novadesk-plugins.git",
+    "directory": "plugins/plugin-sync"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin"
+  ],
+  "files": [
+    "*.mjs",
+    "presets/",
+    "sync/",
+    "adapters/",
+    "page/",
+    "!page/.runtime/**"
+  ],
+  "novadesk": {
+    "name": "Plugin Sync",
+    "page": {
+      "file": "page/index.html",
+      "title": "Plugin Sync",
+      "icon": "page/icons/plugin-sync-mono.svg",
+      "service": {
+        "port": 43697,
+        "option": "controlPort"
+      }
+    },
+    "panels": [
+      {
+        "slot": "settings",
+        "file": "page/index.html",
+        "title": "Plugin Sync"
+      }
+    ],
+    "icon": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%20role%3D%22img%22%20aria-labelledby%3D%22title%22%3E%0A%20%20%3Ctitle%20id%3D%22title%22%3EPlugin%20Sync%20%C2%B7%20%E6%8B%BC%E5%9B%BE%E5%86%85%E7%9A%84%E4%B8%8A%E4%B8%8B%E5%90%8C%E6%AD%A5%E7%AE%AD%E5%A4%B4%3C%2Ftitle%3E%0A%20%20%3Cpath%20fill%3D%22%237062D0%22%20fill-rule%3D%22evenodd%22%20d%3D%22%0A%20%20%20%20M4.5%207.5H11c1%200%201.4-.6.95-1.5C10.6%203.3%2012.3%201%2015.1%201s4.5%202.3%203.15%205c-.45.9-.05%201.5.95%201.5h8.3A2.5%202.5%200%200%201%2030%2010v3.6c0%20.75-.45%201.05-1.1.8-2.05-.8-3.6.45-3.6%202.6s1.55%203.4%203.6%202.6c.65-.25%201.1.05%201.1.8v8.1a2.5%202.5%200%200%201-2.5%202.5h-23A2.5%202.5%200%200%201%202%2028.5v-18.5a2.5%202.5%200%200%201%202.5-2.5Z%0A%20%20%20%20M10.5%2011.25%205.6%2017.5h3.15V25h3.5v-7.5h3.15Z%0A%20%20%20%20M17.8%2012.5h3.5v7.5h3.15l-4.9%206.25-4.9-6.25h3.15Z%22%2F%3E%0A%3C%2Fsvg%3E%0A"
+  }
+}

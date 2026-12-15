@@ -1,0 +1,79 @@
+{
+  "name": "novadesk-fingerprint",
+  "version": "0.3.9",
+  "description": "Model fingerprint detection page plugin for NovaDesk powered by Dubias (lmfpd-sdk) — pick connected NovaDesk providers directly, 5-language challenges, downgrade alerts, and scheduled health checks.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui",
+    "README.md",
+    "LICENSE",
+    "registry-entry.json"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "opencode",
+    "opencode-plugin",
+    "fingerprint",
+    "lmfpd",
+    "dubias",
+    "llm"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "MyRemme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MyRemme/novadesk-fingerprint.git"
+  },
+  "homepage": "https://github.com/MyRemme/novadesk-fingerprint#readme",
+  "bugs": {
+    "url": "https://github.com/MyRemme/novadesk-fingerprint/issues"
+  },
+  "engines": {
+    "bun": ">=1.4.4",
+    "node": ">=22"
+  },
+  "dependencies": {
+    "lmfpd-sdk": "^0.2.2"
+  },
+  "scripts": {
+    "test": "bun test test/"
+  },
+  "novadesk": {
+    "name": "模型指纹检测 Fingerprint",
+    "summary": {
+      "zh": "基于 Dubias (lmfpd-sdk) 的模型指纹检测页：直选 NovaDesk 提供商与模型、5 语种数字挑战、同家族降级/跨家族替换告警与后台定时体检。",
+      "en": "LLM model fingerprint detection page for NovaDesk powered by Dubias (lmfpd-sdk): pick connected NovaDesk providers directly, 5-language challenges, downgrade/substitution alerts, and scheduled checks."
+    },
+    "icon": "data:image/png;base64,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",
+    "permissions": [
+      "providers:list"
+    ],
+    "options": {
+      "port": 43881,
+      "gatewayUrl": "http://127.0.0.1:3425"
+    },
+    "page": {
+      "title": "Model Fingerprint",
+      "titles": {
+        "zh": "模型指纹检测",
+        "zh-TW": "模型指紋檢測"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 43881,
+        "option": "port"
+      }
+    }
+  }
+}

@@ -1,0 +1,1000 @@
+import { sha256CanonicalJson } from "./atomic-fs.mjs";
+
+export const SCHEMA_VERSION = 1;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_PATTERN = /^\d{4}-\d{2}$/;
+
+export class AggregatorError extends Error {
+  constructor(code, message, options) {
+    super(message, options);
+    this.name = "AggregatorError";
+    this.code = code;
+  }
+}
+
+function roundCost(value) {
+  return Math.round(value * 1e8) / 1e8;
+}
+
+function defineProp(target, key, value) {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true,
+  });
+}
+
+function sortNullMap(map) {
+  const out = Object.create(null);
+  for (const key of Object.keys(map).sort()) {
+    defineProp(out, key, map[key]);
+  }
+  return out;
+}
+
+/**
+ * Verify that a YYYY-MM-DD string represents an actual Gregorian calendar date.
+ */
+export function isValidCalendarDay(dayString) {
+  if (typeof dayString !== "string" || !DAY_PATTERN.test(dayString)) {
+    return false;
+  }
+  const [y, m, d] = dayString.split("-").map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() + 1 === m &&
+    dt.getUTCDate() === d
+  );
+}
+
+/**
+ * Verify that a YYYY-MM string represents a valid calendar month (01..12).
+ */
+export function isValidCalendarMonth(monthString) {
+  if (typeof monthString !== "string" || !MONTH_PATTERN.test(monthString)) {
+    return false;
+  }
+  const month = Number(monthString.slice(5, 7));
+  return month >= 1 && month <= 12;
+}
+
+function assertNonNegativeNumber(value, fieldName, fallback = 0) {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new AggregatorError("INVALID_METRIC", `${fieldName} must be a non-negative finite number.`);
+  }
+  return num;
+}
+
+function normalizeLabel(value, fallback = "unknown") {
+  if (typeof value !== "string") {
+    return fallback;
+  }
+  const trimmed = value.trim();
+  return trimmed || fallback;
+}
+
+function formatModelKey(provider, model) {
+  const cleanProvider = typeof provider === "string" ? provider.trim() : "";
+  const cleanModel = typeof model === "string" ? model.trim() : "";
+  if (!cleanModel) {
+    return cleanProvider ? `${cleanProvider}/unknown` : "unknown";
+  }
+  if (!cleanProvider) {
+    return cleanModel;
+  }
+  if (cleanModel.startsWith(`${cleanProvider}/`)) {
+    return cleanModel;
+  }
+  return `${cleanProvider}/${cleanModel}`;
+}
+
+function createDateFormatter(timeZone) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+}
+
+function formatDateParts(timestamp, getFormatter) {
+  const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
+  if (Number.isNaN(date.getTime())) {
+    throw new AggregatorError("INVALID_TIMESTAMP", `Invalid timestamp: ${String(timestamp)}`);
+  }
+
+  const parts = getFormatter().formatToParts(date);
+  const year = parts.find((p) => p.type === "year")?.value;
+  const month = parts.find((p) => p.type === "month")?.value;
+  const day = parts.find((p) => p.type === "day")?.value;
+
+  if (!year || !month || !day) {
+    throw new AggregatorError("INVALID_TIMESTAMP", `Unable to format date parts for ${date.toISOString()}`);
+  }
+
+  return {
+    iso: date.toISOString(),
+    day: `${year}-${month}-${day}`,
+    month: `${year}-${month}`,
+  };
+}
+
+/** Format a timestamp as YYYY-MM-DD and YYYY-MM in the reporting time zone. */
+export function formatLocalDateParts(timestamp, timeZone) {
+  return formatDateParts(timestamp, () => createDateFormatter(timeZone));
+}
+
+/**
+ * Build a single cached civil-hour formatter for one chart request.
+ */
+function createHourFormatter(timeZone) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
+function formatHourPartsWith(formatter, timestamp) {
+  const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
+  if (Number.isNaN(date.getTime())) {
+    throw new AggregatorError("INVALID_TIMESTAMP", `Invalid timestamp: ${String(timestamp)}`);
+  }
+
+  const parts = formatter.formatToParts(date);
+  const pick = (type) => parts.find((p) => p.type === type)?.value;
+  const year = pick("year");
+  const month = pick("month");
+  const day = pick("day");
+  const hourValue = pick("hour");
+
+  if (!year || !month || !day || hourValue === undefined) {
+    throw new AggregatorError("INVALID_TIMESTAMP", `Unable to format time parts for ${date.toISOString()}`);
+  }
+
+  // Some ICU builds render midnight as "24" even with hourCycle h23.
+  return {
+    iso: date.toISOString(),
+    day: `${year}-${month}-${day}`,
+    month: `${year}-${month}`,
+    hour: Number(hourValue) % 24,
+  };
+}
+
+/**
+ * Format an ISO timestamp (or Date / epoch ms) into a civil wall-clock hour in
+ * the requested timezone. Hours use the 00..23 range so repeated DST hours can
+ * be combined into one named slot.
+ */
+export function formatLocalHourParts(timestamp, timeZone) {
+  return formatHourPartsWith(createHourFormatter(timeZone), timestamp);
+}
+
+function padHour(hour) {
+  return String(hour).padStart(2, "0");
+}
+
+/**
+ * Bucket normalized local ledger rows into the fixed 24 named wall-clock hours
+ * of one civil day. Repeated DST hours combine; a nonexistent hour simply
+ * stays empty. Rows whose calculated local date disagrees with the
+ * authoritative feed day are deliberately left out; the caller exposes them as
+ * a daily-only remainder so totals still reconcile.
+ */
+export function buildHourlyTrendPoints(rows = [], { day, timeZone, filterForwarded = true } = {}) {
+  if (!isValidCalendarDay(day)) {
+    throw new AggregatorError("INVALID_DAY", `Invalid YYYY-MM-DD date: ${day}`);
+  }
+
+  const formatter = createHourFormatter(timeZone);
+  const buckets = new Map();
+  for (const row of rows) {
+    if (!row || row.day !== day) {
+      continue;
+    }
+    if (filterForwarded && row.via !== "") {
+      continue;
+    }
+    const parts = formatHourPartsWith(formatter, row.t);
+    if (parts.day !== row.day) {
+      continue;
+    }
+    if (!buckets.has(parts.hour)) {
+      buckets.set(parts.hour, { metrics: createEmptyBucket(), models: new Map() });
+    }
+    const bucket = buckets.get(parts.hour);
+    const delta = {
+      calls: 1,
+      errors: isErrorRow(row) ? 1 : 0,
+      input: Number(row.in) || 0,
+      output: Number(row.out) || 0,
+      cacheRead: Number(row.cacheRead) || 0,
+      cacheWrite: Number(row.cacheWrite) || 0,
+      cost: Number(row.cost) || 0,
+    };
+    addMetrics(bucket.metrics, delta);
+    addTrendModel(bucket.models, row.model || "unknown", {
+      totalTokens: computeTotalTokens(delta),
+      calls: delta.calls,
+      cost: delta.cost,
+    });
+  }
+
+  const points = [];
+  for (let hour = 0; hour < 24; hour += 1) {
+    const bucket = buckets.get(hour);
+    const metrics = bucket?.metrics || createEmptyBucket();
+    points.push({
+      key: `${day}T${padHour(hour)}`,
+      day,
+      hour,
+      label: `${padHour(hour)}:00`,
+      ...metrics,
+      totalTokens: computeTotalTokens(metrics),
+      models: trendModelEntries(bucket?.models),
+    });
+  }
+  return points;
+}
+
+/** Reuse one reporting-zone formatter for a batch of feed rows. */
+export function createFeedRowNormalizer({ timeZone } = {}) {
+  let formatter;
+  const getFormatter = () => (formatter ??= createDateFormatter(timeZone));
+  return (rawRow) => normalizeFeedRowWith(rawRow, getFormatter);
+}
+
+/**
+ * Normalize a raw NovaDesk feed row into a strictly non-sensitive ledger record.
+ * Strips all unapproved fields and validates calendar date/month consistency.
+ */
+export function normalizeFeedRow(rawRow, { timeZone } = {}) {
+  return normalizeFeedRowWith(rawRow, () => createDateFormatter(timeZone));
+}
+
+function normalizeFeedRowWith(rawRow, getFormatter) {
+  if (rawRow === null || typeof rawRow !== "object" || Array.isArray(rawRow)) {
+    throw new AggregatorError("INVALID_ROW", "Feed row must be an object.");
+  }
+
+  const id = typeof rawRow.id === "string" ? rawRow.id.trim() : "";
+  if (!id) {
+    throw new AggregatorError("INVALID_ROW", "Feed row must include a non-empty string id.");
+  }
+
+  const rawTime = rawRow.t ?? rawRow.time ?? rawRow.timestamp;
+  if (rawTime === undefined || rawTime === null || rawTime === "") {
+    throw new AggregatorError("INVALID_ROW", `Feed row ${id} is missing timestamp t.`);
+  }
+  const dateParts = formatDateParts(rawTime, getFormatter);
+
+  let day = dateParts.day;
+  if (rawRow.day !== undefined && rawRow.day !== null && rawRow.day !== "") {
+    if (!isValidCalendarDay(rawRow.day)) {
+      throw new AggregatorError("INVALID_ROW", `Feed row ${id} has an invalid calendar day: ${String(rawRow.day)}`);
+    }
+    day = rawRow.day;
+  }
+
+  let month = day.slice(0, 7);
+  if (rawRow.month !== undefined && rawRow.month !== null && rawRow.month !== "") {
+    if (!isValidCalendarMonth(rawRow.month) || rawRow.month !== day.slice(0, 7)) {
+      throw new AggregatorError(
+        "INVALID_ROW",
+        `Feed row ${id} has month ${String(rawRow.month)} inconsistent with day ${day}.`,
+      );
+    }
+    month = rawRow.month;
+  }
+
+  const input = assertNonNegativeNumber(rawRow.in ?? rawRow.input, "in");
+  const output = assertNonNegativeNumber(rawRow.out ?? rawRow.output, "out");
+  const cacheRead = assertNonNegativeNumber(rawRow.cache_read ?? rawRow.cacheRead, "cache_read");
+  const cacheWrite = assertNonNegativeNumber(rawRow.cache_write ?? rawRow.cacheWrite, "cache_write");
+  const cost = roundCost(assertNonNegativeNumber(rawRow.cost, "cost"));
+
+  const statusRaw = rawRow.status === undefined || rawRow.status === null ? 200 : Number(rawRow.status);
+  if (!Number.isInteger(statusRaw) || statusRaw < 0) {
+    throw new AggregatorError("INVALID_ROW", `Feed row ${id} has an invalid status.`);
+  }
+
+  const seq = Number.isInteger(rawRow.seq) && rawRow.seq >= 0 ? rawRow.seq : null;
+
+  const record = {
+    id,
+    t: dateParts.iso,
+    day,
+    month,
+    agent: normalizeLabel(rawRow.agent, "unknown"),
+    provider: normalizeLabel(rawRow.provider, "unknown"),
+    model: normalizeLabel(rawRow.model, "unknown"),
+    in: input,
+    out: output,
+    cacheRead,
+    cacheWrite,
+    cost,
+    status: statusRaw,
+    canceled: Boolean(rawRow.canceled),
+    via: typeof rawRow.via === "string" ? rawRow.via.trim() : "",
+  };
+  if (seq !== null) {
+    record.seq = seq;
+  }
+  return record;
+}
+
+/**
+ * Matches NovaDesk's error counting rule:
+ * failed if not canceled and (status >= 400 or status === 0).
+ */
+export function isErrorRow(row) {
+  return !row.canceled && (row.status >= 400 || row.status === 0);
+}
+
+function createEmptyBucket() {
+  return {
+    calls: 0,
+    errors: 0,
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+    cost: 0,
+  };
+}
+
+function createEmptyDayBucket() {
+  return {
+    calls: 0,
+    errors: 0,
+    excludedForwarded: 0,
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+    cost: 0,
+    byModel: Object.create(null),
+    byAgent: Object.create(null),
+    byProvider: Object.create(null),
+  };
+}
+
+function addMetrics(target, delta) {
+  target.calls += delta.calls;
+  target.errors += delta.errors;
+  target.input += delta.input;
+  target.output += delta.output;
+  target.cacheRead += delta.cacheRead;
+  target.cacheWrite += delta.cacheWrite;
+  target.cost = roundCost(target.cost + delta.cost);
+}
+
+function addRowToBreakdown(map, key, row, errored) {
+  if (!Object.prototype.hasOwnProperty.call(map, key)) {
+    defineProp(map, key, createEmptyBucket());
+  }
+  addMetrics(map[key], {
+    calls: 1,
+    errors: errored ? 1 : 0,
+    input: row.in,
+    output: row.out,
+    cacheRead: row.cacheRead,
+    cacheWrite: row.cacheWrite,
+    cost: row.cost,
+  });
+}
+
+/**
+ * Compute stable content SHA-256 for a monthly snapshot, excluding volatile
+ * metadata (revision, updatedAt) so unchanged months trigger zero writes.
+ */
+export function computeMonthContentHash(snapshot) {
+  return sha256CanonicalJson({
+    schemaVersion: snapshot.schemaVersion,
+    deviceId: snapshot.deviceId,
+    month: snapshot.month,
+    days: snapshot.days,
+  });
+}
+
+/**
+ * Aggregate normalized local rows. Optional bounds retain days outside the
+ * selection for coverage while skipping their totals and breakdowns.
+ */
+export function buildMonthlySnapshotData({
+  deviceId,
+  month,
+  rows = [],
+  revision = 1,
+  updatedAt = new Date().toISOString(),
+  filterForwarded = true,
+}, bounds) {
+  if (!deviceId || typeof deviceId !== "string") {
+    throw new AggregatorError("INVALID_DEVICE_ID", "deviceId is required.");
+  }
+  if (!isValidCalendarMonth(month)) {
+    throw new AggregatorError("INVALID_MONTH", `Invalid month format: ${month}`);
+  }
+
+  const days = Object.create(null);
+  for (const row of rows) {
+    if (row.month !== month) {
+      continue;
+    }
+    if (!Object.prototype.hasOwnProperty.call(days, row.day)) {
+      defineProp(days, row.day, createEmptyDayBucket());
+    }
+    const dayBucket = days[row.day];
+
+    if (filterForwarded && row.via !== "") {
+      dayBucket.excludedForwarded += 1;
+      continue;
+    }
+
+    // Unexpected persisted values still go through normal aggregation, where
+    // numeric and property-key coercion can surface a damaged ledger.
+    if (bounds && typeof row.day === "string" && (row.day < bounds.startDay || row.day > bounds.endDay)
+      && typeof row.status === "number" && typeof row.in === "number" && typeof row.out === "number"
+      && typeof row.cacheRead === "number" && typeof row.cacheWrite === "number" && typeof row.cost === "number"
+      && typeof row.agent === "string" && typeof row.provider === "string") {
+      continue;
+    }
+
+    const errored = isErrorRow(row);
+    addMetrics(dayBucket, {
+      calls: 1,
+      errors: errored ? 1 : 0,
+      input: row.in,
+      output: row.out,
+      cacheRead: row.cacheRead,
+      cacheWrite: row.cacheWrite,
+      cost: row.cost,
+    });
+
+    addRowToBreakdown(dayBucket.byModel, formatModelKey(row.provider, row.model), row, errored);
+    addRowToBreakdown(dayBucket.byAgent, row.agent || "unknown", row, errored);
+    addRowToBreakdown(dayBucket.byProvider, row.provider || "unknown", row, errored);
+  }
+
+  const sortedDays = Object.create(null);
+  for (const dayKey of Object.keys(days).sort()) {
+    const bucket = days[dayKey];
+    defineProp(sortedDays, dayKey, {
+      ...bucket,
+      byModel: sortNullMap(bucket.byModel),
+      byAgent: sortNullMap(bucket.byAgent),
+      byProvider: sortNullMap(bucket.byProvider),
+    });
+  }
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    deviceId,
+    month,
+    revision,
+    updatedAt,
+    days: sortedDays,
+  };
+}
+
+/** Build a complete monthly snapshot and stable content hash for the relay. */
+export function buildMonthlySnapshot(options) {
+  const snapshot = buildMonthlySnapshotData(options);
+  return { snapshot, sha256: computeMonthContentHash(snapshot) };
+}
+
+/**
+ * Build a schemaVersion 1 device manifest (manifest.json) from monthly snapshots.
+ */
+export function buildDeviceManifest({
+  deviceId,
+  displayName,
+  platform = process.platform,
+  pluginVersion = "0.5.7",
+  revision = 1,
+  updatedAt = new Date().toISOString(),
+  snapshots = [],
+}) {
+  if (!deviceId || typeof deviceId !== "string") {
+    throw new AggregatorError("INVALID_DEVICE_ID", "deviceId is required.");
+  }
+
+  const months = Object.create(null);
+  let firstDay = null;
+  let lastDay = null;
+
+  const sortedSnapshots = [...snapshots].sort((a, b) => a.month.localeCompare(b.month));
+  for (const snap of sortedSnapshots) {
+    const dayKeys = Object.keys(snap.days || {}).sort();
+    if (dayKeys.length === 0) {
+      continue;
+    }
+    let calls = 0;
+    for (const dayKey of dayKeys) {
+      calls += snap.days[dayKey].calls || 0;
+      if (firstDay === null || dayKey < firstDay) {
+        firstDay = dayKey;
+      }
+      if (lastDay === null || dayKey > lastDay) {
+        lastDay = dayKey;
+      }
+    }
+    defineProp(months, snap.month, {
+      sha256: computeMonthContentHash(snap),
+      days: dayKeys.length,
+      calls,
+    });
+  }
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    deviceId,
+    displayName: typeof displayName === "string" && displayName.trim() ? displayName.trim() : deviceId,
+    platform,
+    pluginVersion,
+    revision,
+    updatedAt,
+    coverage: {
+      firstDay,
+      lastDay,
+    },
+    months,
+  };
+}
+
+function shiftCalendarDay(dayString, offsetDays) {
+  if (!isValidCalendarDay(dayString)) {
+    throw new AggregatorError("INVALID_DAY", `Invalid YYYY-MM-DD date: ${dayString}`);
+  }
+  const [y, m, d] = dayString.split("-").map(Number);
+  const utcDate = new Date(Date.UTC(y, m - 1, d + offsetDays));
+  const yy = String(utcDate.getUTCFullYear()).padStart(4, "0");
+  const mm = String(utcDate.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(utcDate.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+/**
+ * Resolve inclusive YYYY-MM-DD bounds for supported dashboard ranges.
+ */
+export function getDateRangeBounds(range, todayDay) {
+  if (range === "all") {
+    return { startDay: null, endDay: null };
+  }
+  if (!isValidCalendarDay(todayDay)) {
+    throw new AggregatorError("INVALID_DAY", `todayDay must be a valid YYYY-MM-DD date, got: ${todayDay}`);
+  }
+  if (range === "today") {
+    return { startDay: todayDay, endDay: todayDay };
+  }
+  if (range === "7d") {
+    return { startDay: shiftCalendarDay(todayDay, -6), endDay: todayDay };
+  }
+  if (range === "30d") {
+    return { startDay: shiftCalendarDay(todayDay, -29), endDay: todayDay };
+  }
+  throw new AggregatorError("INVALID_RANGE", `Unsupported range: ${range}`);
+}
+
+function computeTotalTokens(metrics) {
+  return metrics.input + metrics.output + metrics.cacheRead + metrics.cacheWrite;
+}
+
+/**
+ * Matches NovaDesk's Totals.HitRate() formula (internal/usage/usage.go):
+ * cacheRead / (input + cacheRead + cacheWrite).
+ */
+export function computeCacheHitRatio(metrics) {
+  const denom = metrics.input + metrics.cacheRead + metrics.cacheWrite;
+  if (denom <= 0) {
+    return 0;
+  }
+  return Math.round((metrics.cacheRead / denom) * 10000) / 10000;
+}
+
+function mergeBreakdownMap(targetMap, sourceMap) {
+  if (!sourceMap || typeof sourceMap !== "object") {
+    return;
+  }
+  for (const key of Object.keys(sourceMap)) {
+    const bucket = sourceMap[key];
+    if (!bucket || typeof bucket !== "object") {
+      continue;
+    }
+    if (!Object.prototype.hasOwnProperty.call(targetMap, key)) {
+      defineProp(targetMap, key, createEmptyBucket());
+    }
+    addMetrics(targetMap[key], {
+      calls: bucket.calls || 0,
+      errors: bucket.errors || 0,
+      input: bucket.input || 0,
+      output: bucket.output || 0,
+      cacheRead: bucket.cacheRead || 0,
+      cacheWrite: bucket.cacheWrite || 0,
+      cost: bucket.cost || 0,
+    });
+  }
+}
+
+function sortBreakdownEntries(map) {
+  return Object.keys(map)
+    .map((name) => {
+      const metrics = map[name];
+      return {
+        name,
+        ...metrics,
+        totalTokens: computeTotalTokens(metrics),
+      };
+    })
+    .sort((a, b) => b.totalTokens - a.totalTokens || b.cost - a.cost || a.name.localeCompare(b.name));
+}
+
+function computeTrendAvailability({ verifiedDeviceCount, staleDeviceCount, unknownDeviceCount }) {
+  if (verifiedDeviceCount === 0) {
+    return "unavailable";
+  }
+  if (staleDeviceCount > 0 || unknownDeviceCount > 0) {
+    return "partial";
+  }
+  return "ok";
+}
+
+const TREND_METRIC_KEYS = ["calls", "errors", "input", "output", "cacheRead", "cacheWrite"];
+
+function sumPointMetrics(points) {
+  const totals = createEmptyBucket();
+  for (const point of points) {
+    for (const key of TREND_METRIC_KEYS) {
+      totals[key] += Number(point[key]) || 0;
+    }
+    totals.cost += Number(point.cost) || 0;
+  }
+  totals.cost = roundCost(totals.cost);
+  return totals;
+}
+
+function hasAnyMetric(metrics) {
+  return TREND_METRIC_KEYS.some((key) => Boolean(metrics[key])) || Boolean(metrics.cost);
+}
+
+function subtractMetrics(source, deducted) {
+  const remainder = createEmptyBucket();
+  for (const key of TREND_METRIC_KEYS) {
+    remainder[key] = Math.max(0, (Number(source[key]) || 0) - (Number(deducted[key]) || 0));
+  }
+  remainder.cost = roundCost(Math.max(0, (Number(source.cost) || 0) - (Number(deducted.cost) || 0)));
+  return remainder;
+}
+
+function addTrendModel(models, name, { totalTokens, calls, cost }) {
+  let model = models.get(name);
+  if (!model) {
+    model = { name, totalTokens: 0, calls: 0, cost: 0 };
+    models.set(name, model);
+  }
+  model.totalTokens += totalTokens;
+  model.calls += calls;
+  model.cost += cost;
+}
+
+function trendModelEntries(models) {
+  return Array.from(models?.values() || [], (model) => ({ ...model, cost: roundCost(model.cost) }));
+}
+
+function snapshotTrendModelName(key, providers) {
+  // Existing snapshots prefix model keys with the provider. Strip a prefix
+  // only when the day identifies it as a provider, preserving vendor/model IDs.
+  for (let slash = key.lastIndexOf("/"); slash > 0; slash = key.lastIndexOf("/", slash - 1)) {
+    if (slash < key.length - 1 && Object.hasOwn(providers, key.slice(0, slash))) {
+      return key.slice(slash + 1);
+    }
+  }
+  return key;
+}
+
+function mergeSnapshotTrendModels(models, day) {
+  const providers = day.byProvider || {};
+  for (const [key, metrics] of Object.entries(day.byModel || {})) {
+    if (!metrics || typeof metrics !== "object") {
+      continue;
+    }
+    const name = snapshotTrendModelName(key, providers);
+    const totalTokens = computeTotalTokens({
+      input: Number(metrics.input) || 0,
+      output: Number(metrics.output) || 0,
+      cacheRead: Number(metrics.cacheRead) || 0,
+      cacheWrite: Number(metrics.cacheWrite) || 0,
+    });
+    addTrendModel(models, name, {
+      totalTokens,
+      calls: Number(metrics.calls) || 0,
+      cost: Number(metrics.cost) || 0,
+    });
+  }
+}
+
+function buildDayTrendPoint(day, bucket, models) {
+  return {
+    key: day,
+    day,
+    label: day.slice(5),
+    ...bucket,
+    totalTokens: computeTotalTokens(bucket),
+    models: trendModelEntries(models),
+  };
+}
+
+function buildTrendSeries({
+  range,
+  bounds,
+  timeZone,
+  filterForwarded,
+  daily,
+  dailyMap,
+  dailyModelMap,
+  hourlyRows,
+  hasHourlySource,
+  availability,
+}) {
+  const points = [];
+  let dailyOnly = null;
+
+  if (range === "today") {
+    if (hasHourlySource && availability !== "unavailable") {
+      for (const point of buildHourlyTrendPoints(hourlyRows, {
+        day: bounds.startDay,
+        timeZone,
+        filterForwarded,
+      })) {
+        points.push(point);
+      }
+    }
+    const dayBucket = dailyMap[bounds.startDay];
+    if (dayBucket) {
+      const remainder = subtractMetrics(dayBucket, sumPointMetrics(points));
+      if (hasAnyMetric(remainder)) {
+        dailyOnly = {
+          day: bounds.startDay,
+          ...remainder,
+          totalTokens: computeTotalTokens(remainder),
+        };
+      }
+    }
+  } else if (availability !== "unavailable") {
+    if (range === "7d" || range === "30d") {
+      const slotCount = range === "7d" ? 7 : 30;
+      for (let offset = 0; offset < slotCount; offset += 1) {
+        const day = shiftCalendarDay(bounds.startDay, offset);
+        points.push(buildDayTrendPoint(day, dailyMap[day] || createEmptyBucket(), dailyModelMap.get(day)));
+      }
+    } else {
+      for (const entry of daily) {
+        points.push(buildDayTrendPoint(entry.day, entry, dailyModelMap.get(entry.day)));
+      }
+    }
+  }
+
+  return {
+    bucket: range === "today" ? "hour" : "day",
+    timeZone: range === "today" ? (timeZone || null) : null,
+    startDay: bounds.startDay,
+    endDay: bounds.endDay,
+    points,
+    dailyOnly,
+    availability,
+  };
+}
+
+/**
+ * Aggregate local and cached remote device snapshots across a date range and
+ * optional device filter.
+ */
+export function aggregateDevices({
+  devices = [],
+  range = "7d",
+  deviceFilter = "all",
+  todayDay = formatLocalDateParts(new Date()).day,
+  timeZone,
+  filterForwarded = true,
+} = {}) {
+  const bounds = getDateRangeBounds(range, todayDay);
+
+  const combinedTotals = {
+    ...createEmptyBucket(),
+    excludedForwarded: 0,
+  };
+  const dailyMap = Object.create(null);
+  const dailyModelMap = new Map();
+  const modelMap = Object.create(null);
+  const agentMap = Object.create(null);
+  const providerMap = Object.create(null);
+  const deviceSummaries = [];
+  const hourlyRows = [];
+  let hasHourlySource = false;
+  let verifiedDeviceCount = 0;
+  let staleDeviceCount = 0;
+  let unknownDeviceCount = 0;
+
+  for (const device of devices) {
+    const deviceTotals = {
+      ...createEmptyBucket(),
+      excludedForwarded: 0,
+    };
+    let coverageFirstDay = null;
+    let coverageLastDay = null;
+
+    const included = deviceFilter === "all" || deviceFilter === device.deviceId;
+    const verified = device.verified !== false;
+
+    if (included) {
+      if (verified) {
+        verifiedDeviceCount += 1;
+        if (device.status === "stale" || device.status === "error") {
+          staleDeviceCount += 1;
+        }
+        if (range === "today" && Array.isArray(device.hourRows)) {
+          hasHourlySource = true;
+          for (const row of device.hourRows) {
+            hourlyRows.push(row);
+          }
+        }
+      } else {
+        unknownDeviceCount += 1;
+      }
+    }
+
+    for (const snapshot of (verified ? device.months || [] : [])) {
+      const days = snapshot?.days || {};
+      for (const dayKey of Object.keys(days)) {
+        if (!isValidCalendarDay(dayKey)) {
+          continue;
+        }
+        const dayBucket = days[dayKey];
+        if (!dayBucket || typeof dayBucket !== "object") {
+          continue;
+        }
+        if (coverageFirstDay === null || dayKey < coverageFirstDay) {
+          coverageFirstDay = dayKey;
+        }
+        if (coverageLastDay === null || dayKey > coverageLastDay) {
+          coverageLastDay = dayKey;
+        }
+
+        if (bounds.startDay && dayKey < bounds.startDay) {
+          continue;
+        }
+        if (bounds.endDay && dayKey > bounds.endDay) {
+          continue;
+        }
+
+        const delta = {
+          calls: dayBucket.calls || 0,
+          errors: dayBucket.errors || 0,
+          input: dayBucket.input || 0,
+          output: dayBucket.output || 0,
+          cacheRead: dayBucket.cacheRead || 0,
+          cacheWrite: dayBucket.cacheWrite || 0,
+          cost: dayBucket.cost || 0,
+        };
+        const excluded = dayBucket.excludedForwarded || 0;
+
+        addMetrics(deviceTotals, delta);
+        deviceTotals.excludedForwarded += excluded;
+
+        if (included) {
+          addMetrics(combinedTotals, delta);
+          combinedTotals.excludedForwarded += excluded;
+
+          if (!Object.prototype.hasOwnProperty.call(dailyMap, dayKey)) {
+            defineProp(dailyMap, dayKey, { ...createEmptyBucket(), excludedForwarded: 0 });
+          }
+          addMetrics(dailyMap[dayKey], delta);
+          dailyMap[dayKey].excludedForwarded += excluded;
+
+          if (range !== "today" && dayBucket.byModel) {
+            let models = dailyModelMap.get(dayKey);
+            if (!models) {
+              models = new Map();
+              dailyModelMap.set(dayKey, models);
+            }
+            mergeSnapshotTrendModels(models, dayBucket);
+          }
+          mergeBreakdownMap(modelMap, dayBucket.byModel);
+          mergeBreakdownMap(agentMap, dayBucket.byAgent);
+          mergeBreakdownMap(providerMap, dayBucket.byProvider);
+        }
+      }
+    }
+
+    const safeName = typeof device.displayName === "string" && device.displayName.trim()
+      ? device.displayName.trim()
+      : String(device.deviceId || "unknown");
+
+    deviceSummaries.push({
+      deviceId: String(device.deviceId || ""),
+      displayName: safeName,
+      isLocal: Boolean(device.isLocal),
+      status: device.status || (coverageFirstDay ? "ok" : "empty"),
+      lastSyncedAt: device.lastSyncedAt || null,
+      lastError: device.lastError || null,
+      coverage: {
+        firstDay: coverageFirstDay,
+        lastDay: coverageLastDay,
+      },
+      totals: {
+        ...deviceTotals,
+        totalTokens: computeTotalTokens(deviceTotals),
+        cacheHitRatio: computeCacheHitRatio(deviceTotals),
+      },
+    });
+  }
+
+  deviceSummaries.sort((a, b) => {
+    if (a.isLocal !== b.isLocal) {
+      return a.isLocal ? -1 : 1;
+    }
+    return b.totals.totalTokens - a.totals.totalTokens || a.displayName.localeCompare(b.displayName);
+  });
+
+  const daily = Object.keys(dailyMap)
+    .sort()
+    .map((day) => ({
+      day,
+      ...dailyMap[day],
+      totalTokens: computeTotalTokens(dailyMap[day]),
+    }));
+
+  const availability = computeTrendAvailability({
+    verifiedDeviceCount,
+    staleDeviceCount,
+    unknownDeviceCount,
+  });
+  const trend = buildTrendSeries({
+    range,
+    bounds,
+    timeZone,
+    filterForwarded,
+    daily,
+    dailyMap,
+    dailyModelMap,
+    hourlyRows,
+    hasHourlySource,
+    availability,
+  });
+
+  return {
+    range,
+    deviceFilter,
+    bounds,
+    totals: {
+      ...combinedTotals,
+      totalTokens: computeTotalTokens(combinedTotals),
+      cacheHitRatio: computeCacheHitRatio(combinedTotals),
+    },
+    devices: deviceSummaries,
+    daily,
+    trend: {
+      ...trend,
+      sources: {
+        verified: verifiedDeviceCount,
+        stale: staleDeviceCount,
+        unknown: unknownDeviceCount,
+      },
+    },
+    topModels: sortBreakdownEntries(modelMap),
+    topAgents: sortBreakdownEntries(agentMap),
+    topProviders: sortBreakdownEntries(providerMap),
+  };
+}

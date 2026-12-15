@@ -1,0 +1,292 @@
+// build-native.mjs builds codar-proxy for every platform the plugin ships to.
+//
+// The proxy has to come from the same Go toolchain as the Codar desktop
+// sidecar for its TLS and HTTP/2 handshakes to be the sidecar's: the macOS and
+// Linux sidecars are Go 1.24.3 builds with no DefaultGODEBUG, the Windows one
+// is a Go 1.26.7 build whose go 1.24 directive leaves it with a go 1.24
+// DefaultGODEBUG (read off its `go version -m`). A Go module's go directive
+// decides which of the changed GODEBUG defaults (tlsmlkem, tlssha1,
+// tlssecpmlkem, ...) are written into the binary, so native/go.mod stays at
+// 1.24 for every target and the finished binaries are checked against the
+// sidecar's own defaults.
+//
+// The binaries are not committed (`native/bin` is ignored). A release runs
+// `npm run native:all` before packing, so the tarball carries every platform;
+// a checkout that never ran it has no binary, and the plugin falls back to its
+// own fetch there — the suite and the tarball gate pass either way.
+//
+// Usage: node scripts/build-native.mjs [--all] [--check [--strict]]
+//   (no flags)  build the targets this machine can build: its own platform,
+//               plus every darwin target on macOS and every linux target on
+//               linux (CGO is off, so cross-compiling within an OS is free)
+//   --all       build every target
+//   --check     report what the binary directory holds, build none
+//   --strict    with --check, exit 1 unless every target is present and looks
+//               like a build for its platform (the release gate: a published
+//               package must carry all five, and a truncated or empty file
+//               with the right name must not pass for one)
+//
+// Environment: GO, to name the go command (default "go"); GO_1_24 and GO_1_26
+// to name the 1.24.3 and 1.26.7 toolchains (defaults "go1.24.3" and
+// "go1.26.7", fetched by the go command itself when GOTOOLCHAIN=auto);
+// CODAR_NATIVE_OUT, to name the directory the builds are written to and
+// --check reads (default native/bin).
+
+import { execFileSync, spawnSync } from "node:child_process"
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+
+import { binaryFile } from "../native/binary-name.mjs"
+
+const here = dirname(fileURLToPath(import.meta.url))
+const root = join(here, "..", "native")
+const out = process.env.CODAR_NATIVE_OUT ? resolve(process.env.CODAR_NATIVE_OUT) : join(root, "bin")
+
+const go = process.env.GO || "go"
+// The variable is named after the release line, not the patch: GO_1_24 names
+// whatever 1.24.x is asked for (the documented spelling). Keying on the full
+// "1.24.3" spelled a variable nobody could set.
+export const toolchainVariable = (version) => `GO_${version.split(".").slice(0, 2).join("_")}`
+export const toolchainFor = (version) => process.env[toolchainVariable(version)] || `go${version}`
+const toolchain = toolchainFor
+
+// windowsDefaults is the DefaultGODEBUG the Windows sidecar carries, read off
+// Resources/bin/codar.exe in Codar-Setup-0.3.13.exe (`go version -m`). It is
+// what go 1.24.0's directive produces when the build tool is Go 1.26.7, so the
+// Windows build keeps a go 1.24 directive even though its toolchain is newer:
+// tlssecpmlkem=0 alone changes the ClientHello (no X25519MLKEM768 group), and
+// matching the sidecar matters more than matching its toolchain's default.
+const windowsDefaults =
+  "containermaxprocs=0,cryptocustomrand=1,decoratemappings=0,tlssecpmlkem=0,tlssha1=1,updatemaxprocs=0,urlstrictcolons=0,x509sha256skid=0"
+
+// Each target: the platform name the plugin's lookup uses (Node's, so
+// "win32"), the build's goos/goarch, the toolchain the sidecar uses there, the
+// go directive that toolchain's build needs, and the DefaultGODEBUG the
+// finished binary must report — the sidecar's own, or none.
+const targets = [
+  { os: "darwin", goos: "darwin", arch: "arm64", go: "1.24.3", directive: "1.24.0", godebug: "" },
+  { os: "darwin", goos: "darwin", arch: "amd64", go: "1.24.3", directive: "1.24.0", godebug: "" },
+  { os: "linux", goos: "linux", arch: "arm64", go: "1.24.3", directive: "1.24.0", godebug: "" },
+  { os: "linux", goos: "linux", arch: "amd64", go: "1.24.3", directive: "1.24.0", godebug: "" },
+  { os: "win32", goos: "windows", arch: "amd64", go: "1.26.7", directive: "1.24.0", godebug: windowsDefaults },
+]
+
+export const binaryName = (t) => binaryFile(t.os, t.arch)
+// buildTargets is the table itself, for the suite: which toolchain and which
+// GODEBUG defaults each platform's sidecar was built with.
+export const buildTargets = targets
+const builtIn = (dir) => (existsSync(dir) ? readdirSync(dir).filter((n) => n.startsWith("codar-proxy-")) : [])
+// buildArgs is what every shipped binary is built with. -trimpath keeps the
+// build machine's paths out; -buildvcs=false keeps the VCS stamp out — it is
+// on by default, it reads the checkout the build runs in rather than the
+// source, and the 0.2.x builds carried vcs.revision=c90d4d9 (v0.1.2) with
+// vcs.modified=true because they were made before the 0.2.0 tree. A stamp
+// that disagrees with the source is worse than none for a review.
+export const buildArgs = (output) => ["build", "-trimpath", "-buildvcs=false", "-ldflags", "-s -w", "-o", output, "./cmd/codar-proxy"]
+
+// A real build of this program is several megabytes; anything under a page is
+// a placeholder, a truncated copy or a text file that happens to have the name.
+const minBinaryBytes = 4096
+
+// executableMagic is what a build for each GOOS starts with: a PE image on
+// Windows, ELF on Linux, and a little-endian 64-bit Mach-O on macOS (a fat
+// archive is accepted too, though these builds are single-arch).
+const executableMagic = {
+  windows: [Buffer.from([0x4d, 0x5a])],
+  linux: [Buffer.from([0x7f, 0x45, 0x4c, 0x46])],
+  darwin: [Buffer.from([0xcf, 0xfa, 0xed, 0xfe]), Buffer.from([0xca, 0xfe, 0xba, 0xbe])],
+}
+
+// headerBytes covers the ELF and Mach-O headers plus a PE image's DOS header
+// and the NT headers it points at (e_lfanew is usually 0x80).
+const headerBytes = 8192
+
+// archOf reads the machines a header names — a set, because a fat archive
+// lists one per slice. The four magic bytes above say only "some ELF / PE /
+// Mach-O", and both of a platform's builds start with the same ones, so a
+// build renamed to the other architecture's file name passed the gate and
+// shipped as a binary the plugin cannot exec. These fields differ.
+const archOf = (head, goos) => {
+  const name = (cpu, one, two) => (cpu === one ? "amd64" : cpu === two ? "arm64" : "")
+  if (goos === "linux") {
+    // ELF: EI_CLASS at 4 (2 = 64-bit), e_machine at 18, little-endian.
+    if (head.length < 20 || head[4] !== 2) return new Set()
+    return new Set([name(head.readUInt16LE(18), 0x3e, 0xb7)].filter(Boolean))
+  }
+  if (goos === "windows") {
+    // PE: e_lfanew at 0x3c, then "PE\0\0" and the machine two fields in.
+    if (head.length < 0x40) return new Set()
+    const at = head.readUInt32LE(0x3c)
+    if (at + 6 > head.length || head.toString("latin1", at, at + 4) !== "PE\0\0") return new Set()
+    return new Set([name(head.readUInt16LE(at + 4), 0x8664, 0xaa64)].filter(Boolean))
+  }
+  // Mach-O. These builds are single-arch, but the gate reads a fat archive
+  // too: its slices are listed big-endian in its header.
+  const arches = new Set()
+  if (head.length < 8) return arches
+  if (head.readUInt32BE(0) === 0xcafebabe) {
+    for (let i = 0, n = Math.min(head.readUInt32BE(4), 8); i < n; i++) {
+      const at = 8 + i * 20
+      if (at + 4 > head.length) break
+      const arch = name(head.readUInt32BE(at), 0x01000007, 0x0100000c)
+      if (arch) arches.add(arch)
+    }
+    return arches
+  }
+  const arch = name(head.readUInt32LE(4), 0x01000007, 0x0100000c)
+  if (arch) arches.add(arch)
+  return arches
+}
+
+// inspectTarget reports one target's state in a directory: "present" when the
+// file is a non-empty, executable, correctly-flavoured build; "missing" when
+// it is not there; "broken" with a reason when it is there but cannot be what
+// the plugin will exec. The name used to be the whole check, which let an
+// empty file (or a `.gitignore`d placeholder) pass for a release.
+export const inspectTarget = (dir, t) => {
+  const name = binaryName(t)
+  const path = join(dir, name)
+  let stat
+  try {
+    stat = statSync(path)
+  } catch {
+    return { name, state: "missing" }
+  }
+  if (!stat.isFile()) return { name, state: "broken", reason: "not a regular file" }
+  if (stat.size < minBinaryBytes) return { name, state: "broken", reason: `only ${stat.size} bytes` }
+  const head = Buffer.alloc(Math.min(headerBytes, stat.size))
+  let read = 0
+  let fd
+  try {
+    fd = openSync(path, "r")
+    read = readSync(fd, head, 0, head.length, 0)
+  } catch (e) {
+    return { name, state: "broken", reason: `unreadable: ${e.message}` }
+  } finally {
+    if (fd !== undefined) closeSync(fd)
+  }
+  const magics = executableMagic[t.goos] ?? []
+  if (!magics.some((m) => head.subarray(0, m.length).equals(m))) {
+    return { name, state: "broken", reason: `not a ${t.goos} executable (header ${head.subarray(0, 4).toString("hex")})` }
+  }
+  const arches = archOf(head.subarray(0, read), t.goos)
+  if (!arches.has(t.arch)) {
+    const named = [...arches].join("/")
+    return { name, state: "broken", reason: named ? `built for ${named}, not ${t.arch}` : `header names no machine, so not ${t.arch}` }
+  }
+  // PE has no execute bit and Windows does not read one; on every other host
+  // the build must still be runnable, or the plugin's spawn fails at use.
+  if (t.goos !== "windows" && process.platform !== "win32" && (stat.mode & 0o111) === 0) {
+    return { name, state: "broken", reason: "not executable" }
+  }
+  return { name, state: "present" }
+}
+
+// checkTargets is the whole directory, in the table's order: what --check
+// prints and --strict refuses.
+export const checkTargets = (dir = out) => targets.map((t) => inspectTarget(dir, t))
+
+// missingTargets is the builds a directory does not have, by file name: what
+// --check reports, and what --strict refuses.
+export const missingTargets = (dir = out) => checkTargets(dir).filter((r) => r.state !== "present").map((r) => r.name)
+
+// only when run as the script: the suite imports binaryName to check that a
+// build is named the file the lookup opens, and importing must not start a
+// toolchain download or exit the test process. Compared by real path on both
+// sides, as scripts/catalog.mjs does.
+const isMain = (() => {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+})()
+
+function build(argv) {
+  const args = new Set(argv)
+  // An argument this script does not know is exit 2, the same answer the
+  // tarball gate and the catalog generator give: a misspelt --strict used to
+  // be ignored, and a release-time check silently ran without it.
+  const unknown = [...args].filter((a) => a !== "--all" && a !== "--check" && a !== "--strict")
+  if (unknown.length) {
+    console.error(`build-native: unrecognized argument ${unknown.join(" ")} (try --all, --check or --strict)`)
+    return 2
+  }
+  if (args.has("--check")) {
+    const rows = checkTargets(out)
+    for (const r of rows) {
+      console.log(r.state === "present" ? `present ${r.name}` : r.state === "missing" ? `missing ${r.name}` : `broken ${r.name}: ${r.reason}`)
+    }
+    const bad = rows.filter((r) => r.state !== "present")
+    if (bad.length && args.has("--strict")) {
+      const missing = bad.filter((r) => r.state === "missing").length
+      console.error(`build-native: ${bad.length} target(s) unusable (${missing} missing); run node scripts/build-native.mjs --all`)
+      return 1
+    }
+    return 0
+  }
+
+  const all = args.has("--all")
+  const mine = process.platform === "darwin" || process.platform === "linux" || process.platform === "win32" ? process.platform : ""
+  const chosen = all ? targets : targets.filter((t) => t.os === mine)
+  if (!chosen.length) {
+    console.error(`build-native: no target for ${process.platform}; use --all`)
+    return 1
+  }
+
+  mkdirSync(out, { recursive: true })
+  for (const t of chosen) {
+    // The go directive is the module's, so a target that needs another one
+    // gets its own copy of go.mod, put back afterwards.
+    const original = join(root, "go.mod")
+    const originalText = readFileSync(original, "utf8")
+    const current = /^go (.*)$/m.exec(originalText)?.[1]
+    const patched = current !== t.directive
+    if (patched) writeFileSync(original, originalText.replace(/^go .*$/m, `go ${t.directive}`))
+    try {
+      const name = binaryName(t)
+            // GOEXPERIMENT is pinned to "none": a value inherited from the
+      // releaser's own `go env` is not this program's, and it either breaks
+      // the pinned toolchain (Go 1.24.3 does not know `greenteagc`, which a
+      // newer local go env file may set) or changes the binary behind the
+      // build's back. "none" is the plain build of each pinned toolchain;
+      // CODAR_GOEXPERIMENT names a different one deliberately. The Windows
+      // sidecar's own experiment list is not readable from the binary here,
+      // so this is the neutral choice rather than a measured one.
+      const experiment = process.env.CODAR_GOEXPERIMENT ?? "none"
+      const env = { ...process.env, CGO_ENABLED: "0", GOOS: t.goos, GOARCH: t.arch, GOTOOLCHAIN: toolchain(t.go), GOEXPERIMENT: experiment }
+      // -buildvcs=false: VCS stamping is on by default and reads the
+      // checkout the build runs in, not the source the binary is built from.
+      // The 0.2.x builds carried vcs.revision=c90d4d9 (v0.1.2) because they
+      // were made before the 0.2.0 tree, and the version they name is wrong
+      // whenever the working tree is dirty; a stamp that disagrees with the
+      // source is worse than none for a review.
+      const result = spawnSync(go, buildArgs(join(out, name)), { cwd: root, env, stdio: "inherit" })
+      if (result.status !== 0) throw new Error(`${go} build failed for ${t.os}/${t.arch} (exit ${result.status ?? result.signal})`)
+      const info = execFileSync(go, ["version", "-m", join(out, name)], { env, encoding: "utf8" })
+      const got = info.match(/DefaultGODEBUG=(\S+)/)?.[1] ?? ""
+      const toolchainUsed = info.split("\n")[0].trim()
+      console.log(`${name}: ${toolchainUsed}${got ? ` DefaultGODEBUG=${got}` : " (no DefaultGODEBUG)"}`)
+      if (got !== t.godebug) {
+        // The defaults decide the ClientHello (tlssecpmlkem, tlssha1) and a
+        // few wire details; a build that does not carry the sidecar's own is
+        // not the sidecar's client, so it is refused rather than shipped.
+        throw new Error(`${name} carries DefaultGODEBUG=${got || "(none)"}, want ${t.godebug || "(none)"}: the go directive is wrong for this platform's sidecar`)
+      }
+    } finally {
+      if (patched) writeFileSync(original, originalText)
+    }
+  }
+  console.log(`built ${chosen.length} target(s) into ${out} (${builtIn(out).length} present)`)
+  return 0
+}
+
+if (isMain) {
+  try {
+    process.exitCode = build(process.argv.slice(2))
+  } catch (e) {
+    console.error(`build-native: ${e.message}`)
+    process.exitCode = 1
+  }
+}

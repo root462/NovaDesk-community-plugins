@@ -1,0 +1,116 @@
+{
+  "name": "novadesk-insights",
+  "version": "0.1.3",
+  "type": "module",
+  "description": "Shows usage analytics by gateway key, model, provider, account, agent and time, plus quotas, cooldowns and failures; its AI assistant changes configuration only after you confirm. Reads novadesk's usage API into a local copy of up to 366 days; runs a local service on 127.0.0.1 for its page.",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "usage",
+    "analytics",
+    "dashboard"
+  ],
+  "homepage": "https://github.com/vika2603/novadesk-insights#readme",
+  "bugs": {
+    "url": "https://github.com/vika2603/novadesk-insights/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vika2603/novadesk-insights.git"
+  },
+  "license": "MIT",
+  "author": "vika2603 (https://github.com/vika2603)",
+  "main": "./dist/index.mjs",
+  "engines": {
+    "node": ">=22.18",
+    "novadesk": ">=0.1.2836"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "pnpm@12.26.0",
+  "files": [
+    "dist/",
+    "page/",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "biome": "biome check .",
+    "biome:fix": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.ui.json && tsc -p tsconfig.server.json",
+    "test": "node --test --test-timeout=120000 tests/*.test.*",
+    "test:e2e": "node --test --test-timeout=120000 tests/e2e/*.e2e.ts",
+    "check": "pnpm run biome && pnpm run typecheck && pnpm run build && pnpm run test",
+    "check:all": "pnpm run check && pnpm run test:e2e",
+    "screenshots": "node scripts/screenshots.ts",
+    "prepublishOnly": "pnpm run check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "novadesk": {
+    "name": "Insights",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJza3kiIHgxPSIwIiB5MT0iMCIgeDI9IjAuNCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzViNWNmMCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMmE4ZiIvPjwvbGluZWFyR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iMC43OSIgY3k9IjAuMiIgcj0iMC42Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhNWI0ZmMiIHN0b3Atb3BhY2l0eT0iMC41NSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2E1YjRmYyIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InR1YmUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNkZmUzZmYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSJ1cmwoI3NreSkiLz48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjIiIGN5PSIzMCIgcj0iMS44IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjUiLz48Y2lyY2xlIGN4PSI0MCIgY3k9IjE2IiByPSIxLjMiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuNCIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjYwIiByPSIxLjUiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuNCIvPjxjaXJjbGUgY3g9IjE2IiBjeT0iNzAiIHI9IjEuMiIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC4zIi8+PHBhdGggZD0iTTEwMSAxNSBDMTAxLjYgMjIuNiAxMDMuNCAyNC40IDExMSAyNSBDMTAzLjQgMjUuNiAxMDEuNiAyNy40IDEwMSAzNSBDMTAwLjQgMjcuNCA5OC42IDI1LjYgOTEgMjUgQzk4LjYgMjQuNCAxMDAuNCAyMi42IDEwMSAxNSBaIiBmaWxsPSIjZmRlNjhhIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjQgNjYpIHNjYWxlKDEuMTQpIHRyYW5zbGF0ZSgtNjQgLTY2KSI+PGcgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIj48cGF0aCBkPSJNNjIuNzcgNjguNzkgTDYzLjc3IDEwMiIgc3Ryb2tlPSIjYzdkMmZlIiBzdHJva2Utb3BhY2l0eT0iMC41NSIgc3Ryb2tlLXdpZHRoPSI2Ii8+PHBhdGggZD0iTTYyLjc3IDY4Ljc5IEwzOC43NyAxMDYgTTYyLjc3IDY4Ljc5IEw4NC43NyAxMDYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+PC9nPjxwYXRoIGQ9Ik0zNS40NyA2NS41IEw2OC42MSA0Mi45MSBMNzkuMTEgNjEuMDkgTDQyLjk3IDc4LjUgWiIgZmlsbD0idXJsKCN0dWJlKSIgc3Ryb2tlPSJ1cmwoI3R1YmUpIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MCA2MCkgcm90YXRlKC0zMCkiPjxyZWN0IHg9Ii0zNiIgeT0iLTUiIHdpZHRoPSIxMyIgaGVpZ2h0PSIxMCIgcng9IjMiIGZpbGw9IiNlMGU3ZmYiLz48cmVjdCB4PSItMTQiIHk9Ii05LjYiIHdpZHRoPSI1IiBoZWlnaHQ9IjE5LjIiIHJ4PSIxLjUiIGZpbGw9IiNhNWI0ZmMiLz48cmVjdCB4PSIxNSIgeT0iLTE0IiB3aWR0aD0iMTgiIGhlaWdodD0iMjgiIHJ4PSI1IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMzEiIHk9Ii0xMSIgd2lkdGg9IjIuNiIgaGVpZ2h0PSIyMiIgcng9IjEuMyIgZmlsbD0iIzkzYzVmZCIvPjwvZz48L2c+PC9zdmc+Cg==",
+    "page": {
+      "title": "Insights",
+      "titles": {
+        "zh": "洞察"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "keepAlive": true,
+      "service": {
+        "port": 4311,
+        "option": "port"
+      }
+    },
+    "options": {
+      "key": "",
+      "url": "",
+      "aiModel": "",
+      "showConversation": true,
+      "autoCompact": true,
+      "port": 4311
+    },
+    "actions": [
+      {
+        "id": "provider-stats",
+        "menu": "provider",
+        "title": "Open Insights",
+        "titles": {
+          "zh": "在洞察中查看"
+        }
+      },
+      {
+        "id": "agent-stats",
+        "menu": "agent",
+        "title": "Open Insights",
+        "titles": {
+          "zh": "在洞察中查看"
+        }
+      }
+    ],
+    "summary": {
+      "en": "Shows usage analytics by gateway key, model, provider, account, agent and time, plus quotas, cooldowns and failures; its AI assistant changes configuration only after you confirm. Reads novadesk's usage API into a local copy of up to 366 days; runs a local service on 127.0.0.1 for its page.",
+      "zh": "按网关 Key、模型、供应商、账号、Agent 和时间分析用量，展示额度、冷却与失败；含 AI 助手，配置修改仅在你确认后执行。读取 novadesk 用量 API 存入本地最多 366 天的副本；在 127.0.0.1 运行供页面使用的本地服务。"
+    }
+  }
+}

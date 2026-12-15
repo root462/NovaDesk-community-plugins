@@ -1,0 +1,62 @@
+{
+  "name": "novadesk-proxylane",
+  "version": "0.3.2",
+  "description": "One static IP per AI account in novadesk: see where each account leaves from and give each its own ProxyLane static IP.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "opencode-plugin",
+    "proxy",
+    "static-ip",
+    "claude",
+    "codex"
+  ],
+  "license": "MIT",
+  "author": "ProxyLane (https://proxylane.dev)",
+  "homepage": "https://proxylane.dev/go/novadesk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ProxyLane/novadesk-proxylane.git"
+  },
+  "engines": {
+    "novadesk": ">=0.1.1340"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "name": "ProxyLane",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iOSIgZmlsbD0iIzFiMWIxYiIvPjxwYXRoIGQ9Ik0xMCAzMFYxMGg5YzkgMCA5IDEzIDAgMTNoLTltMTAgN2gxME0yNiAxMGg0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41Ii8+PC9zdmc+",
+    "summary": {
+      "en": "One static IP per AI account: check, give and label without leaving novadesk.",
+      "zh": "每个 AI 账号一个静态 IP：检查、分配和标注，不用离开 novadesk。"
+    },
+    "page": {
+      "title": "ProxyLane",
+      "titles": {
+        "zh": "ProxyLane 代理",
+        "zh-TW": "ProxyLane 代理"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3519,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3519
+    }
+  }
+}

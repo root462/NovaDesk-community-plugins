@@ -1,0 +1,44 @@
+{
+  "name": "novadesk-page-camofox-login",
+  "version": "0.1.6",
+  "description": "NovaDesk 远端登录页，通过同端口转发在 Camofox 打开授权链接",
+  "type": "module",
+  "main": "./index.mjs",
+  "repository": "github:key-zxy/novadesk-camofox-login",
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page"
+  ],
+  "files": [
+    "index.mjs",
+    "proxy.mjs",
+    "page"
+  ],
+  "scripts": {
+    "test": "node --test test.mjs",
+    "test:browser": "node --test browser.test.mjs"
+  },
+  "novadesk": {
+    "page": {
+      "title": "Camofox Login",
+      "titles": {
+        "zh": "远端登录"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 38476,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 38476,
+      "api": "http://127.0.0.1:9377",
+      "userId": "novadesk"
+    }
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><script>
+window.addEventListener('error', e => { document.body.innerHTML = '<pre style="font:11px monospace;white-space:pre-wrap;padding:6px;color:#b00">' + (e.message||'') + '\n' + (e.filename||'') + ':' + (e.lineno||'') + '</pre>'; });
+window.addEventListener('unhandledrejection', e => { document.body.innerHTML = '<pre style="font:11px monospace;white-space:pre-wrap;padding:6px;color:#b00">' + (e.reason && e.reason.message || e.reason) + '</pre>'; });
+</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>额度速览 · NovaDesk</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <div id="panel" class="panel" data-style="card">
+    <p id="action-result" class="result" role="alert"></p>
+    <p id="connection" class="connection" role="status" hidden></p>
+    <main id="overview" aria-label="账号额度" hidden>
+      <button id="open-quota" class="sr-only" hidden>打开 NovaDesk 额度面板</button>
+      <div id="cards"><p class="empty">正在读取额度…</p></div>
+    </main>
+    <main id="settings-view" aria-label="额度悬浮窗设置" hidden>
+      <div class="settings-head">
+        <h1>额度悬浮窗设置</h1>
+        <span id="star-result" class="star-result" role="status"></span>
+        <button id="star" class="secondary star" type="button" title="在 GitHub 上给项目点 Star">☆ Star</button>
+      </div>
+      <fieldset id="settings-controls" disabled>
+        <section class="group" aria-labelledby="floating-title">
+          <h2 id="floating-title">悬浮窗</h2>
+          <div id="window-actions" class="option"><span id="float-note" role="status">正在读取窗口状态…</span><button id="toggle-float" class="secondary" disabled>打开悬浮窗</button></div>
+          <p id="window-result" class="result" role="status"></p>
+          <div class="option"><label for="opacity">背景透明度</label><span class="range-wrap"><input id="opacity" type="range" min="30" max="100" step="5" aria-describedby="opacity-value"><span id="opacity-value" class="hint">100%</span></span></div>
+          <div class="option"><label for="content-opacity">内容透明度</label><span class="range-wrap"><input id="content-opacity" type="range" min="10" max="100" step="5" aria-describedby="content-opacity-value"><span id="content-opacity-value" class="hint">100%</span></span></div>
+          <div class="option styles"><span class="option-label">显示样式</span>
+            <div id="style" class="style-grid" role="radiogroup" aria-label="显示样式">
+              <button type="button" class="style-choice" role="radio" data-style="card" aria-checked="false">卡片<small>完整信息</small></button>
+              <button type="button" class="style-choice" role="radio" data-style="glass" aria-checked="false">玻璃<small>半透明</small></button>
+              <button type="button" class="style-choice" role="radio" data-style="compact" aria-checked="false">紧凑<small>单行</small></button>
+              <button type="button" class="style-choice" role="radio" data-style="list" aria-checked="false">列表<small>逐条列出</small></button>
+              <button type="button" class="style-choice" role="radio" data-style="numbers" aria-checked="false">数值<small>只显示百分比</small></button>
+            </div>
+          </div>
+          <p id="style-result" class="result" role="status"></p>
+          <label class="automatic"><input id="show-tokens" type="checkbox">显示今日 Token 用量</label>
+          <div class="option"><label for="every">读取间隔</label><select id="every"><option value="30">30 秒</option><option value="60">1 分钟</option><option value="120">2 分钟</option><option value="300">5 分钟</option></select></div>
+          <div class="option"><label for="auto">自动刷新</label><select id="auto"><option value="0">关闭</option><option value="300">5 分钟</option><option value="600">10 分钟</option><option value="900">15 分钟</option><option value="1800">30 分钟</option></select></div>
+          <p class="note">读数比这个时间旧时，向 NovaDesk 请求刷新服务商数据（额度与用量）。自动刷新最多每分钟一次。</p>
+          <p id="option-result" class="result" role="status"></p>
+          <h3 id="accounts-title">显示的账号</h3>
+          <label class="automatic"><input id="all" type="checkbox">自动显示全部账号</label>
+          <ul class="pick" id="floating-pick" aria-labelledby="accounts-title"></ul>
+          <div class="actions"><button class="primary" id="save-floating">保存显示选择</button><span class="hint" id="floating-count"></span></div>
+          <p id="floating-result" class="result" role="status"></p>
+        </section>
+        <div class="settings-right">
+        <section class="group" aria-labelledby="hud-title">
+          <div class="section-head"><h2 id="hud-title">Claude Code 状态栏</h2><span id="hud-state" class="hint"></span></div>
+          <h3 id="export-accounts">显示的账号</h3>
+          <p class="note">勾选要在 Claude Code 底部显示的账号，用 ↑ ↓ 调整顺序。</p>
+          <ul class="pick" id="hud-pick" aria-labelledby="export-accounts"></ul>
+          <div class="actions"><button class="secondary" id="save-draft">保存账号草稿</button><span class="hint" id="draft-count"></span></div>
+          <h3>应用到 Claude Code 状态栏</h3>
+          <p class="note" id="hud-note"></p>
+          <div class="actions"><button class="primary" id="export">追加到现有状态栏</button><button class="secondary" id="export-replace">替换原额度部分</button><button class="secondary" id="export-off">恢复原状态栏</button></div>
+          <p id="hud-result" class="result" role="status"></p>
+        </section>
+        <section class="group" id="about" aria-labelledby="about-title">
+          <div class="section-head"><h2 id="about-title">关于本机</h2><span id="about-version" class="hint"></span></div>
+          <dl class="about">
+            <dt>插件版本</dt><dd id="about-plugin">—</dd>
+            <dt>服务</dt><dd id="about-service">—</dd>
+            <dt>NovaDesk 网关</dt><dd id="about-gateway">—</dd>
+            <dt>安装位置</dt><dd id="about-root">—</dd>
+            <dt>状态目录</dt><dd id="about-state">—</dd>
+            <dt>运行环境</dt><dd id="about-runtime">—</dd>
+            <dt>系统</dt><dd id="about-system">—</dd>
+            <dt>界面语言</dt><dd id="about-language">—</dd>
+            <dt>状态栏模式</dt><dd id="about-hud">—</dd>
+          </dl>
+          <div class="actions"><button type="button" class="secondary" id="copy-diagnostics">复制诊断信息</button><span id="about-result" class="result" role="status"></span></div>
+        </section>
+        </div>
+      </fieldset>
+    </main>
+    <div id="announce" class="sr-only" role="status"></div>
+  </div>
+  <script src="locales.js"></script>
+  <script src="i18n.js"></script>
+  <script src="static/app.js"></script>
+</body>
+</html>

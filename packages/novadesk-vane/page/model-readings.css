@@ -1,0 +1,94 @@
+/* One text column per node. The client emphasizes requests, the provider output. */
+.plot .node-card[data-role='client'] .node-value,
+.plot .node-models .model-speed {
+  color: var(--text); font: 600 clamp(13px,1.25vw,18px)/1.25 var(--mono); letter-spacing: -.035em;
+}
+.plot .node-card[data-role='client'] .node-value small,
+.plot .node-models .model-unit {
+  display: inline; color: var(--muted); margin: 0 0 0 3px; font: 400 10px/1.2 var(--sans); letter-spacing: 0;
+}
+.plot .node-card .node-sub[data-active] { color: var(--accent); }
+.plot .providers .node-card .node-value { color: var(--muted); font: 400 11px/1.3 var(--sans); letter-spacing: 0; }
+.plot .providers .node-value small:empty { display: none; }
+@container (min-width: 661px) {
+  [data-design='lens'] .plot .clients .node-card {
+    grid-template-columns: minmax(0,1fr) var(--stage-glyph);
+    grid-template-areas: 'title symbol' 'value symbol' 'sub symbol';
+    width: min(100%, 230px); align-content: center; row-gap: 2px;
+  }
+  [data-design='lens'] .plot .providers .node-card {
+    grid-template-columns: var(--stage-glyph) minmax(0,1fr);
+    grid-template-areas: 'symbol title' 'symbol value';
+    width: min(100%, 238px); align-content: center; row-gap: 2px;
+  }
+  [data-design='lens'] .plot .providers .node-card[data-live-models] { grid-template-areas: 'symbol title' 'symbol value' 'symbol sub'; }
+  .plot .node-card .node-symbol { width: var(--stage-glyph); height: var(--stage-glyph); }
+}
+.node-models:not([hidden]) { display: contents; }
+.plot .node-models .model-speed {
+  grid-area: value; align-self: center;
+  white-space: nowrap; color: var(--muted);
+}
+.plot .node-models .model-speed[data-measured] { color: var(--accent); }
+.plot .node-models .model-speed:not([data-measured]) { font: 400 11px/1.3 var(--sans); }
+.plot .model-caption {
+  grid-area: sub; align-self: start; display: flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%;
+  font: 400 var(--vane-type-caption, 11px)/1.35 var(--sans); color: var(--text);
+}
+.plot .model-caption .model-more { flex-shrink: 0; white-space: nowrap; }
+.plot .model-caption .model-name { font-weight: 400; }
+@container (max-width: 660px) {
+  .plot .model-more > span { display: none; }
+}
+.model-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+.model-detail-head strong { color: var(--accent); font: 600 16px/1.2 var(--mono); white-space: nowrap; letter-spacing: -.035em; }
+.model-reading { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px; align-items: baseline; min-width: 0; }
+.model-name { color: var(--text); font-weight: 550; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.model-name small, .model-count, .model-more { color: var(--muted); font-size: .9em; }
+.model-speed { font: 500 11px/1.25 var(--mono); white-space: nowrap; color: var(--muted); }
+.model-speed[data-measured] { color: var(--accent); font-weight: 600; }
+.model-unit { font: 400 .85em/1 var(--sans); color: var(--muted); }
+#provider-models:not([hidden]) { display: grid; gap: 6px; margin-block: 4px 10px; padding-bottom: 7px; border-bottom: 1px solid var(--soft-stroke); }
+.model-detail-head { color: var(--soft); font-size: 12px; }
+.model-detail-head strong { font-size: 15px; }
+.model-detail-list { display: grid; gap: 5px; max-height: 124px; overflow-y: auto; font-size: 12px; }
+.model-detail-list .model-reading { grid-template-columns: minmax(0,1fr) auto auto; gap: 7px; }
+.model-detail-list .model-name { color: var(--text); }
+.model-detail-list .model-speed { font-size: 11px; }
+@container (max-width: 660px) {
+  .plot .clients .node-card, .plot .providers .node-card[data-live-models] {
+    grid-template-areas: 'symbol' 'title' 'value' 'sub'; --stacked-label-height: 48px;
+  }
+  .plot .clients .node-card .node-sub:not([hidden]) { display: block; }
+  .plot .clients .node-card .node-sub:not([hidden]), .plot .model-caption { font-size: 10px; }
+  .plot .model-caption { justify-content: center; }
+  .plot .node-models .model-unit { margin-left: 0; }
+}
+@media (min-width: 671px) and (max-aspect-ratio: 1/1) {
+  .plot .model-caption { font-size: clamp(11px, 1.2vw, 14px); }
+}
+@media (max-width: 400px) and (max-height: 670px), (min-width: 600px) and (max-height: 560px) {
+  [data-design='lens'] .plot .clients .node-card {
+    --stacked-label-height: 0px; grid-template-columns: minmax(0,1fr) var(--port-size);
+    grid-template-areas: 'title symbol' 'value symbol' 'sub symbol'; width: 100%;
+  }
+  [data-design='lens'] .plot .providers .node-card {
+    --stacked-label-height: 0px; grid-template-columns: var(--port-size) minmax(0,1fr);
+    grid-template-areas: 'symbol title' 'symbol value'; width: 100%;
+  }
+  [data-design='lens'] .plot .providers .node-card[data-live-models] { grid-template-areas: 'symbol title' 'symbol value' 'symbol sub'; }
+  .plot .clients .node-card .node-sub:not([hidden]) { display: block; }
+  .plot .clients .node-card .node-sub:not([hidden]), .plot .model-caption { font-size: 9px; }
+  .plot .model-caption { justify-content: start; }
+  .plot .node-card[data-role='client'] .node-value, .plot .node-models .model-speed { font-size: 12px; }
+  .plot .node-card[data-role='client'] .node-value small, .plot .node-models .model-unit { font-size: 8px; }
+}
+@media (min-width: 850px) and (min-height: 561px) and (max-height: 790px) and (min-aspect-ratio: 1/1) {
+  @container (max-width: 660px) {
+    .flow-stage:not([data-inspect='overview']) .plot .node-card { height: auto; grid-template-rows: none; }
+  }
+}
+@media (max-height: 560px) {
+  #provider-models:not([hidden]) { margin-block: 2px 4px; gap: 3px; padding-bottom: 4px; }
+  .model-detail-list { gap: 2px; max-height: 74px; }
+}

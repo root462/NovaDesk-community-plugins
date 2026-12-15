@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProxyLane</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="" width="28" height="28">
+    <div class="grow">
+      <h1 data-t="title"></h1>
+      <p class="muted" data-t="lead"></p>
+    </div>
+    <div id="me" class="me">
+      <button id="connect" class="primary" data-t="connect"></button>
+    </div>
+  </header>
+
+  <section>
+    <div class="bar">
+      <h2 data-t="accountsTitle"></h2>
+      <div class="actions">
+        <button id="giveAll" data-t="giveAll" hidden></button>
+        <button id="checkAll" class="primary" data-t="checkAll"></button>
+      </div>
+    </div>
+    <p id="summary" class="summary"></p>
+    <p id="accountsNote" class="note" hidden></p>
+    <div class="scroll"><table id="accounts"><thead><tr>
+      <th data-t="colAccount"></th><th data-t="colExit"></th><th data-t="colStatus"></th><th data-t="colStatic"></th>
+    </tr></thead><tbody></tbody></table></div>
+    <p id="pasteHint" class="muted small" hidden></p>
+  </section>
+
+  <section>
+    <div class="bar">
+      <h2 data-t="mineTitle"></h2>
+      <span id="mineCount" class="muted"></span>
+    </div>
+    <div id="mineLocked" class="locked"></div>
+    <div class="scroll"><table id="mine" hidden><thead><tr>
+      <th data-t="colIp"></th><th data-t="colLabel"></th><th data-t="colUsedBy"></th><th data-t="colEnds"></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+    <h2 data-t="getTitle"></h2>
+    <p class="muted" data-t="getLead"></p>
+    <div class="offer">
+      <span class="promo"><span data-t="promoLabel"></span> <code class="code" data-promo></code> <button class="copy-code" data-t="copyCode"></button></span>
+      <button id="getIps" class="primary" data-t="getIps"></button>
+    </div>
+    <p id="getNote" class="note" hidden></p>
+  </section>
+
+  <details id="paste">
+    <summary data-t="pasteTitle"></summary>
+    <div class="offer callout">
+      <div class="grow">
+        <b data-t="needProxies"></b>
+        <div class="muted small" data-t="needProxiesLead"></div>
+        <span class="promo"><span data-t="promoLabel"></span> <code class="code" data-promo></code> <button class="copy-code" data-t="copyCode"></button></span>
+      </div>
+      <button id="getProxies" class="primary" data-t="getProxies"></button>
+    </div>
+    <p class="muted" data-t="matchLead"></p>
+    <textarea id="lines" rows="5" spellcheck="false" autocomplete="off"></textarea>
+    <div class="bar">
+      <label class="check"><input type="checkbox" id="replaceAll"> <span data-t="replaceAll"></span></label>
+      <button id="match" data-t="match"></button>
+    </div>
+    <p id="matchNote" class="note" hidden></p>
+    <div class="scroll"><table id="plan" hidden><thead><tr>
+      <th data-t="colAccount"></th><th data-t="colNewProxy"></th><th data-t="colExit"></th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+    <p id="howTo" class="muted" hidden></p>
+  </details>
+
+  <footer>
+    <p class="muted small" data-t="privacy" id="privacy"></p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

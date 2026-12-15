@@ -1,0 +1,841 @@
+import { spawn } from "node:child_process";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  getDetectorStatus,
+  probeProtocol,
+  refreshDetector,
+  SUPPORTED_APIS,
+  validateOfflineDir,
+} from "./detect.mjs";
+import {
+  DEFAULT_GATEWAY_URL,
+  fetchNovaDeskCatalog,
+  normalizeGatewayUrl,
+  resolveNovaDeskApiBase,
+  updateProviderIcons,
+  updateProviderNames,
+} from "./novadesk.mjs";
+import { sendWindowsToastAsync, TOAST_APP_NAME } from "./notify.mjs";
+import {
+  buildAuthDescriptor,
+  isDpapiSupported,
+  resolveTargetApiKey,
+  sanitizeTargetForClient,
+  validateBaseUrl,
+} from "./secrets.mjs";
+import { VALID_INTERVAL_HOURS } from "./schedule.mjs";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const UI_DIR = join(__dirname, "..", "ui");
+const PAGE_DIR = join(__dirname, "..", "page");
+const PKG_META = (() => {
+  try {
+    const raw = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8"));
+    const repoUrl = String(raw.repository?.url || "")
+      .replace(/^git\+/, "")
+      .replace(/\.git$/, "") || "https://github.com/MyRemme/novadesk-fingerprint";
+    const name = raw.name || "novadesk-fingerprint";
+    return {
+      name,
+      version: raw.version || "0.3.0",
+      license: raw.license || "MIT",
+      repoUrl,
+      npmUrl: `https://www.npmjs.com/package/${encodeURIComponent(name)}`,
+    };
+  } catch {
+    return {
+      name: "novadesk-fingerprint",
+      version: "0.3.0",
+      license: "MIT",
+      repoUrl: "https://github.com/MyRemme/novadesk-fingerprint",
+      npmUrl: "https://www.npmjs.com/package/novadesk-fingerprint",
+    };
+  }
+})();
+const PKG_VERSION = PKG_META.version;
+
+function compareSemver(a, b) {
+  const pa = String(a || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  }
+  return 0;
+}
+
+async function defaultCheckUpdate(fetchImpl = fetch) {
+  const checkedAt = new Date().toISOString();
+  const base = {
+    currentVersion: PKG_META.version,
+    latestVersion: PKG_META.version,
+    updateAvailable: false,
+    npmPublished: false,
+    source: "local",
+    checkedAt,
+    repoUrl: PKG_META.repoUrl,
+    npmUrl: PKG_META.npmUrl,
+  };
+  const timeoutSignal = () => AbortSignal.timeout(5000);
+  // 1. Check npm registry first
+  try {
+    const res = await fetchImpl(`https://registry.npmjs.org/${encodeURIComponent(PKG_META.name)}/latest`, {
+      headers: { accept: "application/json" },
+      signal: timeoutSignal(),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const latest = String(data?.version || PKG_META.version).replace(/^v/i, "");
+      return {
+        ...base,
+        latestVersion: latest,
+        updateAvailable: compareSemver(latest, PKG_META.version) > 0,
+        npmPublished: true,
+        source: "npm",
+      };
+    }
+  } catch {
+    // fall through to GitHub tags
+  }
+  // 2. Fallback to GitHub tags
+  try {
+    const m = PKG_META.repoUrl.match(/github\.com\/([^/]+\/[^/]+)/i);
+    if (m) {
+      const res = await fetchImpl(`https://api.github.com/repos/${m[1]}/tags?per_page=1`, {
+        headers: { accept: "application/vnd.github+json", "user-agent": `${PKG_META.name}/${PKG_META.version}` },
+        signal: timeoutSignal(),
+      });
+      if (res.ok) {
+        const tags = await res.json();
+        const tag = Array.isArray(tags) && tags[0]?.name ? String(tags[0].name).replace(/^v/i, "") : "";
+        if (tag) {
+          return {
+            ...base,
+            latestVersion: tag,
+            updateAvailable: compareSemver(tag, PKG_META.version) > 0,
+            source: "github",
+          };
+        }
+      }
+    }
+  } catch {
+    // ignore network failure
+  }
+  return base;
+}
+
+export const TOKEN_HEADER = "x-fp-token";
+export const DEFAULT_PORT = 43881;
+export const PLUGIN_SIGNATURE = "novadesk-fingerprint-workbench-v1";
+
+export function hostOK(req, port) {
+  if (!port) return false;
+  const host = String(req.headers.get("host") ?? "").toLowerCase();
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
+}
+
+export function originOK(req, port) {
+  const origin = req.headers.get("origin");
+  if (origin === null || origin === "null") return true;
+  return origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;
+}
+
+export function identityOriginOK(req, port) {
+  if (originOK(req, port)) return true;
+  const origin = String(req.headers.get("origin") ?? "");
+  if (origin === "http://wails.localhost" || origin === "https://wails.localhost" || origin === "wails://localhost") {
+    return true;
+  }
+  return /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin);
+}
+
+export function corsHeaders(req) {
+  if (req.headers.get("origin") !== "null") return {};
+  return {
+    "access-control-allow-origin": "null",
+    "access-control-allow-headers": `${TOKEN_HEADER}, content-type`,
+    "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+    vary: "Origin",
+  };
+}
+
+function identityCorsHeaders(req, port) {
+  const origin = req.headers.get("origin");
+  if (!origin || !identityOriginOK(req, port)) return {};
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, OPTIONS",
+    vary: "Origin",
+  };
+}
+
+function defaultOpenExternalUrl(url) {
+  let cmd;
+  let args;
+  if (process.platform === "win32") {
+    cmd = "rundll32.exe";
+    args = ["url.dll,FileProtocolHandler", url];
+  } else if (process.platform === "darwin") {
+    cmd = "open";
+    args = [url];
+  } else {
+    cmd = "xdg-open";
+    args = [url];
+  }
+  const child = spawn(cmd, args, {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  child.unref();
+  return { opened: true, url };
+}
+
+export function createLoopbackServer({
+  port = DEFAULT_PORT,
+  store,
+  jobs,
+  scheduler,
+  getGatewayUrl = () => DEFAULT_GATEWAY_URL,
+  fetchCatalogImpl = fetchNovaDeskCatalog,
+  probeProtocolImpl = probeProtocol,
+  refreshDetectorImpl = refreshDetector,
+  notifyImpl = sendWindowsToastAsync,
+  checkUpdateImpl = defaultCheckUpdate,
+  openExternalImpl = defaultOpenExternalUrl,
+  token = randomBytes(32).toString("hex"),
+}) {
+  let bunServer = null;
+
+  function tokenOK(req) {
+    const got = Buffer.from(String(req.headers.get(TOKEN_HEADER) ?? ""));
+    const want = Buffer.from(token);
+    return got.length === want.length && timingSafeEqual(got, want);
+  }
+
+  function jsonResponse(req, data, status = 200) {
+    return Response.json(data, {
+      status,
+      headers: {
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        ...corsHeaders(req),
+      },
+    });
+  }
+
+  function renderWorkbenchHtml() {
+    const template = readFileSync(join(UI_DIR, "workbench.html"), "utf8");
+    return template.replace("__FP_TOKEN__", token);
+  }
+
+  async function readJsonBody(req) {
+    try {
+      return await req.json();
+    } catch {
+      throw new Error("Invalid JSON request body");
+    }
+  }
+
+  async function handle(req) {
+    const activePort = bunServer?.port ?? port;
+    if (!hostOK(req, activePort)) {
+      return new Response("Forbidden", { status: 403 });
+    }
+
+    const url = new URL(req.url);
+    const { pathname } = url;
+
+    if (req.method === "OPTIONS") {
+      if (pathname === "/api/identity") {
+        if (!identityOriginOK(req, activePort)) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        return new Response(null, { status: 204, headers: identityCorsHeaders(req, activePort) });
+      }
+      if (!originOK(req, activePort)) {
+        return new Response("Forbidden", { status: 403 });
+      }
+      return new Response(null, { status: 204, headers: corsHeaders(req) });
+    }
+
+    if (req.method === "GET" && (pathname === "/" || pathname === "/workbench")) {
+      console.log(
+        `[novadesk-fingerprint] GET ${pathname} host=${req.headers.get("host")} origin=${req.headers.get("origin")}`,
+      );
+      return new Response(renderWorkbenchHtml(), {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "content-security-policy":
+            "frame-ancestors http://wails.localhost https://wails.localhost wails://localhost http://127.0.0.1:* http://localhost:*",
+        },
+      });
+    }
+    if (req.method === "GET" && pathname === "/workbench.css") {
+      return new Response(readFileSync(join(UI_DIR, "workbench.css"), "utf8"), {
+        headers: {
+          "content-type": "text/css; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
+    if (req.method === "GET" && pathname === "/workbench.js") {
+      return new Response(readFileSync(join(UI_DIR, "workbench.js"), "utf8"), {
+        headers: {
+          "content-type": "application/javascript; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
+    if (req.method === "GET" && pathname === "/icon.svg") {
+      return new Response(readFileSync(join(PAGE_DIR, "icon.svg"), "utf8"), {
+        headers: {
+          "content-type": "image/svg+xml; charset=utf-8",
+          "cache-control": "public, max-age=3600",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
+
+    // Public identity probe so the shell page can verify this port belongs to novadesk-fingerprint
+    // before navigating, without exposing any user data or secrets.
+    if (req.method === "GET" && pathname === "/api/identity") {
+      if (!identityOriginOK(req, activePort)) {
+        return new Response("Forbidden", { status: 403 });
+      }
+      return Response.json(
+        {
+          ok: true,
+          plugin: PKG_META.name,
+          signature: PLUGIN_SIGNATURE,
+          version: PKG_VERSION,
+          port: activePort,
+        },
+        {
+          status: 200,
+          headers: {
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            ...identityCorsHeaders(req, activePort),
+          },
+        },
+      );
+    }
+
+    if (pathname.startsWith("/api/")) {
+      if (!originOK(req, activePort) || !tokenOK(req)) {
+        return new Response("Forbidden", {
+          status: 403,
+          headers: corsHeaders(req),
+        });
+      }
+
+      try {
+        if (req.method === "GET" && pathname === "/api/health") {
+          const st = store.getState();
+          return jsonResponse(req, {
+            ok: true,
+            plugin: PKG_META.name,
+            signature: PLUGIN_SIGNATURE,
+            name: PKG_META.name,
+            version: PKG_VERSION,
+            license: PKG_META.license,
+            repoUrl: PKG_META.repoUrl,
+            npmUrl: PKG_META.npmUrl,
+            port: activePort,
+            gatewayUrl: getGatewayUrl(),
+            dpapiSupported: isDpapiSupported(),
+            toastSupported: process.platform === "win32",
+            toastEnabled: st.toastEnabled !== false,
+            checkBankBeforeDetect: st.checkBankBeforeDetect !== false,
+            offlineBankDir: st.offlineBankDir || "",
+            offlineDirStatus: st.offlineBankDir ? validateOfflineDir(st.offlineBankDir) : null,
+            unreadAnomalies: st.unreadAnomalies || 0,
+            favorites: st.favorites || [],
+            detector: getDetectorStatus(),
+            dataDir: store.dataDir,
+            supportedApis: SUPPORTED_APIS,
+          });
+        }
+
+        // --- Bank & Plugin Preferences ---
+        if (req.method === "POST" && pathname === "/api/bank/refresh") {
+          let body = {};
+          try {
+            body = await req.json();
+          } catch {
+            // empty body ok
+          }
+          const st = store.getState();
+          const offlineDir =
+            typeof body.offlineBankDir === "string" ? body.offlineBankDir.trim() : st.offlineBankDir || "";
+          const status = await refreshDetectorImpl({
+            offlineDir,
+            preferOfflineDir: Boolean(body.preferOfflineDir),
+          });
+          return jsonResponse(req, { ok: true, detector: status });
+        }
+
+        if (req.method === "PUT" && pathname === "/api/settings") {
+          const body = await readJsonBody(req);
+          const patch = {};
+          if (body.toastEnabled !== undefined) {
+            patch.toastEnabled = Boolean(body.toastEnabled);
+          }
+          if (body.checkBankBeforeDetect !== undefined) {
+            patch.checkBankBeforeDetect = Boolean(body.checkBankBeforeDetect);
+          }
+          if (body.offlineBankDir !== undefined) {
+            const dir = String(body.offlineBankDir || "").trim();
+            if (dir) {
+              const check = validateOfflineDir(dir);
+              if (!check.valid) {
+                throw new Error(`Invalid offline directory: ${check.reason}`);
+              }
+            }
+            patch.offlineBankDir = dir;
+          }
+          if (body.gatewayUrl !== undefined) {
+            const rawGw = String(body.gatewayUrl || "").trim();
+            if (rawGw) {
+              let parsed;
+              try {
+                parsed = new URL(rawGw);
+              } catch {
+                throw new Error("Invalid gateway URL");
+              }
+              if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+                throw new Error("Gateway URL must use http or https");
+              }
+              patch.gatewayUrl = normalizeGatewayUrl(rawGw);
+            } else {
+              patch.gatewayUrl = "";
+            }
+          }
+          const saved = store.saveState(patch);
+          return jsonResponse(req, {
+            ok: true,
+            toastEnabled: saved.toastEnabled,
+            checkBankBeforeDetect: saved.checkBankBeforeDetect,
+            offlineBankDir: saved.offlineBankDir,
+            gatewayUrl: saved.gatewayUrl || getGatewayUrl(),
+          });
+        }
+
+        if (req.method === "POST" && pathname === "/api/notify/test") {
+          const res = await notifyImpl({
+            enabled: true,
+            title: TOAST_APP_NAME,
+            body: "桌面异常通知测试成功。检出疑似降级或替换时将自动提醒。",
+          });
+          const ok = Boolean(res?.sent);
+          return jsonResponse(
+            req,
+            ok
+              ? { ok: true, result: res }
+              : { ok: false, error: res?.reason || "Windows 桌面通知发送失败", result: res },
+            ok ? 200 : 500,
+          );
+        }
+
+        // --- Favorites & Anomaly Badge ---
+        if (req.method === "GET" && pathname === "/api/favorites") {
+          return jsonResponse(req, { favorites: store.getState().favorites || [] });
+        }
+
+        if (req.method === "POST" && pathname === "/api/favorites/toggle") {
+          const body = await readJsonBody(req);
+          const res = store.toggleFavorite(body.modelId);
+          return jsonResponse(req, { ok: true, ...res });
+        }
+
+        if (req.method === "POST" && pathname === "/api/anomalies/ack") {
+          const count = store.clearUnreadAnomalies();
+          jobs.broadcast("anomaly_update", { unreadAnomalies: count });
+          return jsonResponse(req, { ok: true, unreadAnomalies: count });
+        }
+
+        // --- NovaDesk Provider Catalog ---
+        if (req.method === "POST" && pathname === "/api/novadesk/provider-names") {
+          const body = await readJsonBody(req);
+          updateProviderNames(body?.providers || body);
+          if (body?.icons && typeof body.icons === "object") {
+            updateProviderIcons(body.icons);
+          }
+          return jsonResponse(req, { ok: true });
+        }
+
+        if (req.method === "GET" && pathname === "/api/novadesk/providers") {
+          const catalog = await fetchCatalogImpl({ gatewayUrl: getGatewayUrl() });
+          return jsonResponse(req, catalog);
+        }
+
+        if (req.method === "GET" && pathname === "/api/jobs/current") {
+          return jsonResponse(req, jobs.snapshot());
+        }
+
+        if (req.method === "GET" && pathname === "/api/events") {
+          const stream = jobs.subscribe();
+          return new Response(stream, {
+            status: 200,
+            headers: {
+              "content-type": "text/event-stream; charset=utf-8",
+              "cache-control": "no-store",
+              connection: "keep-alive",
+              "x-content-type-options": "nosniff",
+              ...corsHeaders(req),
+            },
+          });
+        }
+
+        if (req.method === "POST" && pathname === "/api/probe") {
+          const body = await readJsonBody(req);
+          let apiKey = body.apiKey;
+          if (!apiKey && body.targetId) {
+            const target = store.getTarget(body.targetId);
+            if (!target) return jsonResponse(req, { error: "Target not found" }, 404);
+            apiKey = resolveTargetApiKey(target);
+          }
+          const result = await probeProtocolImpl(
+            {
+              sourceMode: body.sourceMode || "external",
+              novadeskModelId: body.novadeskModelId,
+              baseUrl: body.baseUrl,
+              apiKey,
+              model: body.model,
+              effort: body.effort,
+            },
+            { gatewayUrl: getGatewayUrl(), timeoutMs: 12_000 },
+          );
+          return jsonResponse(req, result);
+        }
+
+        if (req.method === "POST" && pathname === "/api/detect") {
+          const body = await readJsonBody(req);
+          console.log(
+            `[novadesk-fingerprint] POST /api/detect mode=${body.sourceMode || "external"} model=${body.novadeskModelId || body.model} api=${body.api || "chat_completions"} count=${body.count ?? 3} effort=${body.effort || "default"}`,
+          );
+          let apiKey = body.apiKey;
+          let sourceMode = body.sourceMode === "novadesk" ? "novadesk" : "external";
+          if (!apiKey && body.targetId) {
+            const target = store.getTarget(body.targetId);
+            if (!target) return jsonResponse(req, { error: "Target not found" }, 404);
+            sourceMode = target.sourceMode || sourceMode;
+            apiKey = resolveTargetApiKey(target);
+          }
+          const job = jobs.startManualJob({
+            sourceMode,
+            providerId: body.providerId || "",
+            providerName: body.providerName || "",
+            novadeskModelId: body.novadeskModelId || "",
+            claimedDisplayName: body.claimedDisplayName || "",
+            claimedModel: body.claimedModel || "",
+            baseUrl: body.baseUrl,
+            apiKey,
+            model: body.model,
+            api: body.api || "chat_completions",
+            effort: body.effort || "",
+            count: body.count ?? 3,
+            parallel: body.parallel ?? body.count ?? 3,
+            timeout: body.timeout ?? 120,
+            stream: body.stream !== false,
+            strict: Boolean(body.strict),
+          });
+          return jsonResponse(req, { ok: true, job }, 202);
+        }
+
+        if (req.method === "POST" && pathname === "/api/detect/retry-sample") {
+          const body = await readJsonBody(req);
+          const index = Number(body.index);
+          console.log(
+            `[novadesk-fingerprint] POST /api/detect/retry-sample jobId=${body.jobId || "current"} index=${index}`,
+          );
+          const job = jobs.retryManualSample(index, { jobId: body.jobId });
+          return jsonResponse(req, { ok: true, job }, 202);
+        }
+
+        if (req.method === "POST" && pathname === "/api/detect/cancel") {
+          const cancelled = jobs.cancelManualJob();
+          return jsonResponse(req, { ok: true, cancelled });
+        }
+
+        // --- Targets CRUD ---
+        if (req.method === "GET" && pathname === "/api/targets") {
+          const state = store.getState();
+          const targets = store.listTargets().map((t) => ({
+            ...sanitizeTargetForClient(t),
+            lastRun: state.lastRuns?.[t.id] ?? null,
+          }));
+          return jsonResponse(req, { targets });
+        }
+
+        if (req.method === "POST" && pathname === "/api/targets") {
+          const body = await readJsonBody(req);
+          const sourceMode = body.sourceMode === "novadesk" ? "novadesk" : "external";
+          let baseUrl;
+          let model;
+          let novadeskModelId = "";
+          let providerId = "";
+          let providerName = "";
+          let claimedDisplayName = String(body.claimedDisplayName || "").trim();
+          let auth;
+
+          if (sourceMode === "novadesk") {
+            novadeskModelId = String(body.novadeskModelId || body.model || "").trim();
+            if (!novadeskModelId) throw new Error("NovaDesk model is required");
+            const slash = novadeskModelId.indexOf("/");
+            providerId = String(body.providerId || (slash > 0 ? novadeskModelId.slice(0, slash) : "")).trim();
+            providerName = String(body.providerName || providerId).trim();
+            model = String(body.model || (slash > 0 ? novadeskModelId.slice(slash + 1) : novadeskModelId)).trim();
+            baseUrl = resolveNovaDeskApiBase(getGatewayUrl());
+            auth = { type: "novadesk" };
+          } else {
+            baseUrl = validateBaseUrl(body.baseUrl);
+            model = String(body.model || "").trim();
+            if (!model) throw new Error("Model name is required");
+            auth = buildAuthDescriptor(body.auth);
+          }
+
+          const alias = String(
+            body.alias || (providerName ? `${providerName} · ${claimedDisplayName || model}` : model),
+          )
+            .trim()
+            .slice(0, 80);
+          const api = body.api || "chat_completions";
+          if (!SUPPORTED_APIS.includes(api)) throw new Error(`Unsupported API protocol: ${api}`);
+          const intervalHours = Number(body.intervalHours || 12);
+          if (!VALID_INTERVAL_HOURS.includes(intervalHours)) {
+            throw new Error(`intervalHours must be one of ${VALID_INTERVAL_HOURS.join(", ")}`);
+          }
+
+          const created = store.upsertTarget({
+            alias,
+            sourceMode,
+            providerId,
+            providerName,
+            novadeskModelId,
+            claimedDisplayName,
+            baseUrl,
+            model,
+            api,
+            effort: String(body.effort || "").trim(),
+            enabled: body.enabled !== false,
+            intervalHours,
+            auth,
+          });
+          return jsonResponse(req, { ok: true, target: sanitizeTargetForClient(created) }, 201);
+        }
+
+        const targetMatch = pathname.match(/^\/api\/targets\/([^/]+)$/);
+        if (targetMatch) {
+          const targetId = decodeURIComponent(targetMatch[1]);
+          if (req.method === "PUT") {
+            const existing = store.getTarget(targetId);
+            if (!existing) return jsonResponse(req, { error: "Target not found" }, 404);
+            const body = await readJsonBody(req);
+            const sourceMode = body.sourceMode ?? existing.sourceMode ?? "external";
+            let baseUrl = existing.baseUrl;
+            let model = existing.model;
+            let novadeskModelId = existing.novadeskModelId || "";
+            let providerId = existing.providerId || "";
+            let providerName = existing.providerName || "";
+            let claimedDisplayName =
+              body.claimedDisplayName !== undefined
+                ? String(body.claimedDisplayName).trim()
+                : existing.claimedDisplayName || "";
+            let auth = existing.auth;
+
+            if (sourceMode === "novadesk") {
+              novadeskModelId = String(body.novadeskModelId || existing.novadeskModelId || "").trim();
+              if (!novadeskModelId) throw new Error("NovaDesk model is required");
+              const slash = novadeskModelId.indexOf("/");
+              providerId = String(body.providerId ?? (slash > 0 ? novadeskModelId.slice(0, slash) : providerId)).trim();
+              providerName = String(body.providerName ?? providerName ?? providerId).trim();
+              model = String(body.model ?? (slash > 0 ? novadeskModelId.slice(slash + 1) : novadeskModelId)).trim();
+              baseUrl = resolveNovaDeskApiBase(getGatewayUrl());
+              auth = { type: "novadesk" };
+            } else {
+              baseUrl = body.baseUrl !== undefined ? validateBaseUrl(body.baseUrl) : existing.baseUrl;
+              model = body.model !== undefined ? String(body.model).trim() : existing.model;
+              if (!model) throw new Error("Model name is required");
+              auth = body.auth ? buildAuthDescriptor(body.auth, existing.auth) : existing.auth;
+              novadeskModelId = "";
+              providerId = "";
+              providerName = "";
+            }
+
+            const api = body.api !== undefined ? body.api : existing.api;
+            if (!SUPPORTED_APIS.includes(api)) throw new Error(`Unsupported API protocol: ${api}`);
+            const intervalHours =
+              body.intervalHours !== undefined ? Number(body.intervalHours) : existing.intervalHours;
+            if (!VALID_INTERVAL_HOURS.includes(intervalHours)) {
+              throw new Error(`intervalHours must be one of ${VALID_INTERVAL_HOURS.join(", ")}`);
+            }
+            const updated = store.upsertTarget({
+              id: targetId,
+              alias: body.alias !== undefined ? String(body.alias).trim().slice(0, 80) || model : existing.alias,
+              sourceMode,
+              providerId,
+              providerName,
+              novadeskModelId,
+              claimedDisplayName,
+              baseUrl,
+              model,
+              api,
+              effort: body.effort !== undefined ? String(body.effort).trim() : existing.effort,
+              enabled: body.enabled !== undefined ? Boolean(body.enabled) : existing.enabled,
+              intervalHours,
+              auth,
+            });
+            return jsonResponse(req, { ok: true, target: sanitizeTargetForClient(updated) });
+          }
+          if (req.method === "DELETE") {
+            const deleted = store.deleteTarget(targetId);
+            if (!deleted) return jsonResponse(req, { error: "Target not found" }, 404);
+            return jsonResponse(req, { ok: true });
+          }
+        }
+
+        // --- Schedule ---
+        if (req.method === "GET" && pathname === "/api/schedule") {
+          const state = store.getState();
+          return jsonResponse(req, {
+            schedulerEnabled: Boolean(state.schedulerEnabled),
+            defaultIntervalHours: state.defaultIntervalHours ?? 12,
+            minProbability: state.minProbability ?? 0.5,
+            toastEnabled: state.toastEnabled !== false,
+            autoJob: jobs.snapshot().autoJob,
+          });
+        }
+
+        if (req.method === "PUT" && pathname === "/api/schedule") {
+          const body = await readJsonBody(req);
+          const patch = {};
+          if (body.schedulerEnabled !== undefined) {
+            patch.schedulerEnabled = Boolean(body.schedulerEnabled);
+          }
+          if (body.defaultIntervalHours !== undefined) {
+            const hrs = Number(body.defaultIntervalHours);
+            if (!VALID_INTERVAL_HOURS.includes(hrs)) {
+              throw new Error(`defaultIntervalHours must be one of ${VALID_INTERVAL_HOURS.join(", ")}`);
+            }
+            patch.defaultIntervalHours = hrs;
+          }
+          if (body.minProbability !== undefined) {
+            const p = Number(body.minProbability);
+            if (!Number.isFinite(p) || p < 0 || p > 1) {
+              throw new Error("minProbability must be between 0 and 1");
+            }
+            patch.minProbability = p;
+          }
+          if (body.toastEnabled !== undefined) {
+            patch.toastEnabled = Boolean(body.toastEnabled);
+          }
+          const saved = store.saveState(patch);
+          return jsonResponse(req, {
+            ok: true,
+            schedulerEnabled: saved.schedulerEnabled,
+            defaultIntervalHours: saved.defaultIntervalHours,
+            minProbability: saved.minProbability,
+            toastEnabled: saved.toastEnabled,
+          });
+        }
+
+        if (req.method === "POST" && pathname === "/api/schedule/run-all") {
+          let targetId = "";
+          try {
+            const body = await req.json();
+            if (body && typeof body.targetId === "string") targetId = body.targetId;
+          } catch {
+            // empty body is fine
+          }
+          const res = scheduler.runAllNow(targetId);
+          return jsonResponse(req, res, res.started ? 202 : 409);
+        }
+
+        if (req.method === "POST" && pathname === "/api/schedule/cancel") {
+          const cancelled = jobs.cancelAutoJob();
+          return jsonResponse(req, { ok: true, cancelled });
+        }
+
+        if (req.method === "GET" && pathname === "/api/update-check") {
+          const info = await checkUpdateImpl();
+          return jsonResponse(req, info);
+        }
+
+        if (req.method === "POST" && pathname === "/api/open-link") {
+          const body = await readJsonBody(req);
+          const allowlist = {
+            npm: PKG_META.npmUrl,
+            repo: PKG_META.repoUrl,
+          };
+          const url = allowlist[String(body?.target || "")];
+          if (!url) {
+            throw new Error("Unsupported link target (allowed: npm, repo)");
+          }
+          const res = await openExternalImpl(url);
+          return jsonResponse(req, { ok: true, url, ...res });
+        }
+
+        // --- History ---
+        if (req.method === "GET" && pathname === "/api/history") {
+          const limit = Number(url.searchParams.get("limit") || 100);
+          const source = url.searchParams.get("source") || "all";
+          const targetId = url.searchParams.get("targetId") || "";
+          return jsonResponse(req, store.listHistory({ limit, source, targetId }));
+        }
+
+        if (req.method === "GET" && pathname === "/api/history/export") {
+          return jsonResponse(req, store.exportHistory());
+        }
+
+        if (req.method === "DELETE" && pathname === "/api/history") {
+          store.clearHistory();
+          return jsonResponse(req, { ok: true });
+        }
+
+        return jsonResponse(req, { error: "Not found" }, 404);
+      } catch (err) {
+        return jsonResponse(req, { error: err?.message || String(err) }, 400);
+      }
+    }
+
+    return new Response("Not found", { status: 404 });
+  }
+
+  function start(bindPort = port) {
+    if (bunServer) return bunServer;
+    bunServer = Bun.serve({
+      hostname: "127.0.0.1",
+      port: bindPort,
+      idleTimeout: 120,
+      fetch: handle,
+    });
+    return bunServer;
+  }
+
+  function stop() {
+    if (bunServer) {
+      bunServer.stop(true);
+      bunServer = null;
+    }
+  }
+
+  return {
+    start,
+    stop,
+    get port() {
+      return bunServer?.port ?? null;
+    },
+    get token() {
+      return token;
+    },
+    handle,
+  };
+}

@@ -1,0 +1,366 @@
+(() => {
+  const DEFAULT_PORT = 43881;
+  const DEFAULT_GATEWAY = "http://127.0.0.1:3425";
+  const $ = (id) => document.getElementById(id);
+  const stayOnShell = new URLSearchParams(location.search).has("settings");
+
+  const I18N = {
+    zh: {
+      title: "模型指纹检测",
+      subtitle: "直接检测 NovaDesk 已接入的提供商与模型，或检测任意外部接口",
+      openWorkbench: "进入检测工作台",
+      connHeading: "服务与连接",
+      serviceAddr: "回环工作台地址",
+      gatewayAddr: "NovaDesk 网关地址",
+      settingsHeading: "插件端口与网关设置",
+      portLabel: "回环端口（1024–65535，默认 43881）",
+      gatewayLabel: "NovaDesk 网关地址（默认 http://127.0.0.1:3425）",
+      saveOptions: "保存设置",
+      randomPort: "端口被占？随机换一个",
+      sourceCode: "源码",
+      noticeHeading: "说明",
+      noticeText: "结果是基于 Dubias 参考库的封闭集合统计排序，不是模型身份证明。仅支持桌面端 / 本机浏览器回环访问，不拦截 Agent 日常流量。",
+      invalidPort: "端口必须是 1024–65535 的整数。",
+      invalidGateway: "网关地址必须是合法的 http/https URL。",
+      saving: "正在保存…",
+      saved: "已保存设置。",
+      saveFailed: "保存失败，请稍后重试（选项限频每秒一次）。",
+      providersReady: "已读取 NovaDesk 提供商：",
+      checkingService: "正在核验本地检测服务…",
+      portInUseOther: "当前端口已被其他程序占用，请在下方更换端口并保存设置后重载插件。",
+      serviceNotRunning: "未检测到模型指纹检测服务（端口被占用或服务未启动），请更换端口或在 NovaDesk 插件页重新启用本插件。",
+    },
+    en: {
+      title: "Model Fingerprint",
+      subtitle: "Test connected NovaDesk providers & models directly, or probe external APIs",
+      openWorkbench: "Open Workbench",
+      connHeading: "Service & Connection",
+      serviceAddr: "Loopback Workbench",
+      gatewayAddr: "NovaDesk Gateway",
+      settingsHeading: "Plugin Port & Gateway Options",
+      portLabel: "Loopback port (1024–65535, default 43881)",
+      gatewayLabel: "NovaDesk gateway URL (default http://127.0.0.1:3425)",
+      saveOptions: "Save Settings",
+      randomPort: "Port busy? Pick random",
+      sourceCode: "Source",
+      noticeHeading: "Note",
+      noticeText: "Results are closed-set rankings within the Dubias reference bank, not identity proof. Loopback access works on desktop/local browser only.",
+      invalidPort: "Port must be an integer between 1024 and 65535.",
+      invalidGateway: "Gateway URL must be a valid http/https address.",
+      saving: "Saving…",
+      saved: "Settings saved.",
+      saveFailed: "Failed to save (options are throttled to once per second).",
+      providersReady: "NovaDesk providers read: ",
+      checkingService: "Verifying local workbench service…",
+      portInUseOther: "This port is occupied by another program. Pick a different port below, save, and reload the plugin.",
+      serviceNotRunning: "Workbench service did not answer on this port (port in use or service stopped). Pick another port below or toggle the plugin in NovaDesk.",
+    },
+  };
+
+  const EXPECTED_PLUGIN = "novadesk-fingerprint";
+  const EXPECTED_SIGNATURE = "novadesk-fingerprint-workbench-v1";
+
+  let lang = "zh";
+  let dark = false;
+  let savedOptions = {};
+  let providerCount = 0;
+  let providerMap = {};
+  let providerIconMap = {};
+
+  function normalizeProviderIcon(raw) {
+    const icon = String(raw || "").trim();
+    if (!icon) return "";
+    if (/^data:image\/(svg\+xml|png|webp|jpeg|gif|x-icon);/i.test(icon) && icon.length <= 512 * 1024) {
+      return icon;
+    }
+    if (/^https:\/\//i.test(icon) && icon.length <= 2048) {
+      return icon;
+    }
+    if (/^file:[a-zA-Z0-9._-]+$/.test(icon) && !icon.includes("..")) {
+      return icon;
+    }
+    const localMatch = icon.match(
+      /^(?:(?:https?:\/\/(?:127\.0\.0\.1|localhost|wails\.localhost)(?::\d+)?|wails:\/\/localhost)?\/)?icons\/([a-zA-Z0-9._-]+)$/i,
+    );
+    if (localMatch && !localMatch[1].includes("..")) {
+      return `file:${localMatch[1]}`;
+    }
+    if (/^[a-zA-Z0-9._-]{1,64}$/.test(icon)) {
+      return `slug:${icon}`;
+    }
+    return "";
+  }
+
+  function pickLang(raw) {
+    return String(raw || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  }
+
+  function serviceBaseUrl() {
+    const savedPort = (() => {
+      const p = Number(savedOptions?.port);
+      return Number.isInteger(p) && p >= 1024 && p <= 65535 ? p : null;
+    })();
+    const fallbackPort = savedPort ?? DEFAULT_PORT;
+    const injected = window.novadesk?.service;
+    if (typeof injected === "string" && /^https?:\/\//.test(injected)) {
+      try {
+        const u = new URL(injected);
+        // On Windows Wails, virtual host wails.localhost has no TCP listener on custom ports;
+        // always target real loopback 127.0.0.1 for the local Bun service.
+        if (u.hostname === "wails.localhost" || u.hostname.endsWith(".wails.localhost")) {
+          const port = savedPort ? String(savedPort) : u.port || String(fallbackPort);
+          return `http://127.0.0.1:${port}`;
+        }
+        if (savedPort && (u.hostname === "127.0.0.1" || u.hostname === "localhost")) {
+          u.port = String(savedPort);
+          return u.origin;
+        }
+        return injected.replace(/\/+$/, "");
+      } catch {
+        // fall through
+      }
+    }
+    return `http://127.0.0.1:${fallbackPort}`;
+  }
+
+  function gatewayUrl() {
+    return String(savedOptions?.gatewayUrl || DEFAULT_GATEWAY).replace(/\/+$/, "");
+  }
+
+  function collectThemeTokens() {
+    const cs = getComputedStyle(document.documentElement);
+    const names = [
+      "--novadesk-bg",
+      "--novadesk-card",
+      "--novadesk-fg",
+      "--novadesk-muted",
+      "--novadesk-line",
+      "--novadesk-accent",
+      "--novadesk-accent-soft",
+      "--novadesk-accent-fg",
+      "--novadesk-red",
+      "--novadesk-green",
+      "--novadesk-font",
+      "--novadesk-code",
+    ];
+    const tokens = {};
+    for (const name of names) {
+      const val = cs.getPropertyValue(name).trim();
+      if (val) tokens[name] = val;
+    }
+    return tokens;
+  }
+
+  function encodeThemeHash() {
+    // Only non-sensitive theme tokens & language; never put provider lists or user data in URL hash.
+    const payload = {
+      lang,
+      dark,
+      tokens: collectThemeTokens(),
+    };
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  /**
+   * Verify that the configured loopback port is actually answered by novadesk-fingerprint
+   * before navigating. Distinguishes:
+   *  - "ok": confirmed novadesk-fingerprint identity
+   *  - "other": port responded, but NOT with novadesk-fingerprint's plugin id + signature
+   *  - "unreachable": connection refused / timed out
+   *  - "csp_blocked": sandbox connect-src 'none' prevented preflight fetch
+   */
+  async function verifyPluginService(baseUrl) {
+    let cspBlocked = false;
+    let resolveViolation = null;
+    const violationSeen = new Promise((resolve) => {
+      resolveViolation = resolve;
+    });
+    const onViolation = (ev) => {
+      const dir = String(ev.effectiveDirective || ev.violatedDirective || "").toLowerCase();
+      if (dir.includes("connect-src") || dir.includes("default-src")) {
+        cspBlocked = true;
+        resolveViolation?.(true);
+      }
+    };
+    window.addEventListener("securitypolicyviolation", onViolation, true);
+    document.addEventListener("securitypolicyviolation", onViolation, true);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1800);
+    let cspWaitTimer = null;
+    try {
+      const res = await fetch(`${baseUrl}/api/identity`, {
+        method: "GET",
+        cache: "no-store",
+        signal: ctrl.signal,
+      });
+      if (!res.ok) return { status: "other" };
+      const data = await res.json().catch(() => null);
+      if (data && data.plugin === EXPECTED_PLUGIN && data.signature === EXPECTED_SIGNATURE) {
+        return { status: "ok" };
+      }
+      return { status: "other" };
+    } catch {
+      // Per W3C CSP3, fetch() rejects on the microtask queue before the queued
+      // securitypolicyviolation task fires. Yield briefly so CSP connect-src 'none'
+      // in NovaDesk's sandbox iframe is reliably detected before removing listeners.
+      if (!cspBlocked) {
+        await Promise.race([
+          violationSeen,
+          new Promise((resolve) => {
+            cspWaitTimer = setTimeout(resolve, 150);
+          }),
+        ]);
+      }
+      return { status: cspBlocked ? "csp_blocked" : "unreachable" };
+    } finally {
+      clearTimeout(timer);
+      if (cspWaitTimer) clearTimeout(cspWaitTimer);
+      window.removeEventListener("securitypolicyviolation", onViolation, true);
+      document.removeEventListener("securitypolicyviolation", onViolation, true);
+    }
+  }
+
+  async function navigateToWorkbench() {
+    const base = serviceBaseUrl();
+    setStatus("checkingService", false);
+    const probe = await verifyPluginService(base);
+    if (probe.status === "other") {
+      setStatus("portInUseOther", true);
+      return;
+    }
+    if (probe.status === "unreachable") {
+      setStatus("serviceNotRunning", true);
+      return;
+    }
+    const target = new URL(base + "/workbench");
+    target.searchParams.set("lang", lang);
+    target.searchParams.set("theme", dark ? "dark" : "light");
+    target.hash = "ctx=" + encodeThemeHash();
+    // Pass non-credential provider names & icon references via in-memory window.name
+    // (never placed in the URL hash; cleared immediately by the workbench on bootstrap).
+    try {
+      if (Object.keys(providerMap).length || Object.keys(providerIconMap).length) {
+        window.name = JSON.stringify({
+          __novadeskFpCtx: 1,
+          providers: providerMap,
+          providerIcons: providerIconMap,
+        });
+      }
+    } catch {
+      // ignore window.name quota errors
+    }
+    location.assign(target.href);
+  }
+
+  function applyTexts() {
+    const dict = I18N[lang] || I18N.en;
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-t]").forEach((el) => {
+      if (dict[el.dataset.t]) el.textContent = dict[el.dataset.t];
+    });
+    $("service-url").textContent = serviceBaseUrl();
+    $("gateway-url").textContent = gatewayUrl();
+    $("provider-summary").textContent = providerCount > 0 ? `${dict.providersReady}${providerCount}` : "";
+  }
+
+  function setStatus(key, isError = false) {
+    const dict = I18N[lang] || I18N.en;
+    const el = $("status");
+    el.textContent = dict[key] || key;
+    el.dataset.error = String(isError);
+    el.hidden = false;
+  }
+
+  $("open-workbench").addEventListener("click", navigateToWorkbench);
+
+  async function saveOptions() {
+    const rawPort = $("port-input").value.trim();
+    const port = rawPort === "" ? DEFAULT_PORT : Number(rawPort);
+    if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+      setStatus("invalidPort", true);
+      return;
+    }
+    const rawGw = $("gateway-input").value.trim() || DEFAULT_GATEWAY;
+    let gw;
+    try {
+      const u = new URL(rawGw);
+      if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
+      gw = `${u.protocol}//${u.host}`;
+    } catch {
+      setStatus("invalidGateway", true);
+      return;
+    }
+    $("save-options").disabled = true;
+    setStatus("saving", false);
+    try {
+      const current = (await novadesk.options.get()) || {};
+      savedOptions = await novadesk.options.set({ ...current, port, gatewayUrl: gw });
+      applyTexts();
+      setStatus("saved", false);
+    } catch {
+      setStatus("saveFailed", true);
+    } finally {
+      $("save-options").disabled = false;
+    }
+  }
+
+  $("settings-form").addEventListener("submit", (e) => e.preventDefault());
+  $("save-options").addEventListener("click", saveOptions);
+  $("random-port")?.addEventListener("click", async () => {
+    const nextPort = 34000 + Math.floor(Math.random() * 15000);
+    $("port-input").value = String(nextPort);
+    await saveOptions();
+  });
+
+  (async () => {
+    try {
+      const theme = await novadesk.ready;
+      lang = pickLang(theme?.lang || navigator.language);
+      dark = Boolean(theme?.dark);
+      novadesk.onTheme?.((t) => {
+        lang = pickLang(t?.lang || navigator.language);
+        dark = Boolean(t?.dark);
+        applyTexts();
+      });
+      savedOptions = (await novadesk.options.get()) || {};
+      $("port-input").value = String(savedOptions.port ?? DEFAULT_PORT);
+      $("gateway-input").value = String(savedOptions.gatewayUrl ?? DEFAULT_GATEWAY);
+
+      try {
+        const provs = await novadesk.read("providers:list");
+        const list = Array.isArray(provs) ? provs : Array.isArray(provs?.providers) ? provs.providers : [];
+        providerCount = list.length;
+        providerMap = {};
+        providerIconMap = {};
+        for (const p of list) {
+          const id = String(p?.id || p?.key || "").trim();
+          if (!id) continue;
+          const name = String(p?.name || p?.label || p?.title || "").trim();
+          if (name) providerMap[id] = name;
+          const icon = normalizeProviderIcon(
+            p?.icon || p?.iconUrl || p?.icon_url || p?.iconData || p?.logo || p?.avatar,
+          );
+          if (icon) providerIconMap[id] = icon;
+        }
+      } catch {
+        // providers:list optional; workbench still fetches /v1/models directly
+      }
+    } catch {
+      lang = pickLang(navigator.language);
+      $("port-input").value = String(DEFAULT_PORT);
+      $("gateway-input").value = DEFAULT_GATEWAY;
+    }
+
+    applyTexts();
+    const navType = performance.getEntriesByType?.("navigation")?.[0]?.type;
+    // Auto-open the workbench directly when clicked from NovaDesk's sidebar,
+    // unless the user intentionally returned via Back / ?settings=1.
+    if (!stayOnShell && navType !== "back_forward" && window.novadesk) {
+      navigateToWorkbench();
+    }
+  })();
+})();

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模型指纹检测</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_novadesk/bridge.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="page-head">
+      <img class="brand" src="icon.svg" width="28" height="28" alt="">
+      <div>
+        <h1 data-t="title">模型指纹检测</h1>
+        <p data-t="subtitle">直接检测 NovaDesk 已接入的提供商与模型，或检测任意外部接口</p>
+      </div>
+      <div class="header-actions">
+        <button id="open-workbench" type="button" data-t="openWorkbench">进入检测工作台</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="section-heading">
+        <h2 data-t="connHeading">服务与连接</h2>
+        <span id="provider-summary"></span>
+      </div>
+      <dl class="connection-summary">
+        <div>
+          <dt data-t="serviceAddr">回环工作台地址</dt>
+          <dd><code id="service-url">http://127.0.0.1:43881</code></dd>
+        </div>
+        <div>
+          <dt data-t="gatewayAddr">NovaDesk 网关地址</dt>
+          <dd><code id="gateway-url">http://127.0.0.1:3425</code></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <h2 data-t="settingsHeading">插件端口与网关设置</h2>
+      </div>
+      <form id="settings-form" class="card-form" novalidate>
+        <div class="fields-row">
+          <label for="port-input">
+            <span data-t="portLabel">回环端口（1024–65535，默认 43881）</span>
+            <input id="port-input" type="number" min="1024" max="65535" placeholder="43881">
+          </label>
+          <label for="gateway-input">
+            <span data-t="gatewayLabel">NovaDesk 网关地址（默认 http://127.0.0.1:3425）</span>
+            <input id="gateway-input" type="url" placeholder="http://127.0.0.1:3425" spellcheck="false">
+          </label>
+        </div>
+        <div class="form-foot">
+          <button id="save-options" class="secondary" type="button" data-t="saveOptions">保存设置</button>
+          <button id="random-port" class="secondary" type="button" data-t="randomPort">端口被占？随机换一个</button>
+          <span id="status" class="status" role="status" aria-live="polite" hidden></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="plugin-links">
+        <span class="meta-chip">v0.3.9 · MIT</span>
+        <a class="pill-link" href="https://www.npmjs.com/package/novadesk-fingerprint" target="_blank" rel="noopener noreferrer">npm ↗</a>
+        <a class="pill-link" href="https://github.com/MyRemme/novadesk-fingerprint" target="_blank" rel="noopener noreferrer"><span data-t="sourceCode">源码</span> ↗</a>
+      </div>
+    </section>
+
+    <section class="data-notice">
+      <h2 data-t="noticeHeading">说明</h2>
+      <p data-t="noticeText">结果是基于 Dubias 参考库的封闭集合统计排序，不是模型身份证明。仅支持桌面端 / 本机浏览器回环访问，不拦截 Agent 日常流量。</p>
+    </section>
+  </main>
+</body>
+</html>

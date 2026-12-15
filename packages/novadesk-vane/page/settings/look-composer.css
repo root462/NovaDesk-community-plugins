@@ -1,0 +1,263 @@
+/* The scope belongs to the canvas. Keep the product-wide settings header unchanged. */
+#vane-appearance {grid-template-columns:minmax(0,1fr)}
+#vane-appearance .vane-appearance-scope {display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--settings-line)}
+#vane-appearance .vane-feature-heading {display:flex;align-items:center;gap:12px}
+#vane-appearance .vane-backdrop-card {margin:0;display:flex;gap:16px;padding:5px 12px;align-items:center;border-radius:11px}
+#vane-appearance .vane-backdrop-card .vane-setting-row {min-height:26px;padding:0;border:0;gap:12px}
+#vane-appearance .vane-reset-option {margin-left:auto;min-height:0;padding:0}
+#vane-appearance .vane-reset-option>span {display:none}
+#vane-looks {--rail:clamp(160px,17vw,208px);grid-template-columns:var(--rail) minmax(0,1fr) 0;grid-template-rows:minmax(0,1fr)}
+#vane-looks[data-drawer] {grid-template-columns:var(--rail) minmax(0,1fr) clamp(310px,32vw,398px)}
+#vane-looks .look-nav {overflow:auto;padding:20px 15px 20px 0;display:flex;flex-direction:column;gap:4px}
+#vane-looks .look-nav p {color:var(--soft);margin:15px 12px 6px;font-size:11px;letter-spacing:.06em}
+#vane-looks .look-nav button {text-align:left;justify-content:flex-start;gap:11px;padding:11px 12px;color:var(--text);font-size:13px;line-height:1.45;border-radius:10px}
+#vane-looks .look-nav svg {flex:none;width:18px;height:18px;color:var(--soft)}
+#vane-looks .look-nav button:hover {background:var(--settings-surface)}
+#vane-looks .look-nav button[aria-pressed=true] {background:var(--tool-selected);color:var(--accent);box-shadow:var(--tool-gleam)}
+#vane-looks .look-nav button[aria-pressed=true] svg {color:inherit}
+#vane-looks .look-nav span {min-width:0}
+#vane-looks .look-nav small {display:block;color:var(--soft);font:400 11px/1.5 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#vane-looks .look-nav small:empty {display:none}
+#vane-looks [data-category=settings],.combo-actions {margin-top:12px}
+#vane-looks .combo-actions {border-top:1px solid var(--settings-line);padding-top:12px}
+#vane-looks .combo-actions button {justify-content:center;padding:6px;font-size:12px;color:var(--soft)}
+#vane-looks .combo-actions [data-undo] {color:var(--accent)}
+#vane-looks .look-body {padding:20px 16px 28px clamp(15px,2vw,26px);scrollbar-gutter:stable;container-type:inline-size}
+#vane-looks .look-body .look-header {gap:10px;margin-bottom:17px;align-items:center}
+.combo-filter {margin-right:auto;padding:3px;background:var(--settings-surface);border-radius:20px;box-shadow:inset 0 0 0 1px var(--settings-line)}
+.look-header .combo-filter {gap:0}
+#vane-looks .combo-filter button {min-height:26px;padding:0 12px;border-radius:20px;color:var(--soft)}
+#vane-looks .combo-filter button[aria-pressed=true] {background:var(--tool-selected);box-shadow:var(--tool-gleam);color:var(--text)}
+#vane-looks button:is([data-look=new],[data-look=background-import]) {padding:6px 12px;border-radius:9px}
+#vane-looks [data-look-grid],#vane-looks[data-drawer] [data-look-grid] {grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#vane-looks .look-card {border-radius:14px;position:relative;align-self:start;box-shadow:0 2px 5px #05122009}
+#vane-looks .look-card:hover,#vane-looks .look-card[aria-expanded=true] {border-color:var(--soft)}
+#vane-looks .look-card[aria-pressed=true] {border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent)}
+#vane-looks .look-caption {padding:11px 14px;font-size:13px}
+#vane-looks .look-caption strong {font-weight:550}
+#vane-looks .look-card[aria-pressed=true] strong {color:var(--accent)}
+#vane-looks .look-caption small {font:11px var(--sans);white-space:nowrap}
+#vane-looks .look-art {isolation:isolate;container-type:inline-size;--base:#111b28;--glow:#477b87;--mist:#59659e;--contrast:#fff;background:radial-gradient(ellipse 78% 104% at 20% 6%,color-mix(in srgb,var(--glow) 23%,transparent),transparent),radial-gradient(ellipse 92% 105% at 90% 110%,color-mix(in srgb,var(--mist) 26%,transparent),transparent),var(--base)}
+[data-theme=light] #vane-looks .look-art {--base:#f3f6f9;--contrast:#fff}
+#vane-looks .look-art[data-tint=builtin-wave] {--glow:#9b657b;--mist:#967460}
+#vane-looks .look-art[data-tint=builtin-reflection] {--glow:#975e88;--mist:#408f7c}
+#vane-looks .look-art[data-tint=builtin-stars] {--glow:#4767aa;--mist:#6c5990}
+#vane-looks .look-art[data-tint=builtin-halo] {--glow:#638cba;--mist:#457384}
+.combo-effect,.mini-wires {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.look-art:has(.look-play) .combo-effect:not(.look-play) {visibility:hidden}
+.mini-wires {filter:drop-shadow(0 0 3px #8bc9ff8a);opacity:.9}
+.mini-hub,.mini-node {position:absolute;left:50%;top:50%;translate:-50% -50%;width:21%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.mini-node {--node-tint:#87bfbd}
+.mini-node {width:11.5%;top:25%;left:16%}
+.mini-node.n0 {--node-tint:#a5b6ff}.mini-node.n1 {--node-tint:#fca072}.mini-node.n3 {--node-tint:#a0b4cf}
+.mini-node:is(.n1,.n3) {top:75%}.mini-node:is(.n2,.n3) {left:84%}
+.mini-hub>:is(img,svg),.mini-node img {width:80%;height:80%;object-fit:contain}
+.mini-node img {width:64%;height:64%}
+.mini-hub>:is(img,svg) {filter:drop-shadow(0 .6cqw .5cqw #08142342)}
+[data-kind=bird] .mini-hub {width:44%}
+.combo-tick {display:grid;place-items:center;position:absolute;top:8px;right:8px;border-radius:50%;background:var(--accent);color:var(--page);width:19px;height:19px}
+.combo-tick svg {width:13px;stroke-width:2.6}
+#vane-looks .look-drawer {--detail-inset:16px;padding-inline:var(--detail-inset);scrollbar-gutter:stable}
+/* Only the middle track scrolls. Keep both controls and the last line of details clear. */
+#vane-looks[data-drawer=preview] .look-drawer {padding:0;overflow:clip;scrollbar-gutter:auto}
+#vane-looks [data-look-preview] {height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#vane-looks .look-drawer [data-look-preview]>.look-header {position:static;margin-inline:var(--detail-inset)}
+.combo-content {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;padding:0 var(--detail-inset) 16px;scroll-padding-block:12px;container-type:size}
+.combo-content:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
+.combo-footer {margin-inline:var(--detail-inset);padding:12px 0 max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--settings-line)}
+.combo-footer .combo-commit button {min-height:34px}
+.combo-footer .combo-conflict p {margin:0 0 9px}
+.combo-footer .combo-conflict {display:flex;gap:6px;flex-wrap:wrap}
+.combo-footer .combo-conflict p {flex-basis:100%}
+#vane-looks .look-drawer .look-header {background:var(--vane-popup-surface);border:0;border-radius:10px;padding:6px 8px 6px 12px;margin:16px 0 12px}
+#vane-looks .look-drawer .look-header h3 {font-size:15px;flex:1 1 0}
+#vane-looks .look-header .combo-close {display:grid;place-items:center;border-radius:50%;background:var(--settings-surface)}
+.combo-stage {border-radius:12px;overflow:hidden}
+.combo-facts {margin:12px 0 18px}.combo-facts div {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--settings-line);color:var(--soft)}
+.combo-facts strong {font-weight:500;color:var(--text);overflow-wrap:anywhere}.combo-facts [data-changed] strong {color:var(--accent)}
+.combo-commit {display:flex;gap:8px}.combo-commit button {flex:1}
+.combo-history {margin-top:16px;color:var(--soft);line-height:1.65}
+.combo-history summary {cursor:pointer}.combo-history button,.combo-history p {display:block;margin:8px 0;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.combo-history button:hover {color:var(--accent)}
+#vane-looks [data-look-empty] {color:var(--soft);padding:35px 0;text-align:center}
+#vane-looks [data-global-options] {max-width:880px}
+#vane-looks [data-global-options] .vane-look-tokens {margin:15px 0}
+#vane-looks .combo-actions [data-look=new] {padding:7px 0}
+.mini-hub:has(>.classic-live)>.classic-mark {display:none}
+.mini-hub .classic-live {--turn:var(--flight-turn,0)}
+@container(max-width:660px){
+  #vane-looks [data-look-grid],#vane-looks[data-drawer] [data-look-grid] {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #vane-looks .look-caption {padding:9px 10px}
+}
+@container(max-width:390px){
+  #vane-looks .look-header .combo-filter {order:3;width:100%}
+  #vane-looks .combo-filter button {flex:1}
+  #vane-looks .look-caption {padding:7px 8px;font-size:12px}
+  #vane-looks .combo-tick {width:15px;height:15px;top:4px;right:4px}
+}
+@media(max-width:799px){
+  #vane-looks,#vane-looks[data-drawer] {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #vane-looks .look-nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 0;gap:2px;overflow:visible;border:0;border-bottom:1px solid var(--settings-line)}
+  #vane-looks .look-nav p,#vane-looks .look-nav svg {display:none}
+  #vane-looks .look-nav button[data-category] {justify-content:center;margin:0;text-align:center;padding:7px 0;font-size:12px;letter-spacing:-.02em}
+  #vane-looks .look-nav small {font-size:10px}
+  #vane-looks .combo-actions {display:flex;justify-content:end;gap:10px;position:absolute;bottom:0;left:0;right:0;margin:0;padding:8px;background:var(--page);z-index:1}
+  #vane-looks .combo-actions button {width:auto;padding-inline:12px!important}
+  #vane-looks .look-body,#vane-looks[data-drawer] .look-body {padding:14px 12px 60px}
+  #vane-looks .look-drawer {--detail-inset:14px;max-width:100%}
+  #vane-appearance .vane-appearance-scope {gap:10px}
+  #vane-appearance .vane-backdrop-card {order:3;flex:1 1 100%;justify-content:space-between}
+  #vane-appearance .vane-backdrop-card .vane-setting-row {flex:1}
+  #vane-appearance [data-page-colors] {justify-content:end}
+}
+@media(max-width:480px){
+  #vane-appearance .vane-backdrop-card {gap:8px;padding-inline:8px;flex-wrap:wrap}
+  #vane-appearance .vane-backdrop-card .vane-setting-row {gap:5px;flex:auto}
+  #vane-appearance .vane-backdrop-card label {gap:3px}
+  #vane-looks .look-drawer {width:100%}
+}
+
+/* The preview load only affects the material in this drawer. */
+.node-tuning {margin:10px 0 15px;font-size:12px}
+.node-tuning p {color:var(--soft);font-size:11px;line-height:1.55;margin:7px 0}
+.node-loads {display:flex;background:var(--settings-surface);border-radius:18px;padding:3px}
+#vane-looks .node-loads button {flex:1;min-width:0;padding:4px 0;min-height:25px;color:var(--soft);border-radius:16px}
+#vane-looks .node-loads [aria-pressed=true] {background:var(--tool-selected);box-shadow:var(--tool-gleam);color:var(--text)}
+.node-tuning .node-level {text-align:center;font-variant-numeric:tabular-nums}
+.node-tuning-head,.node-factor {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+.node-tuning-head {margin-top:10px;padding-top:7px;border-top:1px solid var(--settings-line);font-size:13px}
+#vane-looks .node-tuning-head button {min-height:26px;padding:3px;color:var(--accent);font-size:11px}
+#vane-looks .node-tuning-head button:disabled {color:var(--soft);opacity:.56}
+.node-factor .vane-padding-controls {flex:1;max-width:70%}
+.node-factor .vane-padding-number input {width:3em;font-size:12px}
+.node-factor[data-factor=rate] {border-top:1px solid var(--settings-line);margin-top:5px;padding-top:6px}
+
+/* Static figure sheets share the same centre, lens and node padding as the birds. */
+.hub .figure-still,[data-look-bird=frog] .hub .flight-bird {display:none}
+[data-look-bird=frog] #chart .gateway .hub-visual .hub {inset:calc(5% + var(--node-padding,0px))}
+[data-look-bird=frog] .hub .figure-still {display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px #1720333d)}
+.mini-hub>.figure-still {width:90%;height:90%}
+#vane-looks .figure-stills {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+#vane-looks .figure-stills button {display:grid;justify-items:center;gap:5px;min-width:0;padding:7px 0;border:1px solid transparent;border-radius:10px;background:var(--settings-surface);color:var(--soft);font:12px var(--sans)}
+#vane-looks .figure-stills img {width:42px;height:42px}
+#vane-looks .figure-stills button:hover {background:var(--tool-selected);color:var(--text)}
+#vane-looks .figure-stills button[aria-pressed=true] {border-color:var(--accent);background:var(--tool-selected);color:var(--text)}
+
+/* A second view in the existing drawer, keeping the same footer and undo. */
+#vane-looks .pose-tabs {margin-bottom:12px}
+#vane-looks :is(.pose-tabs,.pose-rules,.combo-stage,.figure-stills)[hidden] {display:none}
+#vane-looks .pose-tabs button {font-size:12px;min-height:28px}
+.pose-rules {font-size:12px;line-height:1.55;color:var(--text);margin-bottom:12px}
+.pose-tools,.pose-row {display:flex;gap:8px;align-items:center}
+.pose-tools {font-size:11px;color:var(--soft);padding-bottom:5px}
+#vane-looks .pose-tools button {padding:3px 0;font-size:11px;color:var(--accent);min-height:26px}
+#vane-looks .pose-tools button:disabled {color:var(--soft);opacity:.64}
+.pose-list {border-top:1px solid var(--settings-line);padding-top:5px;display:grid;gap:3px}
+.pose-row {min-height:41px;padding:3px 5px 3px 0;gap:4px}
+.pose-row .vane-select,.pose-row>select {width:104px;flex:none}
+#vane-looks .pose-row button[data-try] span {text-align:left;line-height:1.45;white-space:normal}
+#vane-looks .pose-row button[data-try] small {display:block;color:var(--soft);font-size:11px;font-weight:400;text-wrap:pretty;margin-top:1px}
+#vane-options .pose-row .vane-select-trigger {width:100%;justify-content:space-between;font-size:12px;min-height:28px}
+.pose-rules details {border-top:1px solid var(--settings-line);margin-top:5px;padding-top:9px;color:var(--soft)}
+.pose-rules summary {cursor:pointer}
+.pose-rules p {font-size:11px;margin:5px 0}
+.pose-rules [data-unused-actions] {color:var(--soft);text-wrap:pretty}
+.pose-rules [data-unused-actions][hidden] {display:none}
+
+/* The existing board clock moves the joints, while light continues on its own paths. */
+[data-articulated] :is(.spirit-lift,.spirit-tail,.spirit-near,.spirit-far,.crane-lift,.crane-tail,.crane-near,.crane-far,.crane-shade,.crane-shadow) {animation:none!important}
+.crane-neck {transform-origin:117px 121px}
+#vane-looks .pose-row button[data-try] {margin-right:auto;min-height:30px;gap:6px;display:flex;align-items:center;padding:0 5px;font-size:12px;color:var(--soft)}
+#vane-looks .pose-row button[data-try]::before {content:'';border:4px solid transparent;border-left:6px solid currentColor;border-right:0}
+#vane-looks .pose-row button[data-try][aria-pressed=true] {color:var(--accent)}
+#vane-looks .pose-row:has([data-try][aria-pressed=true]) {background:var(--tool-selected);border-radius:7px}
+#vane-looks [data-live-pose] {margin-right:auto;padding:4px 0;display:flex;align-items:center;gap:6px;min-height:26px;font-size:12px;color:var(--accent)}
+#vane-looks [data-live-pose]::before {content:'';border:1px solid currentColor;border-radius:50%;width:6px;height:6px}
+#vane-looks [data-live-pose][aria-pressed=true]::before {background:currentColor}
+#vane-looks .pose-row [hidden],#vane-looks [data-live-pose][hidden]{display:none}
+#vane-looks .pose-tabs:has([data-pose-view=rules][aria-pressed=true]) + .combo-stage:not([hidden]) {margin-bottom:8px}
+#vane-looks .pose-tabs:has([data-pose-view=rules][aria-pressed=true]) + .combo-stage .look-art[data-kind=bird] {aspect-ratio:2.65}
+#vane-looks .pose-tabs:has([data-pose-view=rules][aria-pressed=true]) + .combo-stage [data-kind=bird] .mini-hub {width:36%;left:44%}
+#vane-looks .pose-tabs:has([data-pose-view=rules][aria-pressed=true]) + .combo-stage .bird-view {right:6px;translate:0;bottom:6px}
+.bird-eye {transform-origin:123.5px 53.4px}
+.bird-tail > path {transform-origin:77px 82px}
+.spirit-crest {transform-origin:148px 60px}
+.crane-beak {transform-origin:164px 60px}
+#vane-looks .combo-stage [data-pose-sequence] {position:absolute;left:8px;bottom:6px;border:1px solid var(--settings-line);border-radius:13px;background:var(--vane-popup-surface);color:var(--text);min-height:24px;padding:2px 9px;font-size:12px}
+#vane-looks .combo-stage [data-pose-sequence][aria-pressed=true] {color:var(--accent)}
+#vane-looks .pose-now {position:absolute;top:7px;left:10px;font-size:11px;color:var(--soft);pointer-events:none}
+#vane-looks .combo-stage [data-pose-sequence][hidden],#vane-looks .combo-stage .pose-now[hidden]{display:none}
+#vane-looks .pose-tabs:has([data-pose-view=rules][aria-pressed=true]) + .combo-stage .look-art[data-kind=bird] {aspect-ratio:2.1}
+#vane-looks .pose-tabs:has([data-pose-view=rules][aria-pressed=true]) + .combo-stage [data-kind=bird] .mini-hub {width:40%;left:50%;top:53%}
+
+/* The poster stays in place until the first articulated frame is decoded. */
+.frog-player {display:none;pointer-events:none;filter:drop-shadow(0 2px 2px #17203336)}
+[data-look-bird=frog] .hub .frog-player:not([hidden]) {display:block;width:100%;height:100%}
+.mini-hub>.frog-player:not([hidden]) {display:block;width:90%;height:90%}
+:is(.hub,.mini-hub)>.figure-still:has(+.frog-player:not([hidden])) {display:none!important}
+#vane-looks .pose-tools [data-live-pose] {margin-right:auto}
+.mini-hub>.frog-player {position:relative;z-index:2}
+#vane-looks .pose-row button[data-try] {flex:1;min-width:0;justify-content:flex-start;color:var(--text);padding-block:3px}
+#vane-looks .pose-row button[data-try] img {object-fit:contain;pointer-events:none;margin-left:auto;flex:none}
+#vane-looks .mini-hub:has(.action-poster)>:is(img,svg):not(.action-poster) {display:none}
+#vane-looks .mini-hub>.action-poster {width:78%;height:78%}
+#vane-looks .figure-stills span {font-size:clamp(10px,3vw,12px)}
+
+/* White folds remain legible on a pale canvas and in the binding rows. */
+[data-theme=light] #vane-looks :is(.figure-stills,.pose-row) img[src*="paper-"] {filter:drop-shadow(0 1px 1px #13244161)}
+#vane-looks .form-timing[hidden] {display:none}
+
+/* The preview owns its space. Only the binding list scrolls when it fits. */
+.combo-content:has(.pose-rules:not([hidden])) {display:flex;flex-direction:column}
+.combo-content:has(.pose-rules:not([hidden])) > * {flex:none}
+@container (min-height:380px) and (max-aspect-ratio: 6/5) {
+  #vane-looks .combo-content > .pose-rules:not([hidden]) {
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:0 6px 12px;margin:0 -6px;scroll-padding-block:8px;
+  }
+}
+@media (max-height:560px) {
+  #vane-looks .look-drawer [data-look-preview]>.look-header {margin-block:6px;min-height:36px;padding-block:3px}
+  .combo-footer {padding-block:7px max(7px,env(safe-area-inset-bottom))}
+}
+#vane-looks .look-art[data-tint=builtin-ocean]{--glow:#27889b;--mist:#16477d}
+#vane-looks .sea-options {margin-top:10px}
+#vane-looks .sea-options .vane-setting-row {min-height:40px;padding:6px 0;font-size:13px}
+#vane-looks .look-art[data-tint=builtin-ocean] .combo-effect {object-fit:fill}
+
+#vane-looks .background-tuning .node-tuning-head {margin:0 0 4px;padding:0;border:0}
+#vane-looks .background-tuning .node-factor {min-height:40px}
+#vane-looks .background-tuning .node-factor:has(:disabled) {opacity:.56}
+#vane-looks .background-tuning .vane-setting-choices span {font-size:12px}
+#vane-looks .background-tuning .sea-options {border-top:1px solid var(--settings-line)}
+#vane-looks .background-tuning .sea-options .vane-setting-row:last-child {border-bottom:0}
+#vane-looks .background-tuning .node-factor .vane-padding-controls {min-width:0}
+#vane-looks .background-tuning .node-factor input[type=range] {min-width:0;flex:1}
+#vane-looks .background-tuning .vane-padding-number {flex-shrink:0}
+
+/* A single preview stays in view while the behavior controls scroll. */
+.pose-behavior {border-top:1px solid var(--settings-line);margin-top:6px}
+.pose-behavior .vane-setting-row {flex-wrap:nowrap;padding-block:10px}
+.pose-behavior .vane-setting-row small {line-height:1.5;text-wrap:pretty}
+.pose-behavior [role=switch] {flex-shrink:0}
+.pose-frequency,.pose-range {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.pose-frequency .node-loads {width:auto;display:flex;margin:0;gap:2px}
+#vane-looks .pose-frequency button {min-height:28px;padding:3px 10px;font-size:12px}
+#vane-looks .pose-range button {color:var(--accent);padding:3px 0;font-size:12px;min-height:28px}
+#vane-looks .pose-range button:disabled {color:var(--soft);opacity:.65}
+.pose-pool {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:5px 8px}
+#vane-looks .pose-pool button {position:relative;display:grid;justify-items:center;gap:4px;background:var(--settings-surface);border:1px solid transparent;border-radius:10px;font:12px var(--sans);padding:7px 1px;color:var(--soft)}
+#vane-looks .pose-pool button[aria-pressed=true] {color:var(--text);border-color:var(--accent);background:var(--tool-selected)}
+#vane-looks .pose-pool button[aria-pressed=true]::after {content:'';position:absolute;top:6px;right:6px;width:7px;height:4px;transform:rotate(-45deg);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent)}
+#vane-looks .pose-behavior [hidden] {display:none}
+.pose-range [data-all-actions] {margin-left:auto}
+.pose-pool img {object-fit:contain;filter:drop-shadow(0 1px 1px #13244138)}
+
+/* Keep the switch policy next to the playing example, above the binding list. */
+.pose-switch {padding:4px 0 8px}
+.pose-switch strong {display:block;margin-bottom:7px;font-size:13px}
+#vane-looks .pose-switch button {font-size:12px;min-height:30px}
+.pose-switch #pose-switch-hint {color:var(--soft);margin:6px 2px 0;line-height:1.55}
+.pose-progress {position:absolute;inset:auto 0 0;height:3px;background:var(--settings-line);pointer-events:none}
+.pose-progress span {display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;opacity:.85}
+#vane-looks .combo-stage .pose-progress[hidden] {display:none}

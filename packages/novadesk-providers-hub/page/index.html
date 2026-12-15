@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>Providers Hub</title>
+  <!-- 页面跑在沙盒 iframe 里（sandbox="allow-scripts"，connect-src 'none'）：没有 fetch，
+       只能加载本文件夹的 JS。实时数据由插件宿主写进 snapshot.js（见 src/aggregate.mjs writeSnapshot）。
+       ⚠️ 样式纪律（docs/subsystems/plugin-runtime.md + novadesk 的 bridge.js）：
+       bridge 会注入一份 :where() 零权重的样式表 —— 字体、颜色、标题、按钮、输入框、
+       表格全部沿用 novadesk 的观感，主题色以 --novadesk-<token> 变量提供给页面。
+       故本页**只写 bridge 不管的那部分**（分档胶囊、数字右对齐），且颜色一律取
+       var(--novadesk-*) 变量（深浅色主题自动跟随），绝不硬编码配色、不自带背景/字体。 -->
+  <script src="_novadesk/bridge.js"></script>
+  <script src="snapshot.js"></script>
+  <script src="app.js" defer></script>
+  <style>
+    .pill {
+      display: inline-block; margin: 0 6px 6px 0; padding: 0 8px;
+      border: 1px solid currentColor; border-radius: 999px;
+      font-size: .85em; line-height: 1.6; color: var(--novadesk-muted, inherit);
+    }
+    .pill.hot { color: var(--novadesk-red, #e5484d); }    /* 临期：最早到期、该先烧的那桶 */
+    .pill.long { color: var(--novadesk-amber, #d97706); } /* 长期 */
+    .pill.perm { color: var(--novadesk-green, #2f9e44); } /* 永久 */
+    .pill.dead { text-decoration: line-through; opacity: .5; color: var(--novadesk-faint, inherit); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    /* 行内小按钮：只调大小，不改配色（配色交给 novadesk 的按钮样式） */
+    button.mini { margin: 0; padding: 2px 10px; font-size: 12px; }
+    .muted { color: var(--novadesk-muted, inherit); }
+    .ok { color: var(--novadesk-green, #2f9e44); }
+    .bad { color: var(--novadesk-red, #e5484d); }
+    .warn { color: var(--novadesk-amber, #d97706); }
+  </style>
+</head>
+<body>
+  <h2>渠道总览</h2>
+  <p class="hint">只读快照：插件宿主在刷新模型目录或用量时写出，页面沙盒没有网络。
+    登录 / 增删账号在「供应商」页 —— 本插件注册了<b>十六个供应商</b>（渠道名后面那串
+    <code>hub-…</code> 就是它的 id），每个供应商卡片里一个登录按钮，关掉某个供应商
+    就等于关掉对应渠道。</p>
+  <p class="hint">⚠️ novadesk 的供应商页会把<b>未登录</b>的折叠掉（所以那儿常常只看到几条）。
+    本页一定列全十六个：未登录的排在最上面，操作列给出对应命令
+    （<code>novadesk plugin login hub-…</code>）；在「供应商」页把筛选清掉也能看到它们。</p>
+  <p class="hint" id="summary">读取中…</p>
+  <table id="channelsTable" hidden>
+    <thead><tr><th>渠道</th><th>登录</th><th>模型</th><th>额度（到期分档）</th><th>签到</th><th>怎么登录</th></tr></thead>
+    <tbody id="channelsBody"></tbody>
+  </table>
+
+  <h2>刷新</h2>
+  <p class="hint">数据由插件宿主**每 5 分钟**自动重查一遍全部已登录渠道（无论本页开不开、
+    选不选都更新；options.snapshotRefreshMinutes 可调）。下面的「刷新周期」只管本页
+    **显示**多久跟上一次 —— 不选也完全可以，只是盯着页面时看不到变化。</p>
+  <label class="row">
+    <span>刷新周期</span>
+    <select id="refreshEvery">
+      <option value="0">关闭</option>
+      <option value="5">5 秒</option>
+      <option value="10">10 秒</option>
+      <option value="30">30 秒</option>
+      <option value="60">1 分钟</option>
+    </select>
+  </label>
+
+  <h2>七牛云额度（可选）</h2>
+  <p class="hint">调模型只用登录时粘的 <code>sk-</code> API Key；下面这对 AK/SK 只用来
+    <b>读用量</b>（七牛要求 40 位 AK/SK 签名），不填也能正常对话，只是看不到额度。
+    填了之后卡片依次按「企业订阅 → 资源包 → 按量折算」显示。
+    <b>AK/SK 存在插件 options 里（plugins.json），不写快照、不进页面快照文件。</b></p>
+  <label class="row">
+    <span>AccessKey</span>
+    <input id="qiniuAccessKey" type="text" autocomplete="off" spellcheck="false" placeholder="40 位，不带 sk-">
+  </label>
+  <label class="row">
+    <span>SecretKey</span>
+    <input id="qiniuSecretKey" type="password" autocomplete="off" spellcheck="false" placeholder="40 位，不带 sk-">
+  </label>
+  <label class="row">
+    <span>月度积分总额</span>
+    <input id="qiniuPlanPoints" type="text" inputmode="numeric" autocomplete="off" placeholder="留空 = 不声明（不画百分比）">
+  </label>
+
+  <h2>扣子 Coze（可选）</h2>
+  <p class="hint">扣子直连要把模型挂在一个「扣子编程」项目下取授权范围（project 通道）。
+    <b>项目 ID 与下面的开关只存在插件 options（plugins.json），不写快照、不进页面快照文件。</b>
+    没填项目时插件不会自动建（建项目会消耗你自己账号的资源），只会报 409：
+    填好下面的项目 ID，或勾选「允许自动建项目」。积分批次明细也要先有项目 ID 才读得到。
+    <b>project 通道会在你的扣子编程项目里建一个对话（标题「NovaDesk 临时推理」），尽力事后删除。</b></p>
+  <label class="row">
+    <span>项目 ID</span>
+    <input id="cozeProjectId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="纯数字，留空 = 交给官方 CLI 自动发现">
+  </label>
+  <label class="row">
+    <span>允许自动建项目</span>
+    <input id="cozeAutoCreateProject" type="checkbox">
+  </label>
+  <label class="row">
+    <span>对话模式</span>
+    <select id="cozeChatMode">
+      <option value="">跟随默认（ask）</option>
+      <option value="auto">auto（有工具时用 agent，不自动 dangerous_confirm）</option>
+      <option value="ask">ask（只读问答）</option>
+      <option value="agent">agent</option>
+      <option value="dangerous_confirm">dangerous_confirm</option>
+      <option value="plan">plan</option>
+    </select>
+  </label>
+
+  <div class="actions">
+    <button id="save">保存</button>
+    <span id="status"></span>
+  </div>
+  <p class="hint">保存后到「插件」把 Providers Hub 关掉再打开生效。</p>
+  <p class="hint" id="snapAt"></p>
+</body>
+</html>

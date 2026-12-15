@@ -1,0 +1,69 @@
+{
+  "name": "novadesk-agy-switcher",
+  "version": "1.0.6",
+  "description": "Antigravity multi-account manager & switcher page for NovaDesk (macOS, Windows, Linux): official agy CLI quota checks, drag-sortable groups, and keychain/credential switching.",
+  "author": "Heiheiaoo <https://github.com/Heiheiaoo>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Heiheiaoo/novadesk-agy-switcher.git"
+  },
+  "homepage": "https://github.com/Heiheiaoo/novadesk-agy-switcher#readme",
+  "bugs": {
+    "url": "https://github.com/Heiheiaoo/novadesk-agy-switcher/issues"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "serve.mjs",
+    "lib",
+    "page",
+    "ui",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "novadesk": ">=0.1.1340"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-page",
+    "novadesk-plugin",
+    "antigravity",
+    "agy",
+    "switcher",
+    "accounts",
+    "quota"
+  ],
+  "novadesk": {
+    "name": "AGY Switcher",
+    "summary": {
+      "en": "Antigravity multi-account manager & one-click switcher page: drag-sortable groups, official agy CLI quota checks, keychain/credential switching with desktop launch/restart, isolated login, opt-in local migration, and JSON export (macOS, Windows, Linux). Unofficial; multi-account switching may trigger Google verification, limits, or a ban—at your own risk.",
+      "zh": "Antigravity 多账号管理与一键切号页：提供分组排序、官方 agy CLI 额度体检、一键切号并重启桌面端、隔离登录、勾选后才导入的只读迁移及通用 JSON 导出（支持 macOS / Windows / Linux）。非官方。多账号切换可能触发 Google 验证、限制或封号，风险自负。"
+    },
+    "page": {
+      "title": "AGY",
+      "titles": {
+        "en": "AGY",
+        "zh": "AGY",
+        "zh-TW": "AGY"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 37429,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 37429
+    },
+    "permissions": [],
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhZyIgeDE9IjgiIHkxPSI1NCIgeDI9IjU2IiB5Mj0iMTAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjRUE0MzM1Ii8+PHN0b3Agb2Zmc2V0PSIzMiUiIHN0b3AtY29sb3I9IiNGQkJDMDQiLz48c3RvcCBvZmZzZXQ9IjY2JSIgc3RvcC1jb2xvcj0iIzM0QTg1MyIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzQyODVGNCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik01MC40IDUzYy0zLjIgMC01LjgtMi4yLTguMi02LjYtMy40LTYuMi02LjItMTEtMTAuMi0xMXMtNi44IDQuOC0xMC4yIDExQzE5LjQgNTAuOCAxNi44IDUzIDEzLjYgNTNjLTIuNCAwLTMuNi0yLTIuMi01bDE0LjItMzMuNkMyNy42IDEwLjQgMjkuNiA4LjYgMzIgOC42czQuNCAxLjggNi40IDUuOEw1Mi42IDQ4YzEuNCAzIC4yIDUtMi4yIDVaIiBmaWxsPSJ1cmwoI2FnKSIvPjwvc3ZnPg=="
+  }
+}

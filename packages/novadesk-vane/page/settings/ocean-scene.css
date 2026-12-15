@@ -1,0 +1,46 @@
+/* The reef supplies its own water color. Settings keep the selected UI theme. */
+:root[data-theme][data-base] body[data-ocean-scene='day']:has(#plot:not([hidden])) {
+  background: linear-gradient(#123954, #071a2c 74%, #061422);
+}
+:root[data-theme][data-base] body[data-ocean-scene='night']:has(#plot:not([hidden])) {
+  background: linear-gradient(#10233d, #050e20 74%, #040a15);
+}
+:root[data-theme='light'] body[data-ocean-scene='day']:has(#plot:not([hidden])) .shell {
+  color-scheme: dark;
+  --page: #071a2c;
+  --panel: #112b40;
+  --panel2: #18384d;
+  --elevated: #23465e;
+  --stroke: #53758c;
+  --soft-stroke: rgb(186 215 230 / .23);
+  --text: #f2f8fb;
+  --soft: #d2e5ef;
+  --muted: #b7d2e0;
+  --accent: #a5eddf;
+  --purple: #c4bcf7;
+  --pink: #dfb8f2;
+  --blue: #a0cbff;
+  --teal: #90e0d7;
+  --neutral: #b4c9d6;
+  --gold: #f2ce96;
+  --status-good: #a3dec2;
+  --status-warn: #f4d19b;
+  --status-bad: #ffb3ae;
+  --tool-tint: rgb(175 217 237 / .14);
+  --tool-rim: rgb(196 229 244 / .24);
+  --tool-glass: linear-gradient(155deg, #335972, #172e43);
+  --tool-selected: #376478;
+  --tool-gleam: inset 0 1px 0 rgb(226 249 255 / .2);
+  --vane-popup-surface: #172f45;
+  color: var(--text);
+}
+:root[data-theme='light'] body[data-ocean-scene='day']:has(#plot:not([hidden])) #chart {
+  --confluence-in: #aaabff;
+  --confluence-out: #8cddce;
+  --record-ink: #b1bafd;
+  --live-pulse: #9af5d9;
+  --pulse-core: #edfff6;
+}
+:root[data-theme='light'] body[data-ocean-scene='day']:has(#plot:not([hidden])) .shell img[src$='/opencode.svg'] {
+  filter: invert(1);
+}

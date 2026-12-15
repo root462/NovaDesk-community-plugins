@@ -1,0 +1,55 @@
+#vane-backup .vane-settings-section { padding: 13px 15px; }
+#vane-backup h3, #vane-backup h4 { margin: 0; }
+#vane-backup p { line-height: 1.55; }
+.vane-sync-heading, .vane-sync-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.vane-sync-heading { justify-content: space-between; }
+.vane-sync-description { margin: 5px 0 12px; color: var(--soft); }
+.vane-sync-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); font-size: 11px; }
+.vane-sync-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.vane-sync-badge[data-connected='true'] { color: var(--accent); }
+.vane-sync-fields { display: grid; gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0 0 12px; }
+.vane-sync-fields label { display: grid; min-width: 0; gap: 5px; }
+.vane-sync-fields .vane-sync-wide { grid-column: 1 / -1; }
+.vane-sync-fields input { width: 100%; min-width: 0; box-sizing: border-box; min-height: 34px; padding: 5px 9px; border: 1px solid var(--settings-line); border-radius: 8px; background: var(--settings-surface); color: var(--text); font: inherit; }
+.vane-sync-fields input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.vane-sync-fields small { color: var(--soft); }
+#vane-backup .vane-sync-actions button { min-height: 32px; padding: 4px 10px; border-radius: 9px; }
+#vane-backup .vane-sync-actions button:not(.vane-apply) { background: var(--settings-surface); box-shadow: inset 0 0 0 1px var(--settings-line); }
+#vane-backup button:disabled { cursor: default; opacity: .48; }
+.vane-sync-primary { margin-bottom: 9px; }
+.vane-sync-connection { border-top: 1px solid var(--settings-line); }
+.vane-sync-connection summary { padding-block: 9px; cursor: pointer; color: var(--soft); }
+.vane-sync-connection form, .vane-sync-connection .vane-sync-note { margin: 0 0 10px; }
+.vane-sync-policy { border-top: 1px solid var(--settings-line); }
+.vane-sync-policy > .vane-setting-row { border-bottom: 0; }
+.vane-sync-policy > .vane-setting-row + .vane-setting-row { padding-top: 0; }
+.vane-sync-policy .vane-select { flex-shrink: 0; }
+.vane-sync-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--settings-line); }
+.vane-sync-foot p { margin: 0; color: var(--soft); }
+.vane-sync-status { display: flex; flex-wrap: wrap; column-gap: 14px; font-size: 11px; }
+.vane-sync-status span { margin-inline-start: 3px; color: var(--text); font-variant-numeric: tabular-nums; }
+.vane-sync-note { color: var(--soft); }
+.vane-sync-note:empty { display: none; }
+.vane-sync-note[data-error='true'] { color: var(--error, var(--text)); }
+.vane-sync-feedback { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+.vane-sync-feedback button { margin-block-end: 8px; }
+.vane-sync-review { padding: 10px 0 12px; margin-top: 8px; border-top: 1px solid var(--settings-line); }
+.vane-sync-review h4:focus { outline: none; }
+.vane-sync-review dl { margin: 0 0 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.vane-sync-review dl > div { padding: 8px; background: var(--settings-surface); border-radius: 8px; }
+.vane-sync-review dd { margin: 4px 0 0; color: var(--soft); line-height: 1.5; white-space: pre-line; }
+.vane-sync-review fieldset { border: 0; margin: 0 0 10px; padding: 0; }
+.vane-sync-review fieldset label { display: inline-flex; align-items: center; gap: 4px; margin: 3px 12px 3px 0; }
+.vane-sync-review fieldset input { accent-color: var(--accent); }
+#vane-options .vane-options-tabs { max-width: 100%; }
+#vane-options .vane-options-tabs button { white-space: nowrap; }
+@media (max-width: 460px) {
+  #vane-options .vane-options-tabs { width: 100%; overflow-x: auto; scrollbar-width: thin; }
+  #vane-options .vane-options-tabs button { flex: 1 0 auto; padding-inline: 6px; }
+  .vane-sync-fields { grid-template-columns: minmax(0,1fr); }
+}
+
+.vane-scope-note { color: var(--soft); flex-basis: 100%; margin: 0; font-size: 11px; line-height: 1.5; }
+.vane-scope-note[hidden] { display: none; }
+
+.vane-sync-review ul { padding-inline-start: 20px; color: var(--soft); }

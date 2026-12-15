@@ -1,0 +1,370 @@
+/* Header, network, legend and ledger share the viewport. Only the network takes the spare height. */
+.shell {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-width: 1770px;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0 clamp(18px, 4.2vw, 78px) clamp(7px, 1.2vh, 22px);
+}
+.overview { padding: clamp(4px, .65vh, 10px) 0 clamp(9px, 1.15vh, 20px); }
+.flow-stage { display: grid; min-height: 0; grid-template-rows: auto minmax(0,1fr) auto auto; padding-top: clamp(9px, 1.6vh, 30px); }
+/* The floating return control must not move the map into the first auto-sized row. */
+.flow-stage > .scene-layout { grid-row: 2; }
+.flow-stage > .chart-foot { grid-row: 3; }
+.flow-stage > .history-panel { grid-row: 4; }
+.flow-readings { display: inline-flex; align-items: baseline; gap: 4px 11px; }
+.flow-rate { color: var(--soft); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.scene-layout { min-height: 0; align-items: stretch; }
+.map-field { display: grid; grid-template-rows: minmax(0,1fr); min-height: 0; isolation: isolate; container-type: size; }
+#plot:not([hidden]) {
+  --stage-rim: clamp(2.65px, .34cqw, 4.6px);
+  --plot-block-padding: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr) minmax(0, 28%);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  align-self: stretch;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  margin-block: 0;
+  padding-block: var(--plot-block-padding);
+}
+.plot #wires { display: block; }
+.plot .nodes {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: center;
+  align-self: center;
+  --bank-fill: .83;
+  --plot-content-height: calc(100cqh - 2 * var(--plot-block-padding));
+  --bank-height: min(1080px, calc(var(--plot-content-height) * var(--bank-fill)));
+  --row-height: calc(var(--bank-height) / var(--rendered-nodes, 1));
+  height: var(--bank-height);
+  gap: 0;
+}
+.plot .clients { grid-area: 1 / 1; }
+.plot .providers { grid-area: 1 / 3; }
+.plot .gateway { grid-area: 1 / 2; row-gap: clamp(6px, .8vh, 12px); }
+.plot .hub-visual { width: calc(var(--hub-diameter, 94px) + 8px + 2 * var(--node-padding, 0px)); height: calc(var(--hub-diameter, 94px) + 8px + 2 * var(--node-padding, 0px)); }
+.plot .node-card {
+  /* Leave each disk room to drift without running into the next row. */
+  --drift-clearance: clamp(14px, calc(var(--row-height) * .30), 24px);
+  --room-for-ring: max(12px, calc(var(--row-height) - var(--drift-clearance) - var(--stacked-label-height, 0px)));
+  --stage-glyph: min(var(--preferred-stage-glyph, 46px), var(--room-for-ring));
+}
+.plot .node-card .node-symbol {
+  --base-rim: var(--stage-rim);
+  max-width: var(--room-for-ring);
+  max-height: var(--room-for-ring);
+}
+.hub-caption { text-align: center; }
+.plot .hub-label { font-size: clamp(17px, 1.42vw, 23px); }
+.chart-foot { min-height: 0; padding: 4px 0 clamp(5px, 1.1vh, 18px); }
+.inspector { display: grid; align-content: center; min-height: 0; }
+.inspector-inner { padding-block: 8px; }
+.history-panel { min-width: 0; padding-top: clamp(7px, 1.1vh, 18px); }
+.history-panel .panel-head { min-height: 23px; }
+#requests { margin-top: 4px; }
+.request { min-height: clamp(25px, 3.2vh, 42px); padding-block: 2px; }
+.trace-note { margin-top: 3px; }
+.ledger-switch, .detail-switch, .timing-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.ledger-switch button, .detail-switch button {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 2px 0;
+  font-size: 11px;
+}
+.ledger-switch { margin-inline-start: auto; }
+.ledger-switch button { display: inline-grid; place-items: center; min-width: 30px; min-height: 24px; }
+.ledger-icon { display: block; width: 16px; height: 16px; }
+.ledger-switch [aria-pressed='true'], .detail-switch [aria-pressed='true'] { color: var(--text); box-shadow: inset 0 -1px var(--purple); }
+.detail-switch, .timing-switch { display: none; }
+.detail-body .route-pane { margin-bottom: 8px; }
+.timing-pane .model-pair { margin-bottom: 9px; }
+.history-panel .mobile-map:not([hidden]) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 clamp(12px, 2.5vw, 42px); padding: 4px 0 0; }
+.mob-row { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) 13px minmax(0,1fr) auto; align-items: center; gap: 5px; min-height: clamp(30px, 4vh, 44px); }
+.mob-row .mob-node { display: inline-flex; gap: 4px; align-items: center; justify-self: start; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--text); font-size: 11px; white-space: nowrap; }
+.mob-node .node-symbol { width: 23px; height: 23px; }
+.mob-arrow { width: 12px; }
+.mob-row > .mono { color: var(--soft); font-size: 11px; text-align: right; }
+.mob-row .partial-flag { line-height: 1; }
+.history-panel .list-empty { min-height: clamp(50px, 9vh, 150px); }
+.history-panel .list-empty svg { display: none; }
+@container (min-width: 891px) {
+  .plot .hub-visual { --hub-diameter: clamp(98px, 10.1cqw, 146px); }
+  .plot .node-card {
+    --preferred-stage-glyph: calc(clamp(64px, 6.65cqw, 97px) + 2 * var(--node-padding, 0px));
+    grid-template-columns: auto minmax(80px, max-content) var(--stage-glyph);
+    grid-template-areas: 'value title symbol' 'value sub symbol';
+  }
+  .plot .providers .node-card {
+    grid-template-columns: var(--stage-glyph) minmax(80px, max-content) auto;
+    grid-template-areas: 'symbol title value' 'symbol sub value';
+  }
+  .plot .node-card .node-symbol { width: var(--stage-glyph); height: var(--stage-glyph); }
+}
+@container (max-width: 660px) {
+  #plot:not([hidden]) { padding-inline: 3px; grid-template-columns: minmax(0,24%) minmax(0,1fr) minmax(0,24%); }
+  .plot .node-card, .plot .providers .node-card {
+    --stacked-label-height: 34px;
+    --preferred-stage-glyph: calc(clamp(50px, 14.6cqw, 66px) + 2 * var(--node-padding, 0px));
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: 'symbol' 'title' 'value';
+    width: 100%;
+    max-width: 100%;
+    justify-self: center;
+    justify-items: center;
+    align-content: center;
+    row-gap: 1px;
+    text-align: center;
+  }
+  .plot .node-card .node-symbol { width: var(--stage-glyph); height: auto; aspect-ratio: 1; margin-bottom: 2px; }
+  .plot .hub-visual { --hub-diameter: clamp(77px, 22.2cqw, 100px); }
+}
+@media (min-width: 850px) and (min-aspect-ratio: 1/1) {
+  .flow-stage:not([data-inspect='overview']) .scene-layout { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); column-gap: clamp(20px, 3vw, 54px); }
+}
+/* When details sit beside a short, narrow plot, give each row room for its two labels before sizing its disk. */
+@media (min-width: 850px) and (min-height: 561px) and (max-height: 790px) and (min-aspect-ratio: 1/1) {
+  @container (max-width: 660px) {
+    .flow-stage:not([data-inspect='overview']) .plot .nodes { --bank-height: clamp(calc(var(--plot-content-height) * .83), 330px, calc(var(--plot-content-height) * .99)); }
+    .flow-stage:not([data-inspect='overview']) .plot .node-card {
+      height: min(calc(var(--stage-glyph) + 32px), calc(100% - 9px));
+      min-height: 0;
+      grid-template-rows: minmax(0,1fr) auto auto;
+    }
+    .flow-stage:not([data-inspect='overview']) .plot .node-symbol {
+      height: min(100%, var(--stage-glyph));
+      width: auto;
+      min-height: 0;
+    }
+  }
+}
+/* A tall display keeps the same left and right banks. Detail replaces the ledger and docks below the map. */
+@media (max-aspect-ratio: 1/1), (max-width: 849px) {
+  .flow-stage .scene-layout, .flow-stage:not([data-inspect='overview']) .scene-layout {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) auto;
+    column-gap: 0;
+    transition: none;
+  }
+  .inspector { grid-column: 1; }
+  .inspector-inner { width: 100%; max-width: 900px; margin-inline: auto; padding: 4px 0 6px; }
+  .flow-stage:not([data-inspect='overview']) .history-panel { display: none; }
+  .flow-stage[data-inspect='node'] .history-panel { display: block; }
+  .plot .nodes { --bank-fill: .90; }
+  .chart-foot { padding-block: 3px 7px; }
+  .history-panel .mobile-map:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (min-width: 671px) and (max-aspect-ratio: 1/1) {
+  #plot:not([hidden]) { grid-template-columns: minmax(0,24%) minmax(0,1fr) minmax(0,24%); }
+  .plot .node-title { font-size: clamp(15px, 1.8vw, 24px); }
+  .plot .node-sub { font-size: clamp(11px, 1.2vw, 14px); }
+  .plot .node-value { font-size: clamp(13px, 1.6vw, 20px); }
+  .plot .hub-sub, .legend, .focus-line { font-size: clamp(11px, 1.3vw, 15px); }
+}
+@media (min-width: 950px) and (min-height: 1200px) and (max-aspect-ratio: 1/1) {
+  #plot:not([hidden]) { grid-template-columns: minmax(0,26%) minmax(0,1fr) minmax(0,26%); }
+  .plot .node-card { --preferred-stage-glyph: calc(clamp(78px, 8.65cqw, 102px) + 2 * var(--node-padding, 0px)); }
+  .plot .hub-visual { --hub-diameter: clamp(119px, 13.4cqw, 152px); }
+  .plot .node-card .node-title { width: max-content; }
+  .plot .clients .node-title { justify-self: end; }
+  .plot .providers .node-title { justify-self: start; }
+  .metric-name, .metric-note, .request .time, .request-duration, .request-model, .status, .trace-note { font-size: 13px; }
+  .request-route { font-size: 15px; }
+}
+@media (max-height: 730px), (max-width: 670px) {
+  .detail-switch { display: inline-flex; }
+  .inspector-inner { padding-block: 4px; }
+  .timing-switch { display: flex; margin-top: 5px; }
+  .detail-body[data-view='timing'] .route-pane, .detail-body[data-view='route'] .timing-pane { display: none; }
+  .inspector-head { margin-bottom: 4px; }
+  .inspector h3 { font-size: 16px; }
+  .detail-kind { font-size: 10px; margin: 0; }
+  .replay-head { margin: 5px 0 4px; }
+  .steps { margin-bottom: 2px; }
+  .step { padding-bottom: 4px; font-size: 11px; }
+  .timing, .timing-pane .model-pair { margin-block: 5px; }
+  .timing h3 { font-size: 11px; }
+  #focus-breakdown { gap: 4px; }
+  #focus-breakdown .coverage-total { display: flex; gap: 8px; align-items: baseline; }
+  #focus-breakdown .coverage-total > strong { font-size: 18px; }
+  .breakdown-row { grid-template-columns: 21px minmax(0,1fr) auto 42px; grid-template-areas: 'symbol name quantity share'; }
+  .breakdown-row .node-symbol { width: 21px; height: 21px; }
+  .breakdown-row .breakdown-name { display: flex; align-items: baseline; gap: 5px; }
+  .breakdown-track { display: none; }
+  .request { min-height: 25px; }
+}
+@media (max-width: 670px) {
+  .shell { padding-inline: clamp(9px, 3.2vw, 19px); }
+  .overview { flex-wrap: wrap; gap: 4px; padding-block: 3px 5px; }
+  .metrics { grid-template-columns: repeat(4,minmax(0,1fr)); flex-basis: 100%; gap: 4px; }
+  .metric-name { font-size: 10px; }
+  .metric-value { margin: 1px 0; font-size: clamp(17px, 4.7vw, 24px); }
+  .metric-note { display: block; font-size: 9px; line-height: 1.26; text-wrap: pretty; }
+  .metric .spark { display: none; }
+  .window-group { width: 100%; display: flex; flex-direction: row; justify-content: space-between; }
+  .segmented { padding: 1px; }
+  .segmented button { padding: 2px 7px; font-size: 10px; }
+  .flow-stage { padding-top: 8px; }
+  .flow-readings { gap: 2px 6px; }
+  .flow-rate { font-size: 10px; }
+  .chart-foot { gap: 2px 8px; }
+  .focus-line { display: none; }
+  .legend { gap: 3px 7px; font-size: 9px; }
+  .legend span { gap: 3px; }
+  .history-panel { padding-top: 5px; }
+  .ledger-switch { gap: 8px; }
+  .ledger-switch button { font-size: 10px; }
+  .history-panel .mobile-map:not([hidden]) { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .mob-row { min-height: 22px; grid-template-columns: minmax(0,1fr) 14px minmax(0,1fr) minmax(37px,.4fr); }
+  .mob-row .node-symbol { width: 18px; height: 18px; }
+  .request { min-height: 25px; }
+  .request-route { line-height: 1.14; }
+  .plot .hub-label { font-size: 17px; }
+  .plot .hub-sub { font-size: 10px; }
+  .trace-note { font-size: 9px; }
+  .panel-meta { font-size: 10px; }
+  .history-panel .list-empty { min-height: 50px; }
+}
+@media (max-height: 670px) {
+  .overview { padding-block: 3px; }
+  .flow-stage { padding-top: 5px; }
+  .history-panel, .chart-foot { padding-block: 3px; }
+  .trace-note { margin: 1px 0; }
+  .plot .nodes { --bank-fill: .94; }
+}
+@media (max-width: 670px) and (max-height: 730px) {
+  .metric-note { display: none; }
+}
+
+/* Compact banks put the request count in node detail and the window total alongside its icon. */
+@media (max-width: 400px) and (max-height: 670px), (min-width: 600px) and (max-height: 560px) {
+  #plot:not([hidden]) { --stage-rim: 2.25px; }
+  .plot .node-card, .plot .providers .node-card {
+    --stacked-label-height: 0px;
+    --port-size: min(calc(33px + var(--node-padding, 0px)), var(--room-for-ring));
+    grid-template-columns: minmax(0, 1fr) var(--port-size);
+    grid-template-areas: 'title symbol' 'value symbol';
+    justify-items: end;
+    align-content: center;
+    align-items: center;
+    column-gap: 4px;
+    row-gap: 1px;
+    min-height: 30px;
+    max-width: 100%;
+    width: 100%;
+    text-align: end;
+  }
+  .plot .providers .node-card {
+    grid-template-columns: var(--port-size) minmax(0, 1fr);
+    grid-template-areas: 'symbol title' 'symbol value';
+    justify-items: start;
+    text-align: start;
+  }
+  .plot .node-card .node-symbol { width: var(--port-size); height: var(--port-size); margin: 0; }
+  .plot .node-card .node-title { font-size: 11px; line-height: 1.12; }
+  .plot .node-card .node-value { color: var(--soft); font-size: 10px; line-height: 1.15; text-align: inherit; }
+  .plot .node-card .node-value small { display: inline; margin: 0; font-size: 8px; }
+  .plot .node-card .node-sub { display: none; }
+  #plot:not([hidden]) { grid-template-columns: minmax(0, 33%) minmax(0, 1fr) minmax(0, 33%); padding-inline: 2px; }
+  .plot .nodes { --bank-fill: .95; }
+  .plot .gateway { row-gap: 3px; }
+  .plot .hub-visual { --hub-diameter: 56px; }
+  .plot .hub-label { font-size: 15px; }
+  .plot .hub-sub { font-size: 9px; }
+}
+
+/* A short landscape screen has room beside the map. Reuse that space for the active detail or ledger. */
+@media (min-width: 600px) and (max-height: 560px) {
+  .shell { padding: 0 14px 4px; }
+  .overview { flex-wrap: nowrap; align-items: center; gap: 8px; padding: 3px 0; }
+  .metrics { flex: 1 1 auto; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+  .metric-name { font-size: 10.5px; }
+  .metric-value { font-size: 20px; margin: 0; }
+  .metric-note, .metric .spark { display: none; }
+  .window-group { width: auto; flex: 0 0 auto; display: grid; justify-items: end; gap: 0; margin-left: auto; }
+  .window-group .segmented { grid-row: 1; }
+  .flow-stage {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0,1fr) auto;
+    column-gap: clamp(12px, 2vw, 25px);
+    padding-top: 4px;
+  }
+  .flow-stage > .panel-head, .flow-stage > .chart-foot { grid-column: 1 / -1; }
+  .flow-stage > .panel-head { grid-row: 1; }
+  .flow-stage > .chart-foot { grid-row: 3; }
+  .flow-stage .scene-layout, .flow-stage:not([data-inspect='overview']) .scene-layout {
+    display: contents;
+  }
+  .flow-stage .map-field { grid-area: 2 / 1; }
+  .flow-stage .inspector, .flow-stage .history-panel { grid-area: 2 / 2; }
+  .flow-stage .history-panel {
+    display: grid;
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    border-top: 0;
+    padding: 0;
+  }
+  .flow-stage[data-inspect='record'] .history-panel { display: none; }
+  .flow-stage[data-inspect='node'] { grid-template-rows: auto minmax(0,1fr) auto auto; }
+  .flow-stage[data-inspect='node'] .map-field { grid-row: 2 / 4; }
+  .flow-stage[data-inspect='node'] .history-panel { grid-row: 3; }
+  .flow-stage[data-inspect='node'] .chart-foot { grid-row: 4; }
+  .history-panel .panel-head { gap: 4px; }
+  .ledger-switch { gap: 7px; }
+  .ledger-switch button { font-size: 10px; }
+  .history-panel .mobile-map:not([hidden]) { grid-template-columns: 1fr; gap: 0; }
+  .history-panel .mob-row { min-height: 22px; }
+  .history-panel .mob-row .node-symbol { width: 17px; height: 17px; }
+  #requests { margin: 2px 0 0; }
+  .history-panel .request { grid-template-columns: 49px minmax(0,1fr) auto 8px; gap: 3px; min-height: 24px; padding: 1px 0; }
+  .history-panel .request-model, .history-panel .request-duration { display: none; }
+  .history-panel .request-route { font-size: 11px; gap: 3px; }
+  .history-panel .request .time, .history-panel .status { font-size: 10px; }
+  .trace-note { font-size: 9px; }
+  .inspector-inner { padding: 2px 0; }
+  .inspector-head { align-items: center; margin: 0; }
+  .inspector h3 { font-size: 15px; }
+  .inspector .panel-meta { font-size: 10px; }
+  .inspector .step { padding-bottom: 3px; }
+  .chart-foot { padding: 2px 0; }
+}
+
+@media (max-width: 400px) and (max-height: 670px) {
+  /* The expanded path ledger already contains the selected node's peers; it shares their reading space. */
+  .flow-stage[data-inspect='node']:has(.history-panel[data-view='paths']) #focus-breakdown { display: none; }
+}
+@media (min-width: 600px) and (max-height: 420px) {
+  .flow-stage .inspector-inner { padding-block: 0; }
+  .inspector-head > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+  .inspector-head .detail-kind { margin: 0; font-size: 9px; line-height: 1.2; }
+  .inspector-head h3 { font-size: 14px; line-height: 1.2; }
+  .detail-switch button { padding-block: 0; }
+  .timing-pane .model-pair, .timing-pane .timing { margin-block: 3px; }
+  .timing-pane .model-pair code { font-size: 10px; line-height: 1.3; }
+  .timing-pane .model-pair small { line-height: 1.2; }
+  .timing-pane .route-metrics { padding-block: 0; gap: 1px 8px; line-height: 1.35; }
+  .timing-pane .timing-head { gap: 1px 6px; margin-bottom: 3px; }
+  .timing-pane .timing-legend { margin-top: 2px; }
+  .flow-stage[data-inspect='node']:has(.history-panel[data-view='paths']) #focus-breakdown { display: none; }
+  .flow-stage[data-inspect='node'] .history-panel .request { min-height: 21px; }
+}
+@media (max-width: 370px) and (max-height: 670px) {
+  .flow-stage > .panel-head { display: grid; grid-template-columns: 1fr; gap: 0; }
+}
+@media (max-width: 370px) and (max-height: 600px) {
+  .flow-stage[data-inspect='node'] .inspector-head > div { display: flex; align-items: baseline; gap: 6px; }
+  #focus-breakdown:has(.coverage-key) { grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+  #focus-breakdown .coverage-total, .coverage-track { grid-column: 1 / -1; }
+  .coverage-key { grid-template-columns: auto auto; gap: 0 3px; font-size: 10px; line-height: 1.3; }
+  .coverage-key > :last-child { grid-column: 2; font-size: 9px; }
+  .flow-stage[data-inspect='node'] .request { min-height: 22px; }
+}

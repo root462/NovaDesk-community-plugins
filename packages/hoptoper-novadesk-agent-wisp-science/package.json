@@ -1,0 +1,31 @@
+{
+  "name": "@hoptoper/novadesk-agent-wisp-science",
+  "version": "0.1.0",
+  "description": "NovaDesk Agent plugin for Wisp Science",
+  "type": "module",
+  "files": [
+    "agent.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xuzhougeng/novadesk-agents.git",
+    "directory": "packages/agent-wisp-science"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "agent",
+    "wisp-science"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "novadesk": {
+    "agent": "./agent.js"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "novadesk-agy-usage",
+  "version": "0.8.2",
+  "description": "Lightweight, compliant NovaDesk sidebar page for viewing Antigravity (agy) quota usage across default CLI, T3 Code, and other ACP instances via official agy usage --json",
+  "type": "module",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "page",
+    "service",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "antigravity",
+    "agy",
+    "acp",
+    "usage",
+    "quota"
+  ],
+  "author": "gengu312",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gengu312/novadesk-agy-usage.git"
+  },
+  "homepage": "https://github.com/gengu312/novadesk-agy-usage#readme",
+  "bugs": {
+    "url": "https://github.com/gengu312/novadesk-agy-usage/issues"
+  },
+  "scripts": {
+    "start": "node service/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "novadesk": {
+    "name": "AGY Quota",
+    "icon": "page/icon.svg",
+    "summary": {
+      "en": "Read AGY quotas via agy usage --json, review usage trends and manage Codex resets and credits via NovaDesk.",
+      "zh": "通过 agy usage --json 只读查询 AGY 额度，支持多账号趋势、T3 展示和 NovaDesk 的 Codex 重置卡与积分管理。"
+    },
+    "page": {
+      "title": "AGY Quota",
+      "titles": {
+        "zh": "AGY 额度",
+        "zh-TW": "AGY 額度",
+        "ja": "AGY クォータ"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 37412
+      }
+    },
+    "options": {
+      "autoRefreshMinutes": 0,
+      "dataDirMode": "auto"
+    }
+  }
+}

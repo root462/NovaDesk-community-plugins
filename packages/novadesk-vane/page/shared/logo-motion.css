@@ -1,0 +1,9 @@
+.loader-mark img { width: 44px; height: 44px; object-fit: contain; transform-origin: 50% 76%; animation: loader-lift 1.48s ease-in-out var(--logo-delay, 0ms) infinite; }
+@keyframes loader-lift {
+  0%, 76%, 100% { transform: none; }
+  14% { transform: translateY(2px) scale(1.05,.94); animation-timing-function: ease-out; }
+  34% { transform: translateY(-12px) rotate(-8deg); animation-timing-function: ease-in; }
+  51% { transform: translateY(2px) rotate(2deg) scale(1.07,.92); animation-timing-function: ease-out; }
+  63% { transform: translateY(-3px) rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) { .loader-mark img { animation: none; } }

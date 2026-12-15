@@ -1,0 +1,47 @@
+{
+  "name": "@simular-ai/tools-simular-box",
+  "version": "0.1.1",
+  "description": "box by Simular, a cloud Linux computer with Chrome and a shell, as tools for every agent novadesk connects: sign in once, every agent can use your box",
+  "homepage": "https://box.simular.ai",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "box-tools.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-tools",
+    "mcp",
+    "opencode",
+    "opencode-plugin",
+    "box",
+    "simular",
+    "cloud-computer",
+    "computer-use",
+    "browser"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simular-ai/box-plugin.git",
+    "directory": "novadesk"
+  },
+  "novadesk": {
+    "name": "box by Simular",
+    "icon": "https://box.simular.ai/favicon.svg",
+    "summary": {
+      "en": "box by Simular: your own cloud Linux computer (Chrome, shell, desktop) as tools for every agent. Sign in once in NovaDesk.",
+      "zh": "box by Simular：给每个 agent 一台自己的云端 Linux 电脑（Chrome、终端、桌面）。在 NovaDesk 里登录一次即可。"
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

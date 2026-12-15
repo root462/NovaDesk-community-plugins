@@ -1,0 +1,82 @@
+{
+  "name": "novadesk-multi-usage",
+  "version": "0.5.7",
+  "description": "Multi-device token usage dashboard plugin for NovaDesk using a dedicated private GitHub repository relay (no decryption passphrase required).",
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "novadesk-multi-usage": "./bin/cli.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/haoyuqi/novadesk-multi-usage.git"
+  },
+  "homepage": "https://github.com/haoyuqi/novadesk-multi-usage#readme",
+  "bugs": {
+    "url": "https://github.com/haoyuqi/novadesk-multi-usage/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "token-usage",
+    "multi-device",
+    "usage-dashboard"
+  ],
+  "files": [
+    "bin",
+    "index.mjs",
+    "hooks.mjs",
+    "page",
+    "src",
+    "docs/cli.md",
+    "docs/cli.zh-CN.md",
+    "docs/configuration.md",
+    "docs/configuration.zh-CN.md",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "novadesk": {
+    "name": "Multi-Device Usage",
+    "summary": {
+      "en": "Aggregate token usage across multiple NovaDesk machines via a dedicated private GitHub stats repository — no backup decryption passphrase, no config merging, headless-friendly.",
+      "zh": "通过专用私有 GitHub 统计仓库汇总多台 NovaDesk 设备的 Token 用量——无需备份解密口令、不合并配置、支持无头服务器与离线多端。"
+    },
+    "hooks": "./hooks.mjs",
+    "page": {
+      "title": "Multi-Device Usage",
+      "titles": {
+        "en": "Multi-Device Usage",
+        "zh": "多端用量",
+        "zh-TW": "多端用量"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 18792,
+        "option": "port"
+      }
+    },
+    "permissions": [],
+    "options": {
+      "port": 18792,
+      "dataDir": "",
+      "deviceName": "",
+      "repo": "",
+      "branch": "",
+      "prefix": "devices",
+      "pushEnabled": true,
+      "pushIntervalSec": 300,
+      "autoSyncIntervalMin": 3,
+      "filterForwarded": true,
+      "logLevel": "off",
+      "logMaxSizeMb": 2,
+      "logMaxFiles": 3
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

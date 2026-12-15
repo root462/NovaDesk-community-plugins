@@ -1,0 +1,54 @@
+{
+  "name": "novadesk-search-mix",
+  "version": "0.3.1",
+  "description": "Mixes two search APIs for the AI: more accurate than one. Try DeepSeek + Tavily or You.com.",
+  "type": "module",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "src/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "web-search",
+    "search",
+    "tavily",
+    "brave-search",
+    "exa",
+    "searxng",
+    "deepseek",
+    "serper",
+    "search1api",
+    "mcp"
+  ],
+  "author": "mdwsk88",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mdwsk88/novadesk-search-mix.git"
+  },
+  "homepage": "https://github.com/mdwsk88/novadesk-search-mix#readme",
+  "bugs": {
+    "url": "https://github.com/mdwsk88/novadesk-search-mix/issues"
+  },
+  "novadesk": {
+    "name": "novadesk-search-mix",
+    "summary": {
+      "en": "Mixes two search APIs for the AI: more accurate than one. Try DeepSeek + Tavily or You.com.",
+      "zh": "混合搜索：同时问两家搜索 API，比只用一家更准。如 DeepSeek 搭配 Tavily 或 You.com。"
+    },
+    "options": {
+      "width": 2,
+      "order": "listed",
+      "perSourceSeconds": 10,
+      "logDir": ""
+    }
+  },
+  "scripts": {
+    "test": "bun test"
+  }
+}

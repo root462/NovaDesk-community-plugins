@@ -1,0 +1,96 @@
+# novadesk 洞察插件（Insights）
+
+[English](README.md) | 简体中文
+
+<p align="center"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/hero-zh.webp" alt="novadesk 洞察：总览、等待确认的 AI 修改和手机布局" width="100%"></p>
+
+洞察（英文界面为 Insights）是 [novadesk](https://usenovadesk.ai) 的页面插件。novadesk 是本地网关，汇总模型订阅与账号，提供给 Claude Code、Codex 等编程 Agent 使用。洞察告诉你请求、token 和费用花在了哪里，哪些账号快到额度上限，哪些请求失败了、原因是什么；AI 助手可以回答关于这些数据的问题。页面位于 novadesk 侧边栏的「插件」下，桌面窗口和 `novadesk web` 中都有。
+
+## 安装
+
+需要 novadesk 0.1.2836 或更高版本。
+
+```sh
+novadesk plugin add novadesk-insights
+```
+
+如果插件未开启，在 novadesk 的「插件」页面中开启。
+
+## 功能
+
+- **总览**：先列出现在需要你处理的事，再在一页内汇总今天的用量、账号、失败和会话。
+- **用量**：最长 366 天内任意时间范围的请求、token、费用和失败，与上一周期对比，并预测本月花费到月底的金额。
+- **多维分析**：任选两个维度的透视表，维度包括网关 Key、模型、供应商、账号、Agent、项目目录、天和小时。
+- **明细与会话**：费用最高的会话及其对话、单条请求，以及实时流量和每条请求的路由决策。
+- **账号与限额**：每个账号的额度窗口、重置时间和冷却，并预测额度何时用完。
+- **失败与重试**：按原因归类的失败，每类都标明是否需要你处理。
+- **AI 助手**：用自然语言提问。它读取用量、日志、会话和配置；在设置中开启（`webTools`）后还能搜索网页。修改 novadesk 配置时会先显示一张卡片，经你确认后才执行。在任意数据视图中按 Cmd+K（Ctrl+K）可打开浮动窗口，助手能看到当前视图显示的内容。
+
+在 novadesk 中右键点击供应商或 Agent，可打开按其筛选的洞察页面。界面跟随 novadesk 的语言设置，支持英文和简体中文。
+
+## 截图
+
+<table>
+<tr><td width="50%" valign="top"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/overview-zh.webp" alt="总览"><br><b>总览</b></td><td width="50%" valign="top"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/usage-zh.webp" alt="用量"><br><b>用量</b></td></tr>
+<tr><td width="50%" valign="top"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/analysis-zh.webp" alt="多维分析"><br><b>多维分析</b></td><td width="50%" valign="top"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/requests-zh.webp" alt="明细与会话"><br><b>明细与会话</b></td></tr>
+<tr><td width="50%" valign="top"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/accounts-zh.webp" alt="账号与限额"><br><b>账号与限额</b></td><td width="50%" valign="top"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/ai-zh.webp" alt="AI 助手"><br><b>AI 助手</b></td></tr>
+<tr><td width="50%" valign="top"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/overview-dark-zh.webp" alt="深色主题"><br><b>深色主题</b></td><td width="50%" valign="top" align="center"><img src="https://raw.githubusercontent.com/vika2603/novadesk-insights/main/docs/screenshots/phone-zh.webp" width="200" alt="手机上"><br><b>手机上</b></td></tr>
+</table>
+
+## 设置
+
+点击页面右上角的「设置」按钮，或在 novadesk 中编辑插件选项（插件 › 已安装 › Insights › 选项）。
+
+| 选项               | 默认值  | 说明                                                                          |
+| ------------------ | ------- | ----------------------------------------------------------------------------- |
+| `key`              | 空      | 具有管理权限的 novadesk 网关 Key（管理 key），读取网关 Key 限额和账号组时需要。 |
+| `url`              | 空      | 另一台电脑上 novadesk 的地址。留空表示本机 novadesk。                             |
+| `aiModel`          | 空      | AI 助手的默认模型。留空时由洞察选择。                                         |
+| `showConversation` | `true`  | 会话是否显示其对话；为 `false` 时只显示其请求。                               |
+| `autoCompact`      | `true`  | AI 对话接近模型窗口上限时是否压缩为摘要；为 `false` 时丢弃最早的轮次。        |
+| `webTools`         | `false` | 是否允许 AI 助手搜索网页和读取网页。                                          |
+| `port`             | `4311`  | 插件本地服务的端口（只能在插件选项中设置）。                                  |
+
+为本机 novadesk 创建管理 key（novadesk 只会打印一次该 key）：
+
+```sh
+novadesk gateway-key add "insights"
+novadesk gateway-key admin <id> local
+novadesk gateway-key models <id> none
+```
+
+未配置管理 key 时，助手通过本机的 `novadesk` 命令执行修改。连接另一台电脑上的 novadesk 时，key 的管理权限范围必须为 `any`，且不能受模型、账号或预算限制。
+
+## 隐私
+
+- 洞察在本机保存 novadesk 请求记录的副本，最多 366 天：macOS 上位于 `~/Library/Caches/novadesk-insights/`，其他系统位于 `~/.cache/novadesk-insights/`。
+- 只有你或助手打开某个会话时，洞察才读取该会话的对话；从不读取另一台电脑上 novadesk 的对话。
+- AI 助手只在你发送消息后运行。它把对话、打开它时所在视图的文字快照以及工具读到的数据，经 novadesk 网关发给你选择的模型。查看 novadesk 的版本说明和提交记录时，它会访问 `usenovadesk.ai` 和 `api.github.com`。
+- 搜索网页和读取网页默认关闭，需在设置中开启（`webTools`）。开启后，助手写出的搜索词和网址会离开本机。有一道检查会拒绝含有 key、账号邮箱或从会话中复制的长段文字的请求，但拦不住其他数据，例如目录、key 或账号的名称、数字，以及较短或改写过的会话内容。
+- 你确认之前，novadesk 不会有任何修改；确认后的修改通过 novadesk 自己的 API 或 `novadesk` 命令执行。洞察不直接写入 novadesk 的文件，自身设置保存在 `~/.config/novadesk/novadesk-insights/config.json`。
+
+## 故障排查
+
+- **页面提示服务没有响应**：端口 4311 可能被其他程序占用（`lsof -nP -iTCP:4311 -sTCP:LISTEN`）。在插件选项中换一个 `port`，或将插件关闭再开启。
+- **网关 Key 限额要求填写 key**：按上文创建管理 key，并填入「设置」。
+- **「读取 novadesk 用量失败」**：检查 novadesk 是否在运行；如果设置了 `url`，检查该地址是否可达。
+
+服务如何读取和统计 novadesk 的记录、服务安全、全部设置项和更多故障排查，见[参考文档](docs/reference.zh-CN.md)。
+
+## 开发
+
+需要 Node.js 26 或更高版本和 pnpm。
+
+```sh
+pnpm install
+pnpm run build        # 构建 novadesk 加载的 dist/
+pnpm run check        # lint、类型检查、构建和单元测试
+pnpm run test:e2e     # 在本地无头 Chrome 中运行浏览器测试
+pnpm run screenshots  # 用演示数据生成 docs/screenshots 中的图片
+```
+
+构建后运行 `novadesk plugin add ./novadesk-insights` 可从本地目录安装。目录结构、翻译、CI 和发布流程见[参考文档](docs/reference.zh-CN.md#开发)。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。

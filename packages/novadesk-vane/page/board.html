@@ -1,0 +1,469 @@
+<!doctype html>
+<html data-starting lang="zh-CN" data-theme="dark" data-route-layout="inline">
+  <head>
+    <link rel="stylesheet" href="shared/icon-color-preview.css">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <!--VANE_API-->
+    <style>
+      html[data-starting] body > :not(.plugin-startup),
+      html[data-starting] body > :not(.plugin-startup) * { visibility: hidden !important; }
+    </style>
+    <link rel="stylesheet" href="shared/startup.css">
+    <title>Vane · 请求流向</title>
+    <link rel="icon" href="icons/vane.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="shared/tokens.css">
+    <link rel="stylesheet" href="shared/theme.css">
+    <link rel="stylesheet" href="board.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="nodes.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="flight.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="currents.css?v=c1b32779" />
+    <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
+    <link rel="stylesheet" href="stage.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="readouts.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="lens.css?v=0.3.1" />
+    <link rel="stylesheet" href="lens-interface.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="shared/surfaces.css">
+    <link rel="stylesheet" href="shared/select.css">
+    <link rel="stylesheet" href="shared/node-picker.css">
+    <link rel="stylesheet" href="shared/catalog.css">
+    <link rel="stylesheet" href="shared/settings.css">
+    <link rel="stylesheet" href="settings/editor.css?v=0.3.1">
+    <link rel="stylesheet" href="shared/buttons.css">
+    <link rel="stylesheet" href="shared/notifications.css">
+    <link rel="stylesheet" href="feedback.css">
+    <script src="shared/notifications.js" defer></script>
+    <script src="feedback.js" defer></script>
+    <script src="shared/options.js" defer></script>
+    <script src="shared/materials.js" defer></script>
+    <script src="shared/select.js" defer></script>
+    <script src="shared/node-picker.js?v=0.2.4" defer></script>
+    <script src="shared/catalog.js" defer></script>
+    <script src="shared/icon-palette.js" defer></script>
+    <script src="shared/icon-colors.js" defer></script>
+    <script src="topology/node-identities.js?v=0.2.4" defer></script>
+    <script src="topology/node-banks.js" defer></script>
+    <script src="topology/ports.js?v=hub-spiral-facing" defer></script>
+    <script src="bird-clips.js" defer></script>
+    <script src="frog-motion.js" defer></script>
+    <script src="bird-perch.js" defer></script>
+    <script src="shape-motion.js" defer></script>
+    <script src="pose-playback.js" defer></script>
+    <script src="bird-motion.js" defer></script>
+    <script src="spirit-bird.js" defer></script>
+    <script src="paper-crane.js" defer></script>
+    <script src="settings/sky-art.js" defer></script>
+    <script src="settings/ocean-art.js?v=reef-moonlight" defer></script>
+    <script src="shared/optics.js" defer></script>
+    <script src="node-styles.js" defer></script>
+    <script src="plumage.js?v=76b4658c" defer></script>
+    <script src="settings/cloud-art.js" defer></script>
+    <script src="settings/tide-art.js" defer></script>
+    <script src="lens.js?v=0.3.1" defer></script>
+    <script src="signals.js?v=c03884dc" defer></script>
+    <script src="periods.js?v=0.2.2" defer></script>
+    <script src="requests/render.js?v=0.3.0" defer></script>
+    <script src="requests/detail.js?v=0.3.0" defer></script>
+    <link rel="stylesheet" href="requests/detail.css?v=0.3.0">
+    <link rel="stylesheet" href="model-readings.css?v=0.2.1">
+    <script src="topology/model-readings.js?v=0.2.1" defer></script>
+    <script src="board.js?v=0.3.1" defer></script>
+    <script src="live.js?v=0.3.0" defer></script>
+    <link rel="stylesheet" href="settings/appearance.css">
+    <link rel="stylesheet" href="settings/icon-library-view.css">
+    <link rel="stylesheet" href="settings/backup-sync.css">
+    <script src="settings/cli-reference.js" defer></script>
+    <script src="settings/appearance-gallery.js" defer></script>
+    <script src="pose-review.js" defer></script>
+    <script src="settings/look-composer.js" defer></script>
+    <script src="settings/appearance-profiles.js?v=reef-moonlight" defer></script>
+    <script src="settings/icon-library-model.js" defer></script>
+    <script src="settings/icon-library-view.js" defer></script>
+    <script src="settings/backup-sync.js" defer></script>
+    <link rel="stylesheet" href="settings/look-composer.css">
+    <link rel="stylesheet" href="settings/ocean-scene.css?v=reef-moonlight">
+    <link rel="stylesheet" href="node-styles.css">
+    <link rel="stylesheet" href="spirit-bird.css">
+    <link rel="stylesheet" href="paper-crane.css">
+    <link rel="stylesheet" href="bird-surfaces.css">
+    <link rel="stylesheet" href="shared/glass.css">
+    <link rel="stylesheet" href="shared/round-glass.css">
+    <script src="settings/save-merge.js" defer></script>
+    <script src="settings/editor.js?v=0.4.0" defer></script>
+  </head>
+  <body>
+    <section class="plugin-startup" data-plugin-startup aria-label="Vane 启动状态">
+      <span class="loader-mark startup-mark" hidden aria-hidden="true"><img src="icons/vane-color.svg" alt=""></span>
+      <p role="status" id="status">正在打开 Vane…</p><a href="" id="vane-retry" data-startup-retry hidden>重试</a>
+    </section>
+    <script src="shared/startup.js"></script>
+    <div id="vane-effect-backdrop" aria-hidden="true"></div>
+    <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-mark" viewBox="0 0 32 32">
+        <path fill="currentColor" d="M2 10c5.7 1.7 9.2 5.6 12 10.1l-1.3 5.8C7.7 22.9 4 19.1 2.1 15.8l4 1.3C4.4 15.2 2.7 12.4 2 10ZM15.1 26c.5-10.1 6.4-18.6 15-22.5-1.7 4.8-4.4 8.4-7.6 11.1l4.1-1.4C23.5 18.5 16.8 21.9 15.1 26Z"/>
+      </symbol>
+      <symbol id="i-map" viewBox="0 0 24 24">
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 5c6 0 4 7 11 7h2M5 19c6 0 4-7 11-7M5 12h8" />
+          <circle cx="4" cy="5" r="1.4" />
+          <circle cx="4" cy="12" r="1.4" />
+          <circle cx="4" cy="19" r="1.4" />
+          <circle cx="20" cy="12" r="1.6" />
+        </g>
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.8" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M4.8 4.8l1.4 1.4m11.6 11.6 1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"
+          />
+        </g>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          d="M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z"
+        />
+      </symbol>
+      <symbol id="i-list" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M8 6h12M8 12h12M8 18h9M3 6h.1M3 12h.1M3 18h.1" />
+        </g>
+      </symbol>
+      <symbol id="i-branch" viewBox="0 0 24 24">
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="6" cy="5" r="2" />
+          <circle cx="6" cy="19" r="2" />
+          <circle cx="18" cy="7" r="2" />
+          <path d="M6 7v10m0-3h4c5 0 8-2 8-5" />
+        </g>
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m8 10 4 4 4-4"
+        />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m9 6 6 6-6 6"
+        />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          d="m7 7 10 10m0-10L7 17"
+        />
+      </symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          d="M2 12h4l3-7 5 14 3-7h5"
+        />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7v5l3 2" />
+        </g>
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13m7-13v13" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 10 7-10 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5m-18 4 9 5 9-5"/></g></symbol>
+      <symbol id="i-success" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-5-7.4"/><path d="m8.5 11.5 3 3 8-9"/></g></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-import" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></g></symbol>
+      <symbol id="i-system" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></g></symbol>
+      <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-exit-fullscreen" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </svg>
+    <main class="shell">
+      <noscript>启用 JavaScript 后可查看请求详情。</noscript>
+      <section class="overview" aria-label="看板指标与操作">
+        <h1 class="brandmark" aria-label="Vane"><svg width="26" height="26" aria-hidden="true"><use href="#i-mark" /></svg></h1>
+        <div id="metrics" class="metrics">
+          <div id="archive-metrics"></div>
+          <button id="live-metric" class="metric-trigger" type="button" popovertarget="live-metric-detail" aria-expanded="false">
+            <span class="metric-name">实时并发</span><span id="live-metric-value" class="metric-value">—</span>
+          </button>
+        </div>
+        <div id="live-metric-detail" popover="auto" role="group" aria-label="实时并发明细">
+          <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
+        </div>
+        <div id="metric-detail" popover="auto" role="region" aria-label="指标详情"></div>
+        <div class="window-group">
+          <div class="segmented" role="group" aria-label="统计窗口">
+            <button id="period-toggle" type="button" popovertarget="period-picker" aria-expanded="false" aria-controls="period-picker">
+              <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock" /></svg>
+              <span>近 24 小时</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron" /></svg>
+            </button>
+            <button data-window="all" type="button">全部</button>
+          </div>
+          <div id="period-picker" popover="auto" role="group" aria-label="选择统计窗口">
+            <p id="window-range"></p>
+            <div class="period-presets"></div>
+            <form id="period-form"><fieldset><legend>自定日期</legend><label>开始<input name="from" type="date" required></label><label>结束<input name="to" type="date" required></label></fieldset><button type="submit">应用日期</button><p class="ui-notification-inline" data-period-error role="status"></p></form>
+          </div>
+        </div>
+        <div class="controls">
+          <button id="motion" type="button" class="icon-button" aria-label="暂停动效"></button>
+          <button
+            id="theme"
+            class="icon-button"
+            type="button"
+            aria-label="本页主题"
+            popovertarget="theme-picker"
+          >
+            <svg aria-hidden="true"><use href="#i-system" /></svg>
+          </button>
+          <p id="fullscreen-error" class="ui-notification-inline vane-fullscreen-error" role="status"></p>
+          <button id="fullscreen" type="button" class="icon-button" aria-label="进入全屏" title="进入全屏">
+            <svg aria-hidden="true"><use href="#i-fullscreen" /></svg>
+          </button>
+          <button id="open-standalone" class="icon-button" type="button" aria-label="在浏览器中打开" title="在浏览器中打开" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M14 5h5v5m0-5-8 8"/></svg></button>
+          <div id="standalone-address" popover="auto"><label>独立网页地址 <input readonly aria-label="独立网页地址"></label></div>
+          <div id="theme-picker" popover="auto" role="group" aria-label="本页主题">
+            <button type="button" data-theme-choice="system"><svg aria-hidden="true"><use href="#i-system" /></svg>跟随系统</button>
+            <button type="button" data-theme-choice="light"><svg aria-hidden="true"><use href="#i-sun" /></svg>浅色</button>
+            <button type="button" data-theme-choice="dark"><svg aria-hidden="true"><use href="#i-moon" /></svg>深色</button>
+          </div>
+        </div>
+      </section>
+      <section class="flow-stage" aria-label="请求流向" id="chart" data-inspect="overview">
+        <header class="panel-head">
+          <button id="reset-focus" class="back-button" type="button" hidden></button>
+        </header>
+        <div class="scene-layout">
+          <div class="map-field">
+            <div class="plot" id="plot">
+              <div class="stage-optics" aria-hidden="true">
+                <div class="optic-grain"></div>
+                <div id="orbital-field">
+                  <i class="orbit-cloud cloud-tide"></i><i class="orbit-cloud cloud-dusk"></i><i class="orbit-cloud cloud-dawn"></i>
+                </div>
+                <div id="node-lights"></div>
+              </div>
+              <svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div id="clients" class="nodes clients" role="group" aria-label="客户端入口"></div>
+              <button
+                type="button"
+                aria-label="聚焦 NovaDesk 网关，查看窗口计量覆盖"
+                class="gateway"
+                id="gateway"
+                data-node="gateway"
+                aria-pressed="false"
+              >
+                <div class="hub-visual" aria-hidden="true">
+                  <div class="hub-lens">
+                    <span class="flight-aura"></span>
+                    <span class="orbit"></span>
+                  </div>
+                  <span id="hub-arrival-ring" class="hub-arrival-ring" hidden></span>
+                  <div class="hub">
+                    <svg class="flight-bird" viewBox="0 0 160 128" focusable="false">
+                      <defs>
+                        <radialGradient id="novadesk-coat" cx=".73" cy=".07" r=".93">
+                          <stop stop-color="#39485a"/><stop offset=".3" stop-color="#111b28"/><stop offset=".58" stop-color="#090f18"/><stop offset=".86" stop-color="#172c3d"/><stop offset="1" stop-color="#314559"/>
+                        </radialGradient>
+                        <radialGradient id="novadesk-breast" cx=".6" cy=".21" r=".81">
+                          <stop stop-color="#fffffa"/><stop offset=".43" stop-color="#f4f4f0"/><stop offset=".77" stop-color="#ccd6de"/><stop offset="1" stop-color="#8297ac"/>
+                        </radialGradient>
+                        <linearGradient id="novadesk-scapular" x1=".15" y1=".85" x2=".74" y2=".14">
+                          <stop stop-color="#728498"/><stop offset=".27" stop-color="#d5e0e6"/><stop offset=".56" stop-color="#fffffa"/><stop offset="1" stop-color="#becdd7"/>
+                        </linearGradient>
+                        <linearGradient id="novadesk-shoulder-shadow" x1="0" y1=".3" x2="1" y2=".74">
+                          <stop offset=".57" stop-color="#152537" stop-opacity="0"/><stop offset=".85" stop-color="#14263a" stop-opacity=".28"/><stop offset="1" stop-color="#0e1824" stop-opacity=".95"/>
+                        </linearGradient>
+                        <linearGradient id="novadesk-bill" x1=".48" y1="0" x2=".38" y2=".76">
+                          <stop stop-color="#667488"/><stop offset=".38" stop-color="#2a3443"/><stop offset="1" stop-color="#080f18"/>
+                        </linearGradient>
+                        <linearGradient id="novadesk-distant" x1="0" y1=".3" x2=".92" y2=".67">
+                          <stop stop-color="#596d80"/><stop offset=".33" stop-color="#263c51"/><stop offset=".79" stop-color="#101e2e"/><stop offset="1" stop-color="#29354c"/>
+                        </linearGradient>
+                        <linearGradient id="novadesk-train" gradientUnits="userSpaceOnUse" x1="12" y1="108" x2="78" y2="83">
+                          <stop stop-color="#181e32"/><stop offset=".22" stop-color="#423b6a"/><stop offset=".43" stop-color="#244b71"/><stop offset=".68" stop-color="#166065"/><stop offset=".89" stop-color="#163442"/><stop offset="1" stop-color="#0a1521"/>
+                        </linearGradient>
+                        <linearGradient id="novadesk-remiges" gradientUnits="userSpaceOnUse" x1="55" y1="5" x2="34" y2="60">
+                          <stop stop-color="#111726"/><stop offset=".34" stop-color="#1c293d"/><stop offset=".6" stop-color="#233f5e"/><stop offset=".87" stop-color="#172838"/><stop offset="1" stop-color="#0b1323"/>
+                        </linearGradient>
+                        <linearGradient id="novadesk-flag" gradientUnits="userSpaceOnUse" x1="66" y1="21" x2="33" y2="51">
+                          <stop stop-color="#abbac9"/><stop offset=".4" stop-color="#fffef6"/><stop offset=".76" stop-color="#e4edf2"/><stop offset="1" stop-color="#91a5bc"/>
+                        </linearGradient>
+                        <linearGradient id="novadesk-mantle" x1=".96" y1=".27" x2=".18" y2=".83">
+                          <stop stop-color="#0a111b"/><stop offset=".26" stop-color="#132335"/><stop offset=".49" stop-color="#205374"/><stop class="quill-face" offset=".61" stop-color="#237c84"/><stop offset=".76" stop-color="#194655"/><stop offset="1" stop-color="#111c2d"/>
+                        </linearGradient>
+                        <linearGradient id="lens-tail-flash" gradientUnits="userSpaceOnUse" x1="-28" x2="20" y1="0" y2="0">
+                          <stop stop-color="#9393e3" stop-opacity="0"/><stop offset=".5" stop-color="#8f97e0" stop-opacity=".44"/><stop offset=".73" stop-color="#cafff2" stop-opacity=".7"/><stop offset="1" stop-color="#90d3d0" stop-opacity="0"/>
+                        </linearGradient>
+                        <linearGradient id="lens-wing-flash" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-15" y2="15">
+                          <stop stop-color="#39bdb5" stop-opacity="0"/><stop offset=".48" stop-color="#8ce9de" stop-opacity=".7"/><stop offset=".65" stop-color="#f6fff3" stop-opacity=".8"/><stop offset="1" stop-color="#48d2cf" stop-opacity="0"/>
+                        </linearGradient>
+                      </defs>
+                      <g class="bird-bank">
+                        <g class="bird-lift" stroke-linecap="round" stroke-linejoin="round">
+                          <!-- Far primaries are foreshortened behind the nape. -->
+                          <g class="bird-far-wing">
+                            <path fill="url(#novadesk-distant)" d="M78 71C82 53 86 36 94 26Q103 14 112 9C114 10 109 19 103 27Q111 18 119 15C120 17 114 25 107 32Q116 24 122 23Q123 26 110 38Q119 32 122 32Q122 36 110 45Q116 43 119 43Q117 49 107 55L111 55Q103 67 93 72Z"/>
+                            <path fill="#9badc2" d="M88 55Q94 34 108 21Q98 37 94 47ZM92 52Q101 33 113 24Q105 37 97 48ZM97 51Q103 39 116 30Q109 41 100 49ZM100 52Q107 43 115 39L104 51Z"/>
+                            <path fill="#101e2d" d="M82 63Q86 48 98 35L94 45L101 40L96 49L104 45L98 54L106 51L95 66Z"/>
+                            <path fill="#80b8cb" opacity=".45" d="M84 53Q94 20 112 9Q95 24 84 53Z"/>
+                          </g>
+                          <!-- Graduated tail, with the longest feathers overlapping in the centre. -->
+                          <g class="bird-tail">
+                            <path fill="#111c2d" d="M79 78Q52 84 31 94Q28 97 42 96Q20 103 15 108Q14 110 24 109Q31 108 39 105Q29 111 28 114Q35 116 57 104Q51 108 48 110Q58 109 85 88Z"/>
+                            <path fill="url(#novadesk-train)" d="M85 85Q65 91 27 113Q24 116 36 113Q55 107 85 89ZM80 86Q53 99 40 110Q51 111 83 89ZM79 78Q46 84 18 99Q24 100 34 97L80 84Z"/>
+                            <path fill="#090f20" d="M77 80Q35 91 6 106Q1 110 17 109L43 102Q21 111 18 114Q17 116 29 113Q55 105 82 88Z"/>
+                            <path fill="url(#novadesk-train)" d="M80 79C53 85 30 95 5 105Q1 107 5 108Q21 110 81 84ZM79 84Q39 97 13 111Q10 114 17 113Q44 108 81 87Z"/>
+                            <path fill="#a3b1e1" opacity=".36" d="M5 107Q31 98 63 86Q31 100 5 107ZM17 112Q43 101 67 91Q44 102 17 112Z"/>
+                            <path fill="#070f1e" opacity=".65" d="M10 108Q36 101 74 83Q46 98 10 108ZM30 111L76 89Q54 102 30 111Z"/>
+                            <path class="tail-catch" opacity="0" fill="url(#lens-tail-flash)" d="M8 106Q41 92 73 82Q48 94 8 106ZM20 111Q42 100 68 91Q45 102 20 111Z"/>
+                          </g>
+                          <!-- The throat, neck and undertail form a single ink silhouette. -->
+                          <path fill="url(#novadesk-coat)" d="M51 86Q57 83 65 77L63 77C78 69 92 66 102 54Q104 51 108 48L106 49Q111 43 120 43C127 43 131 46 135 51L141 55L134 60Q130 64 129 69L129 67Q126 78 117 84L119 82Q109 92 94 94Q82 96 68 92L71 94L55 92L61 89L47 91Z"/>
+                          <path fill="url(#novadesk-breast)" d="M64 85Q78 77 95 76Q108 77 119 71L116 75L118 74Q115 80 111 82L113 81Q106 89 97 91L101 91Q93 96 81 93Q72 91 66 90L69 89L60 89Z"/>
+                          <path fill="#758ca4" opacity=".38" d="M108 84Q99 94 83 93L89 92L84 92Q98 91 108 84ZM74 88L65 89L76 83L91 79Z"/>
+                          <path fill="none" stroke="#8797a7" opacity=".47" stroke-width=".42" d="M78 91L86 92M92 91L99 89M71 87L82 83M76 88L83 85M105 82L114 77M104 85L110 81M91 93Q101 91 106 86"/>
+                          <path fill="#101b27" d="M49 88Q67 74 93 66Q83 80 68 84L71 82L58 87L62 84Z"/>
+                          <path fill="#356170" opacity=".68" d="M54 85L78 73L64 81L71 79L59 85L62 82Z"/>
+                          <path fill="#607688" opacity=".5" d="M94 63Q106 53 109 48L107 51Q115 42 126 45Q118 41 110 46L111 45Q105 48 101 54Z"/>
+                          <path fill="#364756" opacity=".67" d="M126 60Q122 70 112 73L118 69L113 70L122 65L118 66ZM101 61Q108 52 117 51L110 54L112 54L103 59Z"/>
+                          <path fill="#0a1120" opacity=".68" d="M113 55Q122 49 134 53L130 60Q126 62 115 61L123 59Q117 59 114 58L120 57Z"/>
+                          <path fill="#141d28" d="M130 52Q148 54 155 59Q143 60 135 60L129 57Z"/>
+                          <path fill="url(#novadesk-bill)" d="M129 52L133 51C140 52 153 55 156 59.5Q150 57.7 140 57L130 56L133 55Z"/>
+                          <path fill="#8594a7" opacity=".72" d="M133 52Q144 53 152 57Q140 53 133 52ZM133 57L151 58.2L136 58Z"/>
+                          <path fill="#070c15" d="M131 54Q133 52 136 54Z"/>
+                          <path fill="none" stroke="#7993ad" opacity=".36" stroke-width=".4" d="M110 48Q117 43 125 45M108 52Q115 47 120 47M110 52L114 50M105 57L110 54M117 48L124 47M111 69L116 66M119 69L124 64M123 69L126 65M129 49L131 50"/>
+                          <path fill="#6d7884" d="M119 53.7Q123 48 127 52.6Q123 50 119 53.7ZM120 55Q124 57 126 54Q124 58 120 55Z"/>
+                          <g class="bird-eye">
+                          <circle cx="123.5" cy="53.4" r="2.32" fill="#020408"/>
+                          <circle cx="124.2" cy="52.5" r=".75" fill="#fffdf3"/>
+                          </g>
+                          <g class="bird-near-wing">
+                            <g class="bird-wingtip">
+                              <!-- A continuous vane with split tips. Each white panel follows its own shaft. -->
+                              <path fill="url(#novadesk-remiges)" d="M80 54C78 34 66 13 49 4Q46 3 49 9Q52 15 58 22C50 15 41 6 31 6Q30 9 36 15L48 27C40 21 28 14 19 14Q17 16 24 22L41 33C31 28 21 25 13 26Q12 29 21 33L39 41Q21 35 14 38Q14 41 24 44L40 48Q23 47 20 50Q21 53 31 54L47 56Q31 56 30 59Q33 63 52 63Q41 64 40 66Q45 69 59 68Q52 70 52 72Q58 74 71 72L81 63Z"/>
+                              <path fill="#090f1b" opacity=".75" d="M51 10Q66 33 75 49L57 22ZM36 10Q51 28 69 45L47 26ZM24 17Q40 32 65 45L41 33ZM17 27Q36 39 62 46L38 40ZM16 39Q37 47 62 50L38 47ZM21 50Q44 55 62 54L43 55ZM30 58L65 59L49 62ZM39 65L70 62L58 68Z"/>
+                              <path fill="url(#novadesk-flag)" d="M71 43Q63 30 57 17Q67 25 76 41ZM66 45Q53 32 44 18Q57 26 70 41ZM61 47Q46 36 33 23Q49 29 66 43ZM57 49Q39 42 27 32Q46 37 62 46ZM56 52Q40 50 27 42Q47 44 59 49ZM57 55Q44 56 32 51L59 52Z"/>
+                              <path fill="#6e95af" opacity=".46" d="M49 5Q64 14 74 36Q62 15 49 5ZM34 7Q44 9 56 23Q43 11 34 7ZM23 15Q33 16 44 25Q31 17 23 15ZM16 26Q24 24 40 33Q26 27 16 26ZM19 38L35 40L25 38Z"/>
+                              <path class="primary-catch" opacity="0" fill="url(#lens-wing-flash)" d="M34 7Q46 12 64 35Q46 16 34 7Z"/>
+                            </g>
+                            <path fill="url(#novadesk-mantle)" d="M95 70Q90 52 77 35Q73 30 66 27Q66 30 69 33Q62 27 57 26Q58 31 65 37Q56 31 50 31Q52 35 60 41Q50 36 44 37Q46 42 56 46Q43 42 40 44Q44 48 53 50Q43 49 38 51Q43 55 51 55Q42 55 38 58Q42 61 51 60Q45 62 44 65Q49 66 57 65Q52 68 51 70Q55 72 65 70L61 74L74 72L70 75Q89 75 96 70Z"/>
+                            <path fill="#0d1929" opacity=".45" d="M52 69L75 56L64 65L70 63ZM46 64L71 52L58 61ZM39 58L66 52L55 57ZM43 51L67 48L56 52ZM46 44L65 46L59 48ZM49 38L67 43L58 43ZM57 33L72 43L62 39ZM62 29L76 43L69 38Z"/>
+                            <path fill="#80c7d0" opacity=".44" d="M51 68L65 62L57 67ZM45 63L61 58L52 62ZM44 57L60 55L51 57ZM48 50L60 50L55 51ZM52 43L62 45L58 45ZM60 38L68 43L64 41Z"/>
+                            <path fill="#0d1b2a" d="M93 71Q83 46 67 37Q69 42 73 45Q64 40 59 41Q60 44 66 48Q59 45 53 46Q55 50 64 52Q53 51 50 53Q52 56 62 57Q52 57 49 60Q52 62 63 61Q54 64 54 66Q60 67 69 65Q62 69 62 71L76 69L73 73Q90 77 93 71Z"/>
+                            <path fill="none" stroke="#8caabb" opacity=".44" stroke-width=".46" d="M64 42Q76 47 83 54M59 47L71 51M54 54L65 55M55 60L63 59"/>
+                            <path class="shoulder-catch" opacity="0" fill="none" stroke-width="1.8" d="M73 38Q84 47 88 58"/>
+                          </g>
+                          <!-- The scapulars overlap the moving arm at the back of the neck. -->
+                          <g class="bird-scapular">
+                            <path fill="url(#novadesk-scapular)" d="M97 70C95 63 83 51 75 49Q76 51 80 53Q72 48 67 49Q68 51 75 54Q68 51 64 52Q64 55 73 57Q64 56 62 58Q64 60 73 61Q62 62 60 65Q62 66 72 66Q65 68 63 71Q65 72 75 70L69 74C80 72 87 74 94 72Q97 71 97 70Z"/>
+                            <path fill="#8798aa" opacity=".44" d="M70 73Q85 68 92 66L80 71ZM70 68L84 64L77 67ZM71 62L85 62L78 64ZM75 55L85 59L80 58Z"/>
+                            <path fill="#fdfdfa" opacity=".85" d="M77 51Q88 57 93 66Q86 58 77 51ZM73 57L88 63L80 62Z"/>
+                            <path fill="none" stroke="#8caabb" opacity=".44" stroke-width=".46" d="M66 71L78 68M72 73L84 69M65 65L78 63M65 58L80 60M72 49L84 56M80 53L88 58"/>
+                            <path fill="url(#novadesk-shoulder-shadow)" d="M97 70C95 63 83 51 75 49L68 55L70 74Q86 73 94 72Q97 71 97 70Z"/>
+                          </g>
+                          <!-- The mantle covers the shoulder joint at every sweep angle. -->
+                          <path fill="#101a27" d="M83 67C92 64 96 61 102 54Q104 62 109 64L102 69Q98 73 91 73Q95 72 95 70L93 70Q95 69 94 68L91 67Q94 67 95 65Q89 65 83 67Z"/>
+                        </g>
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+                <div class="hub-caption">
+                  <div class="hub-label">NovaDesk</div>
+                  <div class="hub-sub" id="hub-sub"></div>
+                </div>
+              </button>
+              <div id="providers" class="nodes providers" role="group" aria-label="供应渠道"></div>
+            </div>
+          </div>
+          <aside id="inspector" class="inspector" aria-labelledby="detail-title" hidden>
+            <div class="inspector-inner">
+              <header class="inspector-head">
+                <div>
+                  <p id="detail-kind" class="detail-kind"></p>
+                  <h3 id="detail-title" tabindex="-1"></h3>
+                </div>
+                <span class="panel-meta" id="detail-meta"></span>
+                <button type="button" id="close-detail" class="inspect-close" title="关闭详情，返回全图" aria-label="关闭详情，返回全图" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+              </header>
+              <div id="ir-node-detail" hidden>
+                <section id="provider-models" aria-label="供应商实时模型" hidden></section>
+                <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+              </div>
+              <div id="trace-detail"></div>
+            </div>
+          </aside>
+        </div>
+        <div class="chart-foot">
+          <div class="legend">
+            <span><i class="line-key"></i>线宽 · 已计量 Token</span
+            ><span title="金色箭头发往渠道，青色光束经 NovaDesk 回到客户端。每条应答可有多束流光。"><i class="pulse-key" aria-hidden="true"></i>发出 →　← 回传</span
+            ><span><i class="dashed-key"></i>虚线 · 计量缺失</span
+            ><span id="record-key" hidden><i class="record-key"></i>所选请求</span>
+          </div>
+          <span class="focus-line" id="focus-caption"></span>
+        </div>
+        <section class="history-panel" id="history" aria-label="最近请求">
+          <header class="panel-head">
+            <h4 class="ir-related-title" id="ir-related-title" hidden>相关请求</h4>
+          <div class="node-overflow-slot">
+            <button id="node-overflow-toggle" type="button" popovertarget="node-overflow" hidden></button>
+            <div id="node-overflow" popover="auto" role="region" aria-label="其他节点"></div>
+          </div>
+            <div class="ledger-switch" aria-label="查看记录或路径" role="group">
+              <button type="button" data-ledger="recent" title="近期记录" aria-label="近期记录" aria-pressed="true"><svg class="ledger-icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+              <button type="button" data-ledger="paths" title="路径明细" aria-label="路径明细" aria-pressed="false"><svg class="ledger-icon" aria-hidden="true"><use href="#i-branch"/></svg></button>
+            </div>
+          </header>
+          <div id="request-filters" role="group" aria-label="请求筛选">
+            <select id="request-model-filter" aria-label="按模型筛选"><option value="">全部模型</option></select>
+            <select id="request-status-filter" aria-label="按状态筛选">
+              <option value="">全部状态</option><option value="active">转发中</option><option value="ok">已答复</option>
+              <option value="fallback">改道成功</option><option value="retry">同渠道换席</option><option value="failure">最终错误</option>
+              <option value="cancel">已取消</option><option value="stale">待同步</option>
+            </select>
+            <small id="request-match-count" title="所选时间内插件已读到的近期轨迹与账本记录"></small>
+          </div>
+          <div id="requests"></div>
+          <div class="mobile-map" id="mobile-map" role="group" aria-label="各路径已计量的 Token" hidden></div>
+          <p id="trace-note" class="trace-note"></p>
+        </section>
+      </section>
+      <div class="sr-only" aria-live="polite" aria-atomic="true" id="announce"></div>
+    </main>
+  </body>
+</html>

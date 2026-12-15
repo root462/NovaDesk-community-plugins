@@ -1,0 +1,55 @@
+{
+  "name": "novadesk-junie-auth",
+  "version": "0.3.0",
+  "description": "novadesk provider plugin: JetBrains Junie free tier (gpt-6-luna) via direct Responses API or CLI bridge; multi-account with browser PKCE / CLI login reuse",
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "novadesk-junie-auth-bridge": "./bridge-server.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "bridge-server.mjs",
+    "lib",
+    "junie-logo.png",
+    "icon.svg",
+    "README.md",
+    "DIRECT-PROTOCOL.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "novadesk-plugin",
+    "junie",
+    "jetbrains",
+    "grazie",
+    "gpt-6-luna",
+    "auth",
+    "provider"
+  ],
+  "license": "MIT",
+  "author": "Bemly",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bemly/novadesk-junie-auth.git"
+  },
+  "homepage": "https://github.com/Bemly/novadesk-junie-auth#readme",
+  "bugs": "https://github.com/Bemly/novadesk-junie-auth/issues",
+  "novadesk": {
+    "name": "Junie",
+    "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAADrElEQVR4AeycYXqiMBCG456kvYn88wDeZ+t9PED/6Z6kvQk7X4A2QAKCIRPJ57ODSJQh7zsJcbfbP4YPVQIUoIrfGAqgAGNO3+daI5TZ2/QcARaD3oYC9NjbzBRgMehtKECPvc1MARaD3oYC9NjbzGUKsF3PY0MByh4ogAKUCSin5wigAGUCyuk5AihAmYByeo4AClAmoJyeI6AcAco9zTQ9R4CyGAqgAGUCyuk5AihAmYByeo4AClAmoJyeI4AClAkop+cI2FjA3OkpYI7Qxu09ARo/oYycn2/Xg0Ygt0a4TnsC3AbupyFAAWk4B7NQQBBNmgYKSMM5mIUCgmjSNFBAGs7BLMUKOH2dj0EqCRuKFZCQ8WSqfQqY7HJejRSQ3sfdTVmyAN4D3Eoodb/cEXAwf1Wk1+afm7dcAS4Fxf0iBeTyHQDeixQgHc/iBizXUejvC9Ka/0HcmLKXoTL9fBjFx+f7tWwBRrf6R+oj3gNG587ugHb1C5Be9cvrwu4B2tU/+A5QlIDT9/mGDucWRUxB7dSTw9KzvCnIwteeetphN1wB4fCuR4CddjKBL7BH1S/H9nkTlqo/CvxaOpjDtCOXIX88N2A5ui8BLfibrPVv6Fxmsc8R0EG3FX8wAJ9P1TsV4Jv/0Zz9PcAC/jofe8+ypBTgN4m6rfYsoQOwjdpc7LNn0xOg8RPKyAmQoTCo6mEYA+AIo/14Nn9PwLMn4+f9BGT6Cf4FIAX4mcU7OjH9IAkFgMKGMVX9SEsBoLBVzFQ/0lIAKGwX3rW/m44CXBox96X6ZfqhgJhMtzgXR8AWVJvqDy493ZQU4NKItC9Tz0PwkY4CQCFmSPUvOd1rCljSw5TvFfhLqh+XRgGgECmWwkdaCgCFGFGbas1pKGANteFnmqlnds0//BheUwAoPBMN/IdXPcNUFDAksuT1k/CRigJAYU1EgI+0FAAKSyMSfKSlAFB4PO5GVjtrlpuhFBQQIjM+fpd/v64E/qrVzvh0zREKaDhMb2tzAfzpN61rXSBgXYIX/xSq/iBVv3qZOdd/CvATutu5/u266tut/5T+oxTQ5/IDXqo+6lzfT/P7igLwvxaxsml+dWb0m+wvav9eqQJQ3cmr3aegJAEWeDe3Y1WTaprxge+O7VXAT4W3wA8d8Bygd/Dx/EoCGqiYs7uozUUAIyp5rgQyQCOwXwE2Ah3NNbIQ4IADvFBU8r5+vF8/BDDiLs8QlCvn4HVlISB4dQU0UMCM5K2b/wMAAP//wU6cdwAAAAZJREFUAwCA/jPfBmYp+gAAAABJRU5ErkJggg==",
+    "maxConcurrency": 2,
+    "summary": {
+      "en": "JetBrains Junie free model (GPT-6 Luna) in novadesk: direct Responses API (no CLI needed) or CLI bridge; browser PKCE / CLI login reuse / perm-* key, multiple accounts.",
+      "zh": "在 novadesk 中使用 JetBrains Junie 免费模型（GPT-6 Luna）：直连 Responses API（无需 CLI）或 CLI 桥接；浏览器登录 / 复用本机 CLI 登录态 / perm-* key，支持多账号。"
+    }
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

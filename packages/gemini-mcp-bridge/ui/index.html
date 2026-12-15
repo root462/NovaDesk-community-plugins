@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini MCP Bridge</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-subtle: rgba(118, 118, 128, 0.08);
+    --surface-hover: rgba(118, 118, 128, 0.12);
+    --track: rgba(118, 118, 128, 0.12);
+    --seg-active: #ffffff;
+    --border: rgba(0, 0, 0, 0.08);
+    --divider: rgba(0, 0, 0, 0.06);
+    --input-bg: #ffffff;
+    --input-border: rgba(0, 0, 0, 0.13);
+    --input-border-hover: rgba(0, 0, 0, 0.24);
+    --text: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --text-tertiary: #86868b;
+    --accent: #0071e3;
+    --accent-hover: #0077ed;
+    --accent-active: #0066cc;
+    --accent-soft: rgba(0, 113, 227, 0.09);
+    --accent-border: rgba(0, 113, 227, 0.32);
+    --ok: #34c759;
+    --ok-text: #1d7a36;
+    --ok-soft: rgba(52, 199, 89, 0.12);
+    --warn: #ff9500;
+    --warn-text: #a15500;
+    --warn-soft: rgba(255, 149, 0, 0.13);
+    --err: #ff3b30;
+    --err-text: #c9251d;
+    --err-soft: rgba(255, 59, 48, 0.11);
+    --bar-bg: rgba(245, 245, 247, 0.86);
+    --toast-bg: rgba(29, 29, 31, 0.90);
+    --toast-text: #f5f5f7;
+    --btn-bg: rgba(118, 118, 128, 0.10);
+    --btn-hover: rgba(118, 118, 128, 0.16);
+    --chip-off-bg: rgba(118, 118, 128, 0.07);
+    --chip-on-bg: #ffffff;
+    --chip-on-border: rgba(0, 0, 0, 0.13);
+    --card-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+    --seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.05);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #161618;
+    --surface: #232326;
+    --surface-subtle: rgba(255, 255, 255, 0.06);
+    --surface-hover: rgba(255, 255, 255, 0.10);
+    --track: rgba(118, 118, 128, 0.24);
+    --seg-active: #3a3a3e;
+    --border: rgba(255, 255, 255, 0.09);
+    --divider: rgba(255, 255, 255, 0.07);
+    --input-bg: #1a1a1d;
+    --input-border: rgba(255, 255, 255, 0.12);
+    --input-border-hover: rgba(255, 255, 255, 0.22);
+    --text: #f5f5f7;
+    --text-secondary: rgba(235, 235, 245, 0.62);
+    --text-tertiary: rgba(235, 235, 245, 0.36);
+    --accent: #0a84ff;
+    --accent-hover: #2997ff;
+    --accent-active: #0071e3;
+    --accent-soft: rgba(10, 132, 255, 0.16);
+    --accent-border: rgba(10, 132, 255, 0.44);
+    --ok: #30d158;
+    --ok-text: #4cd964;
+    --ok-soft: rgba(48, 209, 88, 0.16);
+    --warn: #ff9f0a;
+    --warn-text: #ffb340;
+    --warn-soft: rgba(255, 159, 10, 0.16);
+    --err: #ff453a;
+    --err-text: #ff6961;
+    --err-soft: rgba(255, 69, 58, 0.16);
+    --bar-bg: rgba(22, 22, 24, 0.86);
+    --toast-bg: rgba(44, 44, 48, 0.94);
+    --btn-bg: rgba(255, 255, 255, 0.09);
+    --btn-hover: rgba(255, 255, 255, 0.14);
+    --chip-off-bg: rgba(255, 255, 255, 0.04);
+    --chip-on-bg: #323236;
+    --chip-on-border: rgba(255, 255, 255, 0.14);
+    --card-shadow: none;
+    --seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: var(--bg); color: var(--text);
+    font: 13px/1.48 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 960px; margin: 0 auto;
+    padding: 24px 28px 88px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+
+  .header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .app-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #2b6ef6, #6b4bf6);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--card-shadow); flex-shrink: 0;
+  }
+  .app-icon svg { width: 22px; height: 22px; fill: #fff; }
+  .app-title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .app-sub {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 12px/1.3 var(--font-mono); color: var(--text-secondary);
+    cursor: pointer; margin-top: 2px;
+  }
+  .app-sub:hover { color: var(--text); }
+
+  .toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+  .switch {
+    position: relative; width: 42px; height: 24px; border-radius: 999px;
+    background: var(--ok); border: none; cursor: pointer; padding: 0;
+    transition: background .18s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 20px;
+    width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.22); transition: left .18s ease;
+  }
+  .switch.off { background: var(--track); }
+  .switch.off::after { left: 2px; }
+
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; padding: 0 2px;
+  }
+  .section-title { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); }
+  .section-actions { display: flex; gap: 12px; font-size: 12px; }
+  .link-btn {
+    background: none; border: none; padding: 0; cursor: pointer;
+    color: var(--text-secondary); font: inherit;
+  }
+  .link-btn:hover { color: var(--text); }
+  .link-btn.accent { color: var(--accent); font-weight: 500; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: var(--card-shadow);
+    padding: 14px 16px;
+  }
+
+  .status-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .status-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: var(--text-tertiary);
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.err { background: var(--err); }
+  .status-text { font-weight: 500; color: var(--text); }
+  .status-meta { font-size: 12px; color: var(--text-secondary); margin-left: 4px; }
+
+  .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    height: 30px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font: 12.5px/1 var(--font-sans); font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: background .12s ease, border-color .12s ease;
+  }
+  .btn:hover { background: var(--surface-subtle); }
+  .btn.subtle { background: var(--btn-bg); border-color: transparent; }
+  .btn.subtle:hover { background: var(--btn-hover); }
+  .btn.primary {
+    background: var(--accent); border-color: transparent; color: #fff;
+  }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .mcp-bar {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .mcp-url {
+    font: 12px/1.35 var(--font-mono); color: var(--text-secondary);
+    background: var(--surface-subtle); padding: 6px 10px; border-radius: 7px;
+    flex: 1; min-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .workspace-grid {
+    display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 18px; align-items: start;
+  }
+  @media (max-width: 760px) {
+    .workspace-grid { grid-template-columns: 1fr; }
+  }
+
+  .pref-row {
+    padding: 12px 0; border-bottom: 1px solid var(--divider);
+  }
+  .pref-row:first-child { padding-top: 2px; }
+  .pref-row:last-child { padding-bottom: 2px; border-bottom: none; }
+  .pref-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .pref-label { font-weight: 500; font-size: 13px; }
+  .pref-desc { font-size: 12px; color: var(--text-secondary); margin-top: 5px; }
+
+  .seg {
+    display: inline-flex; background: var(--track); padding: 2px; border-radius: 8px; gap: 2px;
+  }
+  #segProto { flex-wrap: wrap; }
+  .seg button {
+    border: none; background: transparent; color: var(--text-secondary);
+    padding: 5px 10px; border-radius: 6px; font: 12px/1.2 var(--font-sans); font-weight: 500;
+    cursor: pointer; transition: all .12s ease; white-space: nowrap;
+  }
+  .seg button.active {
+    background: var(--seg-active); color: var(--text); box-shadow: var(--seg-shadow);
+  }
+
+  .field-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .field-label { font-weight: 500; font-size: 13px; }
+  .field-hint { font-size: 11.5px; color: var(--text-tertiary); }
+
+  .copy-input {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--input-bg); border: 1px solid var(--input-border);
+    border-radius: 8px; padding: 7px 10px;
+    font: 12.5px/1.3 var(--font-mono); color: var(--text);
+  }
+  .copy-input span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .copy-icon {
+    background: none; border: none; color: var(--text-secondary); cursor: pointer;
+    padding: 2px 4px; border-radius: 4px; font-size: 12px;
+  }
+  .copy-icon:hover { background: var(--surface-subtle); color: var(--text); }
+
+  .models-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 12px; border-bottom: 1px solid var(--divider);
+  }
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0;
+  }
+  .chip {
+    padding: 6px 11px; border-radius: 8px; font: 12px/1.2 var(--font-mono);
+    background: var(--chip-off-bg); border: 1px solid transparent; color: var(--text-secondary);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: all .12s ease;
+  }
+  .chip.on {
+    background: var(--chip-on-bg); border-color: var(--accent-border);
+    color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .chip .check { color: var(--accent); font-weight: 700; display: none; }
+  .chip.on .check { display: inline; }
+
+  .add-row {
+    display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--divider);
+  }
+  input[type="text"], select {
+    height: 32px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--input-border); background: var(--input-bg);
+    color: var(--text); font: 12.5px var(--font-sans); outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  .add-row input { flex: 1; }
+
+  .accordion-head {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none;
+  }
+  .accordion-title { font-weight: 500; font-size: 13px; }
+  .accordion-sub { font-size: 12px; color: var(--text-secondary); margin-left: 8px; font-weight: 400; }
+  .accordion-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); display: none; }
+  .accordion-body.open { display: block; }
+  .adv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .adv-grid { grid-template-columns: 1fr; } }
+
+  pre.out {
+    background: var(--surface-subtle); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin: 10px 0 0;
+    font: 12px/1.45 var(--font-mono); white-space: pre-wrap; max-height: 200px; overflow: auto;
+  }
+  .log-list { font: 11.5px/1.5 var(--font-mono); color: var(--text-secondary); max-height: 150px; overflow: auto; }
+
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--bar-bg); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 10px 28px;
+  }
+  .bottom-inner {
+    max-width: 960px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .bottom-left { display: flex; gap: 16px; }
+
+  .toast {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%) translateY(8px);
+    background: var(--toast-bg); color: var(--toast-text);
+    padding: 8px 14px; border-radius: 999px; font-size: 12.5px;
+    opacity: 0; pointer-events: none; transition: all .18s ease; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .steps { display: flex; flex-direction: column; gap: 12px; }
+  .step {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px; border-radius: 10px; background: var(--surface-alt);
+    border: 1px solid var(--border);
+  }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 999px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; background: var(--track); color: var(--text-secondary);
+  }
+  .step-num.done { background: var(--ok); color: #fff; }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; font-size: 13.5px; margin-bottom: 3px; }
+  .step-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+  .step-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .adv-block { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--divider); }
+  .adv-block:first-child { padding-top: 0; margin-top: 0; border-top: none; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <div class="app-icon" aria-hidden="true" style="background:transparent;overflow:hidden;padding:0;"><img src="data:image/png;base64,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" alt="Gemini MCP Bridge" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;"></div>
+      <div>
+        <div class="app-title">Gemini MCP Bridge</div>
+        <div id="addrCopy" class="app-sub" title="点击复制本地网关地址">
+          <span id="addrText">127.0.0.1:14328</span>
+          <span>❐</span>
+        </div>
+      </div>
+    </div>
+    <div class="toggle-wrap">
+      <span id="enabledLabel">已启用</span>
+      <button id="enabledSwitch" class="switch" type="button" aria-label="本地网关状态"></button>
+    </div>
+  </header>
+
+  <section>
+    <div class="section-head">
+      <span class="section-title">3 步快速开始</span>
+    </div>
+    <div class="card">
+      <div class="steps">
+        <div class="step">
+          <div id="step1Num" class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">登录 Gemini 网页</div>
+            <div class="status-info" style="margin-top:4px">
+              <span id="browserDot" class="dot warn"></span>
+              <div>
+                <span id="browserStatusText" class="status-text">正在读取浏览器登录状态…</span>
+                <span id="browserMeta" class="status-meta"></span>
+              </div>
+            </div>
+            <div class="step-actions">
+              <button id="btnOpenGemini" class="btn primary">打开 Gemini</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">在喜鹊开启 Antigravity 并选择模型</div>
+            <div class="step-desc">点左侧 <strong>Agent</strong>，往下找到 <strong>Antigravity</strong>（注意不是 Antigravity CLI），打开开关并选择模型（请求时会自动切换网页档位）：</div>
+            <ul class="step-desc" style="margin:6px 0 0 18px;padding:0;display:flex;flex-direction:column;gap:2px;">
+              <li><code>gemini-web-auto</code> → 保持网页当前选择</li>
+              <li><code>gemini-4-hydrogen</code> / Flash → <strong>4 Hydrogen</strong>（Fast / 日常帮助）</li>
+              <li><code>gemini-4-neon</code> → <strong>4 Neon</strong>（Thinking / Pro / 更深入的分析）</li>
+              <li><code>gemini-4-carbon</code> → <strong>4 Carbon</strong>（Ultra / 代码和复杂工作）</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">重启 Antigravity，或先一键测通</div>
+            <div class="step-desc">按 <strong>⌘Q</strong> 完全退出 Antigravity 再重新打开即可使用。不确定通不通？先点下面测试一下：</div>
+            <div class="step-actions">
+              <select id="testModel" style="min-width:170px"></select>
+              <input id="testPrompt" type="text" style="flex:1;min-width:180px" value="Reply with exactly: OK">
+              <button id="btnRunTest" class="btn primary">一键测试</button>
+              <span id="testMeta" class="field-hint"></span>
+            </div>
+            <pre id="testOut" class="out" hidden></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <div id="advToggle" class="accordion-head">
+        <div>
+          <span class="accordion-title">高级设置（一般无需修改）</span>
+          <span class="accordion-sub">MCP 隧道、外部软件接口、桥接模式、模型与日志</span>
+        </div>
+        <span id="advArrow" style="color:var(--text-tertiary)">›</span>
+      </div>
+      <div id="advBody" class="accordion-body">
+        <div class="adv-block">
+          <div class="status-row">
+            <div class="status-info">
+              <div>
+                <span class="field-label">沙箱 MCP 隧道（可选）</span>
+                <span class="status-meta">· 日常使用无需开启，仅超长上下文被网页截断时使用</span>
+              </div>
+            </div>
+            <div class="btn-group">
+              <button id="btnTunnelToggle" class="btn">启动 MCP 隧道</button>
+              <button id="btnLinkMcp" class="btn">一键关联 MCP</button>
+            </div>
+          </div>
+          <div class="mcp-bar">
+            <span id="tunnelDot" class="dot"></span>
+            <div id="mcpUrlText" class="mcp-url">尚未启动 Cloudflare Quick Tunnel（仅暴露沙箱 read_inbox / write_outbox）</div>
+            <button id="btnCopyMcp" class="btn subtle">复制 MCP 地址</button>
+          </div>
+        </div>
+
+        <div class="adv-block workspace-grid">
+          <div>
+            <div class="pref-row">
+              <div class="pref-top">
+                <span class="pref-label">桥接模式</span>
+                <div id="segMode" class="seg">
+                  <button data-val="dom" class="active">Direct DOM</button>
+                  <button data-val="auto">Auto</button>
+                  <button data-val="mcp">MCP 沙箱</button>
+                </div>
+              </div>
+              <div id="modeDesc" class="pref-desc">仅通过本机 Chrome CDP 页面直连对话，不依赖公网隧道。</div>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-top">
+                <span class="pref-label">工具调用桥接</span>
+                <div id="segTools" class="seg">
+                  <button data-val="true" class="active">开启</button>
+                  <button data-val="false">关闭</button>
+                </div>
+              </div>
+              <div class="pref-desc">将 Gemini / OpenAI / Anthropic 工具调用映射为 Agent 兼容格式。</div>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-top">
+                <span class="pref-label">MCP 工具确认卡</span>
+                <div id="segApprove" class="seg">
+                  <button data-val="true" class="active">自动允许</button>
+                  <button data-val="false">手动确认</button>
+                </div>
+              </div>
+              <div class="pref-desc">仅对显示本次任务标识的收发工具点「允许一次」，其他卡片请手动确认。</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="pref-row">
+              <div class="field-head">
+                <span class="field-label">接口地址</span>
+                <span class="field-hint" id="endpointHint">Antigravity 网关 · genai（不加 /v1）</span>
+              </div>
+              <div class="copy-input">
+                <span id="endpointUrl">http://127.0.0.1:14328</span>
+                <button id="btnCopyEndpoint" class="copy-icon" title="复制地址">❐</button>
+              </div>
+              <div style="margin-top:10px">
+                <div id="segProto" class="seg">
+                  <button data-proto="genai" class="active">Gemini 原生</button>
+                  <button data-proto="responses">OpenAI Responses</button>
+                  <button data-proto="openai">OpenAI 兼容</button>
+                  <button data-proto="anthropic">Anthropic 兼容</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <div class="field-head">
+                <span class="field-label">访问密钥 (API Key)</span>
+                <span class="field-hint">外部软件请求时必填</span>
+              </div>
+              <div class="copy-input">
+                <span id="apiKeyText">-</span>
+                <button id="btnCopyKey" class="copy-icon" title="复制密钥">❐</button>
+              </div>
+              <div style="margin-top:8px">
+                <button id="btnRotateKey" class="link-btn accent">+ 轮换密钥</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="adv-block">
+          <div class="section-head" style="margin-bottom:8px">
+            <span class="field-label">可用模型</span>
+            <div class="section-actions">
+              <button id="btnSelectAll" class="link-btn">全选</button>
+              <button id="btnClearAll" class="link-btn">清空</button>
+            </div>
+          </div>
+          <div class="models-toolbar">
+            <div id="segModelFilter" class="seg">
+              <button data-filter="all" class="active">全部</button>
+              <button data-filter="selected">已选</button>
+              <button data-filter="g4">Gemini 4</button>
+              <button data-filter="g3">Gemini 3</button>
+            </div>
+            <button id="btnRefreshModels" class="btn">↻ 刷新模型</button>
+          </div>
+          <div id="modelChips" class="chips"></div>
+          <div class="add-row">
+            <input id="customModelInput" type="text" placeholder="手动添加自定义模型 ID…">
+            <button id="btnAddModel" class="btn">添加</button>
+          </div>
+        </div>
+
+        <div class="adv-block adv-grid">
+          <div>
+            <div class="field-head"><span class="field-label">Chrome CDP 地址</span></div>
+            <input id="setCdpUrl" type="text" style="width:100%" placeholder="http://127.0.0.1:29229">
+          </div>
+          <div>
+            <div class="field-head"><span class="field-label">自定义 MCP 公网域名（可选）</span></div>
+            <input id="setCustomMcp" type="text" style="width:100%" placeholder="https://mcp.example.com">
+          </div>
+        </div>
+
+        <div class="adv-block">
+          <div class="field-head"><span class="field-label">最近日志</span></div>
+          <div id="logs" class="log-list">暂无记录</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <div class="bottom-left">
+      <button id="btnCopyJson" class="link-btn">复制 JSON</button>
+      <button id="btnReset" class="link-btn">还原</button>
+      <button id="btnRefresh" class="link-btn">刷新</button>
+    </div>
+    <button id="btnSave" class="btn primary" style="height:32px;padding:0 18px">保存</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const UI_TOKEN = __GWB_UI_TOKEN__;
+  let currentState = null;
+  let draft = { bridgeMode: "dom", toolBridge: true, autoApproveTools: true, cdpUrl: "", customMcpBaseUrl: "" };
+  let selectedModels = new Set();
+  let customModels = [];
+  let modelFilter = "all";
+  let activeProto = "genai";
+
+  const MODE_DESC = {
+    auto: "短消息直连页面极速响应，长上下文自动走沙箱 MCP。",
+    mcp: "强制通过 Cloudflare 隧道与沙箱 MCP（read_inbox / write_outbox）收发任务。",
+    dom: "仅通过本机 Chrome CDP 页面直连对话，不依赖公网隧道。",
+  };
+
+  // Sync light/dark theme with NovaDesk query param or system preference
+  (function syncTheme() {
+    const q = new URLSearchParams(location.search).get("theme");
+    if (q === "dark" || (!q && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+      document.documentElement.dataset.theme = "dark";
+    }
+  })();
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  async function api(path, opts = {}) {
+    const clean = String(path || "").replace(/^\/+/, "");
+    const res = await fetch(clean, {
+      ...opts,
+      headers: {
+        "Content-Type": "application/json",
+        "X-UI-Token": UI_TOKEN,
+        ...(opts.headers || {}),
+      },
+    });
+    return res.json();
+  }
+
+  function updateEndpointDisplay() {
+    const port = currentState?.gateway?.port || currentState?.port || 14328;
+    const base = `http://127.0.0.1:${port}`;
+    const map = {
+      genai: base,
+      responses: `${base}/v1/responses`,
+      openai: `${base}/v1`,
+      anthropic: base,
+    };
+    document.getElementById("endpointUrl").textContent = map[activeProto] || base;
+    document.getElementById("endpointHint").textContent = activeProto === "genai"
+      ? "Antigravity 网关 · genai（不加 /v1）" : "填到 Cherry Studio / Claude Code / Cursor 等软件";
+  }
+
+  function renderSeg(id, value) {
+    const wrap = document.getElementById(id);
+    for (const btn of wrap.querySelectorAll("button")) {
+      btn.classList.toggle("active", btn.dataset.val === String(value));
+    }
+  }
+
+  function renderModels() {
+    const baseList = (currentState?.models || []).map((m) => m.id);
+    const all = Array.from(new Set([...baseList, ...customModels]));
+    const filtered = all.filter((id) => {
+      if (modelFilter === "selected") return selectedModels.has(id);
+      if (modelFilter === "g4") return id.includes("gemini-4") || id.includes("auto");
+      if (modelFilter === "g3") return id.includes("gemini-3");
+      return true;
+    });
+
+    const box = document.getElementById("modelChips");
+    box.innerHTML = "";
+    for (const id of filtered) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (selectedModels.has(id) ? " on" : "");
+      btn.innerHTML = `<span class="check">✓</span><span>${id}</span>`;
+      btn.onclick = () => {
+        if (selectedModels.has(id)) selectedModels.delete(id);
+        else selectedModels.add(id);
+        renderModels();
+      };
+      box.appendChild(btn);
+    }
+
+    const sel = document.getElementById("testModel");
+    const prev = sel.value;
+    sel.innerHTML = "";
+    for (const id of all) {
+      const opt = document.createElement("option");
+      opt.value = id; opt.textContent = id;
+      sel.appendChild(opt);
+    }
+    if (prev && all.includes(prev)) sel.value = prev;
+  }
+
+  function syncAddress(id, value, reset) {
+    const field = document.getElementById(id);
+    if (reset || field.value === field.defaultValue) field.value = value;
+    field.defaultValue = value;
+  }
+
+  async function loadStatus(resetAddresses = false) {
+    const data = await api("/api/ui/status");
+    if (!data.ok) return;
+    currentState = data;
+
+    const port = data.gateway?.port || data.port || 14328;
+    document.getElementById("addrText").textContent = `127.0.0.1:${port}`;
+    updateEndpointDisplay();
+    const apiKey = data.gateway?.apiKey || data.apiKey || "";
+    document.getElementById("apiKeyText").textContent = data.gateway?.apiKeyMasked || apiKey || "-";
+    currentState.port = port;
+    currentState.apiKey = apiKey;
+
+    // Browser status
+    const b = data.browser || {};
+    const bDot = document.getElementById("browserDot");
+    const step1 = document.getElementById("step1Num");
+    if (b.loggedIn) {
+      bDot.className = "dot ok";
+      if (step1) { step1.className = "step-num done"; step1.textContent = "✓"; }
+      document.getElementById("browserStatusText").textContent = "已登录 Gemini Web";
+      document.getElementById("browserMeta").textContent = b.tabUrl ? `· ${b.tabUrl}` : "";
+    } else if (b.cdpConnected) {
+      bDot.className = "dot warn";
+      if (step1) { step1.className = "step-num"; step1.textContent = "1"; }
+      document.getElementById("browserStatusText").textContent = b.geminiTabOpen ? "请切回 Gemini 聊天页或登录 Google 账号" : "CDP 已连接，未打开 Gemini 标签页";
+      document.getElementById("browserMeta").textContent = `· ${b.cdpUrl || ""}`;
+    } else {
+      bDot.className = "dot err";
+      if (step1) { step1.className = "step-num"; step1.textContent = "1"; }
+      document.getElementById("browserStatusText").textContent = "未连接 Chrome CDP（点下方「打开 Gemini」自动启动）";
+      document.getElementById("browserMeta").textContent = b.error || "";
+    }
+
+    // Tunnel status
+    const t = data.tunnel || {};
+    const tDot = document.getElementById("tunnelDot");
+    const tBtn = document.getElementById("btnTunnelToggle");
+    tBtn.style.display = t.mode === "custom" ? "none" : "";
+    if (t.running && t.mcpUrl) {
+      tDot.className = "dot ok";
+      document.getElementById("mcpUrlText").textContent = t.mcpUrl;
+      tBtn.textContent = "停止隧道";
+    } else {
+      tDot.className = t.error ? "dot err" : "dot warn";
+      document.getElementById("mcpUrlText").textContent = t.error || "尚未启动 Cloudflare Quick Tunnel（仅暴露沙箱 read_inbox / write_outbox）";
+      tBtn.textContent = "启动 MCP 隧道";
+    }
+
+    // Draft settings
+    const s = data.settings || {};
+    draft = {
+      bridgeMode: s.bridgeMode || "dom",
+      toolBridge: s.toolBridge !== false,
+      autoApproveTools: s.autoApproveTools !== false,
+      cdpUrl: s.cdpUrl || "",
+      customMcpBaseUrl: s.customMcpBaseUrl || "",
+    };
+    renderSeg("segMode", draft.bridgeMode);
+    document.getElementById("modeDesc").textContent = MODE_DESC[draft.bridgeMode] || MODE_DESC.dom;
+    renderSeg("segTools", draft.toolBridge);
+    renderSeg("segApprove", draft.autoApproveTools);
+    syncAddress("setCdpUrl", draft.cdpUrl, resetAddresses);
+    syncAddress("setCustomMcp", draft.customMcpBaseUrl, resetAddresses);
+
+    if (selectedModels.size === 0 && Array.isArray(data.models)) {
+      for (const m of data.models) selectedModels.add(m.id);
+    }
+    renderModels();
+
+    const logs = data.recentLogs || data.logs || [];
+    document.getElementById("logs").textContent = logs.length
+      ? logs.slice(0, 20).map((l) => `[${new Date(l.ts || l.at || Date.now()).toLocaleTimeString()}] ${String(l.type || l.level || "info").toUpperCase()} ${l.message || ""}`).join("\n")
+      : "暂无记录";
+    return t;
+  }
+
+  // Segmented controls
+  document.getElementById("segMode").onclick = (e) => {
+    const v = e.target.closest("button")?.dataset?.val;
+    if (!v) return;
+    draft.bridgeMode = v;
+    renderSeg("segMode", v);
+    document.getElementById("modeDesc").textContent = MODE_DESC[v] || "";
+  };
+  document.getElementById("segTools").onclick = (e) => {
+    const v = e.target.closest("button")?.dataset?.val;
+    if (!v) return;
+    draft.toolBridge = v === "true";
+    renderSeg("segTools", draft.toolBridge);
+  };
+  document.getElementById("segApprove").onclick = (e) => {
+    const v = e.target.closest("button")?.dataset?.val;
+    if (!v) return;
+    draft.autoApproveTools = v === "true";
+    renderSeg("segApprove", draft.autoApproveTools);
+  };
+  document.getElementById("segProto").onclick = (e) => {
+    const p = e.target.closest("button")?.dataset?.proto;
+    if (!p) return;
+    activeProto = p;
+    for (const b of document.querySelectorAll("#segProto button")) {
+      b.classList.toggle("active", b.dataset.proto === p);
+    }
+    updateEndpointDisplay();
+  };
+  document.getElementById("segModelFilter").onclick = (e) => {
+    const f = e.target.closest("button")?.dataset?.filter;
+    if (!f) return;
+    modelFilter = f;
+    for (const b of document.querySelectorAll("#segModelFilter button")) {
+      b.classList.toggle("active", b.dataset.filter === f);
+    }
+    renderModels();
+  };
+
+  // Actions
+  async function copyEndpoint() {
+    await navigator.clipboard.writeText(document.getElementById("endpointUrl").textContent);
+    toast("已复制接口地址");
+  }
+  document.getElementById("addrCopy").onclick = copyEndpoint;
+  document.getElementById("btnCopyEndpoint").onclick = copyEndpoint;
+  document.getElementById("btnCopyKey").onclick = async () => {
+    await navigator.clipboard.writeText(currentState?.apiKey || "");
+    toast("已复制 API Key");
+  };
+  document.getElementById("btnCopyMcp").onclick = async () => {
+    const u = currentState?.tunnel?.mcpUrl || "";
+    if (!u) return toast("请先启动 MCP 隧道");
+    await navigator.clipboard.writeText(u);
+    toast("已复制沙箱 MCP 地址");
+  };
+  document.getElementById("btnRotateKey").onclick = async () => {
+    await api("/api/ui/rotate-key", { method: "POST", body: JSON.stringify({ target: "api" }) });
+    await loadStatus();
+    toast("API Key 已轮换");
+  };
+  document.getElementById("btnOpenGemini").onclick = async () => {
+    await api("/api/ui/browser/open", { method: "POST", body: JSON.stringify({ url: "https://gemini.google.com/app" }) });
+    await loadStatus();
+    toast("已在 Chrome 打开 Gemini");
+  };
+  document.getElementById("btnTunnelToggle").onclick = async () => {
+    const button = document.getElementById("btnTunnelToggle");
+    if (button.disabled) return;
+    button.disabled = true;
+    const running = Boolean(currentState?.tunnel?.running);
+    toast(running ? "正在停止隧道…" : "正在启动 Cloudflare Quick Tunnel…");
+    try {
+      const result = await api(running ? "/api/ui/tunnel/stop" : "/api/ui/tunnel/start", { method: "POST", body: "{}" });
+      const status = await loadStatus();
+      if (status?.mode === "custom") return toast("已切换到自定义 MCP 地址");
+      const confirmed = (t) => running ? t?.running === false : t?.mode === "quick" && t.running && t.mcpUrl;
+      if (!result.ok || !confirmed(result.tunnel) || !confirmed(status)) {
+        const reason = result.tunnel?.error || status?.error || result.error?.message || "请刷新插件页面后重试";
+        return toast(`${running ? "停止" : "启动"}隧道失败：${reason}`);
+      }
+      toast(running ? "隧道已停止" : "隧道已启动");
+    } catch {
+      toast("无法连接插件服务，请重新打开插件页面");
+    } finally {
+      button.disabled = false;
+    }
+  };
+  document.getElementById("btnLinkMcp").onclick = async () => {
+    const mcpUrl = currentState?.tunnel?.mcpUrl || "";
+    if (!mcpUrl) return toast("请先点击「启动 MCP 隧道」");
+    const connectUrl = "https://gemini.google.com/customize/connectors?mcp_url=" + encodeURIComponent(mcpUrl);
+    await api("/api/ui/browser/open", { method: "POST", body: JSON.stringify({ url: connectUrl }) });
+    toast("已打开 Gemini 自定义 MCP 关联页");
+  };
+
+  document.getElementById("btnSelectAll").onclick = () => {
+    for (const m of currentState?.models || []) selectedModels.add(m.id);
+    for (const id of customModels) selectedModels.add(id);
+    renderModels();
+  };
+  document.getElementById("btnClearAll").onclick = () => {
+    selectedModels.clear();
+    renderModels();
+  };
+  document.getElementById("btnRefreshModels").onclick = async () => {
+    await loadStatus();
+    toast("模型列表已刷新");
+  };
+  document.getElementById("btnAddModel").onclick = () => {
+    const input = document.getElementById("customModelInput");
+    const id = input.value.trim();
+    if (!id) return;
+    if (!customModels.includes(id)) customModels.push(id);
+    selectedModels.add(id);
+    input.value = "";
+    renderModels();
+    toast(`已添加模型 ${id}`);
+  };
+
+  document.getElementById("advToggle").onclick = () => {
+    const body = document.getElementById("advBody");
+    const open = body.classList.toggle("open");
+    document.getElementById("advArrow").textContent = open ? "⌄" : "›";
+  };
+
+  document.getElementById("btnRunTest").onclick = async () => {
+    const btn = document.getElementById("btnRunTest");
+    const out = document.getElementById("testOut");
+    const meta = document.getElementById("testMeta");
+    btn.disabled = true;
+    out.hidden = false;
+    out.textContent = "正在通过 Chrome CDP 调用 Gemini Web…";
+    meta.textContent = "";
+    const t0 = Date.now();
+    try {
+      const res = await api("/api/ui/test", {
+        method: "POST",
+        body: JSON.stringify({
+          protocol: activeProto,
+          model: document.getElementById("testModel").value,
+          prompt: document.getElementById("testPrompt").value,
+        }),
+      });
+      const ms = res.elapsedMs ?? (Date.now() - t0);
+      const replyText = res.text ?? res.data?.candidates?.[0]?.content?.parts?.[0]?.text ?? res.data?.choices?.[0]?.message?.content ?? "";
+      const errText =
+        (typeof res.error === "string" ? res.error : res.error?.message) ||
+        res.data?.error?.message ||
+        JSON.stringify(res);
+      meta.textContent = res.ok ? `耗时 ${ms} ms` : `失败 (${ms} ms)`;
+      out.textContent = res.ok ? (replyText || "(空响应)") : `错误：${errText}`;
+    } catch (err) {
+      meta.textContent = `失败 (${Date.now() - t0} ms)`;
+      out.textContent = `错误：${err?.message || String(err)}`;
+    } finally {
+      btn.disabled = false;
+      await loadStatus().catch(() => {});
+    }
+  };
+
+  document.getElementById("btnSave").onclick = async () => {
+    const result = await api("/api/ui/settings", {
+      method: "POST",
+      body: JSON.stringify({
+        bridgeMode: draft.bridgeMode,
+        cdpUrl: document.getElementById("setCdpUrl").value.trim(),
+        customMcpBaseUrl: document.getElementById("setCustomMcp").value.trim(),
+        autoApproveTools: draft.autoApproveTools,
+        toolBridge: draft.toolBridge,
+      }),
+    });
+    if (!result.ok) return toast(result.error || "设置保存失败");
+    await loadStatus(true);
+    toast("设置已保存");
+  };
+  document.getElementById("btnRefresh").onclick = async () => {
+    await loadStatus();
+    toast("状态已刷新");
+  };
+  document.getElementById("btnReset").onclick = async () => {
+    await loadStatus(true);
+    toast("已还原为当前配置");
+  };
+  document.getElementById("btnCopyJson").onclick = async () => {
+    await navigator.clipboard.writeText(JSON.stringify({
+      port: currentState?.port,
+      settings: draft,
+      models: Array.from(selectedModels),
+    }, null, 2));
+    toast("已复制配置 JSON");
+  };
+
+  loadStatus();
+  setInterval(loadStatus, 10000);
+</script>
+</body>
+</html>

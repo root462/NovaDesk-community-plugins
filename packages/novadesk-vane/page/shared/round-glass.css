@@ -1,0 +1,53 @@
+/* A clear centre, a thin rim and two unequal highlights. The image sits above the optic. */
+:is(.node-symbol,.hub-lens,.mini-node,.mini-hub,.spec-node,.glass-object):has(> .lens-glint) {
+  --lens-tone:var(--glass-ink,var(--node-tint,var(--teal)));
+  --lens-fill:rgb(165 210 237 / .045);
+  --lens-shadow:rgb(2 14 32 / .46);
+  --lens-edge:rgb(229 248 255 / .30);
+  --lens-sheen:rgb(215 236 255 / .22);
+  --lens-base:color-mix(in srgb,var(--lens-tone) 13%,var(--lens-fill));
+  background:var(--lens-base);
+  box-shadow:0 6px 12px -6px var(--lens-shadow),0 1px 2px var(--lens-shadow);
+  isolation:isolate;
+  border-radius:50%;
+}
+[data-theme=light] :is(.node-symbol,.hub-lens,.mini-node,.mini-hub,.spec-node):has(> .lens-glint),
+.optics-study[data-theme=light] .glass-object {
+  --lens-fill:rgb(255 255 255 / .18);
+  --lens-shadow:rgb(15 55 81 / .2);
+  --lens-edge:rgb(255 255 255 / .88);
+  --lens-sheen:rgb(255 255 255 / .65);
+}
+.lens-glint, .lens-glint::before, .lens-glint::after {
+  content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+}
+.lens-glint {
+  z-index:1;
+  background:radial-gradient(ellipse 65% 50% at 29% 5%,var(--lens-sheen),transparent 76%),
+    radial-gradient(ellipse 48% 20% at 63% 100%,color-mix(in srgb,var(--lens-tone) 31%,transparent),transparent 90%),
+    radial-gradient(closest-side,transparent 71%,color-mix(in srgb,var(--lens-tone) 7%,transparent) 86%,rgb(20 49 67 / .10) 95%,transparent);
+  box-shadow:inset 0 0 0 1px var(--lens-edge),inset 1px 2px 3px -2px #f3fcffb8,inset -1px -2px 4px -3px var(--lens-sheen);
+}
+.lens-glint::after {
+  background:conic-gradient(from -77deg,transparent,#f2fcff 34deg,#ffffffa3 59deg,transparent 96deg,transparent 154deg,var(--lens-tone) 189deg,#f3ffffed 219deg,transparent 256deg,transparent 333deg,#effaff55 349deg,transparent);
+  mask-image:radial-gradient(closest-side,transparent 88%,#0002 92%,#000 97.5%,transparent);
+}
+.lens-glint::before {
+  background:conic-gradient(from -90deg,transparent,#f8ffff 45deg,transparent 89deg,transparent 186deg,var(--lens-edge) 206deg,transparent 242deg);
+  mask-image:radial-gradient(closest-side,transparent 72%,#000b 87%,transparent);
+  opacity:.58;
+}
+.glass-sample {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none}
+/* Symbols in rows have no lens canvas and no independent animation. */
+:is(.mob-node,.breakdown-row) .node-symbol {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--rim-ink) 24%,transparent),transparent 63%),var(--vane-control-fill);
+  box-shadow:inset 0 1px 1px var(--edge-lit,transparent),inset 0 0 0 1px var(--tool-rim);
+}
+:is(.mob-node,.breakdown-row) .node-symbol::after {display:none}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  :is(.node-symbol,.hub-lens,.mini-node,.mini-hub,.spec-node,.glass-object):has(> .lens-glint) .lens-glint {
+    background:var(--panel2); box-shadow:inset 0 0 0 1px var(--lens-tone); filter:none;
+  }
+  .lens-glint::before,.lens-glint::after,.glass-sample {display:none}
+  :is(.mob-node,.breakdown-row) .node-symbol {background:var(--panel2)}
+}

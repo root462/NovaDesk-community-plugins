@@ -1,0 +1,113 @@
+{
+  "package": "novadesk-gemini-web",
+  "name": "novadesk-gemini-web",
+  "scope": "同步 Google AI Studio、Gemini Web 的服务连接、账号卡与模型选择。",
+  "supportedSince": "2026-12-09",
+  "projectUrl": "https://github.com/BUKOWSKIREAL/novadesk-gemini-web",
+  "resources": [
+    {
+      "id": "ai-studio",
+      "name": "Google AI Studio",
+      "delivery": "service",
+      "scope": "远端连接、卡片绑定、模型勾选与连接代理",
+      "requirement": "请先部署 AIStudio2API 并在服务端登录 Google，各设备须能访问同一服务。",
+      "verification": "macOS 推送、Linux NovaDesk 恢复并调用 Hydrogen 成功",
+      "sourceIds": [
+        "plugin-registration",
+        "service-auth",
+        "login-cards",
+        "provider-settings"
+      ]
+    },
+    {
+      "id": "gemini-web",
+      "name": "Gemini Web",
+      "delivery": "service",
+      "scope": "远端连接、卡片绑定、模型勾选与连接代理",
+      "requirement": "请先部署 Gemini-Web 并在服务端登录 Google，各设备须能访问同一服务。",
+      "verification": "macOS 推送、Linux NovaDesk 恢复并调用 Hydrogen 成功",
+      "sourceIds": [
+        "plugin-registration",
+        "service-auth",
+        "login-cards",
+        "provider-settings"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "verifiedWith": "0.21.0",
+  "minimumVersion": "0.21.0",
+  "adapter": "service-connection",
+  "root": {
+    "type": "profile",
+    "relative": ""
+  },
+  "restore": "按所选供应商合并本机连接，重建或复用账号卡片，两项共用的插件登记只处理一次。",
+  "excludes": [
+    "服务端 Google 账号池和 Cookie",
+    "Unraid 后端数据库、管理密钥",
+    "其他供应商的配置"
+  ],
+  "sources": [
+    {
+      "id": "plugin-registration",
+      "file": "plugins.json",
+      "shared": true,
+      "scope": "插件登记与局域网 HTTP 许可（同一插件共用一份）",
+      "kind": "file",
+      "include": [
+        "spec",
+        "options.allowInsecureBaseURL",
+        "options.studio.allowInsecureBaseURL"
+      ]
+    },
+    {
+      "id": "service-auth",
+      "file": "plugin-auth.json",
+      "fields": [
+        "服务地址",
+        "API Key"
+      ],
+      "scope": "所选供应商的服务地址与连接密钥",
+      "kind": "file",
+      "include": [
+        "remoteMode",
+        "metadata.baseURL",
+        "serviceApiKey"
+      ],
+      "encryptedFields": [
+        "serviceApiKey"
+      ]
+    },
+    {
+      "id": "login-cards",
+      "file": "logins.json",
+      "fields": [
+        "连接卡"
+      ],
+      "scope": "连接卡关联、启用与首选状态",
+      "kind": "file",
+      "include": [
+        "cardBinding",
+        "enabled",
+        "preferred"
+      ]
+    },
+    {
+      "id": "provider-settings",
+      "file": "providers.json",
+      "fields": [
+        "卡片别名",
+        "连接代理",
+        "模型勾选"
+      ],
+      "scope": "卡片显示名称、连接代理与勾选的模型",
+      "kind": "file",
+      "include": [
+        "accountNames",
+        "models",
+        "proxy"
+      ]
+    }
+  ]
+}

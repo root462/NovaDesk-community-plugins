@@ -1,0 +1,1 @@
+Vendored decoder-only files from @jsquash/png 3.1.1, @jsquash/jpeg 1.6.0 and @jsquash/webp 1.5.0 (npm). Upstream decoder JavaScript, WebAssembly and license files are shipped unchanged. See each codec LICENSE and codec/LICENSE.codec.md. Encoders are excluded.

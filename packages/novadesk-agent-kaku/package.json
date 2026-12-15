@@ -1,0 +1,65 @@
+{
+  "name": "novadesk-agent-kaku",
+  "version": "0.1.1",
+  "description": "NovaDesk Agent plugin that points Kaku Assistant at the local NovaDesk gateway and binds its model roles to existing groups.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shlroland/novadesk-agent-kaku.git"
+  },
+  "homepage": "https://github.com/shlroland/novadesk-agent-kaku#readme",
+  "bugs": {
+    "url": "https://github.com/shlroland/novadesk-agent-kaku/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "novadesk-kaku": "bin/novadesk-kaku.mjs"
+  },
+  "files": [
+    "dist",
+    "agent.js",
+    "bin/novadesk-kaku.mjs",
+    "README.md",
+    "LICENSE",
+    "README.zh-CN.md",
+    "INSTALL_FOR_AGENTS.md",
+    "assets/icon.png"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "bun test",
+    "check": "bun run typecheck && bun test && bun run build"
+  },
+  "engines": {
+    "bun": ">=1.1.0"
+  },
+  "dependencies": {
+    "toml-eslint-parser": "1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "typescript": "5.9.3"
+  },
+  "keywords": [
+    "novadesk-plugin",
+    "novadesk-agent",
+    "kaku"
+  ],
+  "license": "MIT",
+  "novadesk": {
+    "name": "Kaku",
+    "icon": "https://raw.githubusercontent.com/shlroland/novadesk-agent-kaku/main/assets/icon.png",
+    "agent": "./agent.js",
+    "summary": {
+      "en": "Point Kaku Assistant at NovaDesk and bind Simple, Deep, and optional Memory to existing groups",
+      "zh": "把 Kaku Assistant 接到 NovaDesk，并把 Simple、Deep 和可选 Memory 绑到已有分组"
+    },
+    "options": {
+      "simple": "",
+      "deep": "",
+      "memory": "",
+      "configPath": ""
+    }
+  }
+}

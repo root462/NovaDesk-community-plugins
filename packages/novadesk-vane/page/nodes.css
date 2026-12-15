@@ -1,0 +1,651 @@
+.map-field {
+  container-type: inline-size;
+}
+#chart {
+  --confluence-in: #aaabff;
+  --confluence-out: #8cddce;
+  --record-ink: #b1bafd;
+  --live-pulse: #9af5d9;
+  --pulse-core: #edfff6;
+}
+[data-theme='light'] #chart {
+  --confluence-in: #7463be;
+  --confluence-out: #409686;
+  --record-ink: #5c54a7;
+  --live-pulse: #14846c;
+  --pulse-core: #176c61;
+}
+.plot {
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr) minmax(0, 28%);
+}
+.nodes {
+  gap: clamp(15px, 2.2vw, 29px);
+}
+.node-card {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  min-height: 46px;
+  width: 100%;
+  padding: 0;
+  grid-template-columns: minmax(48px, auto) minmax(90px, max-content) 46px;
+  grid-template-areas: 'value title symbol' 'value sub symbol';
+  justify-content: end;
+  column-gap: clamp(7px, .95vw, 14px);
+  row-gap: 2px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--text);
+  text-align: end;
+}
+.providers .node-card {
+  grid-template-columns: 46px minmax(82px, max-content) minmax(48px, auto);
+  grid-template-areas: 'symbol title value' 'symbol sub value';
+  justify-content: start;
+  text-align: start;
+}
+.node-card:focus-visible,
+.mob-node:focus-visible {
+  outline: none;
+}
+.node-card.is-dim,
+.mob-row.is-dim {
+  opacity: .54;
+}
+.node-copy {
+  display: contents;
+}
+#chart[data-motion='on'] .node-card .node-symbol {
+  will-change: transform;
+}
+.node-title {
+  grid-area: title;
+  align-self: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 590 clamp(13px, 1.05vw, 15px)/1.25 var(--sans);
+  letter-spacing: -.018em;
+}
+.node-sub {
+  grid-area: sub;
+  align-self: start;
+  max-width: none;
+  color: var(--muted);
+  font-size: var(--vane-type-caption, 11px);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.node-value {
+  grid-area: value;
+  align-self: center;
+  position: static;
+  color: var(--text);
+  font: 550 clamp(12px, 1.06vw, 16px)/1.24 var(--mono);
+  text-align: end;
+  letter-spacing: -.045em;
+}
+.providers .node-value {
+  text-align: start;
+}
+.node-value small,
+.mob-row .partial-flag {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font: 400 10px/1.3 var(--sans);
+  letter-spacing: .025em;
+  text-align: inherit;
+}
+.node-value .partial-flag,
+.mob-row .partial-flag,
+.missing-meter {
+  color: var(--status-warn);
+}
+@property --rim-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --rim-strength {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 78%;
+}
+@property --rim-thickness {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1.45px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #chart[data-motion='on'] :is(.node-card .node-symbol, .hub-visual) {
+    transition: --rim-ink .46s ease, --rim-strength .46s ease, --rim-thickness .38s ease;
+  }
+}
+/* The face is opaque all the way to the attachment point. One continuous band catches the upper-left light. */
+.node-symbol, .hub-visual {
+  --rim-ink: var(--node-color, var(--teal));
+  --rim-thickness: var(--base-rim, 1.45px);
+  --rim-strength: 78%;
+  --face-ink: #151e2b;
+  --face-light: #303941;
+  --edge-ink: #172333;
+  --edge-light: #f2eee2;
+  --edge-color: color-mix(in srgb, var(--rim-ink) var(--rim-strength), var(--edge-ink));
+  --face-color: color-mix(in srgb, var(--rim-ink) 7%, var(--face-ink));
+  --face-paint:
+    linear-gradient(153deg, color-mix(in srgb, var(--face-light) 40%, transparent), transparent 49%),
+    linear-gradient(159deg, var(--face-color) 25%, color-mix(in srgb, var(--rim-ink) 6%, var(--face-ink)) 67%, color-mix(in srgb, var(--rim-ink) 11%, var(--face-ink)));
+  --edge-paint: conic-gradient(from -44deg,
+    color-mix(in srgb, var(--edge-color) 72%, var(--edge-light)),
+    var(--edge-color) 46deg,
+    color-mix(in srgb, var(--edge-color) 62%, var(--edge-ink)) 127deg,
+    color-mix(in srgb, var(--edge-color) 84%, var(--edge-ink)) 172deg,
+    var(--edge-color) 205deg,
+    color-mix(in srgb, var(--edge-color) 64%, var(--edge-ink)) 265deg,
+    var(--edge-color) 318deg,
+    color-mix(in srgb, var(--edge-color) 72%, var(--edge-light)));
+  --edge-cut: radial-gradient(closest-side, transparent calc(100% - var(--rim-thickness) - .38px), #000 calc(100% - var(--rim-thickness) + .22px) calc(100% - .56px), transparent);
+  isolation: isolate;
+  border-radius: 50%;
+}
+.node-symbol, .hub-lens { background: var(--face-paint); }
+[data-theme='light'] :is(.node-symbol, .hub-visual) {
+  --face-ink: #eff1f2;
+  --face-light: #fffefa;
+  --edge-ink: #9499a8;
+  --edge-light: #f4f3e9;
+}
+.node-symbol {
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-area: symbol;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  pointer-events: none;
+  --figure-size: 73%;
+  --figure-tone: brightness(1);
+  --glow-color: var(--node-color);
+  --glow-strength: 16%;
+  --glow-radius: 3px;
+}
+.node-symbol::after, .gateway .hub-visual .orbit {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--edge-paint);
+  mask-image: var(--edge-cut);
+}
+.node-figure {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--figure-size);
+  height: var(--figure-size);
+  transform-origin: center;
+}
+.node-figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 53%;
+  filter: var(--figure-tone) drop-shadow(0 0 var(--glow-radius) color-mix(in srgb, var(--glow-color) var(--glow-strength), transparent));
+}
+.symbol-codex {
+  --figure-size: 72%;
+}
+.symbol-claude {
+  --figure-size: 72%;
+}
+.symbol-opencode {
+  --figure-size: 76%;
+}
+.symbol-shared {
+  --figure-size: 78%;
+}
+.symbol-unknown {
+  --figure-size: 77%;
+}
+[data-theme='light'] .symbol-unknown { --figure-tone: brightness(.66); }
+[data-theme='light'] .symbol-shared { --figure-tone: brightness(.82); }
+.node-card.record-end .node-symbol,
+.mob-row.record-end .mob-node:nth-of-type(2) .node-symbol {
+  --glow-color: var(--record-ink);
+  --glow-strength: 36%;
+  --rim-ink: var(--record-ink);
+  --rim-strength: 93%;
+}
+.node-card.active-attempt .node-symbol,
+.mob-row.active-attempt .mob-node:nth-of-type(2) .node-symbol {
+  --glow-color: var(--record-ink);
+  --glow-strength: 50%;
+  --glow-radius: 5px;
+  --rim-ink: var(--record-ink);
+  --rim-strength: 100%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + .8px);
+}
+.node-card.active-attempt .node-title,
+.mob-row.active-attempt .mob-node:nth-of-type(2) > span:last-child {
+  color: var(--record-ink);
+}
+.node-card:is(:hover, :focus-visible, .is-focus) .node-symbol,
+.mob-node:is(:hover, :focus-visible, .is-focus) .node-symbol,
+.gateway:is(:hover, :focus-visible, [aria-pressed='true']) .hub-visual {
+  --glow-strength: 42%;
+  --glow-radius: 4px;
+  --rim-strength: 100%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + 1px);
+}
+.node-card.is-focus .node-title,
+.mob-node.is-focus > span:last-child,
+.node-card:focus-visible .node-title,
+.mob-node:focus-visible > span:last-child {
+  color: var(--node-color);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.node-card.replaying .node-symbol,
+.mob-row.replaying .node-symbol {
+  --glow-color: var(--gold);
+  --glow-strength: 52%;
+  --glow-radius: 5px;
+  --rim-ink: var(--gold);
+  --rim-strength: 100%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + .8px);
+}
+.node-card.replaying .node-title,
+.mob-row.replaying .mob-node > span:last-child {
+  color: var(--gold);
+}
+/* These marks are stills, so a selected or finished attempt cannot look like an output pulse. */
+.node-card.phase-port .node-symbol,
+#chart[data-signal='started'] .node-card[data-entry-port] .node-symbol,
+#chart:not([data-flight='replay']):is([data-signal='done'], [data-signal='dropped']) .node-card[data-channel-port] .node-symbol {
+  --rim-strength: 96%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + .6px);
+}
+#chart[data-signal='attempt'] .node-card.phase-port .node-symbol { --rim-ink: var(--live-pulse); }
+#chart[data-signal='attempt_done'] .node-card.phase-port .node-symbol { --rim-ink: var(--gold); }
+#chart:not([data-flight='replay'])[data-signal='done'][data-result='success'] .node-card[data-channel-port] .node-symbol { --rim-ink: var(--teal); }
+#chart:not([data-flight='replay'])[data-signal='done'][data-result='failure'] .node-card[data-channel-port] .node-symbol { --rim-ink: var(--coral); }
+#chart:not([data-flight='replay'])[data-signal='done'][data-result='cancel'] .node-card[data-channel-port] .node-symbol,
+#chart[data-signal='dropped'] .node-card[data-channel-port] .node-symbol { --rim-ink: var(--muted); }
+.live-port {
+  fill: var(--pulse-core);
+  stroke: var(--live-pulse);
+  stroke-width: 1.3;
+}
+.record-wire,
+.replay-wire {
+  stroke-linecap: round;
+  fill: none;
+  stroke: var(--record-ink);
+  stroke-width: 1.4;
+}
+.record-wire {
+  display: none;
+}
+#chart[data-inspect='record'] .record-wire {
+  display: inline;
+}
+.record-wire.active-attempt {
+  stroke-width: 2.3;
+}
+.record-wire.active-attempt circle {
+  fill: var(--record-ink);
+}
+#chart[data-flight='replay'] .record-wire {
+  opacity: .35;
+}
+.record-wire circle,
+.replay-wire circle {
+  fill: var(--chart);
+}
+.replay-wire {
+  stroke: var(--gold);
+  stroke-width: 2.2;
+}
+.live-pulse {
+  filter: drop-shadow(0 0 3px var(--live-pulse));
+}
+#focus-breakdown {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.coverage-total {
+  display: grid;
+  gap: 4px;
+}
+#focus-breakdown .coverage-total > span,
+.coverage-note,
+.breakdown-name small {
+  color: var(--muted);
+  font-size: 11px;
+}
+#focus-breakdown .coverage-total > strong {
+  color: var(--text);
+  font: 550 27px/1.2 var(--mono);
+  letter-spacing: -.055em;
+}
+.coverage-total small,
+.coverage-key small {
+  color: var(--muted);
+  font: 400 11px/1.4 var(--sans);
+  letter-spacing: normal;
+}
+.coverage-track,
+.breakdown-track {
+  display: block;
+  height: 3px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+.coverage-track {
+  background: linear-gradient(to right, var(--teal) 0 var(--measured), var(--gold) var(--measured) 100%);
+}
+.coverage-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 52px;
+  gap: 8px;
+  align-items: baseline;
+}
+.coverage-key > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.coverage-key i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.coverage-key.missing i {
+  background: var(--gold);
+}
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto 48px;
+  grid-template-areas: 'symbol name quantity share' '. track track track';
+  align-items: center;
+  gap: 5px 9px;
+}
+.breakdown-row .node-symbol {
+  width: 32px;
+  height: 32px;
+}
+.breakdown-name {
+  grid-area: name;
+  display: grid;
+  min-width: 0;
+}
+#focus-breakdown .breakdown-name strong {
+  color: var(--text);
+  font-size: 13px;
+}
+.breakdown-quantity {
+  grid-area: quantity;
+  font: 550 13px/1.4 var(--mono);
+  white-space: nowrap;
+}
+.breakdown-share,
+.coverage-key > span:last-child {
+  grid-area: auto;
+  text-align: end;
+  color: var(--muted);
+  font: 11px/1.4 var(--mono);
+}
+.breakdown-share {
+  grid-area: share;
+}
+.breakdown-track {
+  grid-area: track;
+}
+.breakdown-track i {
+  display: block;
+  height: 100%;
+  background: var(--node-color);
+}
+@container (max-width: 890px) {
+  .node-card {
+    --side-size: min(calc(61px + 2 * var(--node-padding, 0px)), var(--room-for-ring, 1000px));
+    grid-template-columns: minmax(0, 1fr) var(--side-size);
+    grid-template-areas: 'title symbol' 'value symbol' 'sub symbol';
+    row-gap: 1px;
+    column-gap: 10px;
+  }
+  .providers .node-card {
+    grid-template-columns: var(--side-size) minmax(0, 1fr);
+    grid-template-areas: 'symbol title' 'symbol value' 'symbol sub';
+  }
+  .node-card .node-symbol {
+    width: var(--side-size);
+    height: var(--side-size);
+  }
+  .node-card .node-value {
+    color: var(--soft);
+    text-align: inherit;
+    font-size: 12px;
+  }
+  .node-value small {
+    display: inline;
+    font-size: 9px;
+  }
+  .node-sub {
+    font-size: 10px;
+  }
+}
+@container (max-width: 660px) {
+  .plot {
+    padding-inline: 14px;
+    grid-template-columns: minmax(0, 25%) minmax(0, 1fr) minmax(0, 25%);
+  }
+  .nodes {
+    gap: 13px;
+  }
+  .node-card,
+  .providers .node-card {
+    --icon-size: 35px;
+    grid-template-columns: auto;
+    grid-template-areas: 'symbol' 'title' 'value';
+    align-content: center;
+    justify-items: center;
+    justify-self: end;
+    width: max-content;
+    max-width: 100%;
+    text-align: center;
+  }
+  .providers .node-card {
+    justify-self: start;
+  }
+  .node-card .node-symbol {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    margin-bottom: 4px;
+  }
+  .node-card .node-title {
+    max-width: 100%;
+    font-size: 12px;
+  }
+  .node-card .node-sub {
+    display: none;
+  }
+  .node-card .node-value {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+}
+@container (max-width: 350px) {
+  .node-card .node-title {
+    width: max-content;
+    max-width: calc(100% + 8px);
+  }
+}
+@media (max-width: 590px) {
+  #plot:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: 8px 0 15px;
+  }
+  .plot .gateway {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .plot .nodes,
+  .plot #wires {
+    display: none;
+  }
+  .mobile-map {
+    display: block;
+    padding: 0 12px 12px;
+  }
+  .mob-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17px minmax(0, .96fr) minmax(48px, auto);
+    gap: 6px;
+    align-items: center;
+    min-height: 43px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .mob-node {
+    display: flex;
+    align-items: center;
+    text-align: start;
+    min-width: 0;
+    min-height: 40px;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  .mob-node::before {
+    content: none;
+  }
+  .mob-node .node-symbol {
+    width: 27px;
+    height: 27px;
+  }
+  .mob-row .mono {
+    color: var(--soft);
+    font-size: 12px;
+    text-align: end;
+  }
+  .mob-row.is-dim {
+    opacity: .48;
+  }
+}
+.mob-row .mob-arrow {
+  position: relative;
+  width: 16px;
+  color: var(--muted);
+}
+.mob-row .mob-arrow svg {
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#chart[data-inspect='record'] .record-row .mob-arrow {
+  color: var(--record-ink);
+}
+.record-row.active-attempt .mob-arrow svg {
+  filter: drop-shadow(0 0 2px currentColor);
+  stroke-width: 2.1;
+}
+.mob-row.replaying .mob-arrow,
+#chart[data-flight='replay'] .mob-row.replaying .mob-arrow {
+  color: var(--gold);
+}
+.mob-row.active-row .mob-arrow {
+  color: var(--live-pulse);
+}
+.mob-row.active-row .mob-arrow svg {
+  stroke-width: 1.6;
+}
+.mob-row.active-row .mob-arrow::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: calc(50% - 1.5px);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--pulse-core);
+  box-shadow: 0 0 5px 1px var(--live-pulse);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #chart[data-flight='live'][data-motion='on'] .active-row .mob-arrow::after {
+    animation: mobile-route-pulse 2.1s ease-in-out infinite;
+  }
+}
+@keyframes mobile-route-pulse {
+  from { opacity: .4; transform: translateX(0); }
+  22%, 80% { opacity: 1; }
+  to { opacity: .4; transform: translateX(9px); }
+}
+@media (max-width: 370px) {
+  .mobile-map {
+    padding-inline: 6px;
+  }
+  .mob-row {
+    grid-template-columns: minmax(0, 1.12fr) 12px minmax(0, 1fr) minmax(45px, auto);
+    gap: 3px;
+  }
+  .mob-node {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .mob-node .node-symbol {
+    width: 23px;
+    height: 23px;
+  }
+  .mob-row .mob-arrow {
+    width: 11px;
+  }
+}
+
+/* Expand the surrounding disk while keeping the artwork close to its original size. */
+.plot .node-card .node-figure {
+  width: calc(var(--figure-size) - 1.5 * var(--node-padding, 0px));
+  height: calc(var(--figure-size) - 1.5 * var(--node-padding, 0px));
+}
+
+/* Presence and focus combine without detaching the animated port. */
+.plot .node-card { opacity: var(--port-presence, 1); transition: none; }
+.plot .node-card.is-dim { opacity: calc(.54 * var(--port-presence, 1)); }
+#node-lights .node-light { opacity: var(--port-presence, 1); }
+#node-lights .node-light.is-dim { opacity: calc(.37 * var(--port-presence, 1)); }
+@property --vane-port-tone { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+.plot .node-card .node-symbol {
+  --rim-ink: color-mix(in srgb, var(--node-color) var(--vane-port-tone), var(--neutral));
+}
+#chart[data-motion='on'] .plot .node-card .node-symbol { transition: --vane-port-tone 420ms ease; }
+.plot .node-card:not([data-busy], .record-end, .active-attempt, .replaying, .is-focus) .node-symbol { --vane-port-tone: 47%; }
+.plot .node-card .node-figure { transition: filter 340ms ease; }
+.plot .node-card:not([data-busy], .record-end, .active-attempt, .replaying, .is-focus) .node-figure { filter: saturate(.72); }
+@media (prefers-reduced-motion: reduce) { .plot .node-card .node-figure { transition: none; } }

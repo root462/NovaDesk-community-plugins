@@ -1,0 +1,28 @@
+.vane-select { position: relative; display: inline-flex; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.vane-select-trigger, .vane-select-menu {
+  color: var(--text, var(--novadesk-fg, CanvasText));
+  background: var(--panel2, var(--novadesk-card, Canvas));
+  border: 1px solid var(--tool-rim, var(--novadesk-line, #7d8aab55));
+  font: inherit;
+}
+.vane-select .vane-select-trigger, #vane-options .vane-select-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--vane-control-min, 30px);
+  max-width: 100%; padding: 3px 9px; border: 1px solid var(--tool-rim, var(--novadesk-line, #7d8aab55));
+  border-radius: var(--vane-radius-control, 9px); background: var(--tool-glass, var(--panel2, var(--novadesk-card, Canvas))); cursor: pointer;
+}
+.vane-select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vane-select-trigger::after { content: ''; flex: none; width: 5px; height: 5px; border: 1px solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-1px) rotate(45deg); opacity: .72; }
+.vane-select-trigger[aria-expanded='true']::after { transform: translateY(2px) rotate(225deg); }
+.vane-select-trigger:disabled { cursor: default; opacity: .5; }
+.vane-select-menu { position: fixed; inset: auto; margin: 0; overflow: auto; padding: 4px; border-radius: var(--vane-radius-popup, 11px); box-shadow: 0 8px 24px #010a1550; font-size: 12px; }
+.vane-select-menu button[role='option'], #vane-options .vane-select-menu button[role='option'] {
+  display: block; font: inherit; width: 100%; max-width: none; min-height: var(--vane-control-min, 30px); text-align: start;
+  color: inherit; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; overflow-wrap: anywhere;
+}
+.vane-select-menu button[role='option']:is([aria-selected='true'], :hover, :focus-visible),
+#vane-options .vane-select-menu button[role='option']:is([aria-selected='true'], :hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent, var(--novadesk-accent, #76bfb3)) 15%, transparent); outline-offset: -2px;
+}
+.vane-select-menu [aria-selected='true'] { font-weight: 600 !important; }
+
+.vane-select-group-label { display: block; padding: 5px 8px 3px; font-size: 11px; color: var(--muted, var(--novadesk-muted, GrayText)); }

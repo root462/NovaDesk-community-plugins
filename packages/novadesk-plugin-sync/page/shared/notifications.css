@@ -1,0 +1,74 @@
+.ui-notifications {
+  position: fixed;
+  z-index: 12;
+  inset-block-start: max(12px, env(safe-area-inset-top, 0px));
+  inset-inline: 12px;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.ui-notification-live {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.ui-notification {
+  --notification-fill: light-dark(#fafafd, #24252b);
+  pointer-events: auto;
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: min(360px, 100%);
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) 30px; align-items: center; gap: 8px;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent, #7062d0) 35%, var(--settings-line, #777));
+  border-radius: var(--vane-radius-panel, 12px);
+  background: var(--notification-fill);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
+  color: var(--text, CanvasText);
+  font: 500 13px/1.45 Inter, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  animation: ui-notification-in 160ms ease-out;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .ui-notification {
+      background: linear-gradient(155deg, light-dark(rgb(255 255 255 / 56%), rgb(255 255 255 / 12%)), transparent 80%),
+        color-mix(in srgb, var(--notification-fill) 82%, transparent);
+      -webkit-backdrop-filter: blur(14px) saturate(1.2);
+      backdrop-filter: blur(14px) saturate(1.2);
+    }
+  }
+}
+.ui-notification > button.vane-button.vane-button-icon {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 50%;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  cursor: pointer;
+}
+.ui-notification > button.vane-button.vane-button-icon:hover {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.ui-notification > button.vane-button.vane-button-icon:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+.ui-notification svg { width: 16px; height: 16px; }
+.ui-notification > svg { color: var(--accent, #7062d0); }
+.ui-notification-inline {
+  margin-block: 8px 0; padding: 8px 10px;
+  border-inline-start: 2px solid var(--status-bad, light-dark(#a62633, #ffadb5));
+  color: var(--status-bad, light-dark(#a62633, #ffadb5));
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-size: var(--vane-type-control, 12px);
+  overflow-wrap: anywhere;
+}
+.ui-notification-inline:empty { display: none; }
+@keyframes ui-notification-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .ui-notification { animation: none; } }

@@ -1,0 +1,38 @@
+{
+  "name": "novadesk-sparkdash",
+  "version": "0.4.1",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\" && node test/smoke.mjs"
+  },
+  "description": "novadesk plugin provider fed by sparkDash: sign in with your sparkDash URL and, when the engines aren't reachable at the addresses it reports, the engine's real URL — one account per engine, novadesk routes among them like two OpenAI sign-ins. Each account reports its engine's live queue depth as the model's load (its own /health first, else the dash's row matched by address or model set), so Busy-models-last detours to the cloud while the engine queues. The plugin never picks an engine: requests go to the account's URL, unconditionally. Sign-in validates everything (dash health, engine reachability, dash-engine association); dash-only and engine-only accounts remain as fallbacks.",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/G36maid/novadesk-sparkdash.git"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "sparkdash",
+    "dgx-spark",
+    "tensorfold",
+    "local-llm",
+    "queue-depth"
+  ],
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE",
+    "icon.png",
+    "test/"
+  ],
+  "novadesk": {
+    "name": "novadesk-sparkdash",
+    "summary": {
+      "en": "Point it at sparkDash: your fleet's local engines become novadesk providers, with live queue-depth load routing"
+    },
+    "icon": "data:image/png;base64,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"
+  }
+}

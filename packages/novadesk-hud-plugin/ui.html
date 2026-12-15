@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NovaDesk HUD</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        /* 未从 bridge 拿到 NovaDesk token 时的浅色回退。 */
+        --ui-bg: #f4f4f6;
+        --ui-card: #ffffff;
+        --ui-card-2: #f9f9fb;
+        --ui-pill: #f1f1f4;
+        --ui-line: #e3e3e8;
+        --ui-line-2: #ecf0f0;
+        --ui-fg: #1c1c21;
+        --ui-fg-2: #4b4b53;
+        --ui-muted: #85858d;
+        --ui-faint: #b9b9c2;
+        --ui-accent: #4f46e5;
+        --ui-accent-soft: #eeedfd;
+        --ui-green: #189a58;
+        --ui-red: #d64545;
+        --ui-amber: #b45309;
+        --ui-font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+        --ui-font-mono: "Cascadia Mono", Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ui-bg: #1a1a1e;
+          --ui-card: #232327;
+          --ui-card-2: #1f1f23;
+          --ui-pill: #2d2d33;
+          --ui-line: #333339;
+          --ui-line-2: #2c2c32;
+          --ui-fg: #ededf1;
+          --ui-fg-2: #b9b9c1;
+          --ui-muted: #9c9ca6;
+          --ui-faint: #b9b9c2;
+          --ui-accent: #a5b4fc;
+          --ui-accent-soft: #2b2c47;
+          --ui-green: #6fd99b;
+          --ui-red: #f28b82;
+          --ui-amber: #f2b544;
+        }
+      }
+      :root[data-theme="light"] { color-scheme: light; }
+      :root[data-theme="dark"] { color-scheme: dark; }
+      :root[data-novadesk-wall] html, :root[data-novadesk-wall] body { background: transparent; }
+      :root[data-novadesk-wall] .card { background: var(--novadesk-pane, var(--novadesk-card, var(--ui-card))); }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--novadesk-bg, var(--ui-bg)); color: var(--novadesk-fg, var(--ui-fg));
+        font-family: var(--novadesk-font, var(--ui-font)); font-size: 13px; line-height: 1.45; }
+      body { padding: 20px 24px 32px; max-width: 1290px; margin-inline: auto; }
+      h1 { font-size: 20px; line-height: 1.2; margin: 0 0 2px; letter-spacing: .2px; font-weight: 600; }
+      h2 { font-size: 11px; margin: 0 0 10px; color: var(--novadesk-muted, var(--ui-muted)); font-weight: 600;
+        text-transform: uppercase; letter-spacing: .5px; }
+      .sub { color: var(--novadesk-muted, var(--ui-muted)); font-size: 12px; margin-bottom: 16px; }
+      .card { background: var(--novadesk-card, var(--ui-card)); border: 1px solid var(--novadesk-line, var(--ui-line));
+        border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+      .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px;
+        background: var(--novadesk-muted, var(--ui-muted)); vertical-align: 1px; }
+      .dot.on { background: var(--novadesk-green, var(--ui-green)); }
+      .dot.off { background: var(--novadesk-red, var(--ui-red)); }
+      .row { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; }
+      .kv { display: flex; gap: 6px; align-items: baseline; }
+      .kv .k { color: var(--novadesk-muted, var(--ui-muted)); }
+      .kv .v { font-variant-numeric: tabular-nums; }
+      .mono { font-family: var(--novadesk-code, var(--novadesk-font-mono, var(--ui-font-mono))); font-size: 12px; }
+      button { font: inherit; border: 1px solid var(--novadesk-line, var(--ui-line));
+        background: var(--novadesk-card, var(--ui-card)); color: var(--novadesk-fg, var(--ui-fg));
+        border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+      button:hover { border-color: var(--novadesk-accent, var(--ui-accent)); }
+      button.primary { background: var(--novadesk-accent, var(--ui-accent)); border-color: var(--novadesk-accent, var(--ui-accent));
+        color: #fff; }
+      button.danger { color: var(--novadesk-red, var(--ui-red)); }
+      button:disabled { opacity: .5; cursor: default; }
+      .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+      .metric { padding: 2px 0; }
+      .metric .label { color: var(--novadesk-muted, var(--ui-muted)); font-size: 11px; }
+      .metric .value { font-size: 20px; font-variant-numeric: tabular-nums; }
+      label.field { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+      label.field > span:first-child { color: var(--novadesk-muted, var(--ui-muted)); width: 76px; flex: none; }
+      input[type="number"] { width: 84px; font: inherit; padding: 4px 6px;
+        border: 1px solid var(--novadesk-line, var(--ui-line)); border-radius: 6px; background: transparent;
+        color: var(--novadesk-fg, var(--ui-fg)); }
+      input[type="range"] { width: 160px; }
+      input[type="range"], input[type="checkbox"] {
+        accent-color: var(--novadesk-accent, var(--ui-accent));
+      }
+      .hint { color: var(--novadesk-muted, var(--ui-muted)); font-size: 11px; margin-top: 8px; }
+      .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px;
+        background: var(--novadesk-seg-track, var(--ui-pill)); border: 1px solid var(--novadesk-line-2, var(--ui-line-2)); }
+      .seg button { border: 0; background: transparent; color: var(--novadesk-muted, var(--ui-muted));
+        border-radius: 6px; padding: 4px 9px; font-size: 12px; }
+      .seg button:hover { color: var(--novadesk-fg, var(--ui-fg)); }
+      .seg button.active { background: var(--novadesk-card, var(--ui-card)); color: var(--novadesk-fg, var(--ui-fg));
+        box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+      #toast { position: fixed; left: 20px; right: 20px; bottom: 14px; padding: 8px 12px;
+        border-radius: 8px; background: var(--novadesk-fg, var(--ui-fg)); color: var(--novadesk-bg, var(--ui-bg));
+        font-size: 12px; opacity: 0;
+        transition: opacity .2s; pointer-events: none; }
+      #toast.show { opacity: .92; }
+      #toast.bad { background: var(--novadesk-red, var(--ui-red)); color: #fff; }
+      .pill { font-size: 11px; color: var(--novadesk-muted, var(--ui-muted));
+        border: 1px solid var(--novadesk-line, var(--ui-line)); border-radius: 999px;
+        padding: 1px 8px; }
+      #fatal { display: none; background: var(--novadesk-red, var(--ui-red)); color: #fff; border-radius: 10px;
+        padding: 10px 14px; margin-bottom: 12px; font-size: 12px; }
+      #fatal.show { display: block; }
+      #fatal button { margin-top: 8px; background: #fff; color: var(--novadesk-red, var(--ui-red)); border-color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="fatal" role="alert">
+      <div id="fatal-text"></div>
+      <button id="fatal-reload">重新加载页面</button>
+    </div>
+    <h1>NovaDesk HUD</h1>
+    <div class="sub">悬浮窗状态、启停与运行时配置 · 网关只读</div>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between">
+        <div class="row">
+          <span><span id="state-dot" class="dot"></span><strong id="state-text">检查中…</strong></span>
+          <span class="kv"><span class="k">pid</span><span class="v" id="pid">—</span></span>
+          <span class="kv"><span class="k">版本</span><span class="v" id="version">—</span></span>
+          <span class="kv"><span class="k">心跳</span><span class="v" id="age">—</span></span>
+        </div>
+        <span class="pill" id="gateway">网关 —</span>
+      </div>
+      <div class="row" style="margin-top: 10px">
+        <span class="kv"><span class="k">窗口</span><span class="v mono" id="bounds">—</span></span>
+        <span class="kv"><span class="k">透明度</span><span class="v" id="opacity">—</span></span>
+        <span class="kv"><span class="k">置顶</span><span class="v" id="ontop">—</span></span>
+        <span class="kv"><span class="k">穿透</span><span class="v" id="click">—</span></span>
+        <span class="kv"><span class="k">可见</span><span class="v" id="visible">—</span></span>
+      </div>
+      <div class="row" style="margin-top: 8px">
+        <span class="kv"><span class="k">exe</span><span class="v mono" id="exe" style="word-break: break-all">—</span></span>
+      </div>
+      <div class="tools">
+        <button id="btn-start" class="primary">启动</button>
+        <button id="btn-stop" class="danger">停止</button>
+        <button id="btn-restart">重启</button>
+        <button id="btn-toggle">显示 / 隐藏</button>
+        <button id="btn-refresh">刷新状态</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>实时读数</h2>
+      <div class="grid">
+        <div class="metric"><div class="label">实时速率</div><div class="value" id="rt">—</div></div>
+        <div class="metric"><div class="label" id="avg-label">近 5 轮生成速度</div><div class="value" id="avg">—</div></div>
+        <div class="metric"><div class="label">今日 Token</div><div class="value" id="tokens">—</div></div>
+        <div class="metric"><div class="label">今日费用</div><div class="value" id="cost">—</div></div>
+        <div class="metric"><div class="label">缓存命中（今日）</div><div class="value" id="cache-today">—</div></div>
+        <div class="metric"><div class="label">缓存命中（7 日）</div><div class="value" id="cache-7d">—</div></div>
+        <div class="metric"><div class="label">运行中 / 等待</div><div class="value" id="conc">—</div></div>
+      </div>
+      <div class="hint" id="snapshot-hint">—</div>
+    </div>
+
+    <div class="card">
+      <h2>运行时配置</h2>
+      <label class="field"><span>速率口径</span>
+        <div class="seg" id="f-rateview" role="group" aria-label="速率口径">
+          <button type="button" data-view="5m">近5分</button>
+          <button type="button" data-view="10m">近10分</button>
+          <button type="button" data-view="today">今日平均</button>
+          <button type="button" data-view="5req">近5轮</button>
+          <button type="button" data-view="10req">近10轮</button>
+        </div>
+      </label>
+      <label class="field"><span>透明度</span>
+        <input type="range" id="f-opacity" min="40" max="100" step="1" />
+        <span id="f-opacity-value" class="mono">—</span>
+      </label>
+      <label class="field"><span>置顶</span><input type="checkbox" id="f-ontop" /></label>
+      <label class="field"><span>鼠标穿透</span><input type="checkbox" id="f-click" /></label>
+      <label class="field"><span>宽 × 高</span>
+        <input type="number" id="f-width" min="320" max="4000" step="2" />
+        <span>×</span>
+        <input type="number" id="f-height" min="120" max="4000" step="2" />
+      </label>
+      <div class="tools">
+        <button id="btn-save" class="primary">保存并应用</button>
+        <button id="btn-reset">位置重置</button>
+      </div>
+      <div class="hint">设置写入 <span class="mono">%APPDATA%\novadesk-hud\settings.json</span>（非 Windows 为平台配置目录）；正在运行的 HUD 会立即应用，重启后仍保留。</div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        // 令牌由页面服务在 HTML 里注入（meta），调用 API 时必须带上这个自定义头。
+        const TOKEN_HEADER = ["x-novadesk-hud", "token"].join("-");
+        const TOKEN = (document.querySelector('meta[name="novadesk-hud-token"]') || {}).content || "";
+        let timer = null;
+        let last = null;
+        const RATE_LABELS = { "5m": "近 5 分钟", "10m": "近 10 分钟", "today": "今日平均", "5req": "近 5 轮", "10req": "近 10 轮" };
+
+        const fmt = (value, digits = 1) =>
+          typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "—";
+        const pct = (value) =>
+          typeof value === "number" && Number.isFinite(value) ? (value * 100).toFixed(1) + "%" : "—";
+        const dur = (ms) => {
+          if (typeof ms !== "number" || !Number.isFinite(ms)) return "—";
+          if (ms < 1000) return Math.round(ms) + "ms";
+          if (ms < 60000) return (ms / 1000).toFixed(0) + "s";
+          return (ms / 60000).toFixed(1) + "min";
+        };
+        const tok = (value) => {
+          if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+          if (value >= 1e9) return (value / 1e9).toFixed(2) + "B";
+          if (value >= 1e6) return (value / 1e6).toFixed(1) + "M";
+          if (value >= 1e3) return (value / 1e3).toFixed(1) + "K";
+          return String(Math.round(value));
+        };
+
+        function toast(message, bad = false) {
+          const el = $("toast");
+          el.textContent = message;
+          el.className = "show" + (bad ? " bad" : "");
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => { el.className = ""; }, 3200);
+        }
+
+        function fatal(message) {
+          $("fatal-text").textContent = message;
+          $("fatal").classList.add("show");
+        }
+
+        // 用相对路径：被 NovaDesk 反代到 _novadesk/service/ 时仍然落在同一个服务上。
+        async function api(path, body) {
+          if (!TOKEN) {
+            const error = new Error("页面缺少访问令牌，请刷新页面或重启 NovaDesk 插件");
+            error.fatal = true;
+            throw error;
+          }
+          const headers = { [TOKEN_HEADER]: TOKEN };
+          let res;
+          try {
+            res = await fetch(path.replace(/^\//, ""), body === undefined ? { headers } : {
+              method: "POST",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            });
+          } catch (err) {
+            const error = new Error("无法连接本地服务：" + err.message);
+            error.fatal = true;
+            throw error;
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const error = new Error(data.error || ("HTTP " + res.status));
+            // 403 说明令牌缺失或不匹配（服务重启后令牌会变）：给出可读提示而不是静默失败。
+            error.fatal = res.status === 403;
+            throw error;
+          }
+          return data;
+        }
+
+        function reportError(prefix, err) {
+          if (err && err.fatal) {
+            fatal(prefix + err.message + "（令牌或服务进程可能已变化，请刷新页面或重启插件）");
+          } else {
+            toast(prefix + err.message, true);
+          }
+        }
+
+        function paint(status) {
+          last = status;
+          const running = !!status.running;
+          $("state-dot").className = "dot " + (running ? "on" : "off");
+          $("state-text").textContent = running ? "运行中" : "未运行";
+          $("pid").textContent = status.pid ?? "—";
+          $("version").textContent = status.version || "—";
+          $("age").textContent = running ? dur(status.heartbeatAgeMs) + " 前" : "—";
+          const s = status.settings || {};
+          $("bounds").textContent = s.width + " × " + s.height +
+            (typeof s.x === "number" && typeof s.y === "number" ? " @ " + s.x + "," + s.y : " · 居中");
+          $("opacity").textContent = typeof s.opacity === "number" ? Math.round(s.opacity * 100) + "%" : "—";
+          $("ontop").textContent = s.alwaysOnTop ? "开" : "关";
+          $("click").textContent = s.clickThrough ? "开" : "关";
+          $("visible").textContent = s.windowHidden ? "隐藏" : "显示";
+          $("exe").textContent = status.exe?.path || "未找到 HUD 可执行文件（悬浮窗需自行从仓库构建）";
+
+          $("f-opacity").value = String(Math.round((s.opacity ?? 0.9) * 100));
+          $("f-opacity-value").textContent = Math.round((s.opacity ?? 0.9) * 100) + "%";
+          $("f-ontop").checked = s.alwaysOnTop !== false;
+          $("f-click").checked = s.clickThrough === true;
+          $("f-width").value = String(s.width ?? 340);
+          $("f-height").value = String(s.height ?? 150);
+          paintRateView(s.rateView);
+
+          $("btn-stop").disabled = !running;
+          $("btn-toggle").disabled = !running;
+          $("btn-reset").disabled = !running;
+
+          paintSnapshot(status.snapshot);
+        }
+
+        function paintRateView(view) {
+          const key = RATE_LABELS[view] ? view : "5req";
+          for (const btn of document.querySelectorAll("#f-rateview button")) {
+            btn.classList.toggle("active", btn.dataset.view === key);
+          }
+          $("avg-label").textContent = RATE_LABELS[key] + "生成速度";
+        }
+
+        function selectRateView(view) {
+          paintRateView(view);
+          if (last) last = { ...last, settings: { ...last.settings, rateView: view } };
+          api("/api/config", { patch: { rateView: view } })
+            .then(async () => {
+              toast("速率口径已保存" + (last?.running ? "并应用" : ""));
+              await refresh();
+            })
+            .catch((err) => reportError("保存速率口径失败：", err));
+        }
+
+        function paintSnapshot(snapshot) {
+          const online = snapshot ? snapshot.online !== false : null;
+          $("gateway").textContent = online === null ? "网关 —" : online ? "网关在线" : "网关离线";
+          if (!snapshot) {
+            for (const id of ["rt", "avg", "tokens", "cost", "cache-today", "cache-7d", "conc"]) $(id).textContent = "—";
+            $("snapshot-hint").textContent = "暂无快照（等待采集）";
+            return;
+          }
+          const rt = snapshot.realtime || {};
+          const sampled = rt.sampled ?? 0;
+          const running = snapshot.concurrency?.running ?? 0;
+          $("rt").textContent = running > 0 && sampled === 0 ? "—" : fmt(rt.total, 1) + " tok/s";
+          $("avg").textContent = fmt(snapshot.rates?.selected?.value ?? snapshot.avg5m, 1) + " tok/s";
+          $("tokens").textContent = tok(snapshot.today?.tokens);
+          const cost = snapshot.today?.cost;
+          const unpriced = snapshot.today?.unpriced > 0 ? " · " + snapshot.today.unpriced + " 次未定价" : "";
+          $("cost").textContent = typeof cost === "number" ? "$" + cost.toFixed(2) + unpriced : "—";
+          $("cache-today").textContent = pct(snapshot.today?.cacheHit);
+          $("cache-7d").textContent = pct(snapshot.cache7d);
+          $("conc").textContent = running + " / " + (snapshot.concurrency?.waiting ?? 0);
+          const parts = ["更新于 " + new Date(snapshot.ts || Date.now()).toLocaleTimeString()];
+          if (snapshot.stale) parts.push("数据可能过期");
+          if (snapshot.lastError?.message) parts.push("最近错误：" + snapshot.lastError.message);
+          $("snapshot-hint").textContent = parts.join(" · ");
+        }
+
+        async function refresh() {
+          try {
+            paint(await api("/api/status"));
+          } catch (err) {
+            reportError("读取状态失败：", err);
+          }
+        }
+
+        async function act(action) {
+          const labels = { start: "启动", stop: "停止", restart: "重启", show: "显示", hide: "隐藏", toggle: "切换显示" };
+          try {
+            const result = await api("/api/action", { action });
+            if (result.error) toast(labels[action] + "失败：" + result.error, true);
+            else toast(labels[action] + "完成");
+            await refresh();
+          } catch (err) {
+            reportError(labels[action] + "失败：", err);
+          }
+        }
+
+        async function save() {
+          const patch = {
+            opacity: Number($("f-opacity").value) / 100,
+            alwaysOnTop: $("f-ontop").checked,
+            clickThrough: $("f-click").checked,
+            width: Number($("f-width").value),
+            height: Number($("f-height").value),
+          };
+          try {
+            const result = await api("/api/config", { patch });
+            toast("配置已保存" + (last?.running ? "并应用" : "，下次启动生效"));
+            await refresh();
+          } catch (err) {
+            reportError("保存失败：", err);
+          }
+        }
+
+        $("btn-start").onclick = () => act("start");
+        $("btn-stop").onclick = () => act("stop");
+        $("btn-restart").onclick = () => act("restart");
+        $("btn-toggle").onclick = () => act("toggle");
+        $("btn-refresh").onclick = () => refresh();
+        $("btn-save").onclick = () => save();
+        for (const btn of document.querySelectorAll("#f-rateview button")) {
+          btn.onclick = () => selectRateView(btn.dataset.view);
+        }
+        $("btn-reset").onclick = async () => {
+          try {
+            await api("/api/reset-position", {});
+            toast("窗口位置已重置");
+            await refresh();
+          } catch (err) {
+            reportError("位置重置失败：", err);
+          }
+        };
+        $("f-opacity").oninput = () => {
+          $("f-opacity-value").textContent = $("f-opacity").value + "%";
+        };
+        $("fatal-reload").onclick = () => location.reload();
+
+        refresh();
+        timer = setInterval(refresh, 2000);
+        addEventListener("pagehide", () => clearInterval(timer));
+      })();
+    </script>
+  </body>
+</html>

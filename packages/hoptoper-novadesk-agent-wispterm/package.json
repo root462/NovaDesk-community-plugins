@@ -1,0 +1,31 @@
+{
+  "name": "@hoptoper/novadesk-agent-wispterm",
+  "version": "0.1.0",
+  "description": "NovaDesk Agent plugin for WispTerm",
+  "type": "module",
+  "files": [
+    "agent.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xuzhougeng/novadesk-agents.git",
+    "directory": "packages/agent-wispterm"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "agent",
+    "wispterm"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "novadesk": {
+    "agent": "./agent.js"
+  }
+}

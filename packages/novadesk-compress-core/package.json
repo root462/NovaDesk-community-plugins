@@ -1,0 +1,118 @@
+{
+  "name": "novadesk-compress-core",
+  "version": "0.5.18",
+  "description": "novadesk middleware: OmniRoute's context-compression engines, ported. 16 strategies, four presets, a usage panel.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manjughosa/novadesk-compress-core.git"
+  },
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "LICENSES",
+    "PROVENANCE.json",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "DEBUGGING.md",
+    "adapter.js",
+    "capture-store.js",
+    "catalog.js",
+    "ccr-store-file.js",
+    "compress-core.middleware.js",
+    "engines",
+    "!engines/**/*.bak*",
+    "harness.js",
+    "hash.js",
+    "lab.js",
+    "llm-backend.js",
+    "lock-file.js",
+    "mcp/ccr-retrieve-server.mjs",
+    "observability.hooks.js",
+    "options-commands.js",
+    "page/*.html",
+    "page/*.js",
+    "page/*.css",
+    "page/icon.svg",
+    "!page/captures",
+    "!page/captures-index.js",
+    "!page/compress-stats.js",
+    "!page/compress-models.js",
+    "!page/compress-ccr-status.js",
+    "page-publish.js",
+    "pipeline.js",
+    "stats-writer.js",
+    "telemetry-store.js"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-middleware",
+    "novadesk-hooks",
+    "novadesk-page",
+    "compression"
+  ],
+  "novadesk": {
+    "middleware": "./compress-core.middleware.js",
+    "hooks": "./observability.hooks.js",
+    "page": {
+      "title": "Compression",
+      "titles": {
+        "zh": "压缩",
+        "zh-TW": "壓縮",
+        "ja": "圧縮"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "panels": [
+      {
+        "slot": "usage",
+        "title": "Compression",
+        "titles": {
+          "zh": "压缩",
+          "zh-TW": "壓縮",
+          "ja": "圧縮"
+        },
+        "file": "page/usage.html"
+      }
+    ],
+    "options": {
+      "strategies": {
+        "session-dedup": true,
+        "ccr": true,
+        "lite": true,
+        "rtk": false,
+        "codex-responses": false,
+        "headroom": true,
+        "leanctx-structured": false,
+        "relevance": false,
+        "caveman": false,
+        "read-lifecycle": false,
+        "aggressive": false,
+        "llmlingua": false,
+        "ultra": false,
+        "ionizer": false,
+        "llm": false,
+        "omniglyph": false
+      },
+      "budgetMs": 0,
+      "preserve": {
+        "system": false,
+        "lastTurns": 0
+      },
+      "gatewayTimeoutMs": 4000,
+      "capture": false
+    }
+  },
+  "scripts": {
+    "build:catalog": "node scripts/gen-page-catalog.mjs",
+    "build:page": "node scripts/build-lab-bundle.mjs",
+    "prepack": "npm run build:catalog && npm run build:page",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

@@ -1,0 +1,187 @@
+/* 路由规则规划页面样式。服务页拿不到 novadesk 的 --novadesk-* 变量（bridge 只在插件页注入），
+   这里按 novadesk 自身 app.css 的原值定义一套（novadesk 0.1.6133 实抓）：暗亮两主题、圆角、字体
+   都和 novadesk App 面板一致，放进 novadesk 里看不出是插件页。
+   主题由 ui.js 按 URL 参数（插件入口页传 novadesk 的主题）+ 系统偏好写在 <html data-theme> 上。 */
+:root {
+  color-scheme: light;
+  --bg: #f2f2f5;
+  --card: #ffffff;
+  --card-2: #f8f8fa;
+  --fg: #1c1c21;
+  --fg-2: #4b4b53;
+  --muted: #85858d;
+  --line: rgba(0, 0, 0, .07);
+  --line-2: rgba(0, 0, 0, .06);
+  --accent: #4f46e5;
+  --accent-soft: #eeedfd;
+  --accent-fg: #ffffff;
+  --green: #189a58;
+  --green-soft: #e4f6ec;
+  --red: #d64545;
+  --red-soft: #fbe9e9;
+  --amber: #b45309;
+  --pill: #ffffff;
+  --pill-hover: #f4f4f7;
+  --pill-line: rgba(0, 0, 0, .12);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --code: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Microsoft YaHei UI", monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b1c20;
+  --card: #25262c;
+  --card-2: #212227;
+  --fg: #ededf1;
+  --fg-2: #b9b9c1;
+  --muted: #9c9ca6;
+  --line: rgba(255, 255, 255, .07);
+  --line-2: rgba(255, 255, 255, .06);
+  --accent: #a5b4fc;
+  --accent-soft: #2b2c47;
+  --accent-fg: #14142a;
+  --green: #6fd99b;
+  --green-soft: #1e3a2b;
+  --red: #f28b82;
+  --red-soft: #45272a;
+  --amber: #f2b544;
+  --pill: #2e2f36;
+  --pill-hover: #383942;
+  --pill-line: rgba(255, 255, 255, .11);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+body {
+  margin: 0 auto;
+  max-width: 720px;
+  padding: 20px 16px 40px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13.5px/1.55 var(--font);
+}
+h1 { font-size: 15px; font-weight: 600; margin: 4px 0 14px }
+h2 { font-size: 13px; font-weight: 600; margin: 14px 0 8px }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+label { color: var(--muted) }
+select, textarea, input {
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font: inherit;
+}
+select {
+  min-width: 200px;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2385858d' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+select:disabled { color: var(--muted) }
+textarea { flex: 1; width: 100%; margin-top: 10px; resize: vertical }
+::placeholder { color: var(--muted); opacity: 1 }
+.note-add input:not([type="checkbox"]) { flex: 1; min-width: 140px }
+
+/* 按钮：primary 用 accent（novadesk 的 .primary 写法），secondary 透明描边，默认 pill 底。
+   quiet 无底无框，给行内文字级动作（备注的「删」）。 */
+button {
+  background: var(--pill);
+  color: var(--fg);
+  border: 1px solid var(--pill-line);
+  border-radius: 7px;
+  padding: 5px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { background: var(--pill-hover) }
+button:disabled { opacity: .5; cursor: default }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; font-weight: 500 }
+button.primary:hover { opacity: .92 }
+button.secondary { background: transparent; border: 1px solid var(--pill-line) }
+button.quiet { background: none; border: 0; color: var(--red); padding: 2px 6px }
+button.quiet:hover { background: none }
+
+/* loading：正在跑的按钮内嵌 spinner、文案换进行时；disabled 只压暗别的按钮。 */
+button.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+  opacity: 1;
+}
+button.loading::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.7px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { button.loading::before { animation-duration: 2.4s } }
+
+.note-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.note-row:last-child { border-bottom: 0 }
+.note-row span { flex: 1; overflow-wrap: anywhere }
+code {
+  background: var(--card-2);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font: 12px/1.5 var(--code);
+  overflow-wrap: anywhere;
+}
+table { width: 100%; border-collapse: collapse; font-size: 12.5px }
+th, td { text-align: left; padding: 7px 8px; vertical-align: top }
+th { font-weight: 500; font-size: 11.5px; color: var(--muted); padding: 4px 8px 8px }
+td { border-top: 1px solid var(--line-2) }
+td:first-child { color: var(--fg-2) }
+/* 规则行的 signature：主模型用 accent 浅底 chip 突出，一眼看到每条规则打向谁 */
+td:nth-child(2) code:first-child { background: var(--accent-soft); color: var(--accent); font-weight: 500 }
+.tag {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--pill-line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+#status {
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#status.err { background: var(--red-soft); color: var(--red) }
+#status.ok { background: var(--green-soft); color: var(--green); font-weight: 500 }
+#hint { color: var(--amber); margin: 10px 0 0 }
+.backup { flex: 1; margin: 0; overflow-wrap: anywhere }
+
+/* 操作行在规则表上方：方案出来按钮就在手边 */
+.propose-actions { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line-2) }
+.backup-row { margin-top: 16px }
+.clf { display: inline-flex; align-items: center; gap: 6px }
+.clf label { font-size: 12px }
+.clf select { font-size: 12.5px; min-width: 0; max-width: 240px }
+.state { color: var(--muted); font-size: 12.5px; margin: 0 0 8px }
+.nofb { white-space: nowrap; font-size: 12px; color: var(--muted); margin-right: 8px }
+.nofb input { vertical-align: middle; margin-right: 4px; padding: 0 }
+.muted { color: var(--muted) }

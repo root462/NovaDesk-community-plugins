@@ -1,0 +1,18 @@
+{
+  "name": "tomcat-novadesk-agent",
+  "version": "0.1.1",
+  "description": "Select Tomcat AI Agent's startup model in NovaDesk without taking over its user model catalog.",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/teisun/tomcat-agent.git", "directory": "tomcat-novadesk-plugin" },
+  "type": "module",
+  "files": ["tomcat.agent.js", "README.md", "README.zh.md"],
+  "keywords": ["novadesk", "novadesk-agent", "tomcat"],
+  "scripts": {
+    "test": "node --test",
+    "release:npm": "npm test && npm publish --registry=https://registry.npmjs.org/ --access=public --tag=latest"
+  },
+  "novadesk": {
+    "agent": "./tomcat.agent.js",
+    "icon": "https://raw.githubusercontent.com/teisun/tomcat-agent/c5ee76443884823a3630663945f3824d87fe6a8e/tomcat-vscode-ext/media/icon.png"
+  }
+}

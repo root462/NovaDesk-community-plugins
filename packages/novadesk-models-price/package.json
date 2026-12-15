@@ -1,0 +1,85 @@
+{
+  "name": "novadesk-models-price",
+  "version": "2.1.21",
+  "description": "NovaDesk 模型价格与用量面板（页面插件 + 自带宿主部分）- 读取 models.dev 公价与本地用量按模型聚合展示；不注册供应商，页面保存的价格由插件自身的宿主部分自动写入 NovaDesk",
+  "main": "index.js",
+  "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGFnQmciIHgxPSI4IiB5MT0iOCIgeDI9IjU2IiB5Mj0iNTYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzM0RDM5OSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUyJSIgc3RvcC1jb2xvcj0iIzEwQjk4MSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwMjg0QzciLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRhZ1NoaW5lIiB4MT0iMTAiIHkxPSI4IiB4Mj0iNDgiIHkyPSI0OCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjRkZGRkZGIiBzdG9wLW9wYWNpdHk9IjAuMzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiNGRkZGRkYiIHN0b3Atb3BhY2l0eT0iMC4wNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRkZGRkYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPCEtLSBSb3VuZGVkIHByaWNlIHRhZyBib2R5IHdpdGggY2lyY3VsYXIgZXllbGV0IGN1dG91dCAtLT4KICA8cGF0aAogICAgZmlsbC1ydWxlPSJldmVub2RkIgogICAgY2xpcC1ydWxlPSJldmVub2RkIgogICAgZD0iTTE1LjUgOEgzMC44QzMyLjUgOCAzNC4xIDguNyAzNS4zIDkuOUw1NC4xIDI4LjdDNTYuNiAzMS4yIDU2LjYgMzUuMyA1NC4xIDM3LjhMMzcuOCA1NC4xQzM1LjMgNTYuNiAzMS4yIDU2LjYgMjguNyA1NC4xTDkuOSAzNS4zQzguNyAzNC4xIDggMzIuNSA4IDMwLjhWMTUuNUM4IDExLjQgMTEuNCA4IDE1LjUgOFpNMTkuNSAyMy4yQzIxLjU0MzUgMjMuMiAyMy4yIDIxLjU0MzUgMjMuMiAxOS41QzIzLjIgMTcuNDU2NSAyMS41NDM1IDE1LjggMTkuNSAxNS44QzE3LjQ1NjUgMTUuOCAxNS44IDE3LjQ1NjUgMTUuOCAxOS41QzE1LjggMjEuNTQzNSAxNy40NTY1IDIzLjIgMTkuNSAyMy4yWiIKICAgIGZpbGw9InVybCgjdGFnQmcpIgogIC8+CiAgPCEtLSBTdWJ0bGUgaW5uZXIgdG9wLWxlZnQgaGlnaGxpZ2h0IGJvcmRlciAtLT4KICA8cGF0aAogICAgZD0iTTE1LjUgOS4ySDMwLjhDMzIuMiA5LjIgMzMuNSA5LjggMzQuNSAxMC43TDUzLjMgMjkuNUM1NS4zIDMxLjUgNTUuMyAzNC45IDUzLjMgMzYuOUwzNi45IDUzLjNDMzQuOSA1NS4zIDMxLjUgNTUuMyAyOS41IDUzLjNMMTAuNyAzNC41QzkuOCAzMy41IDkuMiAzMi4yIDkuMiAzMC44VjE1LjVDOS4yIDEyIDEyIDkuMiAxNS41IDkuMloiCiAgICBzdHJva2U9InVybCgjdGFnU2hpbmUpIgogICAgc3Ryb2tlLXdpZHRoPSIxLjUiCiAgLz4KICA8IS0tIENyaXNwIGNlbnRlcmVkIGRvbGxhciBlbWJsZW0gLS0+CiAgPHBhdGgKICAgIGQ9Ik0zNCAyMy41VjQ0LjVNMzguOCAyOC4zQzM4LjQgMjYuNSAzNi42IDI1LjQgMzQgMjUuNEMzMS4yIDI1LjQgMjkuMyAyNi44IDI5LjMgMjguOEMyOS4zIDMxIDMxLjEgMzIgMzQuMSAzMi43QzM3LjIgMzMuNCAzOS4yIDM0LjUgMzkuMiAzNy4xQzM5LjIgMzkuNCAzNy4xIDQxLjEgMzQgNDEuMUMzMS4xIDQxLjEgMjkuMiAzOS44IDI4LjggMzcuOSIKICAgIHN0cm9rZT0iI0ZGRkZGRiIKICAgIHN0cm9rZS13aWR0aD0iMy4yIgogICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogICAgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIKICAvPgo8L3N2Zz4K",
+  "bin": {
+    "novadesk-models-price": "bin/novadesk-models-price.js"
+  },
+  "scripts": {
+    "start": "node bin/novadesk-models-price.js ui",
+    "list": "node bin/novadesk-models-price.js list",
+    "sync": "node bin/novadesk-models-price.js sync",
+    "apply": "node bin/novadesk-models-price.js apply",
+    "watch": "node bin/novadesk-models-price.js watch",
+    "test": "node check.js"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "models.dev",
+    "pricing",
+    "llm-costs"
+  ],
+  "author": "zrtzrt",
+  "license": "MIT",
+  "novadesk": {
+    "name": "价格 (Models Price)",
+    "title": "价格",
+    "kind": "page",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGFnQmciIHgxPSI4IiB5MT0iOCIgeDI9IjU2IiB5Mj0iNTYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzM0RDM5OSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUyJSIgc3RvcC1jb2xvcj0iIzEwQjk4MSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwMjg0QzciLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRhZ1NoaW5lIiB4MT0iMTAiIHkxPSI4IiB4Mj0iNDgiIHkyPSI0OCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjRkZGRkZGIiBzdG9wLW9wYWNpdHk9IjAuMzIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiNGRkZGRkYiIHN0b3Atb3BhY2l0eT0iMC4wNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRkZGRkYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPCEtLSBSb3VuZGVkIHByaWNlIHRhZyBib2R5IHdpdGggY2lyY3VsYXIgZXllbGV0IGN1dG91dCAtLT4KICA8cGF0aAogICAgZmlsbC1ydWxlPSJldmVub2RkIgogICAgY2xpcC1ydWxlPSJldmVub2RkIgogICAgZD0iTTE1LjUgOEgzMC44QzMyLjUgOCAzNC4xIDguNyAzNS4zIDkuOUw1NC4xIDI4LjdDNTYuNiAzMS4yIDU2LjYgMzUuMyA1NC4xIDM3LjhMMzcuOCA1NC4xQzM1LjMgNTYuNiAzMS4yIDU2LjYgMjguNyA1NC4xTDkuOSAzNS4zQzguNyAzNC4xIDggMzIuNSA4IDMwLjhWMTUuNUM4IDExLjQgMTEuNCA4IDE1LjUgOFpNMTkuNSAyMy4yQzIxLjU0MzUgMjMuMiAyMy4yIDIxLjU0MzUgMjMuMiAxOS41QzIzLjIgMTcuNDU2NSAyMS41NDM1IDE1LjggMTkuNSAxNS44QzE3LjQ1NjUgMTUuOCAxNS44IDE3LjQ1NjUgMTUuOCAxOS41QzE1LjggMjEuNTQzNSAxNy40NTY1IDIzLjIgMTkuNSAyMy4yWiIKICAgIGZpbGw9InVybCgjdGFnQmcpIgogIC8+CiAgPCEtLSBTdWJ0bGUgaW5uZXIgdG9wLWxlZnQgaGlnaGxpZ2h0IGJvcmRlciAtLT4KICA8cGF0aAogICAgZD0iTTE1LjUgOS4ySDMwLjhDMzIuMiA5LjIgMzMuNSA5LjggMzQuNSAxMC43TDUzLjMgMjkuNUM1NS4zIDMxLjUgNTUuMyAzNC45IDUzLjMgMzYuOUwzNi45IDUzLjNDMzQuOSA1NS4zIDMxLjUgNTUuMyAyOS41IDUzLjNMMTAuNyAzNC41QzkuOCAzMy41IDkuMiAzMi4yIDkuMiAzMC44VjE1LjVDOS4yIDEyIDEyIDkuMiAxNS41IDkuMloiCiAgICBzdHJva2U9InVybCgjdGFnU2hpbmUpIgogICAgc3Ryb2tlLXdpZHRoPSIxLjUiCiAgLz4KICA8IS0tIENyaXNwIGNlbnRlcmVkIGRvbGxhciBlbWJsZW0gLS0+CiAgPHBhdGgKICAgIGQ9Ik0zNCAyMy41VjQ0LjVNMzguOCAyOC4zQzM4LjQgMjYuNSAzNi42IDI1LjQgMzQgMjUuNEMzMS4yIDI1LjQgMjkuMyAyNi44IDI5LjMgMjguOEMyOS4zIDMxIDMxLjEgMzIgMzQuMSAzMi43QzM3LjIgMzMuNCAzOS4yIDM0LjUgMzkuMiAzNy4xQzM5LjIgMzkuNCAzNy4xIDQxLjEgMzQgNDEuMUMzMS4xIDQxLjEgMjkuMiAzOS44IDI4LjggMzcuOSIKICAgIHN0cm9rZT0iI0ZGRkZGRiIKICAgIHN0cm9rZS13aWR0aD0iMy4yIgogICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogICAgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIKICAvPgo8L3N2Zz4K",
+    "summary": {
+      "zh": "页面插件：按模型聚合展示 models.dev 公价、渠道价格与真实用量；页面里改的价格由插件自带的宿主部分自动写入 NovaDesk，无需再跑命令",
+      "en": "Page plugin with its own host part: models.dev list prices and real usage grouped by model; a price saved in the page is applied to NovaDesk automatically"
+    },
+    "page": {
+      "title": "价格",
+      "titles": {
+        "zh": "价格",
+        "zh-CN": "价格",
+        "zh-TW": "價格",
+        "en": "Prices",
+        "ja": "価格",
+        "de": "Preise"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": [
+      "usage:summary",
+      "usage:day"
+    ]
+  },
+  "files": [
+    "bin/novadesk-models-price.js",
+    "apply-options.js",
+    "matcher.js",
+    "page-data.js",
+    "server.js",
+    "check.js",
+    "public",
+    "docs",
+    "README.md",
+    "page/index.html",
+    "page/app.js",
+    "page/i18n.js",
+    "page/icons.js",
+    "page/icon.svg",
+    "page/style.css",
+    "page/theme-boot.js",
+    "page/icons",
+    "index.js",
+    "page-worker.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zrtzrt/novadesk-models-price.git"
+  },
+  "homepage": "https://github.com/zrtzrt/novadesk-models-price#readme",
+  "bugs": {
+    "url": "https://github.com/zrtzrt/novadesk-models-price/issues"
+  },
+  "kind": "page"
+}

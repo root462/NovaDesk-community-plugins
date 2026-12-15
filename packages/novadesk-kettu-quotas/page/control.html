@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaDesk · Kettu用量额度同步</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#1b1b1f);--fg:light-dark(#232638,#f2f3fa);--muted:light-dark(#62697f,#acb0c2);--line:light-dark(#e1e4ee,#34343c);--panel:light-dark(#fff,#242429);--base:light-dark(#fafbfe,#202025);--chip:light-dark(#eef0f6,#2e2e36);--accent:light-dark(#475acb,#b1bcff);--tint:light-dark(#eff1ff,#30314c);--green:light-dark(#10714e,#71dfad);--good:light-dark(#e4f6ee,#1c3a30);--bad:light-dark(#aa3e26,#ffa58e)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1280px;padding:23px 28px 42px;margin:auto}
+h1,h2,p{margin:0}h1{font-size:21px}h2{font-size:16px}small,p,summary,footer{color:var(--muted)}small{font-size:13px}
+header,section,.row,.tools,.title,.grouphead,.account,.modes,.chips{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row,.grouphead{justify-content:space-between}header{margin-bottom:16px}
+section{margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:block}
+button,select,input{font:inherit;color:inherit;background:var(--base);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:34px}button,select,summary,label{cursor:pointer}
+button:hover:enabled{border-color:var(--accent)}button:disabled{opacity:.52;cursor:default}button.primary{background:var(--tint);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 54%,var(--line));font-weight:600}
+input[type=checkbox]{accent-color:var(--accent);min-height:0;width:16px;height:16px;margin:0;flex:none}label{display:inline-flex;align-items:center;gap:8px}input[type=number]{width:90px}
+.running,.badge,.tag,.pill{border-radius:6px;padding:3px 8px;font-size:13px;background:var(--chip)}.running{border-radius:30px;padding:6px 12px;background:var(--panel);border:1px solid var(--line)}
+.running:before{content:'';display:inline-block;width:9px;height:9px;border-radius:100%;background:var(--green);margin-right:7px}
+.running.waiting:before{background:var(--accent)}
+.green,.badge{color:var(--green)}.badge{background:var(--good);font-weight:600}.bad{color:var(--bad)}.bad:before{background:var(--bad)}
+#details{margin-top:10px}summary{user-select:none}details p{margin-top:7px;overflow-wrap:anywhere}
+.modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:13px 0 9px}.modes button{text-align:left;border-radius:11px;padding:12px;align-self:stretch}.modes b{display:block;font-size:15px;margin-bottom:3px}.modes .badge{float:right;font-size:11px}.modes button[aria-pressed=true],.tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--tint)}
+#strategy{color:var(--accent);font-size:13px}#advanced{margin-top:14px;border-top:1px solid var(--line);padding-top:13px}#advanced small{float:right}.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:15px 0}.settings .tools{gap:6px}.settings label{flex-wrap:wrap}
+.tabs,.tabs button{background:var(--chip);border-radius:9px}.tabs{display:inline-flex;padding:3px}.tabs button{border:0;min-height:28px;padding:2px 12px;color:var(--muted)}
+#quick{margin:13px 0}.tools.short{gap:6px}.short button{padding:3px 10px;min-height:29px}
+.vendor{margin-top:11px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--base)}
+.grouphead,.account{padding:11px 15px}.grouphead{font-size:15px}.account{border-top:1px solid var(--line);padding-left:38px}
+.account label,.account .who{flex:0 1 34%;min-width:150px;overflow-wrap:anywhere}.account small{display:block;font-size:12px}.plan{padding-left:15px;background:var(--panel)}.plan label{flex:0 1 auto;min-width:100px}
+.chips{flex:1 1 250px;gap:6px}.pill{font:13px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.pill span{color:var(--muted)}.pill strong{font-weight:600}.collapse{min-height:28px;padding:2px 9px}
+#message{position:sticky;top:8px;z-index:1;box-shadow:0 4px 18px #0001;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 14px}
+footer{font-size:13px}.tiny{font-size:12px}#others summary{color:var(--fg);font-size:16px;font-weight:600}#others summary small{float:right}#otherList .account{padding-left:15px}
+@media(max-width:980px){.modes{grid-template-columns:repeat(3,1fr)}.settings{grid-template-columns:1fr}}
+@media(max-width:650px){main{padding:16px 10px}section{padding:13px}.modes{grid-template-columns:1fr 1fr}.account{padding:10px 12px}.account label,.account .who{flex-basis:100%}#advanced small{display:none}.chips{flex-basis:100%}h1{font-size:19px}}
+#usagePanel [hidden]{display:none}
+.quotaGroup{margin-top:16px}.quotaGroup+.quotaGroup{padding-top:18px;border-top:1px solid var(--line)}.quotaGroup h3{margin:0;font-size:15px}
+#cacheForm{margin:12px 0 4px}
+#cacheForm input{width:96px}
+#syncInfo{margin-bottom:12px;font-size:13px}
+#usagePanel .modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#usagePanel .modes strong{display:block;font-size:22px;line-height:1.5;font-weight:650;overflow-wrap:anywhere}
+#usagePanel .modes button{min-width:0}#usagePanel .modes small{display:block}
+#usagePanel .tabs{flex-wrap:wrap}
+#usageDevices{margin-top:14px;max-width:100%}
+#usageDevices button{overflow-wrap:anywhere;white-space:normal}
+#usageDevices small{display:block;font-size:12px;color:inherit}
+#remoteSummary{margin:14px 0}
+.remoteModel{display:grid;grid-template-columns:minmax(100px,1fr) 2fr auto;align-items:center;gap:12px;margin:10px 0;font-size:13px;overflow-wrap:anywhere}
+.remoteModel span{min-width:0}
+.remoteModel .track{display:flex;background:var(--chip);height:10px;border-radius:4px;overflow:hidden}
+.track i{background:#7885ed}.track i.extra{background:#27b48c}
+.phoneOptions{margin:14px 0 10px;display:flex;flex-wrap:wrap;gap:10px}
+.phoneOptions>div{flex:1 1 250px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--base)}
+.phoneOptions small{display:block;margin-top:4px}
+#usageMeta,#usageNote{font-size:13px;margin:6px 0}
+#usageTrend{height:102px;display:flex;align-items:flex-end;gap:clamp(1px,.35vw,5px);border-bottom:1px solid var(--line);margin-top:10px;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 50%}
+#usageTrend .bar{display:flex;flex:1;height:100%;flex-direction:column-reverse;align-items:stretch;justify-content:flex-start}
+#usageTrend .bar:hover{background:var(--chip)}
+#usageTrend i{display:block;background:#7885ed;border-radius:2px 2px 0 0}
+#usageTrend i.gateway{background:#27b48c}
+#usageAxis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:3px}
+#usagePanel .key:before{content:'';display:inline-block;background:#7885ed;width:8px;height:8px;border-radius:3px;margin-right:5px}
+#usagePanel .key:last-child:before{background:#27b48c}
+#usagePanel .scroll{overflow:auto;max-height:320px}
+#usagePanel table{width:100%;border-collapse:collapse;font-size:13px}
+#usagePanel td,#usagePanel th{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#usagePanel th{font-weight:500;color:var(--muted);position:sticky;top:0;background:var(--panel)}
+#usagePanel td:first-child,#usagePanel th:first-child{text-align:left;padding-left:0}
+#usagePanel td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:110px}
+#usagePanel .feeToggle{color:var(--accent);min-height:0;padding:0;border:0;background:transparent}
+.feeToggle:after{content:' ▾'}.feeToggle[aria-expanded=true]:after{content:' ▴'}
+.feeList{display:flex;gap:10px 24px;flex-wrap:wrap;background:var(--base);border-radius:8px;padding:10px 12px}
+#usagePanel .subrow{margin-top:15px}
+#usagePanel details{margin-top:10px}
+@media(max-width:700px){#usagePanel .modes{grid-template-columns:1fr}#usagePanel .modes strong{font-size:18px}#usagePanel .modes button{padding:8px 12px}}
+</style></head>
+<body><main>
+<header><div><h1>NovaDesk · Kettu用量额度同步</h1><p>v0.5.9</p></div>
+<div class="tools"><span class="running waiting" id="status" role="status">正在读取 NovaDesk…</span><button id="refresh">刷新</button></div></header>
+<div id="message" role="status" hidden></div>
+<section><div class="row"><div class="title"><h2>连接</h2><span id="connection">正在检查 Kettu…</span></div>
+<div class="tools"><button class="primary" id="install" disabled>同步到 Kettu</button><button id="restore" disabled>移除</button></div></div>
+<p class="tiny" id="reconnect" role="status"></p>
+<div id="trialBox" hidden>
+<p><b>单次兼容</b>　此构建尚未验证，接入可能导致 Kettu 无法启动。请先从托盘完全退出 Kettu。结构检查通过后，需在 Windows 窗口确认才会备份并修改 app.asar。若运行异常，请退出 Kettu 并点「移除」还原。</p>
+<div class="tools"><button type="button" id="tryBuild" disabled>尝试兼容新版本</button><small>仅限本次操作，不保存授权，不自动重试</small></div>
+</div>
+<div class="tools" role="group" aria-label="用量与额度同步间隔" id="cacheForm">
+<label for="syncSeconds">用量与额度同步间隔</label>
+<input id="syncSeconds" type="number" min="1" max="86400" step="1" required value="15" aria-describedby="cacheHelp"> 秒
+<button type="button" id="cacheApply" class="primary" disabled>保存</button>
+<button type="button" id="cacheReset" disabled>恢复默认</button>
+<small id="cacheHelp" role="status">1–86400 秒，默认 15 秒</small>
+</div>
+<p id="syncInfo"></p>
+<div class="title"><b>Kettu App (Android)</b><small>两项默认关闭。项目名称随用量一起同步。</small></div>
+<div class="phoneOptions">
+<div><label><input type="checkbox" id="android" disabled>同步套餐额度</label><small id="phoneStatus"></small></div>
+<div><label><input type="checkbox" id="androidUsage" disabled>同步用量</label><small id="phoneUsageStatus" role="status"></small></div>
+</div>
+<p class="tiny" id="phoneHelp" hidden></p>
+<p class="tiny">所有已配对的 Android 设备都能接收所选数据。额度会遮挡邮箱，别名可能可见。用量包括整个网关的模型、Token、请求、缓存和费用汇总，含远端及未归属调用。Windows Kettu 0.1.69、0.1.70、0.1.71 和 0.1.72 还会同步已匹配的本机和远端项目目录名，不额外发送完整路径。手机选择「全部」并刷新可查看项目分布。</p>
+<details id="details"><summary>接入说明与本机路径</summary>
+<p id="location"></p><p>首次接入或升级适配时，请完全退出 Kettu。只有在 Windows 确认窗口中选择「是」才会备份并修改 app.asar，包括用量页和设备会话模块。取消或超时后可手动接入。显示「已接入」后打开 Kettu，在「用量 → 套餐限额」查看。移除时会还原原版文件，之后不会自动重新接入。</p>
+<p>插件检查 Windows Kettu 更新，只对已验证 SHA-256 的构建自动提示接入。其他可识别构建可手动尝试一次兼容。不同构建单独备份，请勿跨版本还原。可在插件选项中设置 kettuDir。插件不会自动关闭 Kettu。</p></details></section>
+<section id="usagePanel">
+<div class="row"><div class="title"><h2>用量同步</h2><small id="usageStatus" role="status"></small></div>
+<div class="tabs" id="usageRange" aria-label="统计时间"><button data-range="1" aria-pressed="true">今日</button><button data-range="7">7 天</button><button data-range="30">30 天</button><button data-range="90">90 天</button></div></div>
+<p class="tiny">读取本机网关日志、Kettu 用量库、接入配置和配对电脑信息。自动对照本机用量，通过 Kettu 的配对连接读取在线电脑的模型汇总。仅在本机暂存，不写入 Kettu 用量数据库。</p>
+<div class="tools subrow"><label>Kettu 图表数据源<select id="chartMode">
+<option value="smart">智能合并</option><option value="native">仅 Kettu</option><option value="novadesk">仅 NovaDesk</option>
+</select></label><small id="chartState" role="status"></small></div>
+<div id="usageBody" hidden>
+<div class="tabs" id="usageDevices" aria-label="电脑范围" hidden></div>
+<p class="tiny" id="routeHint"></p>
+<p class="tiny" id="chartHint"></p>
+<p class="tiny" id="scopeHint"></p>
+<div class="row subrow"><b id="scopeTitle">用量对照</b><small>电脑和卡片仅切换预览，不改变 Kettu 的筛选</small></div>
+<div class="modes" id="usageViews" aria-label="对照视图">
+<button data-view="smart"><b>智能合并</b><strong></strong><small></small></button>
+<button data-view="native"><b>仅 Kettu</b><strong></strong><small></small></button>
+<button data-view="novadesk"><b>仅 NovaDesk</b><strong></strong><small></small></button>
+</div>
+<p id="usageMeta"></p>
+<div id="remoteSummary" hidden></div>
+<div id="timeChart"><div class="row subrow"><b id="usagePeriod"></b><div class="tools"><small class="key" id="keyNative">Kettu</small><small class="key" id="keyGateway">NovaDesk 补入</small></div></div>
+<div id="usageTrend" role="img"></div><div id="usageAxis"></div></div>
+<div class="row subrow"><b>用量明细</b><div class="tabs" id="usageBreakdown"><button data-break="model">按模型</button><button data-break="match">去重对照</button></div></div>
+<div class="scroll"><table><thead id="usageHead"></thead><tbody id="usageRows"></tbody></table></div>
+<p id="usageNote"></p>
+<details><summary>统计口径和去重规则</summary>
+<p>Windows Kettu 0.1.68、0.1.69、0.1.70、0.1.71 和 0.1.72 的「明细 → 项目」按调用对应的会话归类。同一模型可以分别计入多个项目。远程项目需要能匹配到已加载的远程会话，无法确认的调用保留在「无项目」。</p>
+<p>Windows Kettu 0.1.68、0.1.69、0.1.70、0.1.71 及其配对的 Android 客户端按实际智能体展示用量。插件先核对 Kettu 会话和调用轮次，再参考网关记录的客户端。缺少可靠标识时归入「未识别客户端」，不会根据模型或供应商猜测来源。</p>
+<p>桌面图表已验证 Windows Kettu 0.1.67、0.1.68、0.1.69、0.1.70、0.1.71 和 0.1.72 指定构建，单次兼容不保证所有功能正常。Kettu 中选择「这台电脑」或远程电脑时，只采用对应电脑的网关调用。「全部电脑」使用网关总量并保留各电脑独有记录。已加载的远程会话按电脑、智能体、模型及日期逐项估算重叠。远程会话缺失、标识冲突或跨日时可能出现误差。</p>
+<p>同名模型跨供应商合计显示，费用按模型统一估算。按项目筛选或仅查看 Kettu 会话时保留原生用量。所选电脑正在汇总外部日志时，智能合并可能暂停补入。Kettu 导出可能包含所选统计。</p>
+<p>智能合并先核对同一天、同一会话、模型和轮次的网关调用，再参考智能体和接入地址。默认地址只能辅助判断，不能证明历史请求的来源。配置变更前的调用依赖日志，证据冲突或记录不完整时按同类 Token 估算重叠。跨日或一轮内切换来源可能产生误差。</p>
+<p>仅 NovaDesk 包含成功且有用量的网关调用，含辅助调用。远程电脑的「仅 Kettu」和「智能合并」采用 Kettu 传回的模型汇总，未提供分时及费用明细。三种视图按同一份本机价格表估算，点击模型费用可查看分项。缺少单价时沿用已有金额，其余标为未计价。按本机时区统计，悬停柱形可查看数值。</p></details>
+</div></section>
+<section id="quotaPanel"><h2>额度同步</h2><div class="quotaGroup"><h3>显示方式</h3><div class="modes" id="modes">
+<button data-mode="auto"><b>智能</b><small id="autoHint">按厂商账号数切换</small></button>
+<button data-mode="pooled"><b>合并</b><small>同套餐合成一张卡片</small></button>
+<button data-mode="accounts"><b>逐个</b><small>每个账号单独显示</small></button>
+<button data-mode="active"><b>仅在用</b><small>只显示标记为在用的账号</small></button>
+<button data-mode="both"><span class="badge">默认</span><b>账号与汇总</b><small>逐个显示并附加汇总</small></button>
+</div><p id="strategy"></p>
+<details id="advanced"><summary><small id="settingsInfo"></small>高级设置</summary>
+<div class="settings">
+<div class="tools"><label>合并后重置时间<select id="reset"><option value="aligned">仅同步重置时显示</option><option value="latest">最晚（全部重置）</option><option value="earliest">最早</option><option value="average">平均</option></select></label></div>
+<div class="tools"><label>重置分组窗口<input id="span" type="number" min="0" step="1"></label><select id="unit" aria-label="分组时间单位"><option value="60">分</option><option value="1">秒</option></select></div>
+<div class="tools short"><label>智能合并阈值<input type="number" id="threshold" min="1" max="50"></label>
+<button data-limit="2">2</button><button data-limit="4">4</button><button data-limit="6">6</button><button data-limit="8">8</button></div>
+<div class="tools"><label><input type="checkbox" id="includeNew">新账号自动同步</label><label><input type="checkbox" id="mask">隐藏部分邮箱</label></div>
+<div class="tools"><label><input type="checkbox" id="keptOnly">只用已读额度</label><label><input type="checkbox" id="balances">同步 API 余额</label></div>
+<small id="endpoint"></small>
+</div><p class="tiny">开启「只用已读额度」后，按「连接」中设置的间隔同步 NovaDesk 缓存。关闭后按同一间隔主动请求最新额度，实际更新频率取决于 NovaDesk 和厂商限制。点击「刷新」可立即请求一次。</p>
+<p class="tiny">分组窗口只影响预览中的分批重置。最早和平均时间不代表全部恢复。</p>
+</details></div>
+<div class="quotaGroup"><div class="row"><div class="title"><h3>账号</h3><div class="tabs"><button id="vendor">按厂商</button><button id="model">按模型</button></div></div><small id="count"></small></div>
+<p class="tiny">以下为去重前的同步范围。同一账号优先显示 Kettu 有效的原生额度，单独保留多账号汇总。</p>
+<div class="tools short" id="quick"><button data-pick="all">全选</button><button data-pick="main">主力套餐</button><button data-pick="active">在用</button><button data-pick="none">清空</button></div>
+<div id="grid"></div></div>
+<div class="quotaGroup" id="extra"><details id="others"><summary><small id="otherCount"></small>其他厂商与 API 余额</summary><div id="otherList"></div></details></div></section>
+<footer id="foot">保留 Kettu 原有账号，汇总卡单独计数。</footer>
+</main>
+<script nonce="__NONCE__" data-ui-token="__TOKEN__" src="control.js"></script></body></html>

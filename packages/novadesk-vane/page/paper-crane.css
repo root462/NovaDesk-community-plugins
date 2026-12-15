@@ -1,0 +1,47 @@
+/* The folds rotate around a fixed base. The two wings project to opposite sides. */
+.hub .paper-bird,[data-look-bird=paper] .hub .flight-bird {display:none}
+[data-look-bird=paper] #chart .gateway .hub-visual .hub {inset:calc(6% + var(--node-padding,0px))}
+[data-look-bird=paper] .hub .paper-bird {display:block;width:100%;height:100%}
+.mini-hub[data-bird=paper] .paper-bird {width:88%;height:88%}
+:is(.mini-hub[data-bird=paper],.hub) .paper-bird {
+  overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 2px #12203647) drop-shadow(0 5px 6px #0c193523);
+}
+[data-theme=light] :is(.mini-hub[data-bird=paper],.hub) .paper-bird {filter:drop-shadow(0 1px 1px #1b294656) drop-shadow(0 4px 4px #17264042)}
+.paper-bird .crane-shade {opacity:.035}
+.paper-bird .crane-lift {transform-origin:102px 110px}
+.paper-bird .crane-tail {transform-origin:83px 110px}
+.paper-bird .crane-far {transform-origin:100px 111px}
+.paper-bird .crane-near {transform-origin:100px 113px}
+@keyframes crane-lift {
+  0%,100% {transform:translateY(2px) rotate(1deg)}
+  51% {transform:translateY(-4px) rotate(-2deg)}
+}
+@keyframes crane-tail {
+  0%,100% {transform:rotate(5deg)}
+  45% {transform:rotate(-10deg)}
+  85% {transform:rotate(6deg)}
+}
+@keyframes crane-far {
+  0%,100% {transform:skewX(0deg) scaleY(1)}
+  44% {transform:skewX(24deg) scaleY(.52)}
+  83% {transform:skewX(-3deg) scaleY(1.01)}
+}
+@keyframes crane-near {
+  0%,100% {transform:skewX(-14deg) scaleY(.44)}
+  44% {transform:skewX(23deg) scaleY(1.36)}
+  83% {transform:skewX(-16deg) scaleY(.38)}
+}
+@keyframes crane-light {0%,100% {opacity:.04}44% {opacity:.15}83% {opacity:0}}
+@keyframes crane-shadow {0%,100% {opacity:.52}44% {opacity:1}83% {opacity:.4}}
+@media(prefers-reduced-motion:no-preference){
+  :is(.is-playing,[data-look-bird=paper] #chart) .paper-bird {
+    --fold-beat:calc(2.6s / var(--paper-rate,1));
+    .crane-lift {animation:crane-lift var(--fold-beat) ease-in-out infinite}
+    .crane-tail {animation:crane-tail var(--fold-beat) ease-in-out calc(-.83 * var(--fold-beat)) infinite}
+    .crane-far {animation:crane-far var(--fold-beat) ease-in-out infinite}
+    .crane-near {animation:crane-near var(--fold-beat) ease-in-out infinite}
+    .crane-shade {animation:crane-light var(--fold-beat) ease-in-out infinite}
+    .crane-shadow {animation:crane-shadow var(--fold-beat) ease-in-out infinite}
+  }
+  [data-look-bird=paper] #chart:is([data-motion=off],[data-flight=offline]) .paper-bird * {animation-play-state:paused}
+}

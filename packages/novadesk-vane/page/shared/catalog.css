@@ -1,0 +1,22 @@
+.catalog-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.catalog-controls :is(select,input), .vane-icon-url input {
+  min-width: 0; min-height: 30px; padding: 4px 8px;
+  border: 1px solid var(--tool-rim, var(--pr-border, #7f95a05c)); border-radius: 7px;
+  background: var(--panel2, var(--pr-surface)); color: inherit; font: inherit;
+}
+.catalog-controls input { flex: 1 1 100px; }
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(62px,100%),1fr)); gap: 5px; }
+.catalog-tile {
+  display: grid; align-content: center; justify-items: center; gap: 4px;
+  min-height: 52px; min-width: 0; padding: 5px 2px;
+  font-size: 10px; line-height: 1.2; text-align: center;
+}
+.catalog-tile img { width: 22px; height: 22px; object-fit: contain; }
+.catalog-tile span { max-width: 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+/* Single-color marks need the same contrast in the library, routes and settings. */
+:is([data-theme='dark'], .icon-topic) img:is([src$='/opencode.svg'], [src$='/voyage-color.svg'], [src^='icons/library/']:not([src$='-color.svg'])) {
+  filter: brightness(0) invert(.9);
+}
+[data-theme='dark'] .node-figure img:is([src$='/opencode.svg'], [src$='/voyage-color.svg'], [src^='icons/library/']:not([src$='-color.svg'])) {
+  filter: brightness(0) invert(.9) drop-shadow(0 0 var(--glow-radius) color-mix(in srgb, var(--glow-color) var(--glow-strength), transparent));
+}

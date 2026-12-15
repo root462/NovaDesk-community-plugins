@@ -1,0 +1,46 @@
+/* Shared action buttons. Tabs, menus and select triggers own their interaction styles. */
+button.vane-button {
+  --button-ink: var(--text);
+  --button-border: var(--settings-line, var(--soft-stroke));
+  --button-fill: transparent;
+  box-sizing: border-box;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vane-gap-xs);
+  min-height: var(--vane-control-min);
+  padding: 4px var(--vane-gap-md);
+  border: 1px solid var(--button-border);
+  border-radius: var(--vane-radius-control);
+  color: var(--button-ink);
+  background: var(--button-fill);
+  font: inherit;
+  font-size: var(--vane-type-control);
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+button.vane-button[data-tone='primary'] { --button-ink: var(--accent); font-weight: 600; }
+button.vane-button[data-tone='warn'] { --button-ink: var(--status-warn, light-dark(#865325, #edc898)); }
+button.vane-button:is([data-tone='primary'], [data-tone='warn']) {
+  --button-border: color-mix(in srgb, var(--button-ink) 45%, transparent);
+  --button-fill: color-mix(in srgb, var(--button-ink) 9%, transparent);
+}
+button.vane-button.vane-button-icon {
+  flex: none;
+  width: var(--vane-control-min);
+  height: var(--vane-control-min);
+  padding: 0;
+  border-radius: 50%;
+}
+.vane-button-icon svg { width: 16px; height: 16px; }
+.appbar-actions .vane-button-icon { --button-border: transparent; }
+button.vane-button:hover:not(:disabled), button.vane-button:active:not(:disabled) {
+  color: var(--button-ink);
+  border-color: var(--button-ink);
+  background: color-mix(in srgb, var(--button-ink) 13%, transparent);
+}
+button.vane-button:active:not(:disabled) { background: color-mix(in srgb, var(--button-ink) 21%, transparent); }
+button.vane-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.vane-button:disabled { opacity: .45; cursor: default; }

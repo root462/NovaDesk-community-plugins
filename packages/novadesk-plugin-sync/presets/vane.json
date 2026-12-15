@@ -1,0 +1,56 @@
+{
+  "package": "novadesk-vane",
+  "name": "Vane",
+  "supportedSince": "2026-12-09",
+  "projectUrl": "https://github.com/gzers/ezio-novadesk-plugins/tree/main/plugins/page-vane",
+  "resources": [
+    {
+      "id": "vane",
+      "name": "Vane",
+      "scope": "同步外观设置、绑定关系及自定义图标。",
+      "delivery": "files",
+      "verification": "双配置档通过 Vane 校验器恢复并验证还原",
+      "sourceIds": [
+        "config",
+        "icons"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "verifiedWith": "0.4.6",
+  "adapter": "vane-backup",
+  "root": {
+    "type": "profile",
+    "relative": "vane"
+  },
+  "scope": "同步 Vane 外观、图标资源与绑定关系。",
+  "restore": "通过 Vane 的备份校验和导入接口恢复配置与引用资源。",
+  "excludes": [
+    "服务密钥",
+    "WebDAV 凭据",
+    "写锁与运行缓存"
+  ],
+  "sources": [
+    {
+      "id": "config",
+      "file": "config.json",
+      "scope": "外观设置与绑定关系",
+      "kind": "file",
+      "include": [
+        "displays",
+        "appearance",
+        "iconLibrary",
+        "bindings"
+      ]
+    },
+    {
+      "id": "icons",
+      "file": "blobs",
+      "scope": "图标库和外观配置引用的内容寻址资源",
+      "kind": "directory",
+      "include": [
+        "blobs/sha256/<digest>"
+      ]
+    }
+  ]
+}

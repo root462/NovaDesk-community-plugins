@@ -1,0 +1,123 @@
+/* Focus changes the field's strength independently of its shared orbit clock. */
+@property --field-strength {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: .94;
+}
+.stage-optics {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent 1%, #000 5%, #000 95%, transparent 99%),
+    linear-gradient(to bottom, transparent 1%, #000 5%, #000 95%, transparent 99%);
+  mask-composite: intersect;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  --field-strength: .94;
+  --water: 70 181 173;
+  --dusk: 134 119 201;
+  --dawn: 190 124 152;
+  --glass: #8cc9c3;
+  --mesh: 153 185 203;
+  --cloud-light: .60;
+  --cast-light: .66;
+  --cast-soft: .64;
+  --orbital-x: clamp(39px, 9.6cqw, 140px);
+  --orbital-y: clamp(37px, 6.7cqw, 97px);
+  --cloud-width: clamp(146px, 33cqw, 482px);
+  --cloud-height: clamp(121px, 23cqw, 349px);
+  opacity: calc(var(--field-strength) * (1 - .58 * var(--flight-calm, 0) - .15 * var(--flight-trace-lost, 0)));
+  transition: --field-strength 320ms cubic-bezier(.30, 0, .25, 1);
+}
+/* Only provenance-free texture fades across the full plane. Each light fades locally. */
+.optic-grain {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgb(var(--mesh) / .17) .65px, transparent 1.1px) center / clamp(13px,1.42cqw,23px) clamp(13px,1.42cqw,23px);
+  mask-image: radial-gradient(ellipse 40% 44% at 50% 50%, #000a 15%, #0007 48%, transparent 89%);
+}
+#orbital-field, #node-lights .node-light {
+  position: absolute;
+  left: 0; top: 0;
+  width: 0; height: 0;
+}
+#orbital-field { --orbit-phase: 0rad; visibility: hidden; }
+#orbital-field[style] { visibility: visible; }
+.orbit-cloud {
+  position: absolute;
+  width: calc(var(--cloud-width) * var(--spread));
+  height: calc(var(--cloud-height) * var(--spread));
+  left: 0; top: 0;
+  --angle: calc(var(--orbit-phase) + var(--lag));
+  --scale: calc(1 + .16 * sin(var(--orbit-phase) * 2 + var(--lag)));
+  transform: translate(-50%, -50%)
+    translate(calc(cos(var(--angle)) * var(--orbital-x)), calc(sin(var(--angle)) * var(--orbital-y)))
+    rotate(calc(var(--orbit-phase) * var(--spin) + var(--tilt))) scale(var(--scale));
+  opacity: calc(.76 + .16 * sin(var(--orbit-phase) * 2 + var(--lag)));
+  background:
+    radial-gradient(ellipse 48% 43% at 47% 48%, rgb(var(--cloud-ink) / var(--cloud-light)) 0%, rgb(var(--cloud-ink) / calc(var(--cloud-light) * .68)) 32%, rgb(var(--cloud-ink) / calc(var(--cloud-light) * .19)) 66%, transparent 100%),
+    radial-gradient(ellipse 28% 32% at 64% 55%, rgb(var(--cloud-ink) / calc(var(--cloud-light) * .33)), transparent 100%);
+}
+.cloud-tide { --cloud-ink: var(--water); --lag: 158deg; --tilt: -22deg; --spin: 1.35; --spread: 1.05; }
+.cloud-dusk { --cloud-ink: var(--dusk); --lag: 278deg; --tilt: 33deg; --spin: -1.06; --spread: .93; }
+.cloud-dawn { --cloud-ink: var(--dawn); --lag: 398deg; --tilt: -8deg; --spin: 1.72; --spread: 1; }
+#node-lights { position: absolute; inset: 0; }
+.node-light { --source-size: 46px; --node-color: var(--glass); --cast-offset: .09; }
+.node-light, .node-light::before, .node-light::after { transition: opacity 260ms cubic-bezier(.30, 0, .25, 1); }
+.node-light.is-dim { opacity: .37; }
+.node-light.is-active { --cast-light: .85; --cast-soft: .75; }
+.node-light::before, .node-light::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 0;
+  border-radius: 50%;
+}
+.node-light::before {
+  width: clamp(110px, calc(var(--source-size) * 3.75), 28cqw);
+  height: calc(var(--source-size) * 2.85);
+  transform: translate(-50%,-50%) translate(calc(var(--source-size) * var(--cast-offset)), calc(var(--source-size) * .20));
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--node-color) 41%, transparent), color-mix(in srgb, var(--node-color) 19%, transparent) 42%, color-mix(in srgb, var(--node-color) 4%, transparent) 72%, transparent 100%);
+  opacity: var(--cast-soft);
+}
+.node-light::after {
+  width: clamp(79px, calc(var(--source-size) * 2.12), 23cqw);
+  height: calc(var(--source-size) * 1.68);
+  transform: translate(-50%,-50%) translate(calc(var(--source-size) * var(--cast-offset)), calc(var(--source-size) * .26));
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--node-color) 67%, transparent), color-mix(in srgb, var(--node-color) 31%, transparent) 51%, transparent 100%);
+  opacity: var(--cast-light);
+}
+.node-light[data-light='gateway'] { --cast-offset: 0; --cast-soft: .52; --cast-light: .52; }
+.node-light[data-light='gateway']::before { width: calc(var(--source-size) * 2.78); height: calc(var(--source-size) * 2.0); transform: translate(-50%, -50%) translateY(calc(var(--source-size) * .02)); }
+.node-light[data-light='gateway']::after { width: calc(var(--source-size) * 1.81); height: calc(var(--source-size) * 1.46); transform: translate(-50%, -50%) translateY(calc(var(--source-size) * .05)); }
+[data-theme='light'] .stage-optics {
+  --water: 75 154 158;
+  --dusk: 132 116 177;
+  --dawn: 180 120 143;
+  --glass: #379c97;
+  --mesh: 45 80 113;
+  --field-strength: .91;
+  --cloud-light: .53;
+  --cast-light: .61;
+  --cast-soft: .61;
+}
+.map-field .plot .node-sub { color: color-mix(in srgb, var(--muted) 49%, var(--text)); }
+.map-field .hub-sub { color: color-mix(in srgb, var(--text) 81%, var(--muted)); }
+#chart:not([data-inspect='overview']) .stage-optics { --field-strength: .78; }
+#chart[data-motion='off'] .stage-optics, #chart[data-motion='off'] .node-light,
+#chart[data-motion='off'] .node-light::before, #chart[data-motion='off'] .node-light::after { transition-duration: 0s; }
+@media (max-aspect-ratio: 4/5) {
+  .stage-optics {
+    --orbital-x: clamp(35px, 9.8cqw, 106px);
+    --orbital-y: clamp(42px, 12cqw, 135px);
+    --cloud-width: clamp(145px, 41.5cqw, 460px);
+    --cloud-height: clamp(135px, 34cqw, 416px);
+  }
+}
+@container (max-width: 530px) {
+  .stage-optics { --cast-soft: .57; --cast-light: .59; }
+  .map-field .hub-sub { color: color-mix(in srgb, var(--text) 96%, var(--muted)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-optics, .node-light, .node-light::before, .node-light::after { transition-duration: 0s; }
+}

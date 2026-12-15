@@ -1,0 +1,93 @@
+/* Every stroke and front stays beneath the disk and the glass ports. */
+#plot #wires { z-index: 0; }
+#plot .nodes { z-index: 3; }
+#current-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  --current-color: var(--live-pulse);
+  color: var(--current-color);
+}
+#chart {
+  --river-active-color: #86c6de;
+  --river-active-tip: #94ead3;
+  --bank-reflection: .29;
+  --active-reflection: .46;
+  --cast-color: #6be3cc;
+  --near-cast: .42;
+  --far-cast: .28;
+}
+[data-theme='light'] #chart {
+  --river-active-color: #477a91;
+  --river-active-tip: #297b70;
+  --bank-reflection: .25;
+  --active-reflection: .36;
+  --cast-color: #008c89;
+  --near-cast: .32;
+  --far-cast: .23;
+}
+.river-reflection { stroke-opacity: var(--bank-reflection); }
+.river-reflection:is(.responding-reflection, .replay-reflection) { stroke-opacity: var(--active-reflection); }
+.light-pool { fill: url(#pool-paint); }
+.pool-far { opacity: var(--far-cast); }
+.pool-near { opacity: var(--near-cast); }
+.river-shadow {
+  stroke: #111825;
+  transform: translateY(.75px);
+  opacity: .5;
+}
+.river-glow {
+  filter: blur(2.25px);
+  opacity: .38;
+}
+.responding-edge .river-glow {
+  filter: blur(2.5px);
+  opacity: .6;
+}
+.current-thread {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 1.02;
+  transform: translateY(-.62px);
+  vector-effect: non-scaling-stroke;
+}
+.responding-thread { stroke-width: 1.24; transform: translateY(-.62px); }
+[data-theme='light'] .responding-edge .river-glow { opacity: .36; filter: blur(1.9px); }
+[data-theme='light'] .responding-thread { stroke-width: 1px; }
+[data-theme='light'] .river-shadow { stroke: #516577; opacity: .19; }
+[data-theme='light'] .river-glow { opacity: .26; }
+.current-marker { color: var(--live-pulse); }
+[data-flight='replay'] #current-overlay { --current-color: var(--gold); }
+.current-marker.current-replay, .current-marker.current-result { color: var(--gold); }
+.current-marker .current-halo, .current-tracer .tracer-bloom { fill: url(#current-bloom); }
+.current-tracer { fill: color-mix(in srgb, currentColor 84%, var(--pulse-core)); }
+.current-marker .current-glass { fill: currentColor; opacity: .55; }
+.current-marker .current-core { fill: var(--pulse-core); }
+.current-marker:is(.current-replay, .current-result) .current-core { fill: currentColor; }
+.current-marker.live-pulse { filter: none; }
+.current-ribbon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.65;
+  stroke-linecap: round;
+  opacity: .38;
+  filter: blur(.55px);
+}
+.current-result .current-tail { display: none; }
+#flow-rate { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .current-marker, .travelling-light { display: none; }
+}
+
+.current-marker.dispatch-pulse { color: var(--gold); }
+.current-marker.dispatch-pulse .current-halo { fill: currentColor; opacity: .17; }
+.current-marker .port-bead, .current-marker.at-port :is(.packet-head,.current-tail) { display: none; }
+.current-marker.at-port .port-bead { display: block; }
+.dispatch-pool { fill: url(#dispatch-paint); }
+
+#chart[data-flight='live'][data-motion='on'] .mob-arrow[data-direction='return']::after { animation-direction: reverse; }
+.mob-arrow[data-direction='send']::after, .mob-arrow[data-direction='both']::after { display: none; }

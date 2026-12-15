@@ -1,0 +1,68 @@
+{
+  "name": "@vshulcz/novadesk-deja",
+  "version": "0.25.6",
+  "description": "Local MCP memory and project-scoped session history recall for Claude Code, Codex, Cursor, and other coding agents behind the NovaDesk gateway.",
+  "type": "module",
+  "files": [
+    "deja.hooks.mjs",
+    "deja.lib.mjs",
+    "docs/zh.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vshulcz/deja-vu.git",
+    "directory": "extensions/novadesk"
+  },
+  "homepage": "https://vshulcz.github.io/deja-vu/guide/switch-agents-without-losing-context.html",
+  "bugs": {
+    "url": "https://github.com/vshulcz/deja-vu/issues"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-gateway",
+    "deja-vu",
+    "memory",
+    "recall",
+    "session-history",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini-cli",
+    "opencode",
+    "hermes",
+    "claude",
+    "code",
+    "mcp",
+    "mcp-server",
+    "session",
+    "history",
+    "search"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vshulcz/deja-vu": "^0.25.6"
+  },
+  "novadesk": {
+    "hooks": "./deja.hooks.mjs",
+    "options": {
+      "requestTimeoutMs": 800,
+      "maxBytes": 4000,
+      "recallRemote": false,
+      "allowUnscoped": false
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/vshulcz/deja-vu"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@yi-agent/novadesk-agent-yi-agent",
+  "version": "0.3.0",
+  "description": "NovaDesk agent plugin: connect Yi Agent to NovaDesk's gateway.",
+  "type": "module",
+  "files": [
+    "yi-agent.agent.js",
+    "README.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "agent",
+    "yi-agent"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YichenGong/yi-agent.git",
+    "directory": "integrations/novadesk-agent-yi-agent"
+  },
+  "scripts": {
+    "test": "node --test tests/agent.test.mjs"
+  },
+  "novadesk": {
+    "name": "Yi Agent",
+    "summary": {
+      "en": "Connect Yi Agent to NovaDesk's gateway",
+      "zh": "将 Yi Agent 接入 NovaDesk 网关"
+    },
+    "agent": "./yi-agent.agent.js",
+    "icon": "https://raw.githubusercontent.com/YichenGong/yi-agent/main/integrations/novadesk-agent-yi-agent/icon.png"
+  }
+}

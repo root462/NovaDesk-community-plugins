@@ -1,0 +1,19 @@
+.theme-symbols { position: absolute; }
+.appbar-actions { display: flex; align-items: center; gap: var(--vane-gap-sm); }
+.appbar-actions .icon-button {
+  display: grid; place-items: center; width: var(--vane-control-min); height: var(--vane-control-min); padding: 0;
+  border: 1px solid var(--soft-stroke); border-radius: 50%;
+  background: var(--panel2); color: var(--soft);
+}
+.appbar-actions .icon-button:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 14%, var(--panel2)); }
+.appbar-actions svg { width: 16px; height: 16px; flex: none; }
+#theme-picker {
+  position: fixed; inset: auto; margin: 0; width: min(146px, calc(100vw - 16px));
+  padding: 4px; border: 1px solid var(--soft-stroke); border-radius: 14px;
+  color: var(--text); background: var(--panel); box-shadow: 0 7px 20px #0002;
+}
+#theme-picker button {
+  display: flex; width: 100%; align-items: center; gap: 8px; min-height: 32px;
+  padding: 4px 8px; border: 0; border-radius: 9px; color: var(--soft); background: transparent; text-align: start;
+}
+#theme-picker button:is(:hover, [aria-pressed='true']) { color: var(--text); background: color-mix(in srgb, var(--accent) 14%, var(--panel2)); }

@@ -1,0 +1,47 @@
+{
+  "name": "novadesk-comfyui-link",
+  "version": "0.2.0",
+  "license": "MIT",
+  "description": "Expose ComfyUI resources, native API workflow submission and image results to agents through NovaDesk.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/321sssrt-bit/novadesk-comfyui.git"
+  },
+  "homepage": "https://www.npmjs.com/package/novadesk-comfyui-link",
+  "type": "module",
+  "main": "./index.js",
+  "novadesk": {
+    "panels": [
+      {
+        "slot": "settings",
+        "title": "ComfyUI connections",
+        "titles": {
+          "zh": "ComfyUI 连接"
+        },
+        "file": "ui/settings.html"
+      }
+    ],
+    "icon": "data:image/png;base64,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"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "comfyui"
+  ],
+  "scripts": {
+    "test": "node --test index.test.js ui/settings.test.js"
+  },
+  "files": [
+    "index.js",
+    "ui/settings.html",
+    "ui/settings.js",
+    "ui/settings.css",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "assets/readme-hero.png",
+    "assets/icon.png"
+  ]
+}

@@ -1,0 +1,45 @@
+# Tomcat AI Agent for NovaDesk
+
+[中文](README.zh.md) · This is an **Agent** for NovaDesk, not a Tomcat plugin or a provider. It has no dependencies, install hook, proxy, watcher or account login. The repository copy can be installed locally; this does not require a marketplace listing.
+
+## Install, connect, and disconnect
+
+1. Use **Tomcat CLI 0.2.12 or later** and, for VS Code, **Tomcat extension 0.2.31 or later**. NovaDesk's two-file `startup` contract requires **NovaDesk 0.1.3008 or later**. The integration was tested before release on macOS 26.3.1 x86_64 with NovaDesk 0.1.5183 and VS Code 1.147.0. For older Tomcat versions without `models.d` support, see the manual alternative below.
+2. Start Tomcat once (CLI **or** VS Code) so `~/.tomcat` exists. An executable on PATH alone will not make the agent appear. Choose one way to install:
+   - **Browser (npm)**: Paste `novadesk://plugin?name=tomcat-novadesk-agent` into the address bar, allow the browser to open NovaDesk, then click **Install** on the plugin details page. The link does not install the plugin automatically.
+   - **Terminal (npm)**: Run `novadesk plugin add tomcat-novadesk-agent`.
+   - **Local checkout**: Run `novadesk plugin add ./tomcat-novadesk-plugin` from the repository root and keep the plugin directory in place.
+
+   Check that the plugin is enabled under **Plugins**. Installing it does not change Tomcat's default model.
+3. Open **Agents → Tomcat AI Agent** and select a gateway model. The equivalent command is `novadesk tomcat <gateway-model-id>` (do not add the local `novadesk/` prefix). The plugin gives Tomcat the full catalog, including routing groups, and NovaDesk sets `llm.default_model`. No edits to `models.toml` or `assets/.env` are needed.
+4. Start a new Tomcat conversation in the CLI or VS Code to use the selected model. In VS Code, use **New Session**; no Settings refresh or service restart is needed.
+5. Choose the Agent's default/disconnect option (`novadesk tomcat default`), or turn off/remove the plugin in Plugins. In the CLI use `novadesk plugin off <installed-spec>` / `novadesk plugin rm <installed-spec>` (spec from `novadesk plugins`). NovaDesk owns restoration, not a Tomcat cleanup job. A user pick outside `novadesk/` is kept. If you changed to another managed model inside Tomcat, restoration of the previous default is by value, not necessarily identical TOML formatting. Start a new conversation to use the restored default.
+
+**Scope:** same-machine loopback only. NovaDesk can write a LAN credential into a 0644 file; do not use this setup for LAN, WSL or remote gateways. `TOMCAT__LLM__DEFAULT_MODEL` still overrides the file. Explicit session/utility/vision/compaction/role choices are not rewritten. If they reference a removed entry, choose a different model; disconnect does not erase those settings. A custom `storage.work_dir` is not automatically supported: keep the default or, after inspecting both directories, link `<work_dir>/models.d` to `~/.tomcat/models.d` without replacing existing data.
+
+## What is written
+
+Only NovaDesk writes `~/.tomcat/models.d/novadesk.json` and the startup key. For example (credential redacted):
+
+```json
+{"provider":"novadesk","api":"openai","base_url":"http://127.0.0.1:3425/v1","api_key":"[redacted]","models":[{"id":"novadesk/fixture-a/vendor/alpha","model_name":"fixture-a/vendor/alpha"}]}
+```
+
+An empty `{}` after disconnect contributes no entries and produces no warning. For any external producer Tomcat reads sorted `<work_dir>/models.d/*.json` after built-ins and `models.toml`; duplicates lose, malformed fragments/rows produce diagnostics, and keys stay out of model views. Do not put connection fields in individual rows. `model_name` is the **gateway ID**, not the provider's final wire name. A model's upstream must support streaming/tools for those features to work.
+
+For every positive, valid NovaDesk context size the plugin writes both `context_window` and `max_input_tokens`; a known output limit remains separate. Tomcat versions that recognize the new field leave 10% of the input ceiling (up to 32,000 tokens) as headroom instead of subtracting the global output reserve. A 300K entry thus has a 270K local input budget, not a guarantee the upstream accepts every request of that size. Older Tomcat versions ignore the field; older plugins and rows without a size keep the previous behavior. Both components must be updated and the catalog resynced for the new budget to apply.
+
+## Manual alternative (stock Tomcat)
+
+Read the full ID from **your** gateway's `/v1/models` and substitute it and the loopback port below. Keep the local ID outside `novadesk/`:
+
+```sh
+tomcat model add novadesk-manual-demo --api openai --provider novadesk --model-name fixture-a/vendor/alpha --base-url http://127.0.0.1:3425/v1 --api-key-env NOVADESK_API_KEY
+tomcat model key set novadesk novadesk-tomcat
+```
+
+In an interactive conversation use `/model use novadesk-manual-demo`. `novadesk-tomcat` is an attribution tag accepted by the loopback gateway, not an account secret. In the original-CLI baseline, NovaDesk Usage recorded `tomcat` requesting `fixture-a/vendor/alpha`; the upstream received `vendor/alpha` at `/v1/chat/completions`, including the second streaming request with a tool result. This does not, by itself, verify plugin discovery or an installed VS Code extension.
+
+## Review and test
+
+`node --test` and `npm pack --dry-run` in this directory need no dependencies. The source checkout contains `tomcat-novadesk-plugin/ACCEPTANCE.md` (reproduction steps) and `tomcat-novadesk-plugin/community/` (proposed registry entry). Publishing, community review and upstream built-in support are separate decisions.

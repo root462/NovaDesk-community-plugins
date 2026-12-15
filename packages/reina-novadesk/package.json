@@ -1,0 +1,44 @@
+{
+  "name": "reina-novadesk",
+  "version": "0.2.0",
+  "description": "Reina as a NovaDesk agent: pick Reina's model and effort on NovaDesk's Agents page and share NovaDesk's Library with it.",
+  "type": "module",
+  "homepage": "https://github.com/Reina-Agent/reina-novadesk#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Reina-Agent/reina-novadesk.git"
+  },
+  "bugs": "https://github.com/Reina-Agent/reina-novadesk/issues",
+  "novadesk": {
+    "agent": "./reina.agent.js",
+    "name": "Reina",
+    "summary": {
+      "en": "Reina on NovaDesk's Agents page: pick its model (with native Anthropic/Responses/Chat protocol) and effort from NovaDesk, sync Library instructions, MCP servers and skills, and disconnect cleanly.",
+      "zh": "把 Reina 加到 NovaDesk 的 Agents 页：用 NovaDesk 选模型（自动匹配原生 Anthropic/Responses/Chat 协议）和推理强度，共享 Library 的指令、MCP 服务器与技能，断开后完整还原。"
+    }
+  },
+  "files": [
+    "reina.agent.js",
+    "icon.js",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build:icon": "node scripts/build-icon.mjs",
+    "test": "node --test test/",
+    "e2e": "scripts/e2e.sh",
+    "pack:check": "npm pack --dry-run"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-agent",
+    "reina",
+    "ai-agent"
+  ],
+  "license": "AGPL-3.0-only"
+}

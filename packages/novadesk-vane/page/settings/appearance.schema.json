@@ -1,0 +1,1084 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vane appearance profile",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "vane-appearance"
+    },
+    "schemaVersion": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ],
+          "default": "system"
+        },
+        "canvasMaterial": {
+          "enum": [
+            "solid",
+            "translucent",
+            "glass"
+          ],
+          "default": "glass"
+        },
+        "controlMaterial": {
+          "enum": [
+            "solid",
+            "translucent",
+            "glass"
+          ],
+          "default": "glass"
+        },
+        "ambient": {
+          "enum": [
+            "standard",
+            "soft",
+            "off"
+          ],
+          "default": "standard"
+        },
+        "motionScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1
+        },
+        "textColor": {
+          "type": "string",
+          "pattern": "^(|#[0-9a-fA-F]{6})$",
+          "default": ""
+        },
+        "nodePadding": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12,
+          "default": 0
+        },
+        "motion": {
+          "type": "boolean",
+          "default": true
+        },
+        "effectBrightness": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 100,
+          "description": "背景光效亮度百分比；旧方案省略时按 100 读取。"
+        }
+      },
+      "required": [
+        "theme",
+        "canvasMaterial",
+        "controlMaterial",
+        "ambient",
+        "motionScale",
+        "textColor",
+        "nodePadding",
+        "motion"
+      ],
+      "additionalProperties": false
+    },
+    "effect": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "svg": {
+              "type": "string",
+              "description": "Self-contained SVG image, up to 256 KiB UTF-8. Size filter regions to the visible artwork and check animated filters at full display size and device pixel ratio.",
+              "minLength": 1
+            },
+            "lightSvg": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Optional transparent light-theme image. Without it both themes use svg."
+            },
+            "response": {
+              "type": "object",
+              "description": "Board-clock motion of static image artwork. With response, the board moves a still image. Omit response to play the SVG's own animation while the board is active, including idle periods.",
+              "required": [
+                "movement",
+                "speedWeight",
+                "maxSpeed"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "movement": {
+                  "enum": [
+                    "drift",
+                    "orbit"
+                  ]
+                },
+                "speedWeight": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "maxSpeed": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 4
+                }
+              }
+            }
+          },
+          "required": [
+            "name",
+            "svg"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type-caption": {
+          "type": "number",
+          "minimum": 9,
+          "maximum": 48
+        },
+        "type-control": {
+          "type": "number",
+          "minimum": 9,
+          "maximum": 48
+        },
+        "type-body": {
+          "type": "number",
+          "minimum": 9,
+          "maximum": 48
+        },
+        "type-title": {
+          "type": "number",
+          "minimum": 9,
+          "maximum": 48
+        },
+        "type-metric": {
+          "type": "number",
+          "minimum": 9,
+          "maximum": 48
+        },
+        "type-overview": {
+          "type": "number",
+          "minimum": 9,
+          "maximum": 48
+        },
+        "gap-xs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "gap-sm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "gap-md": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "gap-lg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "gap-xl": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "gap-2xl": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "radius-control": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "radius-popup": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "radius-panel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "control-min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "row-min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "settings-max": {
+          "type": "number",
+          "minimum": 320,
+          "maximum": 1600
+        }
+      }
+    },
+    "bird": {
+      "enum": [
+        "classic",
+        "spirit",
+        "paper",
+        "frog",
+        "frog-rest",
+        "frog-laugh",
+        "frog-guard"
+      ]
+    },
+    "nodes": {
+      "enum": [
+        "glass",
+        "glow",
+        "bare",
+        "wing",
+        "mist",
+        "prism"
+      ]
+    },
+    "backgroundTuning": {
+      "type": "object",
+      "properties": {
+        "speed": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 2
+        },
+        "response": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "nodeMotion": {
+      "type": "object",
+      "properties": {
+        "glass": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "light": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "glow": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "light": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "wing": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "light": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "mist": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "light": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "prism": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "light": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "poseBindings": {
+      "type": "object",
+      "properties": {
+        "classic": {
+          "type": "object",
+          "properties": {
+            "idle": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "arrival": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "dispatch": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "retry": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "output": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "success": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "failure": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "cancel": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "dropped": {
+              "enum": [
+                "fixed",
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "transition": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "base": {
+              "enum": [
+                "glide",
+                "fold",
+                "descend",
+                "blossom"
+              ]
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "glide",
+                  "fold",
+                  "descend",
+                  "blossom"
+                ]
+              }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
+        },
+        "spirit": {
+          "type": "object",
+          "properties": {
+            "idle": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "arrival": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "dispatch": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "retry": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "output": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "success": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "failure": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "cancel": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "dropped": {
+              "enum": [
+                "fixed",
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "transition": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "base": {
+              "enum": [
+                "flame",
+                "plume",
+                "glide",
+                "lotus"
+              ]
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "flame",
+                  "plume",
+                  "glide",
+                  "lotus"
+                ]
+              }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
+        },
+        "paper": {
+          "type": "object",
+          "properties": {
+            "idle": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "arrival": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "dispatch": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "retry": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "output": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "success": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "failure": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "cancel": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "dropped": {
+              "enum": [
+                "fixed",
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "transition": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "base": {
+              "enum": [
+                "sheet",
+                "plane",
+                "glide",
+                "boat"
+              ]
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "sheet",
+                  "plane",
+                  "glide",
+                  "boat"
+                ]
+              }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
+        },
+        "frog": {
+          "type": "object",
+          "properties": {
+            "idle": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "arrival": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "dispatch": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "retry": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "output": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "success": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "failure": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "cancel": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "dropped": {
+              "enum": [
+                "fixed",
+                "frog",
+                "frog-rest",
+                "frog-laugh",
+                "frog-guard"
+              ]
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "transition": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "frog",
+                  "frog-rest",
+                  "frog-laugh",
+                  "frog-guard"
+                ]
+              }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "id",
+    "name",
+    "settings",
+    "effect"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "bird"
+              ]
+            },
+            {
+              "required": [
+                "nodes"
+              ]
+            },
+            {
+              "required": [
+                "backgroundTuning"
+              ]
+            },
+            {
+              "required": [
+                "poseBindings"
+              ]
+            },
+            {
+              "required": [
+                "nodeMotion"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

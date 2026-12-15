@@ -1,0 +1,28 @@
+{
+  "format": "vane-appearance",
+  "schemaVersion": 1,
+  "id": "mist-study",
+  "name": "微光习作",
+  "revision": 1,
+  "settings": {
+    "theme": "system",
+    "canvasMaterial": "glass",
+    "controlMaterial": "glass",
+    "ambient": "standard",
+    "textColor": "",
+    "nodePadding": 0,
+    "motion": true,
+    "motionScale": 1,
+    "effectBrightness": 85
+  },
+  "effect": {
+    "name": "mist.svg",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 240\"><defs><radialGradient id=\"mist\"><stop stop-color=\"#9dd4d0\" stop-opacity=\".26\"/><stop offset=\"1\" stop-color=\"#9dd4d0\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"rim\"><stop stop-color=\"#c8beda\" stop-opacity=\"0\"/><stop offset=\".54\" stop-color=\"#c8beda\" stop-opacity=\".46\"/><stop offset=\"1\" stop-color=\"#c8beda\" stop-opacity=\"0\"/></linearGradient></defs><ellipse cx=\"240\" cy=\"120\" rx=\"120\" ry=\"72\" fill=\"url(#mist)\"/><path d=\"M95 140 Q230 45 385 100\" stroke=\"url(#rim)\" stroke-width=\"2\" fill=\"none\"/></svg>",
+    "lightSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 240\"><defs><radialGradient id=\"mist\"><stop stop-color=\"#568d92\" stop-opacity=\".26\"/><stop offset=\"1\" stop-color=\"#568d92\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"rim\"><stop stop-color=\"#887ca5\" stop-opacity=\"0\"/><stop offset=\".54\" stop-color=\"#887ca5\" stop-opacity=\".46\"/><stop offset=\"1\" stop-color=\"#887ca5\" stop-opacity=\"0\"/></linearGradient></defs><ellipse cx=\"240\" cy=\"120\" rx=\"120\" ry=\"72\" fill=\"url(#mist)\"/><path d=\"M95 140 Q230 45 385 100\" stroke=\"url(#rim)\" stroke-width=\"2\" fill=\"none\"/></svg>",
+    "response": {
+      "movement": "drift",
+      "speedWeight": 0.6,
+      "maxSpeed": 1.5
+    }
+  }
+}

@@ -1,0 +1,882 @@
+import { spawn } from "node:child_process"
+import fs from "node:fs"
+import { DEFAULT_CDP_PORT, DEFAULT_TIMEOUT_MS, GEMINI_DEVMODE_URL } from "./constants.mjs"
+
+const BROWSER_CANDIDATES = {
+  darwin: [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+  ],
+  win32: [
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+  ],
+  linux: [
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/microsoft-edge",
+    "/snap/bin/chromium",
+  ],
+}
+
+export function findChromeBinary() {
+  const explicit = String(process.env.GEMINI_WEB_CHROME_BIN || process.env.CHROME_BIN || "").trim()
+  if (explicit && fs.existsSync(explicit)) return explicit
+  for (const p of BROWSER_CANDIDATES[process.platform] || []) {
+    if (fs.existsSync(p)) return p
+  }
+  return null
+}
+
+function sleep(ms, signal = null) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error("Request aborted"))
+      return
+    }
+    const t = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      clearTimeout(t)
+      reject(new Error("Request aborted"))
+    }
+    signal?.addEventListener("abort", onAbort, { once: true })
+  })
+}
+
+class CdpSession {
+  constructor(wsUrl) {
+    this.wsUrl = wsUrl
+    this.ws = null
+    this.nextId = 1
+    this.pending = new Map()
+  }
+
+  async connect(timeoutMs = 10_000) {
+    if (typeof WebSocket !== "function") {
+      throw new Error("Global WebSocket is unavailable in this runtime (requires Node >= 22 or Bun)")
+    }
+    await new Promise((resolve, reject) => {
+      const ws = new WebSocket(this.wsUrl)
+      this.ws = ws
+      const timer = setTimeout(() => {
+        try {
+          ws.close()
+        } catch {}
+        reject(new Error("Timed out connecting to Chrome CDP WebSocket"))
+      }, timeoutMs)
+
+      ws.addEventListener("open", () => {
+        clearTimeout(timer)
+        resolve()
+      })
+      ws.addEventListener("error", (ev) => {
+        clearTimeout(timer)
+        reject(new Error(ev?.message || "Chrome CDP WebSocket error"))
+      })
+      ws.addEventListener("message", (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data))
+          if (msg.id && this.pending.has(msg.id)) {
+            const { resolve: res, reject: rej } = this.pending.get(msg.id)
+            this.pending.delete(msg.id)
+            if (msg.error) rej(new Error(msg.error.message || JSON.stringify(msg.error)))
+            else res(msg.result)
+          }
+        } catch {}
+      })
+      ws.addEventListener("close", () => {
+        for (const { reject: rej } of this.pending.values()) {
+          rej(new Error("CDP WebSocket closed"))
+        }
+        this.pending.clear()
+      })
+    })
+    return this
+  }
+
+  send(method, params = {}, timeoutMs = 15_000) {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return Promise.reject(new Error("CDP session not open"))
+    }
+    const id = this.nextId++
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new Error(`CDP call timed out: ${method}`))
+      }, timeoutMs)
+      this.pending.set(id, {
+        resolve: (val) => {
+          clearTimeout(timer)
+          resolve(val)
+        },
+        reject: (err) => {
+          clearTimeout(timer)
+          reject(err)
+        },
+      })
+      this.ws.send(JSON.stringify({ id, method, params }))
+    })
+  }
+
+  async evaluate(expression, { awaitPromise = true, timeoutMs = 15_000 } = {}) {
+    const res = await this.send(
+      "Runtime.evaluate",
+      {
+        expression,
+        returnByValue: true,
+        awaitPromise,
+      },
+      timeoutMs,
+    )
+    if (res?.exceptionDetails) {
+      const desc = res.exceptionDetails.exception?.description || res.exceptionDetails.text || "Evaluation error"
+      throw new Error(desc)
+    }
+    return res?.result?.value
+  }
+
+  close() {
+    if (this.ws) {
+      try {
+        this.ws.close()
+      } catch {}
+      this.ws = null
+    }
+  }
+}
+
+function makeBridgeError(message, httpStatus = 502, code = "upstream_error") {
+  const err = new Error(message)
+  err.httpStatus = httpStatus
+  err.code = code
+  return err
+}
+
+export function buildMcpTriggerPrompt({ fileId, taskId, totalLines, charCount }) {
+  return [
+    `[Task ${taskId}]`,
+    `Please use the connected MCP app "Gemini MCP Bridge Mcp" tool \`read_inbox\` with \`file_id="${fileId}"\` to read the complete prompt (${totalLines} lines, ${charCount} chars).`,
+    `If \`HAS_MORE\` is true, call \`read_inbox\` again with \`start_line=NEXT_START_LINE\` until all lines are read.`,
+    `Then follow the instructions inside completely and deliver your final response by calling \`write_outbox\` with \`task_id="${taskId}"\` and \`content\` set to your full answer.`,
+    `Do not summarize or omit anything when calling \`write_outbox\`.`,
+  ].join("\n")
+}
+
+// Page-side scripts evaluated inside the Gemini Web tab via CDP Runtime.evaluate
+const PAGE_INSPECT_SCRIPT = `(() => {
+  const url = location.href || "";
+  const isLogin = url.includes("accounts.google.com") || Boolean(document.querySelector('a[href*="accounts.google.com/ServiceLogin"]'));
+  const inputSelectors = [
+    'rich-textarea .ql-editor[contenteditable="true"]',
+    'div.ql-editor[contenteditable="true"]',
+    '[role="textbox"][contenteditable="true"]',
+    'textarea[aria-label]',
+    'textarea'
+  ];
+  let hasInput = false;
+  for (const sel of inputSelectors) {
+    if (document.querySelector(sel)) { hasInput = true; break; }
+  }
+  const responses = document.querySelectorAll('model-response, message-content, .model-response-text, .response-content');
+  return {
+    url,
+    title: document.title || "",
+    isGemini: url.includes("gemini.google.com"),
+    isDevMode: url.includes("/devmode"),
+    isLogin,
+    hasInput,
+    responseCount: responses.length,
+  };
+})()`
+
+function buildSubmitScript(promptText) {
+  const encoded = JSON.stringify(String(promptText ?? ""))
+  return `(async () => {
+    const text = ${encoded};
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const isVisible = (el) => {
+      if (!el || !el.isConnected) return false;
+      if (el.offsetParent !== null) return true;
+      const cs = getComputedStyle(el);
+      return cs && cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0";
+    };
+    const findInput = () => {
+      const sels = [
+        'rich-textarea .ql-editor[contenteditable="true"]',
+        'div.ql-editor[contenteditable="true"]',
+        '[role="textbox"][contenteditable="true"]',
+        'textarea[aria-label]',
+        'textarea'
+      ];
+      for (const s of sels) {
+        const el = document.querySelector(s);
+        if (el && isVisible(el)) return el;
+      }
+      return null;
+    };
+    const findSend = () => {
+      const sels = [
+        'button.send-button:not([disabled])',
+        '.send-button-container button:not([disabled])',
+        'button[aria-label*="Send"]:not([disabled])',
+        'button[aria-label*="发送"]:not([disabled])',
+        'button[aria-label*="提交"]:not([disabled])',
+        'button[aria-label*="Submit"]:not([disabled])',
+        'button:has(mat-icon[fonticon="send"]):not([disabled])'
+      ];
+      for (const s of sels) {
+        try {
+          const b = document.querySelector(s);
+          if (b && isVisible(b) && b.getAttribute("aria-disabled") !== "true") return b;
+        } catch {}
+      }
+      return null;
+    };
+    const writeQuill = (input, val) => {
+      const lines = val.replace(/\\r\\n/g, "\\n").split("\\n");
+      const frag = document.createDocumentFragment();
+      for (const line of lines) {
+        const p = document.createElement("p");
+        if (line.length > 0) p.textContent = line;
+        else p.appendChild(document.createElement("br"));
+        frag.appendChild(p);
+      }
+      input.replaceChildren(frag);
+      input.classList?.remove("ql-blank");
+      try {
+        input.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText", data: val }));
+      } catch {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    const input = findInput();
+    if (!input) return { ok: false, error: "Gemini input box not found. Please open gemini.google.com/devmode and sign in." };
+    try { input.focus({ preventScroll: true }); } catch {}
+
+    if (input.tagName === "TEXTAREA" || input.tagName === "INPUT") {
+      const proto = input.tagName === "INPUT" ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+      if (setter) setter.call(input, text);
+      else input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    } else {
+      let inserted = false;
+      try {
+        const sel = window.getSelection();
+        if (sel) {
+          const range = document.createRange();
+          range.selectNodeContents(input);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        inserted = Boolean(document.execCommand("insertText", false, text));
+      } catch {}
+      const cur = (input.textContent || input.innerText || "").trim();
+      const expectedMin = Math.floor(text.trim().length * 0.9);
+      if (!inserted || !cur || cur.length < expectedMin) writeQuill(input, text);
+    }
+
+    await sleep(120);
+    let btn = null;
+    for (let i = 0; i < 15; i++) {
+      btn = findSend();
+      if (btn) break;
+      await sleep(120);
+    }
+    if (btn) {
+      btn.click();
+    } else {
+      const ev = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
+      input.dispatchEvent(new KeyboardEvent("keydown", ev));
+      input.dispatchEvent(new KeyboardEvent("keypress", ev));
+      input.dispatchEvent(new KeyboardEvent("keyup", ev));
+    }
+    return { ok: true };
+  })()`
+}
+
+export function matchGeminiWebMode(modelId = "") {
+  const lower = String(modelId || "").trim().toLowerCase()
+  if (!lower || lower === "gemini-web-auto" || lower.endsWith("/gemini-web-auto")) return null
+  if (lower.includes("carbon") || lower.includes("ultra")) {
+    return {
+      key: "ultra",
+      labelPatterns: ["carbon", "ultra", "代码和复杂工作"],
+      testIdHints: ["mode_category_ultra"],
+    }
+  }
+  if (lower.includes("neon") || lower.includes("thinking") || lower.includes("pro")) {
+    return {
+      key: "pro",
+      labelPatterns: ["neon", "thinking", "pro", "更深入的分析", "思考"],
+      testIdHints: ["mode_category_pro"],
+    }
+  }
+  if (lower.includes("hydrogen") || lower.includes("flash") || lower.includes("fast")) {
+    return {
+      key: "fast",
+      labelPatterns: ["hydrogen", "flash", "fast", "日常帮助", "快速"],
+      testIdHints: ["mode_category_fast"],
+    }
+  }
+  return null
+}
+
+export function isMcpPermissionPrompt(text = "") {
+  const lower = String(text || "").toLowerCase()
+  if (!lower) return false
+  const mentionsTool = /let gemini use (read[ _]inbox|write[ _]outbox)|gemini web bridge mcp|允许\s*gemini\s*使用/.test(lower)
+  const hasButtons =
+    (lower.includes("allow once") && lower.includes("always allow")) ||
+    lower.includes("don't allow") ||
+    (lower.includes("允许一次") && (lower.includes("始终允许") || lower.includes("总是允许")))
+  return mentionsTool && hasButtons
+}
+
+export function buildPollScript(task = null) {
+  return `(() => {
+    const task = ${JSON.stringify(task ? { fileId: task.fileId, taskId: task.taskId } : null)};
+    let approved = 0;
+
+    if (task) {
+      const buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
+      for (const btn of buttons) {
+        if (btn.disabled || btn.getAttribute("aria-disabled") === "true") continue;
+        if (btn.offsetParent === null) continue;
+        const label = ((btn.innerText || btn.textContent || btn.getAttribute("aria-label") || "")).trim().toLowerCase();
+        if (!["allow once", "允许一次", "仅允许一次", "仅此一次"].includes(label)) continue;
+        const container = btn.closest('[role="dialog"], mat-dialog-container, .mdc-dialog, .tool-confirmation, [class*="confirm"], [class*="permission"], [class*="approval"]');
+        const text = (container?.innerText || "").toLowerCase();
+        if ((task.fileId && /read[ _]inbox/.test(text) && text.includes(task.fileId)) ||
+            (task.taskId && /write[ _]outbox/.test(text) && text.includes(task.taskId))) {
+          btn.click();
+          approved += 1;
+          break;
+        }
+      }
+    }
+
+    // Check rate-limit banners
+    const limitPhrases = [
+      "reached your limit", "usage limit", "rate limit exceeded", "too many requests",
+      "quota exceeded", "daily limit", "已达到上限", "已达上限", "超出额度", "额度已用尽", "请求过于频繁"
+    ];
+    let rateLimited = "";
+    const banners = Array.from(document.querySelectorAll('[role="alert"], .error-message, .snackbar, [class*="toast"], [class*="limit"]'));
+    for (const el of banners) {
+      const t = (el.innerText || el.textContent || "").trim();
+      if (t && t.length <= 260) {
+        const lower = t.toLowerCase();
+        if (limitPhrases.some((p) => lower.includes(p))) {
+          rateLimited = t;
+          break;
+        }
+      }
+    }
+
+    // Detect if Gemini is still generating (stop button visible)
+    const stopSel = [
+      'button[aria-label*="Stop"]',
+      'button[aria-label*="停止"]',
+      'button.stop-button',
+      '.stop-icon'
+    ];
+    let generating = false;
+    for (const s of stopSel) {
+      const el = document.querySelector(s);
+      if (el && el.offsetParent !== null) { generating = true; break; }
+    }
+
+    // Read latest assistant response text
+    const nodes = Array.from(document.querySelectorAll('model-response .markdown, model-response message-content, .model-response-text, message-content'));
+    let latestText = "";
+    if (nodes.length > 0) {
+      latestText = (nodes[nodes.length - 1].innerText || nodes[nodes.length - 1].textContent || "").trim();
+    }
+
+    let awaitingApproval = false;
+    if (task) {
+      const lowerLatest = latestText.toLowerCase();
+      const mentionsTool = /let gemini use (read[ _]inbox|write[ _]outbox)|gemini web bridge mcp|允许\s*gemini\s*使用/.test(lowerLatest);
+      const hasButtonsInText =
+        (lowerLatest.includes("allow once") && lowerLatest.includes("always allow")) ||
+        lowerLatest.includes("don't allow") ||
+        (lowerLatest.includes("允许一次") && (lowerLatest.includes("始终允许") || lowerLatest.includes("总是允许")));
+      const visibleBtns = Array.from(document.querySelectorAll('button, [role="button"]'))
+        .filter((b) => !b.disabled && b.getAttribute("aria-disabled") !== "true" && b.offsetParent !== null)
+        .map((b) => ((b.innerText || b.textContent || b.getAttribute("aria-label") || "")).trim().toLowerCase());
+      const hasVisibleApprovalBtns =
+        (visibleBtns.includes("allow once") && visibleBtns.includes("always allow")) ||
+        (visibleBtns.includes("允许一次") && (visibleBtns.includes("始终允许") || visibleBtns.includes("总是允许")));
+      awaitingApproval = (mentionsTool && hasButtonsInText) || hasVisibleApprovalBtns;
+    }
+
+    return {
+      approved,
+      rateLimited,
+      generating,
+      awaitingApproval,
+      responseCount: nodes.length,
+      latestText,
+    };
+  })()`
+}
+
+export class GeminiBrowserDriver {
+  constructor({ store, mcpServer, tunnel } = {}) {
+    this.store = store
+    this.mcpServer = mcpServer
+    this.tunnel = tunnel
+    this._queue = Promise.resolve()
+    this._spawnedChrome = null
+    this.activeRequests = 0
+  }
+
+  _cdpBaseUrl() {
+    const fromEnv = String(process.env.GEMINI_WEB_CDP_URL || "").trim()
+    if (fromEnv) return fromEnv.replace(/\/+$/, "")
+    const fromStore = String(this.store?.get?.().cdpUrl || "").trim()
+    return (fromStore || `http://127.0.0.1:${DEFAULT_CDP_PORT}`).replace(/\/+$/, "")
+  }
+
+  async _fetchJson(url, timeoutMs = 4000) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
+    if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`)
+    return res.json()
+  }
+
+  async _listTargets() {
+    const base = this._cdpBaseUrl()
+    const list = await this._fetchJson(`${base}/json/list`)
+    return Array.isArray(list) ? list : []
+  }
+
+  async _findOrOpenGeminiTarget({ openIfMissing = false } = {}) {
+    const targets = await this._listTargets()
+    const pages = targets.filter((t) => t.type === "page" && t.webSocketDebuggerUrl)
+    const devmode = pages.find((t) => String(t.url || "").includes("gemini.google.com/devmode"))
+    if (devmode) return devmode
+    const chatApp = pages.find((t) => String(t.url || "").includes("gemini.google.com/app"))
+    if (chatApp) return chatApp
+    const anyGemini = pages.find((t) => String(t.url || "").includes("gemini.google.com"))
+    if (anyGemini) return anyGemini
+    if (!openIfMissing) return null
+
+    const targetUrl = this.store?.get?.().geminiUrl || GEMINI_DEVMODE_URL
+    const base = this._cdpBaseUrl()
+    const res = await fetch(`${base}/json/new?${encodeURIComponent(targetUrl)}`, {
+      method: "PUT",
+      signal: AbortSignal.timeout(5000),
+    }).catch(() =>
+      fetch(`${base}/json/new?${encodeURIComponent(targetUrl)}`, {
+        signal: AbortSignal.timeout(5000),
+      }),
+    )
+    if (!res || !res.ok) {
+      throw makeBridgeError("Failed to open Gemini tab via Chrome CDP", 503, "service_unavailable")
+    }
+    return res.json()
+  }
+
+  async ensureBrowserRunning() {
+    try {
+      await this._fetchJson(`${this._cdpBaseUrl()}/json/version`, 2000)
+      return true
+    } catch {}
+
+    const bin = findChromeBinary()
+    if (!bin) {
+      throw makeBridgeError(
+        "Chrome/Chromium not found and CDP endpoint is not reachable. Start Chrome with --remote-debugging-port or set GEMINI_WEB_CHROME_BIN.",
+        503,
+        "service_unavailable",
+      )
+    }
+
+    const urlObj = new URL(this._cdpBaseUrl())
+    const port = Number(urlObj.port || DEFAULT_CDP_PORT)
+    const profileDir = this.store.chromeProfileDir
+    fs.mkdirSync(profileDir, { recursive: true })
+
+    const args = [
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${profileDir}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      this.store.get().geminiUrl || GEMINI_DEVMODE_URL,
+    ]
+    const child = spawn(bin, args, { detached: true, stdio: "ignore" })
+    child.unref()
+    this._spawnedChrome = child
+
+    for (let i = 0; i < 20; i++) {
+      await sleep(300)
+      try {
+        await this._fetchJson(`${this._cdpBaseUrl()}/json/version`, 1500)
+        return true
+      } catch {}
+    }
+    throw makeBridgeError("Launched Chrome but CDP endpoint did not become ready", 503, "service_unavailable")
+  }
+
+  async getStatus() {
+    const cdpUrl = this._cdpBaseUrl()
+    try {
+      const version = await this._fetchJson(`${cdpUrl}/json/version`, 2500)
+      const target = await this._findOrOpenGeminiTarget({ openIfMissing: false })
+      if (!target) {
+        return {
+          cdpConnected: true,
+          cdpUrl,
+          browser: version.Browser || "Chrome",
+          geminiTabOpen: false,
+          loggedIn: false,
+          ready: false,
+          tabUrl: "",
+          activeRequests: this.activeRequests,
+        }
+      }
+      const session = new CdpSession(target.webSocketDebuggerUrl)
+      try {
+        await session.connect(5000)
+        const info = await session.evaluate(PAGE_INSPECT_SCRIPT, { timeoutMs: 5000 })
+        return {
+          cdpConnected: true,
+          cdpUrl,
+          browser: version.Browser || "Chrome",
+          geminiTabOpen: Boolean(info?.isGemini),
+          isDevMode: Boolean(info?.isDevMode),
+          loggedIn: Boolean(info?.isGemini && !info?.isLogin && info?.hasInput),
+          ready: Boolean(info?.isGemini && !info?.isLogin && info?.hasInput),
+          tabUrl: info?.url || target.url || "",
+          title: info?.title || target.title || "",
+          activeRequests: this.activeRequests,
+        }
+      } finally {
+        session.close()
+      }
+    } catch (err) {
+      return {
+        cdpConnected: false,
+        cdpUrl,
+        browser: "",
+        geminiTabOpen: false,
+        loggedIn: false,
+        ready: false,
+        error: err?.message || String(err),
+        activeRequests: this.activeRequests,
+      }
+    }
+  }
+
+  async openGeminiTab(url = null) {
+    await this.ensureBrowserRunning()
+    const target = await this._findOrOpenGeminiTarget({ openIfMissing: true })
+    const nextUrl = url || (target?.url?.includes("/customize/") ? "https://gemini.google.com/app" : null)
+    if (nextUrl && target?.webSocketDebuggerUrl && target.url !== nextUrl) {
+      const session = new CdpSession(target.webSocketDebuggerUrl)
+      try {
+        await session.connect(5000)
+        await session.send("Page.navigate", { url: nextUrl })
+      } finally {
+        session.close()
+      }
+    }
+    return this.getStatus()
+  }
+
+  async runPrompt(fullPromptText, options = {}) {
+    const task = this._queue.then(() => this._executePrompt(fullPromptText, options))
+    this._queue = task.catch(() => {})
+    return task
+  }
+
+  async _selectModelIfNeeded(session, modelId, signal = null) {
+    const target = matchGeminiWebMode(modelId)
+    if (!target) return { switched: false, reason: "auto" }
+
+    const pickerInfo = await session
+      .evaluate(
+        `(() => {
+          const patterns = ${JSON.stringify(target.labelPatterns)};
+          const picker = document.querySelector('[data-test-id="bard-mode-menu-button"]');
+          if (!picker || picker.disabled || picker.offsetParent === null) return null;
+          const label = ((picker.innerText || "") + " " + (picker.getAttribute("aria-label") || "")).toLowerCase();
+          if (patterns.some((p) => label.includes(p))) return { alreadySelected: true };
+          const r = picker.getBoundingClientRect();
+          return {
+            alreadySelected: false,
+            x: r.left + r.width / 2,
+            y: r.top + r.height / 2,
+          };
+        })()`,
+        { timeoutMs: 4000 },
+      )
+      .catch(() => null)
+
+    if (!pickerInfo || pickerInfo.alreadySelected) {
+      return { switched: false, alreadySelected: Boolean(pickerInfo?.alreadySelected) }
+    }
+
+    const clickPoint = async (x, y) => {
+      await session.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 })
+      await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 })
+    }
+
+    try {
+      await clickPoint(pickerInfo.x, pickerInfo.y)
+      await sleep(350, signal)
+      const optionInfo = await session
+        .evaluate(
+          `(() => {
+            const patterns = ${JSON.stringify(target.labelPatterns)};
+            const hints = ${JSON.stringify(target.testIdHints)};
+            const picker = document.querySelector('[data-test-id="bard-mode-menu-button"]');
+            const ctrlId = picker?.getAttribute("aria-controls");
+            const menu = (ctrlId && document.getElementById(ctrlId)) || document.querySelector('[role="menu"]');
+            if (!menu) return null;
+            const items = Array.from(menu.querySelectorAll('[role="menuitemradio"], [role="menuitem"], [role="option"], button'));
+            for (const el of items) {
+              if (el.disabled || el.getAttribute("aria-disabled") === "true" || el.offsetParent === null) continue;
+              const testId = (el.getAttribute("data-test-id") || "").toLowerCase();
+              if (testId.includes("upsell")) continue;
+              const text = (el.innerText || el.textContent || "").toLowerCase();
+              if (hints.some((h) => testId.includes(h)) || patterns.some((p) => text.includes(p))) {
+                const r = el.getBoundingClientRect();
+                return { matched: true, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+              }
+            }
+            return { matched: false };
+          })()`,
+          { timeoutMs: 4000 },
+        )
+        .catch(() => null)
+
+      if (optionInfo?.matched) {
+        await clickPoint(optionInfo.x, optionInfo.y)
+        await sleep(250, signal)
+        return { switched: true, key: target.key }
+      }
+      await session.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" }).catch(() => {})
+      await session.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape" }).catch(() => {})
+      return { switched: false, reason: "unavailable" }
+    } catch (err) {
+      if (signal?.aborted) throw err
+      return { switched: false, reason: "error" }
+    }
+  }
+
+  async _executePrompt(
+    fullPromptText,
+    {
+      mode = "dom",
+      model = null,
+      timeoutMs = DEFAULT_TIMEOUT_MS,
+      signal = null,
+      onDelta = null,
+      freshChat = false,
+      domPromptText = null,
+      isNewConversation = false,
+    } = {},
+  ) {
+    if (signal?.aborted) throw makeBridgeError("Request aborted", 499, "aborted")
+    this.activeRequests += 1
+    let browser, targetId
+    try {
+      await this.ensureBrowserRunning()
+      let target
+      if (freshChat) {
+        const version = await this._fetchJson(`${this._cdpBaseUrl()}/json/version`)
+        browser = new CdpSession(version.webSocketDebuggerUrl)
+        await browser.connect()
+        const created = await browser.send("Target.createTarget", { url: "https://gemini.google.com/app", background: true })
+        targetId = created.targetId
+        for (let i = 0; i < 30; i++) {
+          await sleep(300, signal)
+          target = (await this._listTargets()).find((t) => t.id === targetId)
+          if (target?.url?.startsWith("https://gemini.google.com/app")) break
+        }
+        if (!target?.url?.startsWith("https://gemini.google.com/app")) {
+          throw makeBridgeError("Could not open a new Gemini chat. Check your sign-in.", 503, "service_unavailable")
+        }
+      } else {
+        target = await this._findOrOpenGeminiTarget({ openIfMissing: true })
+      }
+      if (!target?.webSocketDebuggerUrl) {
+        throw makeBridgeError("No Gemini Web tab available in Chrome CDP", 503, "service_unavailable")
+      }
+
+      const session = new CdpSession(target.webSocketDebuggerUrl)
+      await session.connect(8000)
+
+      let mcpTask = null
+      try {
+        let inspect = await session.evaluate(PAGE_INSPECT_SCRIPT, { timeoutMs: 5000 })
+        if (inspect?.isGemini && !inspect?.isLogin && !inspect?.hasInput) {
+          const curUrl = String(inspect.url || "")
+          if (!curUrl.includes("/app")) {
+            await session.send("Page.navigate", { url: "https://gemini.google.com/app" }).catch(() => {})
+          }
+          for (let i = 0; i < 16; i++) {
+            await sleep(500, signal)
+            inspect = await session.evaluate(PAGE_INSPECT_SCRIPT, { timeoutMs: 5000 }).catch(() => inspect)
+            if (inspect?.hasInput || inspect?.isLogin) break
+          }
+        }
+        if (inspect?.isLogin || !inspect?.hasInput) {
+          throw makeBridgeError(
+            `Gemini Web is not signed in or chat input is unavailable (current tab: ${inspect?.url || target.url || "unknown"}). Please open https://gemini.google.com/app in Chrome and sign in with your Google account.`,
+            401,
+            "authentication_error",
+          )
+        }
+
+        const tunnelStatus = this.tunnel?.getStatus?.() || { running: false }
+        const useMcp =
+          mode === "mcp" ||
+          (mode === "auto" &&
+            Boolean(
+              this.mcpServer?.listening &&
+                tunnelStatus.running &&
+                (inspect?.isDevMode || fullPromptText.length >= 4000),
+            ))
+
+        let prevPoll = await session.evaluate(buildPollScript(), { timeoutMs: 5000 }).catch(() => ({}))
+        let prevResponseCount = Number(prevPoll?.responseCount || 0)
+        if (isNewConversation && !freshChat && !useMcp && prevResponseCount > 0) {
+          await session.send("Page.navigate", { url: "https://gemini.google.com/app" }).catch(() => {})
+          for (let i = 0; i < 16; i++) {
+            await sleep(400, signal)
+            const reInspect = await session.evaluate(PAGE_INSPECT_SCRIPT, { timeoutMs: 5000 }).catch(() => null)
+            if (reInspect?.hasInput && Number(reInspect.responseCount || 0) === 0) break
+          }
+          prevPoll = await session.evaluate(buildPollScript(), { timeoutMs: 5000 }).catch(() => ({}))
+          prevResponseCount = Number(prevPoll?.responseCount || 0)
+        }
+
+        // Emulate page focus in the background without stealing the user's active window or tab
+        await session.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {})
+
+        if (model) {
+          await this._selectModelIfNeeded(session, model, signal)
+        }
+
+        let promptToType = domPromptText || fullPromptText
+        if (useMcp && this.mcpServer) {
+          mcpTask = this.mcpServer.createTask(fullPromptText)
+          promptToType = buildMcpTriggerPrompt(mcpTask)
+        }
+
+        const submitRes = await session.evaluate(buildSubmitScript(promptToType), { timeoutMs: 10_000 })
+        if (!submitRes?.ok) {
+          throw makeBridgeError(submitRes?.error || "Failed to submit prompt to Gemini Web", 502, "upstream_error")
+        }
+
+        const pollScript = buildPollScript(this.store?.get?.().autoApproveTools === true ? mcpTask : null)
+        const deadline = Date.now() + timeoutMs
+        let outboxResolved = null
+        let outboxError = null
+
+        if (mcpTask) {
+          mcpTask
+            .waitForOutbox(timeoutMs, signal)
+            .then((text) => {
+              outboxResolved = text
+            })
+            .catch((err) => {
+              outboxError = err
+            })
+        }
+
+        let lastText = ""
+        let stableTicks = 0
+        let sawGenerating = false
+        let approvalTicks = 0
+
+        while (Date.now() < deadline) {
+          if (signal?.aborted) throw makeBridgeError("Request aborted", 499, "aborted")
+          if (outboxResolved !== null) {
+            if (typeof onDelta === "function" && outboxResolved) onDelta(outboxResolved)
+            return { text: outboxResolved, transport: "mcp" }
+          }
+          if (outboxError) throw outboxError
+
+          await sleep(600, signal)
+          if (outboxResolved !== null) {
+            if (typeof onDelta === "function" && outboxResolved) onDelta(outboxResolved)
+            return { text: outboxResolved, transport: "mcp" }
+          }
+
+          const poll = await session.evaluate(pollScript, { timeoutMs: 8000 }).catch(() => null)
+          if (!poll) continue
+
+          if (poll.rateLimited) {
+            throw makeBridgeError(`Gemini Web rate limit: ${poll.rateLimited}`, 429, "rate_limit_error")
+          }
+
+          if (useMcp && (poll.awaitingApproval || isMcpPermissionPrompt(poll.latestText))) {
+            stableTicks = 0
+            approvalTicks += 1
+            if (approvalTicks >= 30) {
+              throw makeBridgeError(
+                "Gemini 网页正在等待 MCP 权限确认，请在 Chrome 的 Gemini 页面点击「Always allow」（始终允许）后重试，或在设置中改用 Direct DOM 模式。",
+                409,
+                "mcp_approval_required",
+              )
+            }
+            continue
+          }
+          approvalTicks = 0
+
+          if (poll.generating) sawGenerating = true
+
+          const hasNewTurn = poll.responseCount > prevResponseCount
+
+          if (!useMcp && hasNewTurn && poll.latestText) {
+            if (poll.latestText.length > lastText.length && poll.latestText.startsWith(lastText)) {
+              const delta = poll.latestText.slice(lastText.length)
+              if (delta && typeof onDelta === "function") onDelta(delta)
+            }
+          }
+
+          if (hasNewTurn && poll.latestText && poll.latestText === lastText && !poll.generating) {
+            stableTicks += 1
+          } else {
+            stableTicks = 0
+            if (hasNewTurn) lastText = poll.latestText || ""
+          }
+
+          // In DOM mode, 3 consecutive stable ticks (~1.8s) after generation ends = done.
+          // In MCP mode, wait longer (10 stable ticks = ~6s) so Gemini has time to call write_outbox;
+          // if it answered directly in DOM without calling write_outbox, gracefully return DOM text.
+          const requiredTicks = useMcp ? 10 : sawGenerating ? 3 : 5
+          if (hasNewTurn && lastText && !poll.generating && stableTicks >= requiredTicks) {
+            if (useMcp && typeof onDelta === "function") onDelta(lastText)
+            return { text: lastText, transport: useMcp ? "mcp-dom-fallback" : "dom" }
+          }
+        }
+
+        throw makeBridgeError(`Timed out waiting for Gemini Web response (${Math.round(timeoutMs / 1000)}s)`, 504, "timeout")
+      } finally {
+        mcpTask?.cleanup?.()
+        session.close()
+      }
+    } finally {
+      if (targetId) await browser.send("Target.closeTarget", { targetId }).catch(() => {})
+      browser?.close()
+      this.activeRequests = Math.max(0, this.activeRequests - 1)
+    }
+  }
+}

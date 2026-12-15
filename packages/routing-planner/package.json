@@ -1,0 +1,49 @@
+{
+  "name": "routing-planner",
+  "version": "0.2.1",
+  "description": "用规划模型重排 novadesk 路由组的规则：读分组现状和真实用量，页面一键生成并写回，写回前自动备份",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "files": [
+    "index.mjs",
+    "page",
+    "ui",
+    "src",
+    "icon.svg",
+    "README.md"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "routing",
+    "rules"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chen-xiaochen/novadesk-routing-planner.git",
+    "directory": "packages/routing-planner"
+  },
+  "novadesk": {
+    "name": "Routing Planner",
+    "summary": {
+      "en": "Reroute a routing group's rules with a planning model: reads members, pricing and stable signals, proposes a plan you confirm, then writes it back with a backup.",
+      "zh": "用规划模型重排路由组规则：读成员、价格和稳定信号，先出方案等你确认，写回前自动备份，可一键恢复。"
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY0NmU1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjIiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTQgNDhoMTNNMjcgNDggNjggMjZNMjcgNDhoNDFNMjcgNDggNjggNzAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz48Y2lyY2xlIGN4PSI3OCIgY3k9IjI2IiByPSI3LjUiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSI3OCIgY3k9IjQ4IiByPSI3LjUiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSI3OCIgY3k9IjcwIiByPSI3LjUiIGZpbGw9IiNmZmYiLz48L3N2Zz4K",
+    "page": {
+      "title": "Routing planner",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "titles": {
+        "zh": "路由规则规划"
+      },
+      "service": {
+        "port": 3990,
+        "option": "port"
+      }
+    }
+  }
+}

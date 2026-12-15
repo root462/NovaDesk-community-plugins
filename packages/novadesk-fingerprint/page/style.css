@@ -1,0 +1,156 @@
+:root {
+  --bg: var(--novadesk-bg, #f5f5f7);
+  --card: var(--novadesk-card, #ffffff);
+  --fg: var(--novadesk-fg, #1d1d1f);
+  --muted: var(--novadesk-muted, #6e6e73);
+  --line: var(--novadesk-line, #e5e5ea);
+  --accent: var(--novadesk-accent, #2b7a78);
+  --accent-soft: var(--novadesk-accent-soft, color-mix(in srgb, var(--accent) 12%, var(--card)));
+  --accent-fg: var(--novadesk-accent-fg, #ffffff);
+  --red: var(--novadesk-red, #d70015);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px 18px 28px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.45 var(--novadesk-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+}
+
+main { max-width: 960px; margin: auto; }
+
+header { display: flex; align-items: center; gap: 10px; margin: 2px 0 18px; }
+.brand { flex: none; color: var(--accent); }
+.page-head > div { flex: 1; min-width: 0; }
+.page-head h1 { font-size: 14px; font-weight: 600; margin: 0; }
+.page-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.header-actions { flex: none; }
+
+h2 { margin: 0; font-size: 13px; font-weight: 600; }
+p { margin: 5px 0; color: var(--muted); }
+
+button {
+  font: inherit;
+  font-size: 12.5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 12px;
+  min-height: 28px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  cursor: pointer;
+  white-space: nowrap;
+}
+button.secondary { background: var(--card); color: var(--fg); }
+button:hover:not(:disabled) { filter: brightness(0.96); }
+button:disabled { opacity: 0.5; cursor: default; }
+
+.panel { padding: 0 0 16px; }
+.section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 9px; }
+.section-heading span { color: var(--muted); font-size: 11.5px; }
+
+.connection-summary, .card-form {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.connection-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 22px;
+}
+
+dt { color: var(--muted); font-size: 11.5px; margin-bottom: 3px; }
+dd { margin: 0; font-size: 12px; }
+code {
+  font-family: var(--novadesk-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+}
+
+.fields-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+label { display: block; min-width: 0; }
+label > span { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 500; }
+
+input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.form-foot {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plugin-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meta-chip {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+}
+
+.pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  min-height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.pill-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.status { font-size: 12px; color: var(--accent); }
+.status[data-error="true"] { color: var(--red); }
+
+.data-notice { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 14px; }
+.data-notice h2 { margin-bottom: 4px; }
+.data-notice p { font-size: 12px; max-width: 78ch; }
+
+@media (max-width: 620px) {
+  .connection-summary, .fields-row { grid-template-columns: 1fr; }
+}

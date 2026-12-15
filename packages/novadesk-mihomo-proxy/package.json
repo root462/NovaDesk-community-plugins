@@ -1,0 +1,57 @@
+{
+  "name": "novadesk-mihomo-proxy",
+  "version": "0.1.4",
+  "description": "NovaDesk plugin for Windows: standalone mihomo core manager, verified exit-IP deduplication, per-account proxy assignment, and real-time traffic monitoring",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "icon.svg",
+    "lib",
+    "page/index.html",
+    "page/style.css",
+    "page/app.js",
+    "page/icon.svg",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepublishOnly": "node build.mjs"
+  },
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "mihomo",
+    "clash",
+    "proxy"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tja414312570/novadesk-mihomo-proxy.git"
+  },
+  "homepage": "https://github.com/tja414312570/novadesk-mihomo-proxy#readme",
+  "bugs": {
+    "url": "https://github.com/tja414312570/novadesk-mihomo-proxy/issues"
+  },
+  "novadesk": {
+    "name": "Mihomo 代理",
+    "icon": "icon.svg",
+    "page": {
+      "title": "Mihomo 代理",
+      "titles": {
+        "zh": "Mihomo 代理",
+        "zh-TW": "Mihomo 代理",
+        "en": "Mihomo Proxy"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "options": {
+      "gatewayPort": 18280,
+      "controllerPort": 19290
+    }
+  }
+}

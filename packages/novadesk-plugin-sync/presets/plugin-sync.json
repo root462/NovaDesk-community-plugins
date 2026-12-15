@@ -1,0 +1,60 @@
+{
+  "package": "novadesk-plugin-sync",
+  "name": "Plugin Sync",
+  "supportedSince": "2026-12-09",
+  "projectUrl": "https://github.com/gzers/ezio-novadesk-plugins",
+  "resources": [
+    {
+      "id": "plugin-sync-rules",
+      "name": "共享同步规则",
+      "scope": "同步共享规则与已登记设备的路径清单。",
+      "delivery": "manifest",
+      "verification": "已验证两台设备恢复共享规则并保留各自路径",
+      "sourceIds": [
+        "shared-rules",
+        "device-mappings"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "adapter": "snapshot-manifest",
+  "root": {
+    "type": "manifest"
+  },
+  "scope": "同步共享规则与已登记设备的路径清单。",
+  "restore": "按设备 ID 与稳定路径 ID 合并清单。目标机使用自己的绑定并在执行前重新核验。",
+  "excludes": [
+    "WebDAV 密码和快照解锁口令",
+    "本机同步基线、缓存与临时文件"
+  ],
+  "sources": [
+    {
+      "id": "shared-rules",
+      "location": "WebDAV 快照清单",
+      "scope": "上次确认的勾选、同步方向、逐文件规则与自定义路径定义",
+      "kind": "manifest",
+      "include": [
+        "selection",
+        "strategy",
+        "fileRules",
+        "customItems",
+        "pathDefinitions"
+      ]
+    },
+    {
+      "id": "device-mappings",
+      "kind": "manifest",
+      "location": "加密设备清单",
+      "scope": "已登记设备、路径位置及绑定状态",
+      "include": [
+        "deviceId",
+        "displayName",
+        "itemId",
+        "pathId",
+        "resolvedPath",
+        "bindingStatus",
+        "reportedAt"
+      ]
+    }
+  ]
+}

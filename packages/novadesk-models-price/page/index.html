@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>价格</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<script src="theme-boot.js"></script>
+<link rel="stylesheet" href="style.css">
+<script src="_novadesk/bridge.js"></script>
+<script src="models-data.js"></script>
+<script src="usage-data.js"></script>
+<script src="icons.js"></script>
+<script src="i18n.js?v=2.1.20"></script>
+<script src="app.js?v=2.1.20" defer></script>
+</head>
+<body>
+<header class="page-head">
+  <div class="head-top-row">
+    <h1 id="header-title">
+      <span data-i18n="title">价格</span>
+      <span id="header-title-sub" class="title-sub"></span>
+    </h1>
+    <div class="peak-status-bar" id="peak-status-bar" title="本机时区分时峰谷时段">
+      <span class="peak-dot" id="peak-dot"></span>
+      <span class="peak-text" id="peak-text" data-i18n="peak_badge_live">当前高峰时段</span>
+      <span class="peak-time" id="peak-time"></span>
+    </div>
+  </div>
+  <div class="head-descriptions">
+    <p class="sub-desc" data-i18n="sub_desc">基于 models.dev 与 NovaDesk 账单系统，自动匹配公价；自定义价格保存后运行 novadesk-models-price apply 生效。</p>
+    <p class="sub-desc page-only" data-i18n="page_only_notice">页面插件：价格修改保存在插件选项中，由插件自带的宿主部分自动写入 NovaDesk，无需再运行命令。</p>
+  </div>
+  <div class="head-toolbar">
+    <div class="head-tabs">
+      <div class="seg" role="tablist" id="filter-seg">
+        <button type="button" role="tab" data-filter="all" aria-selected="true" data-i18n="tab_all">全部</button>
+        <button type="button" role="tab" data-filter="enabled" data-i18n="tab_enabled">已启用</button>
+        <button type="button" role="tab" data-filter="api" data-i18n="tab_api">付费 API</button>
+        <button type="button" role="tab" data-filter="login" data-i18n="tab_login">账号登录</button>
+        <button type="button" role="tab" data-filter="custom" data-i18n="tab_custom">自定义</button>
+        <button type="button" role="tab" data-filter="matched" data-i18n="tab_matched">已配公价</button>
+        <button type="button" role="tab" data-filter="unpriced" data-i18n="tab_unpriced">未定价</button>
+      </div>
+    </div>
+    <div class="head-controls">
+      <div class="seg" role="tablist" id="mode-seg">
+        <button type="button" role="tab" id="mode-btn-all" data-mode="all-equivalent" aria-selected="true" data-i18n="mode_btn_all">显示所有提供商等值公价</button>
+        <button type="button" role="tab" id="mode-btn-api" data-mode="api-only" data-i18n="mode_btn_api">只记录真实 API 花费</button>
+      </div>
+    </div>
+  </div>
+  <p class="mode-desc" id="mode-desc-text"></p>
+</header>
+
+<section class="tiles">
+  <div class="tile">
+    <div class="k" data-i18n="tile_active_k">活跃模型</div>
+    <div class="v" id="stat-total">0</div>
+    <div class="s" data-i18n="tile_active_s">已识别模型</div>
+  </div>
+  <div class="tile">
+    <div class="k" data-i18n="tile_enabled_k">已启用模型</div>
+    <div class="v" style="color: var(--green);" id="stat-enabled">0</div>
+    <div class="s" id="stat-enabled-sub" data-i18n="tile_enabled_s">可调用渠道</div>
+  </div>
+  <div class="tile">
+    <div class="k" data-i18n="tile_priced_k">已生效计费</div>
+    <div class="v" id="stat-priced">0</div>
+    <div class="s" id="stat-priced-sub" data-i18n="tile_priced_s">纳入用量账单</div>
+  </div>
+  <div class="tile">
+    <div class="k" data-i18n="tile_custom_k">自定义设价</div>
+    <div class="v" style="color: var(--accent);" id="stat-custom">0</div>
+    <div class="s" data-i18n="tile_custom_s">自主设定的价格</div>
+  </div>
+  <div class="tile">
+    <div class="k" id="stat-usage-k" data-i18n="tile_usage_k">历史调用总数</div>
+    <div class="v" style="color: #ff9f0a;" id="stat-usage">0</div>
+    <div class="s" id="stat-usage-sub">0 Tokens</div>
+  </div>
+</section>
+
+<section class="models">
+  <div class="models-head">
+    <div class="toolbar-search-row">
+      <input type="search" class="search-input" id="search-input" placeholder="搜索模型、渠道或厂商..." data-i18n-placeholder="search_placeholder" autocomplete="off">
+      <div class="action-row">
+        <button type="button" class="btn btn-sync" id="btn-sync-all" data-i18n="btn_sync_all">全部匹配公价</button>
+        <button type="button" class="btn btn-expand-all" id="btn-expand-all" data-i18n="btn_expand_all">全部展开</button>
+        <button type="button" class="btn btn-collapse-all" id="btn-collapse-all" data-i18n="btn_collapse_all">全部收起</button>
+      </div>
+    </div>
+    <div class="filter-row">
+      <select class="provider-select" id="provider-filter" aria-label="供应商筛选">
+        <option value="all" data-i18n="provider_filter_all">全部供应商</option>
+      </select>
+      <select class="kind-select" id="kind-filter" aria-label="渠道类型筛选">
+        <option value="all" selected data-i18n="kind_filter_all">全部类型</option>
+        <option value="api" data-i18n="kind_filter_api">付费 API</option>
+        <option value="subscription" data-i18n="kind_filter_login">账号登录</option>
+      </select>
+      <select class="price-select" id="price-filter" aria-label="价格筛选">
+        <option value="all" selected data-i18n="price_filter_all">全部价格</option>
+        <option value="free" data-i18n="price_filter_free">免费模型</option>
+        <option value="paid" data-i18n="price_filter_paid">有价模型</option>
+        <option value="unpriced" data-i18n="price_filter_unpriced">未定价</option>
+      </select>
+      <select class="sort-select" id="sort-select" aria-label="排序方式">
+        <option value="default" selected data-i18n="sort_default">智能排序（在用优先·用量降序）</option>
+        <option value="calls-desc" data-i18n="sort_calls_desc">调用次数最多</option>
+        <option value="tokens-desc" data-i18n="sort_tokens_desc">Token 消耗最多</option>
+        <option value="price-asc" data-i18n="sort_price_asc">价格：由低到高</option>
+        <option value="price-desc" data-i18n="sort_price_desc">价格：由高到低</option>
+        <option value="channels-desc" data-i18n="sort_channels_desc">渠道数：最多</option>
+        <option value="name-asc" data-i18n="sort_name_asc">模型名称：A - Z</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="model-list" id="models-list"></div>
+  <p class="sub-desc" id="empty-hint" style="text-align: center; padding: 24px 0;" data-i18n="empty_hint" hidden>未找到符合条件的模型</p>
+</section>
+
+<!-- Modal for Custom Price Editing -->
+<div class="modal-backdrop" id="edit-modal" hidden>
+  <div class="modal" id="modal-container">
+    <h3 id="modal-model-title" data-i18n="modal_title_default">自定义模型价格</h3>
+    <p id="modal-model-sub" data-i18n="modal_sub_default">设定输入、输出及缓存读写单价（USD / 1M Tokens）</p>
+
+    <!-- 口径提醒：这四个输入框填的是谷价还是峰价，必须在最显眼的位置说清楚。
+         填错口径不会报错，只会让 NovaDesk 按半价或双倍计费，事后很难发现。 -->
+    <p class="price-mode-banner" id="price-mode-banner" hidden></p>
+
+    <div class="form-group">
+      <label data-i18n="scope_label">计费适用范围 (Scope):</label>
+      <div class="seg" role="tablist" style="width: 100%; display: flex;">
+        <button type="button" role="tab" id="scope-specific" data-scope="specific" style="flex: 1;" aria-selected="true"><span data-i18n="scope_specific">仅当前渠道</span>(<span id="scope-model-label"></span>)</button>
+        <button type="button" role="tab" id="scope-wildcard" data-scope="wildcard" style="flex: 1;"><span data-i18n="scope_wildcard">任何供应商</span>(*/<span id="scope-wild-label"></span>)</button>
+      </div>
+      <p style="font-size: 11px; color: var(--muted); margin-top: 4px;" id="scope-hint"></p>
+    </div>
+
+    <div class="form-group">
+      <label><span data-i18n="input_cost_label">输入单价 (Input Cost per 1M):</span> <span class="price-mode-tag" id="input-cost-mode"></span></label>
+      <input type="number" step="0.0001" id="input-cost" placeholder="如 0.14" data-i18n-placeholder="input_cost_ph">
+    </div>
+    <div class="form-group">
+      <label><span data-i18n="output_cost_label">输出单价 (Output Cost per 1M):</span> <span class="price-mode-tag" id="output-cost-mode"></span></label>
+      <input type="number" step="0.0001" id="output-cost" placeholder="如 0.28" data-i18n-placeholder="output_cost_ph">
+    </div>
+    <div class="form-group">
+      <label><span data-i18n="cache_read_label">缓存读取单价 (Cache Read per 1M):</span> <span class="price-mode-tag" id="cache-read-cost-mode"></span></label>
+      <input type="number" step="0.0001" id="cache-read-cost" placeholder="如 0.014" data-i18n-placeholder="cache_read_ph">
+    </div>
+    <div class="form-group">
+      <label><span data-i18n="cache_write_label">缓存写入单价 (Cache Write per 1M):</span> <span class="price-mode-tag" id="cache-write-cost-mode"></span></label>
+      <input type="number" step="0.0001" id="cache-write-cost" placeholder="如 0.14" data-i18n-placeholder="cache_write_ph">
+    </div>
+
+    <!-- 峰谷：按模型设置（启用、倍率、时段），保存进插件 options 并同步 NovaDesk 渠道 rateWindows -->
+    <div class="form-group peak-editor" id="peak-hint">
+      <div class="peak-editor-head">
+        <div class="peak-editor-title">
+          <span data-i18n="peak_editor_title">高峰时段与倍率（该模型）</span>
+          <span class="peak-editor-model" id="peak-editor-model"></span>
+        </div>
+        <label class="peak-switch" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="peak-model-toggle">
+          <span class="peak-switch-track"><span class="peak-switch-thumb"></span></span>
+          <span id="peak-model-toggle-label" data-i18n="peak_model_toggle">该模型参与峰谷分时计价</span>
+        </label>
+      </div>
+      <div id="peak-convert-box">
+        <div class="peak-row">
+          <span class="peak-row-label" data-i18n="peak_rate_label">高峰倍率</span>
+          <div class="peak-rate-box">
+            <span class="peak-rate-prefix">×</span>
+            <input type="number" id="peak-rate" min="0.001" max="1000" step="0.001" value="2" aria-label="高峰倍率">
+          </div>
+        </div>
+        <div class="peak-row">
+          <span class="peak-row-label" data-i18n="peak_input_label">上面填的是</span>
+          <div class="seg" id="peak-input-mode" role="tablist" style="flex: none; width: 148px; display: flex;">
+            <button type="button" role="tab" data-mode="offpeak" aria-selected="true" style="flex: 1;" data-i18n="peak_input_offpeak">闲时价</button>
+            <button type="button" role="tab" data-mode="peak" aria-selected="false" style="flex: 1;" data-i18n="peak_input_peak">高峰价</button>
+          </div>
+        </div>
+        <div class="peak-row">
+          <span class="peak-row-label" id="peak-price-label" data-i18n="peak_price_label">高峰价 = 原价 × 倍率</span>
+          <span id="peak-price-preview" style="font-size: 12px; font-weight: 600; color: var(--fg);">$0 / $0</span>
+        </div>
+      </div>
+      <div class="peak-windows-head">
+        <span data-i18n="peak_windows_label">高峰时段（本机时钟，最多 8 条；结束早于开始表示跨零点）</span>
+        <button type="button" class="btn btn-mini" id="peak-recommend" data-i18n="rate_recommend">应用推荐时段</button>
+      </div>
+      <div class="rate-windows" id="model-peak-windows"></div>
+      <button type="button" class="btn btn-mini" id="peak-add-window" data-i18n="rate_add">+ 添加时段</button>
+      <p id="peak-hint-text" class="peak-hint-text">
+        上面填的是<strong>原价（闲时价）</strong>，高峰时段按本模型倍率自动计费，无需另填低谷价；也可直接填高峰价，保存时自动 ÷ 倍率换算。
+      </p>
+      <p class="peak-scope-note" data-i18n="peak_scope_note">NovaDesk 的时段倍率按渠道生效；同一渠道的模型需使用相同配置，保存时会自动同步。</p>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn" id="modal-btn-cancel" data-i18n="btn_cancel">取消</button>
+      <button type="button" class="btn" id="modal-btn-match" style="margin-right: auto;" data-i18n="btn_match">填充公价</button>
+      <button type="button" class="btn btn-primary" id="modal-btn-save" data-i18n="btn_save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Toast Notification -->
+<div class="toast" id="toast" hidden></div>
+
+</body>
+</html>

@@ -1,0 +1,72 @@
+/* Page and control materials are independent. Blur is reserved for large overlays. */
+:root {
+  --vane-page-effect: radial-gradient(ellipse 84% 72vh at 76% -20vh, rgb(var(--haze-blue) / .20), transparent 85%),
+    radial-gradient(ellipse 72% 73vh at 8% 92%, rgb(var(--haze-green) / .09), transparent 76%);
+  --vane-page-overlay: color-mix(in srgb, var(--page) 79%, transparent);
+  --vane-page-haze: .14;
+  --vane-page-blur: blur(13px);
+  --vane-control-fill: color-mix(in srgb, var(--panel2) 44%, transparent);
+  --vane-control-highlight: color-mix(in srgb, var(--soft) 12%, var(--vane-control-fill));
+  --vane-popup-fill: color-mix(in srgb, var(--panel) 86%, transparent);
+  --vane-popup-blur: blur(12px);
+  --tool-rim: var(--soft-stroke);
+  --tool-glass: linear-gradient(154deg, var(--vane-control-highlight), var(--vane-control-fill));
+  --tool-selected: linear-gradient(154deg, color-mix(in srgb, var(--accent) 18%, var(--vane-control-highlight)), var(--vane-control-fill));
+  --tool-gleam: inset 0 1px 0 color-mix(in srgb, var(--soft) 22%, transparent);
+  --vane-popup-surface: linear-gradient(154deg, color-mix(in srgb, var(--vane-control-highlight) 70%, transparent), transparent 76%), var(--vane-popup-fill);
+}
+:root[data-theme='light'] {
+  --vane-page-effect: radial-gradient(ellipse at 12% 4%, #d7d9e9, transparent 56%),
+    radial-gradient(ellipse at 92% 50%, #cddfe2, transparent 62%),
+    radial-gradient(ellipse at 52% 35%, #eaf1f0, transparent 61%);
+  --vane-control-highlight: color-mix(in srgb, white 53%, var(--vane-control-fill));
+  --tool-gleam: inset 0 1px 0 rgb(255 255 255 / .75);
+}
+:root[data-canvas-material='solid'] {
+  --vane-page-effect: none;
+  --vane-page-overlay: var(--page);
+  --vane-page-haze: 0;
+  --vane-page-blur: none;
+}
+:root[data-canvas-material='translucent'] {
+  --vane-page-effect: radial-gradient(ellipse at 75% 0%, rgb(var(--haze-blue) / .09), transparent 70%),
+    radial-gradient(ellipse at 9% 84%, rgb(var(--haze-green) / .055), transparent 65%);
+  --vane-page-overlay: color-mix(in srgb, var(--page) 92%, transparent);
+  --vane-page-haze: .07;
+  --vane-page-blur: none;
+}
+:root[data-control-material='solid'], :root[data-control-material='translucent'] {
+  --tool-selected: color-mix(in srgb, var(--accent) 14%, var(--vane-control-fill));
+  --tool-gleam: none;
+  --vane-control-highlight: var(--vane-control-fill);
+  --vane-popup-surface: var(--vane-popup-fill);
+  --vane-popup-blur: none;
+}
+:root[data-control-material='solid'] {
+  --vane-control-fill: var(--panel2);
+  --vane-popup-fill: var(--panel);
+  --tool-glass: var(--vane-control-fill);
+}
+:root[data-control-material='translucent'] {
+  --vane-control-fill: color-mix(in srgb, var(--panel2) 70%, transparent);
+  --vane-popup-fill: color-mix(in srgb, var(--panel) 93%, transparent);
+  --tool-glass: var(--vane-control-fill);
+}
+:root body { background-color: var(--page); background-image: var(--vane-page-effect); }
+
+/* Reuse the same surfaces wherever the interface already has a control boundary. */
+:root :is(.vane-select-menu, .vane-node-picker, #node-overflow, .spec-surface, #period-picker, #metric-detail, #theme-picker) {
+  background: var(--vane-popup-surface);
+  border-color: var(--tool-rim);
+  -webkit-backdrop-filter: var(--vane-popup-blur);
+  backdrop-filter: var(--vane-popup-blur);
+}
+#vane-options :is(.catalog-controls,.vane-icon-url) input, #period-form input,
+[data-vane-components] :is(.spec-field-grid input,.spec-details,.spec-sidebar) {
+  background: var(--tool-glass);
+  border-color: var(--tool-rim);
+}
+[data-vane-components] .spec section[data-spec-group] { background: var(--tool-glass); border-color: var(--tool-rim); }
+[data-vane-components] .spec button:not([role='option'],[role='tab'],.vane-apply,.vane-node-picker-chip) { background: var(--tool-glass); }
+[data-vane-components] .spec :is(.spec-tabs button[aria-selected='true'],.spec-motion-modes [aria-pressed='true']) { background: var(--tool-selected); }
+:root :is(#node-overflow-toggle,.vane-setting-row select,.select-wrap select) { background: var(--tool-glass); }

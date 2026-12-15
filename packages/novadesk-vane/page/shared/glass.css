@@ -1,0 +1,57 @@
+/* The flat surfaces share a light source. Only transient overlays need a live backdrop. */
+:root:not([data-control-material]), :root[data-control-material=glass] {
+  --vane-control-fill: color-mix(in srgb, var(--panel2) 39%, transparent);
+  --edge-lit: rgb(242 252 255 / .29);
+  --edge-dim: rgb(176 211 233 / .11);
+  --edge-shade: rgb(0 9 26 / .17);
+  --tool-rim: color-mix(in srgb, var(--soft) 16%, transparent);
+  --vane-control-highlight: color-mix(in srgb, var(--soft) 10%, var(--vane-control-fill));
+  --tool-glass: linear-gradient(156deg, var(--vane-control-highlight), var(--vane-control-fill) 62%, color-mix(in srgb, var(--accent) 4%, var(--vane-control-fill)));
+  --tool-selected: linear-gradient(150deg, color-mix(in srgb, var(--accent) 20%, var(--vane-control-highlight)), color-mix(in srgb, var(--soft) 7%, var(--vane-control-fill)) 76%);
+  --tool-gleam: inset 0 1px 0 var(--edge-lit), inset 0 -1px 0 var(--edge-dim), inset 1px 0 1px var(--edge-dim);
+  --vane-popup-fill: color-mix(in srgb, var(--panel,var(--panel2)) 84%, transparent);
+  --vane-popup-surface: linear-gradient(152deg, rgb(227 246 255 / .095), transparent 56%), var(--vane-popup-fill);
+  --vane-popup-blur: blur(10px) saturate(1.26);
+  --popup-shadow:var(--tool-gleam), 0 1px 3px var(--edge-shade), 0 10px 30px -9px var(--edge-shade);
+}
+:root[data-theme=light]:is(:not([data-control-material]),[data-control-material=glass]) {
+  --vane-control-fill: rgb(245 252 255 / .38);
+  --vane-control-highlight: rgb(255 255 255 / .75);
+  --edge-lit: rgb(255 255 255 / .95);
+  --edge-dim: rgb(246 255 255 / .48);
+  --edge-shade: rgb(28 60 89 / .13);
+  --tool-rim: rgb(52 81 110 / .17);
+}
+:root:is(:not([data-control-material]),[data-control-material=glass]) {
+  & :is(.overview .controls, .overview .segmented, .ledger-switch, .appbar-actions, .vane-options-tabs, .glass-segments, .spec-segments, .pose-tabs, .node-loads, .combo-filter) {
+    background: var(--tool-glass);
+    box-shadow: var(--tool-gleam), inset 0 0 0 1px var(--tool-rim), 0 3px 9px -5px var(--edge-shade);
+  }
+  & :is(.vane-select-trigger,.vane-settings-back,.vane-reset-option button,.ir-actions button,.inspect-close,.combo-close,.vane-button:not(.appbar-actions button,.ui-notification button)) {
+    box-shadow: var(--tool-gleam), 0 2px 5px -3px var(--edge-shade);
+  }
+  & button.vane-button:not([data-tone]):not(.appbar-actions button,.ui-notification button,:hover,:active) { --button-fill:var(--tool-glass); }
+  & .vane-setting-row [role=switch]:not(:checked,[aria-checked=true]) { background-color:var(--vane-control-fill); }
+}
+:root :is(.ui-notification,.spec-surface,.vil-dialog,.vane-import-sheet,.vane-select-menu,.vane-node-picker,#period-picker,#theme-picker,#node-overflow,#metric-detail,#live-metric-detail) {
+  background:var(--vane-popup-surface);
+  box-shadow:var(--popup-shadow,0 5px 20px #0002);
+  -webkit-backdrop-filter:var(--vane-popup-blur);backdrop-filter:var(--vane-popup-blur);
+}
+/* Avoid blurring two stacked full viewport textures, especially over moving text. */
+:root :is(#vane-options,#settings-view)[open] { -webkit-backdrop-filter:none;backdrop-filter:none; }
+:root[data-theme] :is(#vane-options,#settings-view)::backdrop {
+  -webkit-backdrop-filter:var(--vane-page-blur);backdrop-filter:var(--vane-page-blur);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root:is(:not([data-control-material]),[data-control-material=glass]) {--vane-popup-surface:var(--panel,var(--panel2))}
+}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  :root:is([data-theme],html):is([data-control-material],html) {
+    --vane-control-fill:var(--panel2);--tool-glass:var(--panel2);--tool-gleam:inset 0 0 transparent;
+    --tool-selected:color-mix(in srgb,var(--accent) 17%,var(--panel2));
+    --vane-popup-fill:var(--panel,var(--panel2));--vane-popup-surface:var(--vane-popup-fill);
+    --vane-page-overlay:var(--page);--vane-page-effect:none;--vane-page-haze:0;
+    --vane-popup-blur:none;--vane-page-blur:none;
+  }
+}

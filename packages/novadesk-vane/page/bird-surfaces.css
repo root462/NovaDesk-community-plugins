@@ -1,0 +1,24 @@
+/* The centre shares the optical surface of the selected ports. A figure by itself has no lens. */
+#chart .plot .gateway .hub-lens,[data-kind=profile] .mini-hub {
+  --glass-ink:color-mix(in srgb,var(--confluence-in,var(--purple)) 29%,var(--confluence-out,var(--teal)));
+  isolation:isolate;
+}
+#chart .plot .gateway .hub-lens:has(> .lens-glint) {
+  background:var(--lens-base);box-shadow:0 6px 14px -6px var(--lens-shadow),0 1px 2px var(--lens-shadow);
+}
+.mini-wires {mask-image:radial-gradient(circle 10.5cqw at center,transparent 52%,#0002 80%,#000)}
+#chart .hub-lens .glass-sample {mask-image:radial-gradient(closest-side,#0003 22%,#0006 70%,#000 98%)}
+#chart .plot .gateway .hub-lens .orbit,#chart .hub-lens .flight-aura {display:none}
+[data-kind=profile] .mini-hub>:is(img,svg) {position:relative;z-index:2}
+#chart .plot .gateway:is(:hover,:focus-visible,[aria-pressed=true]) .hub-lens {
+  outline:2px solid color-mix(in srgb,var(--glass-ink) 72%,white);outline-offset:1px;
+}
+
+/* Non-glass materials own the entire node, including its edge. */
+#chart .plot .gateway .hub-lens:has(>.node-surface),
+.look-art[data-kind=profile] .mini-hub:has(>.node-surface) {
+  background:none;box-shadow:none;border-radius:0;
+}
+#chart .hub-lens:has(>.node-surface) .glass-sample,
+#chart .hub-lens:has(>.node-surface) + .hub-arrival-ring {display:none}
+:is(.hub-lens,.mini-hub) > .node-surface {color:var(--glass-ink)}

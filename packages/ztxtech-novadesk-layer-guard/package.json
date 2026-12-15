@@ -1,0 +1,12 @@
+{
+  "name": "@ztxtech/novadesk-layer-guard",
+  "version": "0.1.0",
+  "description": "Check file placement through NovaDesk MCP and enforce it with a local pre-write hook. Requires Python 3.13+.",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/ztxtech/layer-guard.git", "directory": "src/novadesk" },
+  "keywords": ["novadesk", "novadesk-tools", "mcp", "layer-guard"],
+  "main": "./index.mjs",
+  "bin": { "novadesk-layer-guard-hook": "hook.mjs" },
+  "files": ["index.mjs", "bridge.mjs", "hook.mjs", "bridge.py", "hooks/hooks.json", "layer_guard/*.py"],
+  "engines": { "node": ">=20" }
+}

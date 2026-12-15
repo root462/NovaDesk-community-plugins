@@ -1,0 +1,45 @@
+/* The translucent bird sits above the shared surface in bird-surfaces.css. */
+.hub .spirit-bird,[data-look-bird=spirit] .hub .flight-bird {display:none}
+[data-look-bird=spirit] .hub .spirit-bird {display:block;width:100%;height:100%}
+[data-look-bird=spirit] #chart .gateway .hub-visual .hub {inset:calc(6% + var(--node-padding,0px))}
+.mini-hub[data-bird=spirit] .spirit-bird {width:88%;height:88%;filter:none}
+.spirit-bird {--jade:#00e0e9;--deep-jade:#0089a3;--crest:#c4fffa;--tip:#6afff4;overflow:visible;pointer-events:none}
+[data-theme=light] .spirit-bird {--jade:#0098a7;--deep-jade:#004f75;--crest:#047f99;--tip:#00b2b8}
+.spirit-ray {fill:none;stroke:#eeffff88;stroke-width:1.45;stroke-dasharray:6 94;stroke-dashoffset:calc(-100 * var(--phase))}
+.spirit-spark {display:none;offset-anchor:0 0;offset-rotate:0deg}
+.spirit-shine,.spirit-flare {opacity:.91}
+.spirit-motes {filter:drop-shadow(0 0 3px #4deef2)}
+[data-theme=light] .spirit-motes {fill:#fff;filter:drop-shadow(0 0 2px #008fa4)}
+
+/* A single scale for shoulder beats, trailing feathers and travelling light. */
+@keyframes spirit-lift {50%{transform:translate(1px,-5px) rotate(-2.5deg)}}
+@keyframes spirit-near {45%{transform:rotate(-21deg) scaleY(.8)} 86%{transform:rotate(3deg)}}
+@keyframes spirit-far {42%{transform:rotate(4deg) scaleY(.69)} 87%{transform:rotate(-12deg)}}
+@keyframes spirit-tail {50%{transform:rotate(5deg) scaleX(.985)}}
+@keyframes spirit-spark {from{offset-distance:9%;opacity:0} 10%,78%{opacity:.99} 91%,100%{opacity:0}to{offset-distance:109%}}
+@keyframes spirit-ray {from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+@keyframes spirit-shine {from{transform:translate(28px,-18px) rotate(24deg)}to{transform:translate(-128px,72px) rotate(24deg)}}
+@keyframes spirit-flare {from{transform:translate(26px,14px) rotate(-28deg)}to{transform:translate(-117px,-50px) rotate(-28deg)}}
+@keyframes spirit-motes {50%{transform:translate(3px,-5px);opacity:.26}}
+@media(prefers-reduced-motion:no-preference){
+  .is-playing .mini-hub .spirit-bird {animation:none}
+  :is(.is-playing,[data-look-bird=spirit] #chart) .spirit-bird {
+    --beat:calc(2.6s / var(--spirit-rate,1));--pulse:calc(1.95s / var(--spirit-rate,1));
+    .spirit-lift {transform-origin:110px 96px;animation:spirit-lift var(--beat) ease-in-out infinite}
+    .spirit-near {transform-origin:116px 96px;animation:spirit-near var(--beat) ease-in-out infinite}
+    .spirit-far {transform-origin:106px 91px;animation:spirit-far var(--beat) ease-in-out infinite}
+    .spirit-tail {transform-origin:89px 114px;animation:spirit-tail var(--beat) ease-in-out calc(-.84 * var(--beat)) infinite}
+    .spirit-ray {animation:spirit-ray var(--pulse) linear calc(-1 * var(--phase) * var(--pulse)) infinite}
+    @supports (offset-path:path('M0 0L10 10')) {
+      .spirit-spark {display:block;animation:spirit-spark var(--pulse) linear calc(-1 * var(--phase) * var(--pulse)) infinite}
+    }
+    .spirit-shine {transform-origin:169px 71px;animation:spirit-shine var(--pulse) linear infinite}
+    .spirit-flare {transform-origin:112px 88px;animation:spirit-flare var(--pulse) linear calc(-.53 * var(--pulse)) infinite}
+    .spirit-motes {animation:spirit-motes var(--beat) ease-in-out infinite}
+  }
+  [data-look-bird=spirit] #chart[data-motion=off] .spirit-bird * {animation-play-state:paused}
+}
+.combo-stage {position:relative}
+.combo-stage .look-art[data-kind=bird] {aspect-ratio:1.55}
+.combo-stage [data-kind=bird] .mini-hub {width:54%}
+#vane-looks .combo-stage .bird-view {position:absolute;right:50%;translate:50% 0;bottom:4px;min-height:22px;padding:2px 9px;border-radius:14px;font-size:12px;color:var(--text);background:var(--vane-popup-surface);border:1px solid var(--settings-line)}

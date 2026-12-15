@@ -1,0 +1,169 @@
+# novadesk 混合搜索插件（novadesk-search-mix）
+
+[English](README.md)
+
+给 [novadesk](https://github.com/yetone/novadesk) 加一个联网搜索 API：一次同时问两家（或更多）搜索 API，把它们找到的网页一起交给智能体。各家结果交替排列，几家都找到的同一网页只留一条。
+
+两家混合往往比只用一家更准：比如 DeepSeek 找中文网页可能更好，Tavily 或 You.com 找其他网页可能更好。在[一次小规模测试](#最多给几条)里，DeepSeek 和 You.com 交替的得分比只用其中任何一家都高。
+
+这是 mdwsk88 写的非官方社区插件，不属于 novadesk。
+
+novadesk v0.1.3199 及以后的版本自己也能混合搜索，两者的区别见 [novadesk 自带的混合模式](#novadesk-自带的混合模式)。
+
+## 它做什么
+
+把 novadesk-search-mix 排在 novadesk「联网搜索」列表第一位后，智能体经 novadesk 联网搜索时（Claude Code 的 WebSearch、Codex 的 web_search、novadesk 的联网搜索 MCP 服务器）：
+
+1. 同时问它的前两个来源；
+2. 某个来源失败、没找到、超过 10 秒没回，或者它的密钥被拒后都在暂停期，就由下一个还没问过的来源顶上；
+3. 交替取结果：先取各家的第 1 条，再取各家的第 2 条，依此类推。同一网页（按网址判断）只留一条，最多取这次搜索要的条数。
+
+各家都没找到时返回空结果；各家都失败时报错。这两种情况 novadesk 都会接着问列表里的下一个搜索 API，所以把你平时用的搜索 API 排在它后面做后备。
+
+## 能混合的搜索 API
+
+每家的调用和结果读取方式，都和 novadesk 自己「联网搜索」列表里同一家的做法一致。
+
+| 标识 | 搜索 API | 密钥 |
+|---|---|---|
+| `tavily` | Tavily | 需要 |
+| `brave` | Brave Search | 需要 |
+| `exa` | Exa | 需要 |
+| `firecrawl` | Firecrawl | 需要 |
+| `you` | You.com | 可选：不填用免费搜索（每个网络地址每天 100 次） |
+| `deepseek` | DeepSeek 搜索 | 需要 |
+| `volcengine` | 豆包搜索（火山引擎） | 需要 |
+| `wsa` | 元宝搜索（腾讯云） | 需要 |
+| `searxng` | SearXNG | 可选；需要它的地址 |
+| `anysearch` | AnySearch | 可选：不填用它的公共搜索 |
+| `bocha` | Bocha | 需要 |
+| `jina` | Jina | 需要 |
+| `kagi` | Kagi | 需要 |
+| `keenable` | Keenable | 可选：不填用它的公共接口 |
+| `linkup` | Linkup | 需要 |
+| `metaso` | Metaso | 需要 |
+| `moonshot` | Moonshot | 需要 |
+| `moonshot-cn` | Moonshot 中国站 | 需要 |
+| `ollama` | Ollama | 需要 |
+| `parallel` | Parallel | 可选：不填走它的匿名 MCP 搜索；填了走 REST 搜索 |
+| `perplexity` | Perplexity | 需要 |
+| `querit` | Querit | 需要 |
+| `serpapi` | SerpApi | 需要 |
+| `serper` | Serper | 需要 |
+| `stepfun` | StepFun | 需要 |
+| `tinyfish` | TinyFish | 可选：不填走它的匿名 MCP 搜索；填了走 REST 搜索 |
+| `zai` | Z.ai | 需要 |
+| `zai-coding` | Z.ai 编程套餐 | 需要：编程套餐（Coding Plan）的密钥，走 MCP |
+| `zhipu` | 智谱 | 需要 |
+| `zhipu-coding` | 智谱编程套餐 | 需要：编程套餐（Coding Plan）的密钥，走 MCP |
+| `search1api` | Search1API | 需要：从 s1.dev 申请的静态密钥，不用 novadesk 自己的登录态 |
+
+## 安装
+
+```sh
+novadesk plugin add github:mdwsk88/novadesk-search-mix
+```
+
+## 配置
+
+在 novadesk 的 **设置 › 模型 › 联网搜索** 里添加 **novadesk-search-mix**，排到第一位，在它的密钥栏里写上来源，用 `+` 连接：
+
+```text
+deepseek=sk-…+you+tavily=tvly-…
+```
+
+也可以用命令行：
+
+```sh
+novadesk search add novadesk-search-mix:mix 'deepseek=sk-…+you+tavily=tvly-…'
+novadesk search move novadesk-search-mix:mix 1
+```
+
+密钥栏按提问顺序写来源（`order` 选项设为 `"random"` 时除外），来源之间用 `+` 连接。每个来源的写法：
+
+```text
+<标识>[=<密钥>[|<密钥>…]][@<基础地址>]
+```
+
+| 例子 | 含义 |
+|---|---|
+| `you` | You.com 免费搜索 |
+| `anysearch` | AnySearch 的公共搜索，不用密钥 |
+| `parallel` | Parallel 的匿名 MCP 搜索 |
+| `tavily=tvly-a\|tvly-b` | Tavily 两把密钥轮流用；被拒的那把先暂停 |
+| `searxng@https://searx.example.com` | 你自己的 SearXNG |
+| `tavily=tvly-a@https://relay.example.com/tavily` | 走你自己的地址访问 Tavily，同 novadesk 的 `url=` |
+| `search1api=s1-…` | 用静态密钥访问 Search1API |
+
+来源之间要用 `+`，不要用空格、逗号或分号：novadesk 会在这些地方把密钥栏拆成几把“密钥”，每次搜索只交给插件其中一段。插件如果只收到一个来源，会在 novadesk 的请求日志里报错说明，而不会只用这一个来源去搜。
+
+密钥仍由 novadesk 保管，界面上打码显示。插件只把每把密钥发给它对应的搜索 API，或你为这个来源设置的地址，不读 novadesk 的任何文件。
+
+## 选项
+
+```sh
+novadesk plugin options novadesk-search-mix '{"width": 3}'
+```
+
+| 选项 | 默认 | 含义 |
+|---|---|---|
+| `width` | `2` | 同时问几个来源 |
+| `order` | `"listed"` | 问来源的顺序：`"listed"` 按密钥栏里写的顺序；`"random"` 每次搜索先随机打乱。`{"width": 1, "order": "random"}` 就是每次随机问一家，失败时由下一家顶上 |
+| `perSourceSeconds` | `10` | 每个来源最多等几秒，超时由下一个顶上 |
+| `logDir` | 无 | 写日志的文件夹（`search-mix.jsonl`）：每个来源的用时、条数或错误；不记查询词和密钥 |
+
+每份 JSON 响应最多读取 10 MiB。MCP 事件流从开始读取到找到匹配事件，也受这个上限约束。HTTP 成功响应超限时，插件会尝试下一个来源。上游明确拒绝密钥时，即使错误正文超限，该密钥仍会进入冷却期。
+
+错误提示和日志使用本地说明和可识别的错误码，省略上游错误消息和原始响应正文。
+
+## 最多给几条
+
+novadesk 交给智能体的搜索结果，不会超过这次搜索要的条数。Claude Code 的 WebSearch 和 Codex 的 web_search 不指定条数，novadesk 就按设置里的 **每次搜索的结果条数** 给：默认 6 条，可设 1–20 条（novadesk v0.1.3199 起；之前固定 6 条）。novadesk 的联网搜索 MCP 服务器按调用方指定的条数给，1–20 条。这个插件只在这个条数内混合。
+
+一次 60 题的小规模个人测试：每题都有已知答案和官方网站，看给出的 6 条结果里有没有官方网站、有没有答案（满分 120）：
+
+| 6 条结果来自 | 得分 |
+|---|---|
+| DeepSeek 和 You.com 交替 | 111 |
+| 只用 You.com | 108 |
+| DeepSeek、You.com、Tavily 交替 | 108 |
+| 只用 Tavily | 101 |
+| 只用 DeepSeek | 94 |
+
+只给 6 条时，加入第三家多半会把前两家的好结果挤掉，所以 `width` 默认是 2。单独用时哪家最好会随题目变化：之前一组 20 题是 Tavily，这 60 题是 You.com。混合哪两家也有影响：Tavily 和 DeepSeek 交替在这组题里只有 106 分。实际效果取决于你的问题。
+
+## novadesk 自带的混合模式
+
+novadesk v0.1.3199 起，可以把它自己「联网搜索」列表里配好的搜索 API 混合起来用，来自 [yetone/novadesk#2845](https://github.com/yetone/novadesk/issues/2845)。默认关闭，目前只能用命令行开关：
+
+```sh
+novadesk search mix deepseek,you,tavily
+novadesk search mix off
+```
+
+它同时问所有参与混合的 API，最多给这次搜索条数的 2 倍，不超过 20 条。这个插件有三点不同：
+
+- 同时只问 `width` 个来源（默认 2 个），其余的只在有来源失败时顶上。所以混合三家或更多时，它每次搜索问的 API 比 novadesk 自带模式少（自带模式每次都问所有参与混合的 API）；
+- 给出的结果不超过这次搜索要的条数；
+- 来源和密钥都写在插件自己的密钥栏里，不用在 novadesk 的列表里逐个配置。
+
+如果你的 novadesk 已经有自带的混合模式，又用不着这几点，建议先试自带的。
+
+## 费用
+
+每次搜索会在每个被问到的来源各花一次：默认两家，某家失败由下一家顶上时会更多。请查看各家的价格和免费额度。
+
+## 开发
+
+```sh
+bun test
+SEARCH_MIX_SOURCES='you+tavily=tvly-…' bun scripts/try.js "一个问题"
+```
+
+`scripts/try.js` 用真实接口跑一次搜索，打印每个来源的情况和合并后的结果，不打印密钥。
+
+要增加一个搜索 API，在 `src/vendors.js` 里加一项（怎么问、怎么读回复），并在 `test/vendors.test.js` 里补测试。自带整套请求的源写进 `src/vendors-rest.js`；走 MCP 的源写进 `src/vendors-mcp.js`，用的是 `src/mcp.js` 里的客户端。它们的测试分别是 `test/vendors-rest.test.js` 和 `test/vendors-mcp.test.js`。
+
+## 许可证
+
+MIT。`test/fixtures/` 里是 novadesk 自己测试用的示例回复，按 novadesk 的 MIT 许可证使用（见 `test/fixtures/NOTICE.md`）。

@@ -1,0 +1,31 @@
+{
+  "name": "novadesk-plugin-mobile",
+  "version": "1.3.9",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dwy124610/novadesk-mobile.git",
+    "directory": "packages/plugin"
+  },
+  "license": "MIT",
+  "description": "Pair the NovaDesk Mobile app to view aggregate gateway usage on macOS and Windows.",
+  "type": "module",
+  "main": "./src/index.js",
+  "novadesk": {
+    "page": {
+      "title": "移动端操控",
+      "file": "page/boot.html",
+      "service": {
+        "port": 45673,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 45673,
+      "relayUrl": "wss://novadesk.dwy520ryj.xin"
+    }
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  }
+}

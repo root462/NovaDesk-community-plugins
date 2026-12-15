@@ -1,0 +1,91 @@
+/* The material is opt-in. Historical scenes retain their original rendering. */
+[data-design='lens'] {
+  --sans: 'Inter', 'PingFang SC', system-ui, sans-serif;
+}
+[data-design='lens'] body { isolation: isolate; }
+[data-design='lens'] .glass-field { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+[data-design='lens'] body:has(#plot[hidden]) .glass-field { visibility: hidden; }
+[data-design='lens'] .stage-optics { overflow: visible; mask-image: none; }
+[data-design='lens'] .plot #wires { overflow: visible; }
+[data-design='lens'] #orbital-field { opacity: calc(.20 * var(--effect-gain,1)); }
+[data-design='lens'] .optic-grain { opacity: .4; }
+[data-design='lens'] .stage-optics:not([data-custom-effect], [data-live-effect='reflection'], [data-live-effect='halo']) :is(.optic-grain, #orbital-field) { display: none; }
+[data-design='lens'] #chart { --bank-reflection: .035; --active-reflection: .26; --near-cast: .56; --far-cast: .14; }
+[data-design='lens'] .plot :is(.node-symbol,.hub-lens) {
+  --glass-ink: var(--rim-ink, var(--teal));
+}
+/* The shared lens owns the bevel. Keep the icon above the travelling light. */
+[data-design='lens'] .plot .node-symbol::after {display:none}
+[data-design='lens'] .plot .node-symbol:has(> .lens-glint) {
+  background:var(--lens-base);box-shadow:0 5px 10px -5px var(--lens-shadow),0 1px 2px var(--lens-shadow);
+}
+[data-design='lens'] .plot .node-figure { z-index: 3; width: 60%; height: 60%; }
+[data-design='lens'] .plot .node-card:active .node-figure { scale: .97; }
+[data-design='lens'] .plot .gateway .hub-visual .orbit::after { display: none; }
+[data-design='lens'] .plot .gateway .hub-visual .hub { z-index: 4; inset: calc(15% + var(--node-padding, 0px)); }
+[data-design='lens'] .plot .node-card:is(:hover,:focus-visible,.is-focus) .node-symbol,
+[data-design='lens'] .plot .gateway:is(:hover,:focus-visible,[aria-pressed='true']) .hub-lens {
+  box-shadow: 0 0 0 2px color-mix(in srgb,var(--glass-ink) 75%,white), 0 0 22px -4px var(--glass-ink);
+}
+[data-design='lens'] .plot .node-symbol[data-snapshot] { filter: saturate(.43); }
+[data-design='lens'] .plot .hub-caption { margin-top: 2px; }
+@container (min-width: 891px) {
+  [data-design='lens'] .plot .node-card { --preferred-stage-glyph: calc(clamp(68px, 6.35cqw, 91px) + 2 * var(--node-padding, 0px)); }
+  [data-design='lens'] .plot .hub-visual { --hub-diameter: clamp(94px, 8.4cqw, 119px); }
+}
+[data-design='lens'] #chart:is([data-signal='attempt'],[data-signal='attempt_done'],[data-signal='done']) .node-card[data-channel-port] .lens-glint {
+  box-shadow: inset 3px 0 5px -1px var(--glass-ink), inset 0 0 0 1px rgb(235 253 255 / .65), inset 0 -3px 5px -3px white;
+}
+
+/* Quiet banks keep their measured widths and a coloured edge. Light spills from the live route. */
+[data-design='lens'] .route-edge:not(.responding-edge) .meter-wire { stroke-opacity: .43; }
+[data-design='lens'] .route-edge:not(.responding-edge) .river-glow { opacity: .055; }
+[data-design='lens'] .route-edge.waiting-edge .meter-wire { stroke-opacity: .68; }
+[data-design='lens'] .current-thread:not(.responding-thread) { stroke-opacity: .20; }
+[data-design='lens'] .responding-edge .river-glow { opacity: .39; }
+[data-design='lens'] .tracer-bloom { fill-opacity: .12; }
+[data-design='lens'] .current-tracer { fill-opacity: .76; }
+[data-design='lens'] .light-pool .pool-near { transform: scale(.75); }
+[data-design='lens'] .light-pool .pool-far { transform: scale(.64); }
+[data-design='lens'] .node-light { --cast-soft: .06; --cast-light: .17; }
+[data-design='lens'] .node-light.is-active { --cast-soft: .14; --cast-light: .35; }
+[data-design='lens'] .node-light[data-light='gateway'] { --cast-soft: .10; --cast-light: .20; }
+[data-design='lens'] .node-light::before { width: calc(var(--source-size) * 1.9); height: calc(var(--source-size) * 1.55); }
+[data-design='lens'] .node-light::after { width: calc(var(--source-size) * 1.47); height: calc(var(--source-size) * 1.19); }
+[data-design='lens'] .node-light > i {
+  position: absolute; inset: 0 auto auto 0; width: calc(var(--source-size) * .95); height: calc(var(--source-size) * 1.15);
+  pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse closest-side, var(--cast-color), transparent);
+}
+[data-design='lens'][data-theme='light'] .plot .node-card:is(:hover,:focus-visible,.is-focus) .node-symbol,
+[data-design='lens'][data-theme='light'] .plot .gateway:is(:hover,:focus-visible,[aria-pressed='true']) .hub-lens {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--glass-ink) 73%, #fff), 0 0 14px -5px var(--glass-ink);
+}
+
+/* The coloured wire anchors a narrow bright seam and the moving highlights. */
+[data-design='lens'][data-theme='light'] #chart { --active-reflection: .11; --near-cast: .28; --far-cast: .065; }
+[data-design='lens'][data-theme='light'] .river-shadow { opacity: .10; }
+[data-design='lens'][data-theme='light'] .responding-edge .river-glow { opacity: .22; filter: blur(1.4px); }
+[data-design='lens'][data-theme='light'] .responding-thread { stroke: #f4fffc; stroke-width: 1.05; stroke-opacity: .85; }
+[data-design='lens'][data-theme='light'] .current-cluster .current-halo { opacity: .44; }
+[data-design='lens'][data-theme='light'] .current-ribbon { opacity: .25; filter: none; }
+[data-design='lens'][data-theme='light'] .current-cluster .current-core {
+  fill: #f4fffc;
+  stroke: var(--live-pulse);
+  stroke-width: .95;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-design='lens'] #chart[data-motion='on'] .node-card .lens-glint { transition: box-shadow .26s ease-out; }
+}
+
+/* The live lens controls flight joints and the highlights in plumage.js. */
+[data-design='lens'] .flight-bird,
+[data-design='lens'] .flight-bird :is(.bird-lift,.bird-near-wing,.bird-far-wing,.bird-wingtip,.bird-tail) { animation: none; }
+
+/* Background light level leaves the node material, links and signal accents in place. */
+[data-ambient='soft'] .glass-field, [data-ambient='soft'] .stage-optics { opacity: .48; }
+[data-ambient='off'] .glass-field, [data-ambient='off'] .stage-optics { visibility: hidden; }
+
+/* The gateway and ambient field remain visible in a window awaiting traffic. */
+[data-design='lens'] #chart[data-mood='empty'] .gateway { opacity: .88; }

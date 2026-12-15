@@ -1,0 +1,77 @@
+{
+  "name": "@guotree/novadesk-websearch",
+  "version": "0.7.3",
+  "description": "Web search APIs for novadesk: 21 REST and MCP providers including Zhipu and Z.ai Standard API and Coding Plan search. Keys are managed by novadesk.",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "assets",
+    "docs",
+    "README.md",
+    "README.en.md",
+    "PROVIDERS.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "opencode",
+    "opencode-plugin",
+    "websearch",
+    "search",
+    "anysearch",
+    "bocha",
+    "jina",
+    "kagi",
+    "keenable",
+    "linkup",
+    "metaso",
+    "moonshot",
+    "moonshot-cn",
+    "kimi",
+    "ollama",
+    "parallel",
+    "perplexity",
+    "querit",
+    "serpapi",
+    "serper",
+    "stepfun",
+    "tinyfish",
+    "zai",
+    "zai-coding",
+    "zhipu",
+    "zhipu-coding"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guotree/novadesk-websearch.git"
+  },
+  "homepage": "https://github.com/guotree/novadesk-websearch#readme",
+  "bugs": {
+    "url": "https://github.com/guotree/novadesk-websearch/issues"
+  },
+  "engines": {
+    "node": ">=20.3.0"
+  },
+  "novadesk": {
+    "name": "novadesk-websearch",
+    "icon": "https://raw.githubusercontent.com/guotree/novadesk-websearch/main/assets/icon-128.png",
+    "options": {
+      "anysearch": {
+        "format": "markdown"
+      }
+    }
+  },
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "check": "node scripts/check.mjs && npm test",
+    "check:bun": "bun scripts/check.mjs && bun scripts/test.mjs",
+    "smoke:novadesk": "node scripts/smoke-novadesk.mjs"
+  }
+}

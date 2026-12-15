@@ -1,0 +1,50 @@
+{
+  "name": "novadesk-aws-quick-native",
+  "version": "0.1.4",
+  "description": "Independent novadesk plugin: native device-tool bridge for Amazon Quick browser-login sessions, layered on the upstream novadesk-aws-quick provider",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./lib/*": "./lib/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "serve-isolated.mjs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "novadesk-aws-quick": "0.1.20"
+  },
+  "keywords": [
+    "novadesk",
+    "opencode-plugin",
+    "amazon-quick",
+    "aws-quick",
+    "native-tools"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lingion/novadesk-aws-quick-native.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "novadesk": {
+    "name": "Amazon Quick Native",
+    "maxConcurrency": 2,
+    "icon": "https://aws.amazon.com/favicon.ico",
+    "summary": {
+      "en": "Amazon Quick with native client-tool calls (browser login), on top of novadesk-aws-quick.",
+      "zh": "在 novadesk-aws-quick 之上让 Amazon Quick 原生调用客户端工具（浏览器登录态）。"
+    }
+  }
+}

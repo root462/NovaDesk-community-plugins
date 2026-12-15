@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>远端登录</title><style>
+body{background:#f3f6f4;color:#16382f;font:16px/1.7 system-ui;margin:0}main{max-width:540px;margin:8vh auto;padding:32px}
+small{font-weight:bold;letter-spacing:.14em;color:#146557}h1{margin:10px 0}p{color:#50655e}
+input,button{box-sizing:border-box;width:100%;padding:13px;border:1px solid #b6c9c0;border-radius:9px;font:inherit;margin:6px 0 12px}
+button,a{cursor:pointer;background:#146557;color:white}button:last-of-type{background:transparent;color:#873629}
+a{display:block;padding:12px;text-align:center;border-radius:9px;overflow-wrap:anywhere}[hidden]{display:none}button:disabled{opacity:.6}
+</style><main><small>NOVADESK / CAMOFOX</small><h1>远端登录</h1>
+<p id="status" role="status"></p>
+<section><label>授权链接（选填）<input type="url" placeholder="HTTPS 或本机 HTTP 登录地址" autocomplete="off"></label>
+<p>HTTP 仅支持 127.0.0.1 和 localhost。插件会转发本地登录页，无需单独映射登录端口。请仅使用可信渠道链接。留空时仅打开此页。</p>
+<button id="open">打开远端 Camofox 标签页</button></section>
+<a hidden rel="noreferrer"></a><button id="close">仅关闭标签页</button>
+<button id="stop">关闭并停服务（需重新启用插件）</button></main><!--APP--></html>

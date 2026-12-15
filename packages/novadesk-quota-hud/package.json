@@ -1,0 +1,91 @@
+{
+  "name": "novadesk-quota-hud",
+  "version": "0.10.11",
+  "description": "OpenCode quota HUD for NovaDesk: every account’s quota, usage and credit windows in a floating desktop panel and a Claude Code status line",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "server",
+    "web",
+    "helper",
+    "docs/floating-styles.png",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "page",
+    "docs/architecture.md",
+    "page/icon.svg"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-plugin",
+    "novadesk-page",
+    "quota",
+    "usage",
+    "claude-code",
+    "claude-hud",
+    "statusline",
+    "macos",
+    "subscription",
+    "credits",
+    "quota-windows",
+    "usage-tracking",
+    "claude-statusline",
+    "opencode",
+    "opencode-plugin",
+    "opencode-quota",
+    "opencode-hud",
+    "opencode-statusline",
+    "opencode-usage",
+    "quota-hud",
+    "token-usage"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=60000 test/*.test.mjs",
+    "start": "node server/main.mjs",
+    "check": "node --check index.js && node --check server/main.mjs && node --check server/service.mjs"
+  },
+  "novadesk": {
+    "icon": "https://raw.githubusercontent.com/biedongbin/novadesk-quota-hud/main/web/icon.svg",
+    "options": {
+      "command": "",
+      "at": 0,
+      "port": 3483
+    },
+    "page": {
+      "title": "Quota HUD",
+      "titles": {
+        "en": "Quota HUD",
+        "zh": "额度悬浮窗",
+        "zh-TW": "額度懸浮窗",
+        "ja": "クォータ HUD",
+        "de": "Kontingent-HUD"
+      },
+      "file": "page/index.html",
+      "service": {
+        "port": 3483,
+        "option": "port"
+      },
+      "icon": "page/icon.svg"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/biedongbin/novadesk-quota-hud.git"
+  },
+  "homepage": "https://github.com/biedongbin/novadesk-quota-hud#readme",
+  "bugs": {
+    "url": "https://github.com/biedongbin/novadesk-quota-hud/issues"
+  },
+  "author": {
+    "name": "biedongbin"
+  }
+}
