@@ -21,7 +21,7 @@ test("the refusal names where its fix is written, and still ends in the hint", a
   expect(message.endsWith(" — " + REFUSED_HINT)).toBe(true)
   expect(message).toContain(REFUSED_DOC)
   expect(message.indexOf(REFUSED_DOC)).toBeLessThan(message.indexOf(REFUSED_HINT))
-  expect(REFUSED_DOC).toMatch(/^https:\/\/github\.com\/novadesk-community\/plugins\/blob\/main\/packages\/workbuddy\/REFUSED\.md$/)
+  expect(REFUSED_DOC).toMatch(/^https:\/\/github\.com\/root462\/NovaDesk-community-plugins\/blob\/main\/packages\/workbuddy\/REFUSED\.md$/)
 })
 
 test("the hint is novadesk's word for word, and blames no one client", () => {
