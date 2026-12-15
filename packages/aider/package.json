@@ -1,0 +1,11 @@
+{
+  "name": "@novadesk-community/agent-aider",
+  "version": "0.1.1",
+  "description": "Aider (aider.chat) as a novadesk agent: pick one of novadesk's models for it on the Agents page",
+  "type": "module",
+  "files": ["aider.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "aider", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/aider" },
+  "novadesk": { "agent": "./aider.agent.js", "icon": "https://aider.chat/assets/icons/apple-touch-icon.png" }
+}

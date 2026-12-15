@@ -1,0 +1,14 @@
+{
+  "name": "@novadesk-community/middleware-fix-tool-args",
+  "version": "0.1.7",
+  "description": "Repair tool-call arguments a vendor streams as invalid JSON (missing quotes around values, trailing commas), so strict clients keep the turn; as novadesk gateway middleware",
+  "type": "module",
+  "files": ["fix-tool-args.middleware.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-middleware", "tool-calls", "json-repair", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/fix-tool-args" },
+  "novadesk": {
+    "middleware": "./fix-tool-args.middleware.js",
+    "options": { "mode": "repair" }
+  }
+}

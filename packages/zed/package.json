@@ -1,0 +1,12 @@
+{
+  "name": "@novadesk-community/opencode-zed-auth",
+  "version": "0.1.21",
+  "description": "Sign in to a Zed subscription (Zed Pro, trial, student, business) from OpenCode or novadesk",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": { ".": "./opencode2.mjs" },
+  "files": ["index.mjs", "ref-loops.mjs", "opencode.mjs", "opencode2.mjs", "README.md"],
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "zed"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/zed" }
+}

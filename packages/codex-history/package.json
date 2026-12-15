@@ -1,0 +1,32 @@
+{
+  "name": "@novadesk-community/middleware-codex-history",
+  "version": "0.1.2",
+  "description": "Opt-in, per-provider Codex Responses history compatibility for NovaDesk",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "codex-history.middleware.js",
+    "README.md",
+    "LICENSE",
+    "PROVENANCE.json"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-middleware",
+    "codex",
+    "responses",
+    "history"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novadesk-community/plugins.git",
+    "directory": "packages/codex-history"
+  },
+  "novadesk": {
+    "middleware": "./codex-history.middleware.js",
+    "options": {
+      "providers": {},
+      "aliases": {}
+    }
+  }
+}

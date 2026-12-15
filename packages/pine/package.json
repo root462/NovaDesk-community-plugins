@@ -1,0 +1,21 @@
+{
+  "name": "@novadesk-community/agent-pine",
+  "version": "0.1.0",
+  "description": "Pine (github.com/pmndre/pine) as a novadesk agent: novadesk's gateway and model catalog in ~/.pine/models.json, and the model Pine starts on in ~/.pine/pine.json",
+  "type": "module",
+  "files": ["pine.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "pine", "pmndre", "llm-gateway"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novadesk-community/plugins.git",
+    "directory": "packages/pine"
+  },
+  "scripts": {
+    "test": "bun test pine.test.mjs"
+  },
+  "novadesk": {
+    "agent": "./pine.agent.js",
+    "icon": "https://raw.githubusercontent.com/pmndre/pine/next/docs/images/logo-light.svg"
+  }
+}

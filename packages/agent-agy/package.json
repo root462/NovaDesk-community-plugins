@@ -1,0 +1,12 @@
+{
+  "name": "@novadesk-community/agent-agy",
+  "version": "0.2.1",
+  "description": "Antigravity CLI (agy) as a novadesk agent: pick one of novadesk's models for it on the Agents page, and agy starts on novadesk's gateway",
+  "type": "module",
+  "files": ["agy.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "antigravity", "agy", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/agent-agy" },
+  "scripts": { "test": "bun test" },
+  "novadesk": { "agent": "./agy.agent.js" }
+}

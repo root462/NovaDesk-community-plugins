@@ -1,0 +1,12 @@
+{
+  "name": "@novadesk-community/agent-type4me",
+  "version": "0.1.0",
+  "description": "Type4Me (macOS voice input) as a novadesk agent: pick one of novadesk's models for its LLM post-processing on the Agents page",
+  "type": "module",
+  "files": ["type4me.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "type4me", "voice-input", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/type4me" },
+  "homepage": "https://github.com/kchen0x/novadesk-agent-type4me",
+  "novadesk": { "agent": "./type4me.agent.js", "icon": "https://raw.githubusercontent.com/kchen0x/novadesk-agent-type4me/main/assets/icon.png" }
+}

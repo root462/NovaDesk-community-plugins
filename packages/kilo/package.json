@@ -1,0 +1,11 @@
+{
+  "name": "@novadesk-community/agent-kilo",
+  "version": "0.1.0",
+  "description": "Kilo Code (kilo.ai) as a novadesk agent: pick one of novadesk's models for it on the Agents page",
+  "type": "module",
+  "files": ["kilo.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "kilo", "kilocode", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/kilo" },
+  "novadesk": { "agent": "./kilo.agent.js", "icon": "https://github.com/Kilo-Org.png" }
+}

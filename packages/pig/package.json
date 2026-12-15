@@ -1,0 +1,18 @@
+{
+  "name": "@novadesk-community/agent-pig",
+  "version": "0.1.2",
+  "description": "PiG as a NovaDesk agent: NovaDesk's endpoint and model catalog in models.json, and the model PiG starts on in settings.json",
+  "type": "module",
+  "files": ["pig.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "pig", "pi-in-go", "llm-gateway"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novadesk-community/plugins.git",
+    "directory": "packages/pig"
+  },
+  "scripts": {
+    "test": "bun test pig.test.mjs"
+  },
+  "novadesk": { "agent": "./pig.agent.js", "icon": "https://pi-in-go.dev/pig-favicon.svg" }
+}

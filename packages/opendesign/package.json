@@ -1,0 +1,40 @@
+{
+  "name": "@novadesk-community/opencode-opendesign-auth",
+  "description": "Open Design Cloud (Design Plan) in OpenCode and novadesk: the account's device sign-in, chat and native video models, the plan's 5-hour and 7-day allowance, and its reset cards",
+  "version": "0.1.29",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "files": [
+    "index.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "models.mjs",
+    "video.mjs",
+    "image.mjs",
+    "rates.mjs",
+    "refresh-models.mjs",
+    "README.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "opendesign"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novadesk-community/plugins.git",
+    "directory": "packages/opendesign"
+  },
+  "novadesk": {
+    "name": "Open Design",
+    "icon": "https://open-design.ai/favicon.svg"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "exports": {
+    ".": "./opencode2.mjs"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@novadesk-community/opencode-agnes-auth",
+  "version": "0.1.7",
+  "description": "Agnes AI in OpenCode and novadesk: the international site with browser sign-in (Chrome, Edge, Chromium or Brave), live text models, plan usage and USD balance, and the China site (agnes-cn) with an API key",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": { ".": "./opencode2.mjs" },
+  "files": [
+    "index.mjs",
+    "browser-runtime.mjs",
+    "proc.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "novadesk",
+    "agnes",
+    "agnes-ai",
+    "agnes-cn"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/novadesk-community/plugins",
+    "directory": "packages/agnes"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "icon": "https://www.agnes-ai.com/images/biglogo.png"
+  }
+}

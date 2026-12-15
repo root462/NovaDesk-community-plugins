@@ -1,0 +1,14 @@
+{
+  "name": "@novadesk-community/middleware-block-patterns",
+  "version": "0.1.1",
+  "description": "Rejects requests carrying text you list — plain substring and regular-expression matching, in every API novadesk serves",
+  "type": "module",
+  "files": ["block-patterns.middleware.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-middleware", "blocklist", "patterns", "guardrails", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/block-patterns" },
+  "novadesk": {
+    "middleware": "./block-patterns.middleware.js",
+    "options": { "words": ["project-codename"], "patterns": [], "system": true, "message": "" }
+  }
+}

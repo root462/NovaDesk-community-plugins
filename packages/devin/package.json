@@ -1,0 +1,13 @@
+{
+  "name": "@novadesk-community/opencode-devin-auth",
+  "version": "0.1.53",
+  "description": "Devin subscriptions (the devin CLI's account) in OpenCode and novadesk",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "README.md"],
+  "keywords": ["opencode", "opencode-plugin", "novadesk", "devin", "windsurf"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/devin" },
+  "novadesk": { "options": { "cacheKeepaliveInterval": 285, "cacheKeepaliveMaxPings": 6 } }
+}

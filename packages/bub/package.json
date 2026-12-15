@@ -1,0 +1,11 @@
+{
+  "name": "@novadesk-community/agent-bub",
+  "version": "0.1.0",
+  "description": "Bub (bub.build) as a novadesk agent: pick one of novadesk's models for it on the Agents page / Bub（bub.build）作为 novadesk 的 Agent：在 Agent 页给它选 novadesk 的模型",
+  "type": "module",
+  "files": ["bub.agent.js", "README.md"],
+  "keywords": ["novadesk", "novadesk-agent", "bub", "llm-gateway"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/novadesk-community/plugins.git", "directory": "packages/bub" },
+  "novadesk": { "agent": "./bub.agent.js" }
+}

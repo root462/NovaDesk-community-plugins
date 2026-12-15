@@ -1,0 +1,31 @@
+{
+  "name": "@novadesk-community/agent-lorca",
+  "version": "0.1.0",
+  "description": "Lorca (lorca.app) as a novadesk agent: writes NovaDesk's gateway, models and MCP servers into Lorca's credentials",
+  "type": "module",
+  "files": [
+    "lorca.agent.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "novadesk",
+    "novadesk-agent",
+    "lorca",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novadesk-community/plugins.git",
+    "directory": "packages/lorca"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "novadesk": {
+    "agent": "./lorca.agent.js",
+    "name": "Lorca",
+    "icon": "https://lorca.app/icon.png"
+  }
+}

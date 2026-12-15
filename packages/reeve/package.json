@@ -1,0 +1,18 @@
+{
+  "name": "@novadesk-community/agent-reeve",
+  "version": "0.1.0",
+  "description": "Reeve as a novadesk agent: route Reeve through novadesk's local AI gateway with automatic model sync and fallback",
+  "type": "module",
+  "files": ["reeve.agent.js", "README.md", "LICENSE"],
+  "keywords": ["novadesk", "novadesk-agent", "reeve", "llm-gateway"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novadesk-community/plugins.git",
+    "directory": "packages/reeve"
+  },
+  "novadesk": {
+    "agent": "./reeve.agent.js",
+    "icon": "https://raw.githubusercontent.com/MokitaStark/reeve-releases/main/assets/logo/reeve-mark-512.png"
+  }
+}

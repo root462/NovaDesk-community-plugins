@@ -1,0 +1,226 @@
+import { randomBytes } from "node:crypto"
+import { join } from "node:path"
+import { AUTO_BROWSER, autoOption, browserCandidates, browserName, browserSelectEntries, profileRoot, renew, signIn, validateBrowserExecutable } from "./browser.mjs"
+import { GeminiError, KNOWN, MODELS, Session } from "./gemini.mjs"
+import { checkCredits } from "./credits.mjs"
+import { completion, sse } from "./openai.mjs"
+import { TOOL_LIMIT_CORRECTION, flatten, toolsOn } from "./prompt.mjs"
+import { claimsToolLimit, hasToolCall, parse } from "./tool-calls.mjs"
+
+const ID = "gemini-web", BASE = "https://gemini-web.invalid/v1", ANONYMOUS = "anonymous"
+const VISITOR = { "gemini-auto": MODELS["gemini-auto"] }, HOLD_SHORT = 240, HOLD_LONG = 1200
+const held = (text) => !hasToolCall(text) && text.length <= HOLD_LONG && (text.length < HOLD_SHORT || claimsToolLimit(text))
+
+// Retry once when a tool-enabled reply falsely claims tool calls are exhausted instead of calling a tool.
+async function askOnce(ask, prompt, { tools, onUpdate, signal } = {}) {
+  if (!tools) return ask(prompt, { onUpdate, signal })
+  let shown = false
+  const hold = (r) => {
+    if (!shown && held(r.text ?? "")) { if (r.reasoning) onUpdate?.({ text: "", reasoning: r.reasoning }); return }
+    shown = true; onUpdate?.(r)
+  }
+  const first = await ask(prompt, { onUpdate: hold, signal }), text = first.text ?? ""
+  if (shown || text.length > HOLD_LONG || !claimsToolLimit(text) || parse(text).calls.length) return first
+  return ask(prompt + "\n\n" + TOOL_LIMIT_CORRECTION, { onUpdate, signal })
+}
+
+const json = (status, message, type) => new Response(JSON.stringify({ error: { message, type } }), { status, headers: { "Content-Type": "application/json" } })
+// Expose text-only modalities so novadesk does not look up similarly named Google API models on models.dev.
+const models = (table) => Object.fromEntries(Object.entries(table).map(([id, m]) => [id, { name: m.name, limit: { context: 128000, output: 32768 }, tool_call: true, reasoning: false, attachment: false, modalities: { input: ["text"], output: ["text"] } }]))
+
+export function cookiesOf(auth) {
+  if (!auth?.access || auth.access === ANONYMOUS) return null
+  try { const v = JSON.parse(auth.access); return v?.cookies && typeof v.cookies === "object" ? v.cookies : null } catch { return null }
+}
+
+const signedIn = async (cookies, fetchImpl) => { const t = await new Session({ cookies, fetchImpl }).page(AbortSignal.timeout(20000)); return t.at && t.bl ? t : null }
+const hostOf = (u) => { try { return new URL(u).hostname } catch { return "" } }
+
+export function signInFailure(r, minutes = 5) {
+  const why = r?.error ? `（${r.error}）` : ""
+  if (r?.state === "away") { const at = hostOf(r.url); return `窗口没有打开 Gemini${at ? `，停在了 ${at}` : ""}${why}。请再试一次，登录后按提示继续，等 Gemini 打开后窗口会自己关闭。` }
+  if (r?.state === "refused") return `窗口里已打开 Gemini，但 novadesk 用这次登录读 Gemini 时没有被认作已登录${why}。如果浏览器和 novadesk 走的网络或代理不同，请让它们走同一个出口后再试。`
+  return r?.closed ? "窗口在登录 Google 账号前被关闭了，请再试一次。" : `${minutes} 分钟内没有在窗口里登录 Google 账号，请再试一次。`
+}
+
+export function loginTimeout(cdpURL, value = process.env.GEMINI_WEB_LOGIN_TIMEOUT_MIN) {
+  const minutes = Number.parseInt(String(value ?? ""), 10)
+  return (Number.isFinite(minutes) && minutes >= 1 && minutes <= 60 ? minutes : cdpURL ? 20 : 5) * 60_000
+}
+
+function cdpConfig(address) {
+  if (!address) return { cdp: "", instructions: "将打开一个单独的浏览器窗口（独立的配置，不影响你平时的浏览器）。请在其中登录 Google 账号；途中的提示页照常继续，Gemini 打开并认出登录后窗口会自动关闭。" }
+  const u = URL.canParse(address) ? new URL(address) : null
+  if (!u || u.username || u.password || !["http:", "https:", "ws:", "wss:"].includes(u.protocol)) {
+    const error = "GEMINI_WEB_BROWSER_CDP 需要使用 http(s):// 或 ws(s)://，且不能包含用户名或密码。"
+    return { cdp: "", instructions: error, error }
+  }
+  return { cdp: u.href, instructions: "将在已连接的专用 Chromium 浏览器中打开隔离登录标签页。请在该浏览器中完成 Google 账号登录，进入 Gemini 后登录标签页会自动关闭。" }
+}
+
+export function createPlugin({
+  client, fetchImpl = globalThis.fetch, newId, browser = { signIn, renew, profileRoot }, browserList,
+  cdpURL = (process.env.GEMINI_WEB_BROWSER_CDP || "").trim(),
+  defaultBrowser, novadesk, credits,
+} = {}) {
+  const sessions = new Map(), tables = new Map(), unread = new Map(), listing = new Map()
+  const remote = cdpConfig(cdpURL), timeout = loginTimeout(cdpURL)
+  // Lazy and memoized: a host that reads prompts while loading must not start a synchronous default-browser probe.
+  let prompt
+  const prompts = () => prompt ??= (() => {
+    if (cdpURL) return []
+    let list = []
+    try { list = browserList ? browserList() : browserCandidates(process.platform, process.env, { ...(defaultBrowser !== undefined ? { defaultBrowser } : {}) }) } catch {}
+    const entries = Array.isArray(list) ? browserSelectEntries(list) : []
+    // One browser needs no choice; 0 lets sign-in report the missing browser.
+    return entries.length >= 2 ? [{ type: "select", key: "browser", message: "用哪个浏览器打开登录窗口？", options: [autoOption, ...entries] }] : []
+  })()
+
+  const sessionFor = (auth) => {
+    const cookies = cookiesOf(auth), ctxId = auth?.metadata?.browserContextId || ""
+    const key = auth?.accountId || (cookies ? (auth.refresh || ctxId) : ANONYMOUS) || ANONYMOUS
+    let s = sessions.get(key)
+    if (s && s.storedAccess !== auth?.access && s.writtenAccess !== auth?.access) s = null
+    if (!s) {
+      // Keep CDP accounts bound to CDP and local accounts bound to local profiles so env changes never cross modes.
+      const renewFn = !cookies ? null
+        : ctxId ? (remote.cdp ? () => browser.renew("", { before: s.cookies ?? {}, cdpURL: remote.cdp, browserContextId: ctxId }) : null)
+        : (!remote.cdp && auth?.refresh ? async () => {
+          const pinned = auth?.metadata?.browser
+          // A pick that was uninstalled cannot silently fall back to another browser for this profile.
+          if (pinned) {
+            try { validateBrowserExecutable(pinned) }
+            catch { throw new GeminiError(`续期浏览器不可用：${pinned}。请重新登录并选择一个本机可用的浏览器。`, { code: "gemini_signed_out", status: 401, signIn: true }) }
+          }
+          return browser.renew(auth.refresh, { before: s.cookies ?? {}, browser: pinned })
+        } : null)
+      s = new Session({
+        cookies, fetchImpl, renew: renewFn,
+        onCookies: (c) => {
+          const access = JSON.stringify({ cookies: c }); s.writtenAccess = access
+          // Preserve metadata (browser / browserContextId) because auth.set replaces the stored entry wholesale.
+          client?.auth?.set?.({ path: { id: ID }, body: { type: "oauth", access, refresh: auth?.refresh ?? "", expires: 0, accountId: auth?.accountId, ...(auth?.metadata ? { metadata: auth.metadata } : {}) } })?.catch?.(() => {})
+        },
+      })
+      s.storedAccess = auth?.access; sessions.set(key, s)
+    }
+    return { key, s }
+  }
+
+  const listFor = async (auth) => {
+    const { key, s } = sessionFor(auth)
+    if (!s.signedIn) return { table: VISITOR, read: true }
+    if (!listing.has(key)) {
+      listing.set(key, (async () => {
+        try { const read = await s.models({ signal: AbortSignal.timeout(20000) }); tables.set(key, read); unread.delete(key); return { table: read, read: true } }
+        catch (e) { if (!tables.has(key)) unread.set(key, String(e?.message ?? e)) }
+        return { table: tables.get(key) ?? MODELS, read: tables.has(key) }
+      })().finally(() => listing.delete(key)))
+    }
+    return listing.get(key)
+  }
+
+  const checkin = async getAuth => {
+    const account = await getAuth()
+    return checkCredits(account, cookiesOf(account)?.["__Secure-1PSID"], novadesk.checkinActionRequired === true, credits)
+  }
+
+  return {
+    config: async (cfg) => {
+      cfg.provider ??= {}; cfg.provider[ID] ??= { name: "Gemini 网页版", npm: "@ai-sdk/openai-compatible", api: BASE }
+      cfg.provider[ID].models = { ...models(MODELS), ...(cfg.provider[ID].models ?? {}) }
+    },
+    provider: {
+      id: ID,
+      async models(_given, { auth } = {}) {
+        const { table, read } = await listFor(auth), out = models(table)
+        if (!read) out[Symbol.for("novadesk.fellBack")] = true
+        return out
+      },
+    },
+    auth: {
+      provider: ID, maxConcurrency: 2,
+      ...(novadesk ? { checkin } : {}),
+      methods: [
+        {
+          type: "oauth", label: cdpURL ? "在共享浏览器中登录 Google 账号" : "在单独的浏览器窗口登录 Google 账号", get prompts() { return prompts() },
+          authorize: async (inputs) => ({
+            url: "", method: "auto", instructions: remote.instructions,
+            callback: async () => {
+              if (remote.error) return { type: "failed", error: remote.error }
+              const picked = typeof inputs?.browser === "string" ? inputs.browser.trim() : ""
+              const explicit = picked && picked !== AUTO_BROWSER ? picked : undefined
+              if (explicit && !remote.cdp) {
+                try { validateBrowserExecutable(explicit) } catch (e) { return { type: "failed", error: e.message } }
+              }
+              const profile = remote.cdp ? "" : join(browser.profileRoot(), randomBytes(6).toString("hex"))
+              let r
+              try { r = await browser.signIn(profile, { timeout, ready: (cookies) => signedIn(cookies, fetchImpl), browser: explicit, cdpURL: remote.cdp }) }
+              catch (e) { return { type: "failed", error: "打开浏览器失败：" + String(e?.message ?? e) } }
+              if (!r?.cookies) return { type: "failed", error: signInFailure(r, timeout / 60_000) }
+              const who = r.ready.email || "Google 账号"
+              // Only an explicit pick is pinned: automatic discovery stays free to follow a changed default browser.
+              const metadata = { ...(explicit ? { browser: explicit } : {}), ...(r.browserContextId ? { browserContextId: r.browserContextId } : {}) }
+              return { type: "success", access: JSON.stringify({ cookies: r.cookies }), refresh: profile, expires: 0, accountId: who, name: who, ...(Object.keys(metadata).length ? { metadata } : {}) }
+            },
+          }),
+        },
+        {
+          type: "oauth", label: "不登录使用",
+          authorize: async () => ({ url: "", method: "auto", instructions: "不登录时，Gemini 网页版只给访客的模型（目前是 3.5 Flash-Lite）。", callback: async () => ({ type: "success", access: ANONYMOUS, refresh: "", expires: 0, accountId: ANONYMOUS, name: "访客（未登录）" }) }),
+        },
+      ],
+      loader: async (getAuth) => ({
+        baseURL: BASE, apiKey: "gemini-web",
+        async fetch(input, init = {}) {
+          const request = input instanceof Request ? new Request(input, init) : null
+          const url = new URL(request ? request.url : String(input)), method = request ? request.method : init.method ?? "GET"
+          if (url.origin !== new URL(BASE).origin || !url.pathname.endsWith("/chat/completions") || method !== "POST") return json(404, "Gemini 网页版只提供 chat/completions。", "not_found")
+          const signal = request ? request.signal : init.signal
+          let body
+          try { body = JSON.parse(request ? await request.text() : typeof init.body === "string" ? init.body : await new Response(init.body).text()) }
+          catch { return json(400, "请求不是 JSON。", "invalid_request_error") }
+          const auth = await getAuth(), { key, s } = sessionFor(auth), model = String(body.model ?? "gemini-auto").replace(/^gemini-web\//, "")
+          let table = s.signedIn ? (tables.get(key) ?? MODELS) : VISITOR
+          if (!table[model] && s.signedIn && !tables.has(key)) table = (await listFor(auth)).table
+          const unknown = s.signedIn && !tables.has(key), m = table[model] ?? (unknown ? KNOWN[model] : undefined)
+          if (!m) {
+            const why = unknown && unread.has(key) ? `没能读到这个账号的模型列表：${unread.get(key)}。插件知道的模型有` : "这个账号的 Gemini 网页版模型有"
+            return json(404, `没有模型 ${model}。${why}：${Object.keys(unknown ? KNOWN : table).join("、")}。`, "model_not_found")
+          }
+          const prompt = flatten(body), id = "chatcmpl-" + Math.random().toString(36).slice(2), promptTokens = () => Math.ceil(prompt.length / 3)
+          const ask = (text, o) => s.ask(text, { ...o, model: s.signedIn ? m : {} }), tools = toolsOn(body)
+          try {
+            if (body.stream) return await sse({ id, model, signal, newId, promptTokens, ask: (onUpdate, sig) => askOnce(ask, prompt, { tools, onUpdate, signal: sig }) })
+            return Response.json(completion({ id, model, final: await askOnce(ask, prompt, { tools, signal }), promptTokens: promptTokens(), newId }))
+          } catch (e) {
+            if (e?.name === "AbortError" || e?.name === "TimeoutError") throw e
+            if (e?.signIn) throw Object.assign(new Error(e.message), { signIn: "expired" })
+            return json(e?.status ?? 502, String(e?.message ?? e), e?.code ?? "gemini_error")
+          }
+        },
+      }),
+    },
+  }
+}
+const CREDITS_ACTION = {
+  id: "ai-studio-credits", label: "AI Studio API credits", labels: { zh: "AI Studio API 抵扣金" },
+  confirm: "Open Google’s AI Studio credit instructions in your default browser? Check the primary subscriber account and keep Auto-apply checked for future monthly credits.",
+  confirms: { zh: "在默认浏览器中打开 AI Studio 抵扣金领取说明？请确认登录的是主订阅账号，首次领取时保留自动应用选项，后续抵扣金将按月入账。" },
+}
+// OpenCode 2.x reads prompts synchronously while registering its transform, so its load must not probe the registry.
+const readsPromptsAtSetup = (input) => Boolean(input) && "project" in input && input.project && typeof input.project === "object" &&
+  input.project.id === undefined && input.serverUrl === undefined && !input.novadesk
+
+export default async function GeminiWebProvider(input = {}) {
+  const { client, novadesk } = input
+  const plugin = createPlugin({ client, novadesk, ...(readsPromptsAtSetup(input) ? { defaultBrowser: null } : {}) })
+  if (!novadesk?.cardActions) return plugin
+  plugin.auth.usage = async (getAuth) => { const a = await getAuth(); return { user: a?.accountId, signIn: "kept", windows: [], actions: cookiesOf(a) ? [CREDITS_ACTION] : [] } }
+  plugin.auth.action = async (getAuth, _provider, { id }) => {
+    if (id !== CREDITS_ACTION.id || !cookiesOf(await getAuth())) throw new Error("此账号无法打开 AI Studio 抵扣金领取说明。")
+    return { url: "https://aistudio.google.com/docs/google-ai-plans", message: "In AI Studio, select Claim monthly credits and keep Auto-apply checked.", messages: { zh: "在 AI Studio 中选择「Claim monthly credits」，保留自动应用选项。" } }
+  }
+  return plugin
+}
+export const _internal = { createPlugin, loginTimeout, models, BASE, ID, GeminiError, browserName, askOnce }
