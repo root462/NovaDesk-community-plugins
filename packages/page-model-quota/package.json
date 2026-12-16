@@ -1,6 +1,6 @@
 {
   "name": "@novadesk-community/page-model-quota",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "把所有账号、所有供应商的额度窗口换算成 token，按模型合并估算还剩多少。A page in NovaDesk's window that estimates how many tokens each model has left, merged across every account and provider, from the local usage history.",
   "type": "module",
   "main": "./index.mjs",
@@ -19,7 +19,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "engines": {
-    "novadesk": ">=0.1.1340"
+    "novadesk": ">=0.1.0"
   },
   "keywords": [
     "novadesk",

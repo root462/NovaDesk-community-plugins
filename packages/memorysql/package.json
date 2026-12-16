@@ -1,6 +1,6 @@
 {
   "name": "@novadesk-community/tools-memorysql",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "Cross-agent session archive and project handoff inside novadesk: a built-in local SQLite knowledge base that archives local agent conversations by default (capture: false opts out), optional import of chosen sessions from a local MemorySQL app database, per-agent memory injection, memory activity and recall stats, LLM project summaries and memory tidying with undo, 10 memory/session tools, and a MemorySQL page. No separate app needed.",
   "type": "module",
   "main": "./index.mjs",
@@ -32,7 +32,7 @@
     "directory": "packages/memorysql"
   },
   "engines": {
-    "novadesk": ">=0.1.1531",
+    "novadesk": ">=0.1.0",
     "bun": ">=1.4.0"
   },
   "scripts": {

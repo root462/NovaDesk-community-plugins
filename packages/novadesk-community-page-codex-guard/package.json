@@ -1,6 +1,6 @@
 {
   "name": "@novadesk-community/page-codex-guard",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "在 novadesk 窗口里加一个「会话守护」页面：盯住 Codex 桌面端的登录态文件，随时快照与还原被登出清空的项目与会话归属，同时显示 codex 账号的 5 小时 / 7 天额度、各家供应商与当前路由。A page in novadesk's window that watches Codex's account-state file, snapshots and restores the projects and session assignments a sign-out wipes, and shows the codex windows, every provider and the routing in effect.",
   "type": "module",
   "main": "./index.mjs",
@@ -19,7 +19,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "engines": {
-    "novadesk": ">=0.1.1340",
+    "novadesk": ">=0.1.0",
     "node": ">=20"
   },
   "keywords": [

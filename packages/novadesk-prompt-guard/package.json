@@ -1,6 +1,6 @@
 {
   "name": "novadesk-prompt-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Community-maintained Antigravity / Cloud Code 429 blocklist, plus the novadesk plugin that rewrites those system-prompt fingerprints at the gateway.",
   "type": "module",
   "files": ["prompt-guard.middleware.js", "page", "phrases.json", "scripts", "README.md"],
@@ -15,7 +15,7 @@
   },
   "homepage": "https://github.com/ygq-future/novadesk-prompt-guard#readme",
   "engines": {
-    "novadesk": ">=0.1.1283"
+    "novadesk": ">=0.1.0"
   },
   "novadesk": {
     "middleware": "./prompt-guard.middleware.js",
