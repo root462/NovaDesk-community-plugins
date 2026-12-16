@@ -37,6 +37,10 @@ export const MarvisAuthPlugin = async (input, options) => {
   }
 }
 
+// OpenCode 1.x and novadesk take the default {id, server}; OpenCode 2.x loads
+// opencode2.mjs, which runs it.
+export default { id: PROVIDER, server: MarvisAuthPlugin }
+
 // 供测试引用（⚠ 入口里只导出**一个**函数，否则会被当成多个插件）
 export const _internal = {
   PROVIDER,
