@@ -47,12 +47,6 @@ const revoked = () =>
 const empty550 = () => new Response("", { status: 550 })
 const RENEWED = { accessToken: "new", refreshToken: "r2", expiresIn: 340 * 86400, refreshExpiresIn: 340 * 86400 }
 const STREAM = 'data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n'
-// firstAt is the time an unsent answer says WorkBuddy first refused the
-// sign-in: "first at 2026-12-15 19:41:28 +08:00", read back to ms
-const firstAt = (message) => {
-  const m = /first at (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d:\d\d)/.exec(message)
-  return m ? Date.parse(`${m[1]}T${m[2]}${m[3]}`) : NaN
-}
 
 function serve({ good = ["new"], refresh = () => ok(RENEWED), chat, meter } = {}) {
   const calls = []
@@ -125,32 +119,19 @@ test("an empty 550 the billing API doesn't answer passes on as it came", async (
 
 test("a sign-in whose refresh token WorkBuddy revoked isn't sent or renewed again", async () => {
   const calls = serve({ good: [], refresh: revoked })
-  const before = Date.now()
   const first = await ask(signedIn())
-  const after = Date.now()
   expect(first.status).toBe(401)
   expect(first.headers.get("X-NovaDesk-Sign-In")).toBe("expired")
   const said = (await first.json()).error.message
-  expect(said).toContain("it refused the refresh token too (refresh token failed:idsvc token: invalid_grant: refresh token revoked (http 401))")
-  expect(said).not.toContain("not sent to WorkBuddy")
   expect(of(calls, "/v2/chat/completions").length).toBe(1)
   expect(of(calls, REFRESH).length).toBe(1)
 
-  // the next requests novadesk routes to it, one after another and at once:
-  // answered here, and their routing records say so, with WorkBuddy's
-  // first words and when they came, so they don't read as WorkBuddy
-  // refusing the account again (plugins#2156, 20:49 on 12-15)
+  // the next requests novadesk routes to it, one after another and at once
   const again = [await ask(signedIn()), ...(await Promise.all([1, 2, 3, 4].map(() => ask(signedIn()))))]
   for (const r of again) {
     expect(r.status).toBe(401)
     expect(r.headers.get("X-NovaDesk-Sign-In")).toBe("expired")
-    const message = (await r.json()).error.message
-    expect(message).not.toBe(said)
-    expect(message).toContain("it refused the refresh token too (refresh token failed:idsvc token: invalid_grant: refresh token revoked (http 401)), first at ")
-    expect(message).toContain("; not sent to WorkBuddy: this account is held signed out until it is signed in again.")
-    expect(message).toContain("Sign in to it again in novadesk")
-    expect(firstAt(message)).toBeGreaterThanOrEqual(Math.floor(before / 1000) * 1000)
-    expect(firstAt(message)).toBeLessThanOrEqual(after)
+    expect((await r.json()).error.message).toBe(said)
   }
   expect(of(calls, "/v2/chat/completions").length).toBe(1)
   expect(of(calls, REFRESH).length).toBe(1)
@@ -165,7 +146,7 @@ test("the account signed in again is sent as any other", async () => {
   expect(of(calls, "/v2/chat/completions").length).toBe(1)
 })
 
-test("a refresh token refused ahead marks the sign-in and answers it signed out, unsent", async () => {
+test("a refresh token refused without a request's 401 (renewed ahead) isn't spent again, and the chat still goes", async () => {
   // a sign-in two days old is renewed ahead of a request (AGED_MS)
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url")
   const iat = Math.floor(Date.now() / 1000) - 2 * 86400
@@ -174,18 +155,11 @@ test("a refresh token refused ahead marks the sign-in and answers it signed out,
   if (!_internal.ahead(aged())) throw new Error("the fixture isn't renewed ahead")
   const calls = serve({ good: [jwt], refresh: revoked })
   const res = await ask(aged())
-  // the sign-in is gone even though its access token still had time: the
-  // account is marked, and no chat is sent on the dead sign-in
-  expect(res.status).toBe(401)
-  expect(res.headers.get("X-NovaDesk-Sign-In")).toBe("expired")
-  expect((await res.json()).error.message).toContain("it refused the refresh token too (refresh token failed:idsvc token: invalid_grant: refresh token revoked (http 401))")
+  expect(res.status).toBe(200)
   expect(of(calls, REFRESH).length).toBe(1)
-  expect(of(calls, "/v2/chat/completions").length).toBe(0)
-  expect(_internal.aheadHeld.has("workbuddy\nr1")).toBe(false)
-  // no wait asks the dead token again: the next request is answered unsent
+  _internal.aheadHeld.clear()
   const again = await ask(aged())
-  expect(again.status).toBe(401)
-  expect(again.headers.get("X-NovaDesk-Sign-In")).toBe("expired")
+  expect(again.status).toBe(200)
   expect(of(calls, REFRESH).length).toBe(1)
-  expect(of(calls, "/v2/chat/completions").length).toBe(0)
+  expect(of(calls, "/v2/chat/completions").length).toBe(2)
 })

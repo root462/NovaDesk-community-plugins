@@ -18,17 +18,13 @@ WorkBuddy（腾讯 CodeBuddy 旗下桌面智能体）的 NovaDesk / OpenCode 供
 
 登录令牌会自动续期：浏览器登录一般在到期前 1 分钟或剩余不足 10 天时刷新；WorkBuddy AI 登录在创建或续期后一年到期。若续期失败，会继续使用旧令牌直至过期，并在 `app.log` 记录警告。
 
-自 0.2.72 起，若 WorkBuddy 明确表示续期已失效（12153、401 上的 `refresh token revoked` 或 `invalid_grant`），该账号会被标记并写入 `state.json`：其请求直接返回 401 且不发送，用量卡片与签到也会提示失效，重启 NovaDesk 后也不会再次尝试；重新登录（换新令牌）后标记清除。网络错误、超时、429 或 5xx 不会标记。
-
-自 0.2.74 起，未发送的应答会附带说明：保留 WorkBuddy 首次拒绝时的原文，并追加 `first at <时间>; not sent to WorkBuddy`，便于在 NovaDesk 路由记录中区分重复拒绝与新的拒绝；首次拒绝本身不带该文字。
-
 ### 备份、同步与重装注意
 
 每次续期都会消耗旧 refresh token 并签发新的，因此登录状态**不会**包含在 novadesk 的 Sync、自动备份或普通导出中。如需迁移到新电脑或重装，请先在旧电脑使用「设置 › 同步与备份 › 导出…」，勾选「包含登录信息：订阅账号与插件登录」并在高级选项勾选「把一次只能在一台电脑使用的登录移入文件」；导入只能在一台电脑上进行，且需在刷新令牌失效前完成（通常约 30 天）。
 
 ### 企业/团队账号
 
-企业账号会携带 `X-Enterprise-Id` 与 `X-Tenant-Id` 请求头；云端托管企业账号按 WorkBuddy 的 `product.json` 路由到对应企业域名（`.sso.copilot.tencent.com`、`.copilot.qq.com`、`.sso.codebuddy.cn`），腾讯内部 iOA 域名保持 `copilot.tencent.com`。企业自定义模型会排在套餐模型之后显示。自 0.2.74 起，企业自定义模型还会从控制台接口 `GET /console/enterprises/{enterpriseId}/config/models` 读取（`/v3/config` 并非对所有企业都携带），并把其中的 `custom:` 条目追加到列表；该接口失败时保持套餐模型不变。
+企业账号会携带 `X-Enterprise-Id` 与 `X-Tenant-Id` 请求头；云端托管企业账号按 WorkBuddy 的 `product.json` 路由到对应企业域名（`.sso.copilot.tencent.com`、`.copilot.qq.com`、`.sso.codebuddy.cn`），腾讯内部 iOA 域名保持 `copilot.tencent.com`。企业自定义模型会排在套餐模型之后显示。
 
 ## 请求与模型
 
@@ -39,8 +35,6 @@ WorkBuddy（腾讯 CodeBuddy 旗下桌面智能体）的 NovaDesk / OpenCode 供
 - 支持图片生成与视频生成（由 NovaDesk 网关构造请求，插件负责签名与发送）。
 - 支持语音合成（`workbuddy-tts` → `/v1/audio/speech`）与语音转写（`workbuddy-transcribe` → `/v1/audio/transcriptions`），与 WorkBuddy 官方客户端使用相同接口。
 - 推理签名（`extra_fields`）会在同一对话、账号与模型内随轮次回传；被服务端拒绝时会自动丢弃并重试。
-- 自 0.2.73 起，转发前会先规范化不支持的消息内容片段，避免被 WorkBuddy 拒绝。
-- 自 0.2.72 起，请求默认以 WorkBuddy 5.13.1（CLI 2.185.0）身份发送；macOS 上若存在 `/Applications/WorkBuddy.app`，国内版会优先使用本机应用版本。可通过环境变量 `WORKBUDDY_APP_VERSION`、`WORKBUDDY_CLI_VERSION`（国际版为 `WORKBUDDY_AI_APP_VERSION`、`WORKBUDDY_AI_CLI_VERSION`）显式覆盖，非版本号格式的值会被忽略。
 
 ### 仅使用免费模型
 
@@ -64,7 +58,7 @@ WorkBuddy（腾讯 CodeBuddy 旗下桌面智能体）的 NovaDesk / OpenCode 供
 
 ## 每日签到
 
-国内版与国际版均支持每日签到领取积分：在 NovaDesk「设置 › 用量 › 插件」中开启 WorkBuddy 签到开关后，每天可自动签到一次，也可点击「立即签到」。插件先查询活动状态，再按 WorkBuddy 返回的 1001/1002/1003 等结果更新为 `done`、`ineligible` 或 `inactive`。国际版自 WorkBuddy AI 5.12.5（2026-12-15）起支持同一签到接口（插件 0.2.71 起）。
+WorkBuddy 国内版支持每日签到领取积分：在 NovaDesk「设置 › 用量 › 插件」中开启 WorkBuddy 签到开关后，每天可自动签到一次，也可点击「立即签到」。插件先查询活动状态，再按 WorkBuddy 返回的 1001/1002/1003 等结果更新为 `done`、`ineligible` 或 `inactive`；国际版没有签到接口。
 
 ## 常见问题
 
